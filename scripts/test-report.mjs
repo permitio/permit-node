@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+// Both allowances are removed when the scoped CI keys exist as secrets (PER-16569, QA-8 blocked).
 const optionalScopes = [
   {
     title: 'environment creation with org level api key',
@@ -67,7 +68,7 @@ function allowedSkip(file, test, env) {
   if (file === 'src/tests/endpoints/test-environments.spec.ts') {
     const scope = optionalScopes.find((entry) => entry.title === test.title);
     if (scope && !env[scope.variable]?.trim()) {
-      reason = `${scope.variable} is not set; ${scope.level} coverage unavailable`;
+      reason = `PER-16569: ${scope.variable} is not set; ${scope.level} coverage unavailable`;
     }
   }
   if (

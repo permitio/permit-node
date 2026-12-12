@@ -19,7 +19,8 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const boundary = 'src/api/http-boundary.test.ts';
 const scopeFile = 'src/tests/endpoints/test-environments.spec.ts';
 const scopeTitle = 'environment creation with org level api key';
-const scopeReason = 'ORG_PDP_API_KEY is not set; ORGANIZATION_LEVEL_API_KEY coverage unavailable';
+const scopeReason =
+  'PER-16569: ORG_PDP_API_KEY is not set; ORGANIZATION_LEVEL_API_KEY coverage unavailable';
 
 function result(file, assertions) {
   return {
@@ -120,6 +121,21 @@ test('reports an absent optional scope as UNAVAILABLE alongside actual execution
   expect(summary).toMatchObject({ status: 'PARTIAL', executed: 1, errors: [] });
   expect(summary.limitations).toStrictEqual([
     { file: scopeFile, test: scopeTitle, status: 'UNAVAILABLE', reason: scopeReason },
+  ]);
+});
+
+test('the project level api key allowance is accepted only with its PER- ticket', () => {
+  const title = 'environment creation with project level api key';
+  const reason =
+    'PER-16569: PROJECT_PDP_API_KEY is not set; PROJECT_LEVEL_API_KEY coverage unavailable';
+  const raw = report([
+    result(boundary, [{ title: 'boundary', status: 'passed' }]),
+    result(scopeFile, [{ title, status: 'skipped', meta: { coverageUnavailable: reason } }]),
+  ]);
+  const summary = evaluate(raw, { integration: [boundary, scopeFile] });
+  expect(summary.errors).toStrictEqual([]);
+  expect(summary.limitations).toStrictEqual([
+    { file: scopeFile, test: title, status: 'UNAVAILABLE', reason },
   ]);
 });
 

@@ -111,7 +111,7 @@ async function skipUnlessKeyLevel(
   keyVariable: string,
 ): Promise<void> {
   if (!process.env[keyVariable]?.trim()) {
-    const reason = `${keyVariable} is not set; ${level} coverage unavailable`;
+    const reason = `PER-16569: ${keyVariable} is not set; ${level} coverage unavailable`;
     ctx.task.meta.coverageUnavailable = reason;
     ctx.skip(reason);
   }

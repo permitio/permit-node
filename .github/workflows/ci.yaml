@@ -85,12 +85,11 @@ jobs:
           node-version: '22.13.0'
           package-manager-cache: false
 
-      # PROJECT_API_KEY and CI_PROJECT_ID are set only in the next two steps. They
-      # run before checkout, so no repository or dependency code is running while
-      # those values are in a step's environment. That is ordering, not isolation:
-      # every later step in this job runs PR and dependency code on the same runner,
-      # so these steps leave nothing behind except the environment-scoped key, which
-      # the tests are meant to use.
+      # The runner keeps every secret this job references in memory for the whole
+      # job, so later steps can read them (passwordless sudo). Step order only keeps
+      # PROJECT_API_KEY and CI_PROJECT_ID out of the environment of later steps: they
+      # are mapped only in the next two steps, which run before checkout. The residual
+      # risk is tracked in PER-20903.
       - name: Provision temp Permit env
         id: provision
         if: env.BACKEND_REQUIRED == 'true'
@@ -529,7 +528,9 @@ jobs:
           API_TIER: prod
           # The project-level environment test needs a project-scoped key. It
           # is skipped, with the reason in the report, while this secret is
-          # unset, because the env key above is scoped to one environment.
+          # unset, because the env key above is scoped to one environment. On
+          # same-repo runs this step hands the project-level key to PR and dependency
+          # code, which runs in this job. Tracked in PER-16569.
           PROJECT_PDP_API_KEY: ${{ secrets.PROJECT_PDP_API_KEY }}
         run: pnpm test:integration
 
@@ -593,13 +594,14 @@ jobs:
           package-manager-cache: false
 
       # A 404 means the env was never created or is already gone. Attempt every
-      # owned deletion and fail the gate if any environment still needs removal.
+      # owned deletion, for every run attempt, and fail the gate if any environment
+      # still needs removal.
       - name: Delete temp Permit envs
         if: env.BACKEND_REQUIRED == 'true'
         env:
           PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
           PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
-          ENV_KEY_PREFIX: node-sdk-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          ENV_KEY_PREFIX: node-sdk-ci-${{ github.run_id }}
         run: |
           # BEGIN CI_ENVIRONMENT_CLEANUP
           set -euo pipefail
@@ -721,16 +723,29 @@ jobs:
             requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
             return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
           }
+          function ownedEnvironmentKeys(env) {
+            if (!/^[1-9]\d*$/u.test(env.GITHUB_RUN_ATTEMPT)) {
+              throw new Error(
+                `GITHUB_RUN_ATTEMPT must be a positive integer, got "${env.GITHUB_RUN_ATTEMPT}".`,
+              );
+            }
+            const labels = env.NODE_LABELS.split(/\s+/u).filter(Boolean);
+            const keys = [];
+            for (let attempt = 1; attempt <= Number(env.GITHUB_RUN_ATTEMPT); attempt += 1) {
+              for (const label of labels) keys.push(`${env.ENV_KEY_PREFIX}-${attempt}-n${label}`);
+            }
+            return keys;
+          }
           async function cleanupEnvironments({ env, fetch, retryDelayMs = 1e3 }) {
             if (!env.PROJECT_API_KEY || !env.PROJECT_ID) {
               console.log('::notice::Backend secrets are not set; no temp env was provisioned.');
               return 0;
             }
-            requireEnv(env, ['ENV_KEY_PREFIX', 'NODE_LABELS']);
+            requireEnv(env, ['ENV_KEY_PREFIX', 'NODE_LABELS', 'GITHUB_RUN_ATTEMPT']);
+            const keys = ownedEnvironmentKeys(env);
             const request = clientFor(env, fetch);
             let failures = 0;
-            for (const label of env.NODE_LABELS.split(/\s+/u).filter(Boolean)) {
-              const key = `${env.ENV_KEY_PREFIX}-n${label}`;
+            for (const key of keys) {
               let reply;
               try {
                 reply = await requestWithRetries(

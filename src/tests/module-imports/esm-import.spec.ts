@@ -1,4 +1,8 @@
-import { builtFile, probePackage } from '#src/tests/module-imports/package-probe';
+import {
+  builtFile,
+  expectedSdkHeader,
+  probePackage,
+} from '#src/tests/module-imports/package-probe';
 
 // Validates the BUILT package the way an ES module consumer loads it: a static
 // `import ... from 'permitio'` in a separate Node process, resolved through the
@@ -28,5 +32,9 @@ describe('ES module import of the built package', () => {
       roles: 'object',
     });
     expect(probe).toHaveProperty('config', { token: 'test-token', pdp: 'http://localhost:7766' });
+  });
+
+  it('sends the package version in X-Permit-SDK-Version', async () => {
+    expect(await probePackage('esm')).toHaveProperty('sdkVersionHeaders', [expectedSdkHeader]);
   });
 });

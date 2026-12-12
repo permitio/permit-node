@@ -99,9 +99,29 @@ export async function fetchEnvironmentKey({ env, fetch, retryDelayMs = 1000 }) {
 }
 
 /**
- * Deletes every temporary environment of this run, one per matrix lane.
- * @param options - Workflow environment with the key prefix and lane labels, optional fetch
- * boundary and retry delay.
+ * Lists the environment keys every attempt of this run may have provisioned, one per matrix lane.
+ * @param env - Workflow environment with the run's key prefix, lane labels and attempt count.
+ * @returns Keys for attempts 1 through `GITHUB_RUN_ATTEMPT`, each lane in each attempt.
+ * @throws When `GITHUB_RUN_ATTEMPT` is not a positive integer.
+ */
+function ownedEnvironmentKeys(env) {
+  if (!/^[1-9]\d*$/u.test(env.GITHUB_RUN_ATTEMPT)) {
+    throw new Error(
+      `GITHUB_RUN_ATTEMPT must be a positive integer, got "${env.GITHUB_RUN_ATTEMPT}".`,
+    );
+  }
+  const labels = env.NODE_LABELS.split(/\s+/u).filter(Boolean);
+  const keys = [];
+  for (let attempt = 1; attempt <= Number(env.GITHUB_RUN_ATTEMPT); attempt += 1) {
+    for (const label of labels) keys.push(`${env.ENV_KEY_PREFIX}-${attempt}-n${label}`);
+  }
+  return keys;
+}
+
+/**
+ * Deletes every temporary environment of this run, for each attempt and matrix lane.
+ * @param options - Workflow environment with the key prefix, lane labels and run attempt,
+ * optional fetch boundary and retry delay.
  * @returns Exit code 0 when each environment was deleted or was already absent, else 1.
  */
 export async function cleanupEnvironments({ env, fetch, retryDelayMs = 1000 }) {
@@ -109,11 +129,11 @@ export async function cleanupEnvironments({ env, fetch, retryDelayMs = 1000 }) {
     console.log('::notice::Backend secrets are not set; no temp env was provisioned.');
     return 0;
   }
-  requireEnv(env, ['ENV_KEY_PREFIX', 'NODE_LABELS']);
+  requireEnv(env, ['ENV_KEY_PREFIX', 'NODE_LABELS', 'GITHUB_RUN_ATTEMPT']);
+  const keys = ownedEnvironmentKeys(env);
   const request = clientFor(env, fetch);
   let failures = 0;
-  for (const label of env.NODE_LABELS.split(/\s+/u).filter(Boolean)) {
-    const key = `${env.ENV_KEY_PREFIX}-n${label}`;
+  for (const key of keys) {
     let reply;
     try {
       reply = await requestWithRetries(

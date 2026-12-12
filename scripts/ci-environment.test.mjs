@@ -166,32 +166,75 @@ test.each([
   const output = captureConsole();
   const [first, second] = statuses;
   const { fetch, calls } = fakeFetch((url) => {
-    if (url.pathname.endsWith('/owned-n22')) {
+    if (url.pathname.endsWith('/owned-1-n22')) {
       if (first === 'network') throw new TypeError('fetch failed');
       return json({}, Number(first));
     }
     return json({}, Number(second));
   });
-  const env = environment({ ENV_KEY_PREFIX: 'owned', NODE_LABELS: '22 24' });
+  const env = environment({
+    ENV_KEY_PREFIX: 'owned',
+    NODE_LABELS: '22 24',
+    GITHUB_RUN_ATTEMPT: '1',
+  });
   expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(expected);
   expect(new Set(calls.map((call) => call.url.split('/').pop()))).toStrictEqual(
-    new Set(['owned-n22', 'owned-n24']),
+    new Set(['owned-1-n22', 'owned-1-n24']),
   );
   if (expected === 1) {
-    expect(output.errors().join('\n')).toContain('::error::Temp env owned-n');
+    expect(output.errors().join('\n')).toContain('::error::Temp env owned-1-n');
   }
 });
 
-test('cleanup does nothing and succeeds when the backend secrets are unset', async () => {
+test('cleanup deletes the keys of every earlier attempt and tolerates absent ones', async () => {
   const output = captureConsole();
-  const { fetch, calls } = fakeFetch(() => json({}, 200));
-  const env = environment({ PROJECT_API_KEY: '', NODE_LABELS: '22', ENV_KEY_PREFIX: 'owned' });
-  expect(await cleanupEnvironments({ env, fetch })).toBe(0);
-  expect(calls).toHaveLength(0);
-  expect(output.logs()).toEqual([
-    '::notice::Backend secrets are not set; no temp env was provisioned.',
+  const { fetch, calls } = fakeFetch((url) => {
+    return json({}, url.pathname.includes('-2-') ? 404 : 200);
+  });
+  const env = environment({
+    ENV_KEY_PREFIX: 'owned',
+    NODE_LABELS: '22',
+    GITHUB_RUN_ATTEMPT: '2',
+  });
+  expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(0);
+  expect(calls.map((call) => call.url.split('/').pop())).toStrictEqual([
+    'owned-1-n22',
+    'owned-2-n22',
   ]);
+  expect(calls.map((call) => call.method)).toStrictEqual(['DELETE', 'DELETE']);
+  expect(output.errors()).toEqual([]);
 });
+
+test.each(['PROJECT_API_KEY', 'PROJECT_ID'])(
+  'cleanup does nothing and succeeds when %s is unset',
+  async (secret) => {
+    const output = captureConsole();
+    const { fetch, calls } = fakeFetch(() => json({}, 200));
+    const env = environment({ [secret]: '', NODE_LABELS: '22', ENV_KEY_PREFIX: 'owned' });
+    expect(await cleanupEnvironments({ env, fetch })).toBe(0);
+    expect(calls).toHaveLength(0);
+    expect(output.logs()).toEqual([
+      '::notice::Backend secrets are not set; no temp env was provisioned.',
+    ]);
+  },
+);
+
+test.each(['0', '01', 'two', ''])(
+  'cleanup refuses GITHUB_RUN_ATTEMPT %j without a request',
+  async (attempt) => {
+    const output = captureConsole();
+    const { fetch, calls } = fakeFetch(() => json({}, 200));
+    const env = environment({
+      ENV_KEY_PREFIX: 'owned',
+      NODE_LABELS: '22',
+      GITHUB_RUN_ATTEMPT: attempt,
+    });
+    expect(await runCiEnvironment('cleanup', cleanupEnvironments, env, fetch)).toBe(1);
+    expect(calls).toHaveLength(0);
+    expect(output.errors()).toHaveLength(1);
+    expect(output.errors()[0]).toMatch(/^::error::CI environment cleanup failed: /u);
+  },
+);
 
 test('a missing variable fails with its name and the exit code, without a request', async () => {
   const output = captureConsole();
@@ -254,11 +297,14 @@ test('cleanup deletes exactly the keys that each matrix lane provisions', async 
   const env = environment({
     ENV_KEY_PREFIX: expandRun(prefixTemplate, ''),
     NODE_LABELS: cleanupLabels,
+    GITHUB_RUN_ATTEMPT: '2',
   });
   expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(0);
   const deleted = calls.map((call) => call.url.split('/').pop());
 
+  // Attempt 1 is an earlier attempt of this run, so its lane keys are deleted too.
+  const earlierAttempt = created.map((key) => key.replace('-2-', '-1-'));
   expect(new Set(created).size).toBe(created.length);
-  expect(deleted.sort()).toStrictEqual(created.sort());
+  expect(deleted.sort()).toStrictEqual([...created, ...earlierAttempt].sort());
   expect(output.errors()).toEqual([]);
 });

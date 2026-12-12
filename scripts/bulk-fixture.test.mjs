@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, onTestFinished, test } from 'vitest';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const sdkHeader = `node:${JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version}`;
 const resourcesPath = '/v2/schema/proj/env/resources';
 const usersPath = '/v2/facts/proj/env/users';
 const bulkUsersPath = '/v2/facts/proj/env/bulk/users';
@@ -34,7 +35,7 @@ async function bulkFixture(fault) {
         const captured = { method: request.method, path, body, query: [...url.searchParams] };
         requests.push(captured);
         expect(request.headers.authorization).toBe('Bearer fixture-key');
-        expect(request.headers['x-permit-sdk-version']).toMatch(/^node:/);
+        expect(request.headers['x-permit-sdk-version']).toBe(sdkHeader);
         if (body) expect(request.headers['content-type']).toContain('application/json');
         function reply(status, value) {
           captured.status = status;
@@ -110,7 +111,7 @@ async function bulkFixture(fault) {
             'subject',
             'tenant',
           ]);
-          // list() requests the first page of 100 unless the caller chooses a page.
+          // list() sends page 1 and per_page 100 unless the caller passes page or perPage.
           expect(url.searchParams.get('page')).toBe('1');
           expect(url.searchParams.get('per_page')).toBe('100');
           const values = tuples.filter((tuple) =>
@@ -147,7 +148,7 @@ async function bulkFixture(fault) {
           }
         }
         if (path === usersPath && request.method === 'GET') {
-          expect([...url.searchParams.keys()]).toStrictEqual(['search', 'page', 'per_page']);
+          expect([...url.searchParams.keys()].sort()).toStrictEqual(['page', 'per_page', 'search']);
           expect(url.searchParams.get('page')).toBe('1');
           expect(url.searchParams.get('per_page')).toBe('100');
           const search = url.searchParams.get('search');
