@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createCipheriv } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import {
   mkdirSync,
   mkdtempSync,
@@ -139,6 +140,80 @@ test.each([
   expect(() => validatePackageSurface(inspectReleaseArchive(f.artifact), f.manifest)).toThrow(
     'unapproved file',
   );
+});
+
+function tarEntry(name, content) {
+  const header = Buffer.alloc(512);
+  header.write(name, 0, 100);
+  header.write('0000644\0', 100);
+  header.write('0000000\0', 108);
+  header.write('0000000\0', 116);
+  header.write(content.length.toString(8).padStart(11, '0') + '\0', 124);
+  header.write('00000000000\0', 136);
+  header.fill(' ', 148, 156);
+  header.write('0', 156);
+  header.write('ustar\0', 257);
+  header.write('00', 263);
+  let sum = 0;
+  for (const byte of header) sum += byte;
+  header.write(sum.toString(8).padStart(6, '0') + '\0 ', 148);
+  const padding = Buffer.alloc((512 - (content.length % 512)) % 512);
+  return Buffer.concat([header, content, padding]);
+}
+
+function writeRawArchive(f, entries) {
+  writeFileSync(f.artifact, gzipSync(Buffer.concat([...entries, Buffer.alloc(1024)])));
+}
+
+test.each([
+  [
+    'version',
+    (packed) => ({ ...packed, version: '3.0.1' }),
+    'Packed package metadata differs from reviewed version.',
+  ],
+  [
+    'dependencies',
+    (packed) => ({ ...packed, dependencies: { ...packed.dependencies, 'left-pad': '1.3.0' } }),
+    'Packed package metadata differs from reviewed dependencies.',
+  ],
+])('rejects packed %s drift from the reviewed manifest', (_name, change, message) => {
+  const f = fixture();
+  writeFileSync(join(f.packed, 'package.json'), JSON.stringify(change(f.manifest)));
+  f.pack();
+  expect(() => validatePackageSurface(inspectReleaseArchive(f.artifact), f.manifest)).toThrow(
+    message,
+  );
+});
+
+test('rejects a non-exact runtime dependency range even when packed and reviewed agree', () => {
+  const f = fixture();
+  const ranged = structuredClone(f.manifest);
+  ranged.dependencies.pino = '^8.21.0';
+  writeFileSync(join(f.packed, 'package.json'), JSON.stringify(ranged));
+  f.pack();
+  expect(() => validatePackageSurface(inspectReleaseArchive(f.artifact), ranged)).toThrow(
+    'Runtime dependencies must use exact versions.',
+  );
+});
+
+test('rejects an archive member that escapes the package directory', () => {
+  const f = fixture();
+  const manifest = Buffer.from(JSON.stringify(f.manifest));
+  writeRawArchive(f, [
+    tarEntry('package/package.json', manifest),
+    tarEntry('package/../x', Buffer.from('escape')),
+  ]);
+  expect(() => inspectReleaseArchive(f.artifact)).toThrow('Archive has an unsafe member name.');
+});
+
+test('rejects an archive that repeats a member', () => {
+  const f = fixture();
+  const manifest = Buffer.from(JSON.stringify(f.manifest));
+  writeRawArchive(f, [
+    tarEntry('package/package.json', manifest),
+    tarEntry('package/package.json', manifest),
+  ]);
+  expect(() => inspectReleaseArchive(f.artifact)).toThrow('Archive contains duplicate members.');
 });
 
 test('rejects wrong loader declaration metadata even when both files are present', () => {

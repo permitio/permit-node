@@ -130,6 +130,12 @@ test.each([
       v.deferrals.bulkCounts.status = 'COMPLETE';
     },
   ],
+  [
+    'curtainCall relabeled',
+    (v) => {
+      v.deferrals.curtainCall.status = 'UNAVAILABLE';
+    },
+  ],
 ])('rejects %s in the adopted Node contract', (_name, change) => {
   const plan = fixture();
   change(plan);

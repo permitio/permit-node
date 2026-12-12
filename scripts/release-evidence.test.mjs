@@ -1263,6 +1263,13 @@ test.each([
     'Cloud report differs from independently checked CI source.',
   ],
   [
+    'cloud proof from an earlier CI attempt',
+    (v, e) => {
+      e.ci.runAttempt = '2';
+    },
+    'Cloud report differs from independently checked CI source.',
+  ],
+  [
     'different cloud consumer lock',
     (v) => {
       cloudRun(v).consumerLockSha256 = '0'.repeat(64);

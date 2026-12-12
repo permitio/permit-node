@@ -71,6 +71,7 @@ executable contract is `scripts/release-evidence.mjs`; there is no schema 1 comp
 - Comparison: `id`, `baselineRunId`, `candidateRunId`, `status`, `assertions`.
 - Intentional difference: `id`, `changeId`.
 - Gates retain shared target UNAVAILABLE/PER-16345, Curtain Call OWNER_DEFERRED/PER-16574
+  (machine label; blocked on the shared Curtain Call contract and UI, PER-16430 and PER-16431)
   and bulk counts OWNER_DEFERRED/PER-9298.
 
 Statuses are PASSED, FAILED, INVALID or NOT_RUN. Counts are nonnegative safe integers; successful
@@ -134,6 +135,9 @@ environment's one to four PDP configurations, but a project-level credential can
 additional environment keys. Unknown/lost writes, failed initial capture, foreign or
 recycled/additive/changed children, incomplete pages or failed reads retain survivors and supply no
 fabricated cleanup credit. Only finite noncredential state and cleanup receipts cross jobs.
+A cloud proof assembled across attempts (a re-run that keeps an earlier attempt's passing jobs) is
+a CI result, not release evidence: release evidence requires the exact attempt of its independently
+checked CI source.
 
 Completion validates the received execution/native/run/cleanup/actual-lock bytes and emits a final
 set for each runtime, including original execution.json bytes. The pending producer receipt has
@@ -150,7 +154,8 @@ failed
 positions. Missing required inputs also return 2.
 
 `nodeReleaseReady` and `releaseReady` are computed for the adopted Node scope only. Shared five-SDK
-acceptance stays UNAVAILABLE and owner-deferred Curtain Call/bulk counts stay separate. Required
+acceptance stays UNAVAILABLE. Curtain Call stays blocked on the shared contract and UI (PER-16430,
+PER-16431) and bulk counts stay owner-deferred (PER-9298), both kept separate. Required
 user-attribute backend rollout PER-16954 remains UNAVAILABLE until independently verified adoption.
 Actual local evidence handoff remains an owner decision; no upload/release-asset channel is selected
 here. PR cloud fixture checks can succeed independently, while publication requires the complete

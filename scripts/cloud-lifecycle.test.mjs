@@ -39,7 +39,9 @@ function sealFor(env) {
 function openSealed(text, env) {
   const envelope = JSON.parse(text);
   const { key, aad } = sealFor(env);
-  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(envelope.iv, 'base64'));
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(envelope.iv, 'base64'), {
+    authTagLength: 16,
+  });
   decipher.setAAD(aad);
   decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
   return JSON.parse(
@@ -316,6 +318,14 @@ test.each([
     },
   ],
   [
+    'a truncated authentication tag',
+    (f) => {
+      const envelope = JSON.parse(readFileSync(join(f.directory, 'state.json'), 'utf8'));
+      envelope.tag = Buffer.from(envelope.tag, 'base64').subarray(0, 4).toString('base64');
+      writeFileSync(join(f.directory, 'state.json'), JSON.stringify(envelope));
+    },
+  ],
+  [
     'another project credential',
     (f) => {
       f.env.PROJECT_API_KEY = 'rotated-project-credential';
@@ -358,7 +368,7 @@ test('setup without the project credential refuses before any HTTP', async () =>
   expect(f.calls).toEqual([]);
 });
 
-test('a re-run attempt hands off and cleans up the environment an earlier attempt created', async () => {
+test('a re-run cleanup at a later attempt deletes the environment an earlier setup created', async () => {
   const f = boundary();
   await setup(f);
   f.env.GITHUB_RUN_ATTEMPT = '2';
@@ -371,6 +381,21 @@ test('a re-run attempt hands off and cleans up the environment an earlier attemp
   expect(f.calls.filter((call) => call.method === 'DELETE').map((call) => call.path)).toEqual([
     `/v2/projects/${project}/envs/${environment}`,
   ]);
+});
+
+test('a re-run after cleanup finished at attempt 1 refuses handoff and cleanup loudly', async () => {
+  const f = boundary();
+  await setup(f);
+  await cleanupTrustedCloud(f);
+  expect(f.hasEnvironment()).toBe(false);
+  f.env.GITHUB_RUN_ATTEMPT = '2';
+  await expect(handoffTrustedCloud({ ...f, mask: () => {} })).rejects.toThrow(
+    'credential handoff failed',
+  );
+  expect(readFileSync(f.output, 'utf8')).toBe('');
+  await expect(cleanupTrustedCloud(f)).rejects.toThrow('cleanup failed');
+  expect(f.lines).toEqual([diagnostic('environment:credential:ownership:by_key')]);
+  expect(f.calls.filter((call) => call.method === 'DELETE')).toHaveLength(1);
 });
 
 test('state from a later attempt than the current one refuses broad-key use', async () => {

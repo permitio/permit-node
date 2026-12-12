@@ -193,23 +193,35 @@ all four published PDP operations and verified owned cleanup. Forks and Dependab
 trusted cloud setup. A successful PR cloud run does not establish publication readiness.
 
 The publisher receives the archive from the same workflow run. Its SHA-256, metadata and committed
-source identity must match before npm executes. Computed Node publication acceptance also requires
-quality and security gates, exact local and trusted hosted evidence, migration comparisons,
-persisted inline user-role and async-copy proof, verified cleanup and backend rollout PER-16954.
+source identity must match before npm executes. The tagged commit must also be on `main`, and every
+check run named `CI` on that commit must have completed with success. Computed Node publication
+acceptance also requires quality and security gates, exact local and trusted hosted evidence,
+migration comparisons, persisted inline user-role and async-copy proof, verified cleanup and
+backend rollout PER-16954.
 The exact local-evidence handoff and rollout remain unavailable until approved and proven. The
-shared five-SDK target remains UNAVAILABLE/PER-16345; Curtain Call is OWNER_DEFERRED/PER-16574
-and bulk counts are OWNER_DEFERRED/PER-9298. No dispatch flag or manual boolean replaces proof.
+shared five-SDK target remains UNAVAILABLE/PER-16345. Curtain Call is blocked on the shared
+Curtain Call contract and UI (PER-16430, PER-16431); its machine label stays
+OWNER_DEFERRED/PER-16574. Bulk counts are OWNER_DEFERRED/PER-9298. No dispatch flag or manual
+boolean replaces proof.
 
-Owner steps for the release path, each applied only with a separate owner approval: once a
-check named exactly `SDK required checks` has been seen green on the final PR commit (a fork run
-and a trusted backend run), make it a required status check on the default branch, and confirm a
-missing or failing check blocks merge. Keep release publication behind the `production`
-environment's reviewers and the repository's release-tag rules, and never grant a bypass to get a
-release through.
+Owner steps for the release path are not applied yet. Each one needs a separate owner approval
+and runs only after the publication acceptance blockers above are cleared:
 
-Before an authorized release, an npm package owner verifies that the active Trusted Publisher binds
-`permitio/permit-node`, `node_sdk_publish.yaml` and `production`, with publication permission and
-appropriate account protection.
+1. Protect the `production` environment: required reviewers from the R&D team, self-review
+   prevented, admin bypass off, and deployments limited to release tags (`[0-9]*` and `v[0-9]*`).
+   Keep the name `production`, because the npm Trusted Publisher binds it.
+2. Add a tag ruleset, "Release tags", on `refs/tags/[0-9]*` and `refs/tags/v[0-9]*` that restricts
+   creation, update and deletion. Only repository administrators bypass it.
+3. Make the `SDK required checks` aggregate a required status check on the default branch, bound to
+   the GitHub Actions app (integration ID 15368). Add it only after the ruleset's admin bypass is
+   pull-request-only, never to a ruleset with an always bypass. Change only the required-check list;
+   keep every other rule and setting of the ruleset (strict checks, bypass mode, approvals, thread
+   resolution). Once the aggregate is renamed to `CI`, require that name instead.
+
+Before an authorized release, an npm package owner must verify that the active Trusted Publisher
+binds `permitio/permit-node`, `node_sdk_publish.yaml` and `production`, with publication permission
+and appropriate account protection. Provenance on a previously published version does not prove the
+current configuration; a package owner checks it in npm.
 No credentials belong in the archive, validation evidence or workflow logs. Website reference
 publication remains separate from npm publication.
 

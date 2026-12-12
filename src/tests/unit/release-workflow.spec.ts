@@ -227,7 +227,7 @@ for (const result of ['failure', 'cancelled', 'skipped']) {
     f.stubNpm('touch published\n');
     const checkedScript = 'node scripts/check-release-gates.mjs\n' + publishScript;
     const run = f.run(checkedScript, {
-      IS_PRERELEASE: 'false',
+      DIST_TAG: 'latest',
       GATE_STAGE: 'publication',
       GATE_RESULTS: JSON.stringify({
         candidate: { result },
@@ -235,9 +235,26 @@ for (const result of ['failure', 'cancelled', 'skipped']) {
       }),
     });
     expect(run.status).toBe(1);
+    expect(run.stderr).toContain('Required publication checks did not succeed: candidate.');
     expect(existsSync(join(f.cwd, 'published'))).toBe(false);
   });
 }
+
+test('every successful publication gate lets the chosen dist-tag publish', () => {
+  const f = fixture();
+  f.stubNpm('touch published\n');
+  const checkedScript = 'node scripts/check-release-gates.mjs\n' + publishScript;
+  const run = f.run(checkedScript, {
+    DIST_TAG: 'latest',
+    GATE_STAGE: 'publication',
+    GATE_RESULTS: JSON.stringify({
+      candidate: { result: 'success' },
+      'publication-acceptance': { result: 'success' },
+    }),
+  });
+  expect(run.status, run.stderr).toBe(0);
+  expect(existsSync(join(f.cwd, 'published'))).toBe(true);
+});
 
 for (const distTag of ['latest', 'latest-2', 'rc']) {
   for (const status of [0, 42]) {

@@ -2209,8 +2209,8 @@ jobs:
           # END TRUSTED_CLOUD_SETUP
       # state.json is sealed with a key derived from PROJECT_API_KEY, so the artifact holds
       # no readable project, organization or environment identifier; fixture.json holds
-      # only names derived from the run ID. Seven days leaves room to re-run a failed
-      # cloud-test or cloud-cleanup job, which reads this artifact from the earlier attempt.
+      # only names derived from the run ID. Seven days leaves room to re-run a cloud-cleanup
+      # that failed before deletion, which reads this artifact from the earlier attempt.
       - name: Preserve finite owned state for independent cleanup
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -2737,14 +2737,13 @@ jobs:
                 ),
               'lifecycle:state',
             );
+            const iv = Buffer.from(envelope.iv, 'base64');
+            const tag = Buffer.from(envelope.tag, 'base64');
+            requireValid3(iv.length === 12 && tag.length === 16, 'lifecycle:state-seal');
             try {
-              const decipher = createDecipheriv(
-                'aes-256-gcm',
-                seal.key,
-                Buffer.from(envelope.iv, 'base64'),
-              );
+              const decipher = createDecipheriv('aes-256-gcm', seal.key, iv, { authTagLength: 16 });
               decipher.setAAD(seal.aad);
-              decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
+              decipher.setAuthTag(tag);
               opened = Buffer.concat([
                 decipher.update(Buffer.from(envelope.data, 'base64')),
                 decipher.final(),
@@ -3867,14 +3866,13 @@ jobs:
                 ),
               'lifecycle:state',
             );
+            const iv = Buffer.from(envelope.iv, 'base64');
+            const tag = Buffer.from(envelope.tag, 'base64');
+            requireValid4(iv.length === 12 && tag.length === 16, 'lifecycle:state-seal');
             try {
-              const decipher = createDecipheriv(
-                'aes-256-gcm',
-                seal.key,
-                Buffer.from(envelope.iv, 'base64'),
-              );
+              const decipher = createDecipheriv('aes-256-gcm', seal.key, iv, { authTagLength: 16 });
               decipher.setAAD(seal.aad);
-              decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
+              decipher.setAuthTag(tag);
               opened = Buffer.concat([
                 decipher.update(Buffer.from(envelope.data, 'base64')),
                 decipher.final(),

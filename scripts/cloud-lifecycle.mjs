@@ -125,6 +125,9 @@ function regularBytes(file, maximum = 64 * 1024) {
 // environment identifier, under a key derived from the project credential, which every step
 // that reads or writes the state already holds. The derivation is bound to the run, not the
 // attempt, so a re-run attempt can open state an earlier attempt saved.
+// Rotating PROJECT_API_KEY makes the saved state unopenable, so cleanup refuses with
+// lifecycle:state-seal and deletes nothing. Recover manually: find the environment whose key is
+// node-acceptance-<runId>-<attempt> in the project and delete it.
 const sealedStateSize = 96 * 1024;
 const plainStateSize = 64 * 1024;
 
@@ -180,10 +183,13 @@ function openState(text, seal) {
       [envelope.iv, envelope.tag, envelope.data].every((part) => typeof part === 'string'),
     'lifecycle:state',
   );
+  const iv = Buffer.from(envelope.iv, 'base64');
+  const tag = Buffer.from(envelope.tag, 'base64');
+  requireValid(iv.length === 12 && tag.length === 16, 'lifecycle:state-seal');
   try {
-    const decipher = createDecipheriv('aes-256-gcm', seal.key, Buffer.from(envelope.iv, 'base64'));
+    const decipher = createDecipheriv('aes-256-gcm', seal.key, iv, { authTagLength: 16 });
     decipher.setAAD(seal.aad);
-    decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
+    decipher.setAuthTag(tag);
     opened = Buffer.concat([
       decipher.update(Buffer.from(envelope.data, 'base64')),
       decipher.final(),
@@ -209,7 +215,9 @@ function savePrivateState(file, value, seal, first = false) {
 
 /**
  * Accepts state saved by this run's current or an earlier attempt, so "Re-run failed jobs" can
- * hand off or clean up the environment an earlier attempt's setup created.
+ * open the state an earlier attempt's setup saved. That helps only while the environment still
+ * exists, as after a cloud-cleanup that failed before deletion. Once an earlier attempt deleted
+ * it, a re-run's handoff fails and its cleanup reports environment:credential:ownership:by_key.
  */
 function sameRun(saved, ci) {
   return (

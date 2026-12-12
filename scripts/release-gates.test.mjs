@@ -1,7 +1,8 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { parse } from 'yaml';
 import { expect, onTestFinished, test } from 'vitest';
 import { checkGateResults } from '#scripts/check-release-gates.mjs';
 import { validateReviewedVersion } from '#scripts/check-release-tag.mjs';
@@ -64,6 +65,22 @@ test('publication acceptance is an explicit failing placeholder in the publish w
   });
   expect(run.status).toBe(1);
   expect(run.stderr).toContain('::error::Publication acceptance is not wired yet');
+});
+
+test('publication acceptance is one unconditional failing step with the exact message', () => {
+  const workflow = parse(readFileSync('.github/workflows/node_sdk_publish.yaml', 'utf8'));
+  const job = workflow.jobs['publication-acceptance'];
+  expect(job).not.toHaveProperty('if');
+  expect(job).not.toHaveProperty('continue-on-error');
+  expect(job.steps).toHaveLength(1);
+  const [step] = job.steps;
+  expect(step).not.toHaveProperty('if');
+  expect(step).not.toHaveProperty('continue-on-error');
+  expect(step.run).toBe(
+    "echo '::error::Publication acceptance is not wired yet: this workflow does not yet provide " +
+      'the Node release evidence that scripts/check-publication-readiness.mjs validates, so npm ' +
+      "publication is blocked.' >&2\nexit 1\n",
+  );
 });
 
 // Not the publish workflow's invocation (that job is a placeholder above): with its dependencies
@@ -134,6 +151,72 @@ test.each([
   ),
 );
 
+function repositoryWithMainAndBranch({ withOriginMain = true } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'permit-tag-main-'));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', ...args],
+      { cwd: root, encoding: 'utf8' },
+    ).trim();
+  git('init', '--quiet', '--initial-branch=main');
+  git('commit', '--quiet', '--allow-empty', '--no-gpg-sign', '-m', 'merged to main');
+  const merged = git('rev-parse', 'HEAD');
+  if (withOriginMain) git('update-ref', 'refs/remotes/origin/main', merged);
+  git('checkout', '--quiet', '-b', 'feature');
+  git('commit', '--quiet', '--allow-empty', '--no-gpg-sign', '-m', 'never merged');
+  return { root, merged, unmerged: git('rev-parse', 'HEAD') };
+}
+
+function publishAncestryStep(root, sha) {
+  const workflow = parse(readFileSync('.github/workflows/node_sdk_publish.yaml', 'utf8'));
+  const step = workflow.jobs.publish_node_sdk.steps.find(
+    (candidate) => candidate.name === 'Require the tagged commit to be on main',
+  );
+  return spawnSync('bash', ['--noprofile', '--norc', '-euo', 'pipefail', '-c', step.run], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, GITHUB_SHA: sha },
+  });
+}
+
+test('the publish job refuses a tagged commit that is not on origin/main', () => {
+  const { root, unmerged } = repositoryWithMainAndBranch();
+  const run = publishAncestryStep(root, unmerged);
+  expect(run.status).toBe(1);
+  expect(run.stderr).toContain('::error::Release tag commit is not on origin/main');
+});
+
+test('the publish job passes a tagged commit that is on origin/main', () => {
+  const { root, merged } = repositoryWithMainAndBranch();
+  expect(publishAncestryStep(root, merged).status).toBe(0);
+});
+
+test('the publish job reads full history and both tag checks before npm runs', () => {
+  const { jobs } = parse(readFileSync('.github/workflows/node_sdk_publish.yaml', 'utf8'));
+  const job = jobs.publish_node_sdk;
+  expect(job.permissions.checks).toBe('read');
+  const checkout = job.steps.find((step) => step.uses?.startsWith('actions/checkout@'));
+  expect(checkout.with['fetch-depth']).toBe(0);
+  const names = job.steps.map((step) => step.name);
+  const publish = names.indexOf('Publish package to NPM');
+  for (const name of [
+    'Require the tagged commit to be on main',
+    "Require the tagged commit's CI check to have passed",
+  ])
+    expect(names.indexOf(name)).toBeGreaterThanOrEqual(0);
+  expect(names.indexOf('Require the tagged commit to be on main')).toBeLessThan(publish);
+  expect(names.indexOf("Require the tagged commit's CI check to have passed")).toBeLessThan(
+    publish,
+  );
+});
+
+test('the publish job fails closed when origin/main is missing', () => {
+  const { root, merged } = repositoryWithMainAndBranch({ withOriginMain: false });
+  expect(publishAncestryStep(root, merged).status).not.toBe(0);
+});
+
 test.each(['3.0.0', 'v3.0.0', 'v3.0.0+reviewed'])('permits reviewed tag %s', (tag) => {
   expect(validateReviewedVersion({ version: '3.0.0', tag, prerelease: 'false' })).toBe('3.0.0');
 });
@@ -185,6 +268,32 @@ test('changing an unavailable label cannot fabricate accepted publication eviden
     'Source provenance changed without a reviewed contract baseline update.',
   );
 });
+
+const ciNames = ['candidate', 'test', 'cleanup'];
+function ciGood() {
+  return Object.fromEntries(ciNames.map((name) => [name, { result: 'success' }]));
+}
+test('a passing CI stage is exactly candidate, test and cleanup', () => {
+  expect(() => checkGateResults(ciGood(), 'ci')).not.toThrow();
+  expect(() => checkGateResults({ ...ciGood(), cloud: { result: 'success' } }, 'ci')).toThrow(
+    'Missing or unexpected required jobs for ci.',
+  );
+});
+for (const name of ['test', 'cleanup']) {
+  test.each(['failure', 'cancelled', 'skipped', undefined])(
+    '%s prevents the CI stage for ' + name,
+    (result) => {
+      const jobs = ciGood();
+      jobs[name] = { result };
+      expect(() => checkGateResults(jobs, 'ci')).toThrow(name);
+    },
+  );
+  test('missing CI ' + name + ' cannot pass', () => {
+    const jobs = ciGood();
+    delete jobs[name];
+    expect(() => checkGateResults(jobs, 'ci')).toThrow('Missing');
+  });
+}
 
 const cloudNames = ['candidate', 'cloud-setup', 'cloud-test', 'cloud-cleanup'];
 function cloudGood() {

@@ -49,6 +49,7 @@ jobs:
     environment: production
     permissions:
       contents: read
+      checks: read # Reads the CI check run of the tagged commit
       id-token: write # Required for npm Trusted Publishing (OIDC)
     env:
       NODE_AUTH_TOKEN: ''
@@ -57,6 +58,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # Full history, so origin/main can contain the tagged commit
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -71,6 +73,16 @@ jobs:
           GATE_STAGE: publication
           GATE_RESULTS: ${{ toJSON(needs) }}
         run: node scripts/check-release-gates.mjs
+      - name: Require the tagged commit to be on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo '::error::Release tag commit is not on origin/main; tag only merged main commits.' >&2
+            exit 1
+          fi
+      - name: Require the tagged commit's CI check to have passed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-commit-ci.mjs
       - name: Verify bundled npm supports Trusted Publishing
         run: node scripts/check-publish-runtime.mjs
       - name: Download the exact tested and scanned archive
