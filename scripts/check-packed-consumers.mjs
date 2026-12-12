@@ -33,6 +33,21 @@ function checked(command, args, { cwd, env = process.env, timeout = 120_000 } = 
   return result.stdout;
 }
 
+/**
+ * Reads a migration guide's TypeScript examples in order. A block whose first line is
+ * `// Before (2.x)` shows removed 2.x code and is not compiled; every other block must compile
+ * against the 3.0 package.
+ *
+ * @param {string} markdown - Guide text.
+ * @returns {{ code: string, before: boolean }[]} The ```ts blocks.
+ */
+export function guideExamples(markdown) {
+  return [...markdown.matchAll(/^```ts\n([\s\S]*?)\n```$/gmu)].map((match) => ({
+    code: match[1],
+    before: match[1].startsWith('// Before (2.x)'),
+  }));
+}
+
 /** Installs and checks supplied bytes in an external directory using local customer fixtures. */
 export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 }) {
   artifact = resolve(artifact);
@@ -48,7 +63,8 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
       join(consumer, 'package.json'),
       JSON.stringify({
         private: true,
-        dependencies: { permitio: `file:${artifact}` },
+        // The guide's OPA hook example (W2) types its hook with Axios, which the customer owns.
+        dependencies: { axios: manifest.dependencies.axios, permitio: `file:${artifact}` },
         packageManager: manifest.packageManager,
       }),
     );
@@ -75,9 +91,15 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
         join(consumer, `public-reference.${extension}`),
       );
     }
-    const guide = /```ts\n([\s\S]*?)\n```/u.exec(readFileSync(join(root, 'MIGRATION.md'), 'utf8'));
-    if (!guide) throw new Error('Migration guide has no complete TypeScript example.');
-    writeFileSync(join(consumer, 'guide.mts'), guide[1]);
+    const examples = guideExamples(readFileSync(join(root, 'MIGRATION.md'), 'utf8')).filter(
+      (example) => !example.before,
+    );
+    if (examples.length === 0) throw new Error('Migration guide has no 3.0 TypeScript examples.');
+    const guides = examples.map((example, index) => {
+      const file = `guide-${index}.mts`;
+      writeFileSync(join(consumer, file), example.code);
+      return file;
+    });
     const compiler = join(root, 'node_modules/typescript/bin/tsc');
     const modes = [];
     for (const [module, moduleResolution] of [
@@ -88,7 +110,7 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
       const files = [
         'consumer.mts',
         'types.mts',
-        'guide.mts',
+        ...guides,
         'public-reference.mts',
         ...(module === 'ESNext'
           ? []

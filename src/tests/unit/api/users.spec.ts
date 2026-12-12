@@ -35,8 +35,9 @@ describe('UsersApi (unit)', () => {
       expect(result).toEqual(response);
       expect(rest.last?.method).toBe('GET');
       expect(rest.last?.path).toBe(USERS);
-      // Like listDetailed(), users.list defaults to page 1 of 100 rather than the API's own
-      // smaller page size; omitted filters are absent.
+      // Like the other grouped list methods and
+      // resourceInstances/relationshipTuples.listDetailed(), users.list defaults to page 1 of 100
+      // rather than the API's own smaller page size; omitted filters are absent.
       expect(rest.last?.params).toEqual({ page: '1', per_page: '100' });
     });
 

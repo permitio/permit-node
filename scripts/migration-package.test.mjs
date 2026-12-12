@@ -8,6 +8,9 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
+import { guideExamples } from '#scripts/check-packed-consumers.mjs';
 
 const repo = process.cwd();
 const fixtures = resolve('scripts/fixtures/migration');
@@ -16,6 +19,40 @@ let directory;
 let consumer;
 let skill;
 let artifact;
+
+// Each removed method's 2.x parameters (DeprecatedApiClient on main), named as the scanner's hints
+// name them, so every emitted hint compiles with the arguments a 2.x call could pass.
+const LEGACY_PARAMETERS = {
+  listUsers: '',
+  listRoles: '',
+  listConditionSets: 'type: ConditionSetType, page: number, perPage: number',
+  listConditionSetsRules: 'page: number, perPage: number',
+  getUser: 'key: string',
+  getTenant: 'key: string',
+  listTenants: 'page?: number',
+  getRole: 'key: string',
+  getAssignedRoles: 'user: string, tenant?: string',
+  createResource: 'data: ResourceCreate',
+  updateResource: 'key: string, data: ResourceUpdate',
+  deleteResource: 'key: string',
+  createUser: 'data: UserCreate',
+  syncUser: 'data: UserCreate',
+  updateUser: 'key: string, data: UserUpdate',
+  deleteUser: 'key: string',
+  createTenant: 'data: TenantCreate',
+  updateTenant: 'key: string, data: TenantUpdate',
+  deleteTenant: 'key: string',
+  createRole: 'data: RoleCreate',
+  updateRole: 'key: string, data: RoleUpdate',
+  deleteRole: 'key: string',
+  assignRole: 'data: RoleAssignmentCreate',
+  unassignRole: 'data: RoleAssignmentRemove',
+  createConditionSet: 'data: ConditionSetCreate',
+  updateConditionSet: 'key: string, data: ConditionSetUpdate',
+  deleteConditionSet: 'key: string',
+  assignConditionSetRule: 'data: ConditionSetRuleCreate',
+  unassignConditionSetRule: 'data: ConditionSetRuleRemove',
+};
 
 function command(executable, args, cwd) {
   const result = spawnSync(executable, args, { cwd, encoding: 'utf8', timeout: 120_000 });
@@ -38,11 +75,12 @@ beforeAll(async () => {
   artifact = suppliedArtifact
     ? resolve(suppliedArtifact)
     : join(directory, `permitio-${sdkManifest.version}.tgz`);
+  // The guide's OPA hook example (W2) types its hook with Axios, which the customer owns.
   await writeFile(
     join(consumer, 'package.json'),
     JSON.stringify({
       private: true,
-      dependencies: { permitio: `file:${artifact}` },
+      dependencies: { axios: sdkManifest.dependencies.axios, permitio: `file:${artifact}` },
     }),
   );
   await writeFile(
@@ -58,12 +96,15 @@ beforeAll(async () => {
   command('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts'], consumer);
   await cp(join(fixtures, 'after', 'consumer.mts'), join(consumer, 'consumer.mts'));
   await cp(join(fixtures, 'after', 'consumer.cts'), join(consumer, 'consumer.cts'));
+  await cp(join(fixtures, 'after', 'customer.mjs'), join(consumer, 'customer.mjs'));
   await cp(join(fixtures, 'types.mts'), join(consumer, 'types.mts'));
   await cp(join(fixtures, 'types.cts'), join(consumer, 'types.cts'));
   const guide = await readFile(join(repo, 'MIGRATION.md'), 'utf8');
-  const complete = /```ts\n([\s\S]*?)\n```/u.exec(guide);
-  if (!complete) throw new Error('Complete migration guide example is missing.');
-  await writeFile(join(consumer, 'guide.mts'), complete[1]);
+  const examples = guideExamples(guide).filter((example) => !example.before);
+  if (examples.length === 0) throw new Error('The migration guide has no 3.0 examples.');
+  for (const [index, example] of examples.entries()) {
+    await writeFile(join(consumer, `guide-${index}.mts`), example.code);
+  }
   await writeFile(
     join(consumer, 'tsconfig.json'),
     JSON.stringify({
@@ -79,11 +120,14 @@ beforeAll(async () => {
         verbatimModuleSyntax: true,
         isolatedModules: true,
         skipLibCheck: false,
+        // The migrated 2.x customer stays JavaScript; check it with the same strict flags.
+        allowJs: true,
+        checkJs: true,
         typeRoots: [join(repo, 'node_modules', '@types')],
         types: ['node'],
         outDir: 'compiled',
       },
-      include: ['*.mts', '*.cts'],
+      include: ['*.mts', '*.cts', '*.mjs'],
     }),
   );
   command('pnpm', ['exec', 'tsc', '-p', join(consumer, 'tsconfig.json')], repo);
@@ -139,15 +183,26 @@ describe('packed customer migration tooling', () => {
     const syncAction = report.findings.find((item) => item.action.includes('api.users.sync('));
     expect(listAction.action).toContain('(await api.users.list()).data');
     expect(syncAction.action).toContain('(await api.users.sync(data)).user');
-    const listExpression = listAction.action.slice(4).split(';')[0];
-    const syncExpression = syncAction.action.slice(4).split(';')[0];
+    const lines = (await readFile(join(fixtures, 'before', 'customer.mjs'), 'utf8')).split('\n');
+    const hints = report.findings
+      .filter((item) => item.id === 'A1')
+      .map((item) => ({
+        method: /\bapi\.(\w+)\(/u.exec(lines[item.line - 1])?.[1],
+        expression: /^Use (.+); verify arguments and result shape\.$/u.exec(item.action)?.[1],
+      }));
+    expect(hints.map((hint) => hint.method).toSorted()).toEqual(
+      Object.keys(LEGACY_PARAMETERS).toSorted(),
+    );
+    expect(hints.every((hint) => hint.expression !== undefined)).toBe(true);
+    const parameters = Object.values(LEGACY_PARAMETERS).join(', ');
+    const types = new Set([...parameters.matchAll(/: ([A-Z]\w+)/gu)].map((match) => match[1]));
     const migrated = [
-      "import type { IPermitApi } from 'permitio';",
+      `import type { IPermitApi, ${[...types].join(', ')} } from 'permitio';`,
       'declare const api: IPermitApi;',
-      "declare const data: Parameters<IPermitApi['users']['sync']>[0];",
-      `const users = ${listExpression};`,
-      `const user = ${syncExpression};`,
-      'void [users, user];',
+      ...hints.map(
+        ({ method, expression }) =>
+          `export async function ${method}(${LEGACY_PARAMETERS[method]}) { return ${expression}; }`,
+      ),
     ].join('\n');
     await writeFile(join(consumer, 'emitted-hints.mts'), migrated);
     command('pnpm', ['exec', 'tsc', '-p', join(consumer, 'tsconfig.json')], repo);
@@ -163,7 +218,12 @@ describe('packed customer migration tooling', () => {
     const report = JSON.parse(result.stdout);
     expect(report.status).toBe('COMPLETE');
     expect(report.findings).toEqual([]);
-    expect(report.scanned).toEqual(['consumer.cts', 'consumer.mts', 'package.json']);
+    expect(report.scanned).toEqual([
+      'consumer.cts',
+      'consumer.mts',
+      'customer.mjs',
+      'package.json',
+    ]);
   });
 
   it.each([
@@ -209,6 +269,11 @@ describe('packed customer migration tooling', () => {
     expect(report.findings).toEqual([]);
   });
 
+  it('ships a skill workspace that stops instead of installing with another pnpm', async () => {
+    const workspace = parse(await readFile(join(skill, 'pnpm-workspace.yaml'), 'utf8'));
+    expect(workspace.pmOnFail).toBe('error');
+  });
+
   it('fails clearly when the copied compiler prerequisite is absent', async () => {
     const bare = join(directory, 'bare-skill');
     await cp(join(consumer, 'node_modules/permitio/skills/permit-node-3-migration'), bare, {
@@ -239,6 +304,7 @@ describe('packed customer migration tooling', () => {
     expect(
       new Set([...docs[1].matchAll(/^- \*\*([A-Z]\d+)\*\*/gmu)].map((match) => match[1])),
     ).toEqual(new Set(headings));
+    expect(guideExamples(docs[2])).toEqual(guideExamples(docs[0]));
     const reference = await readFile(join(skill, 'references/changes.md'), 'utf8');
     const link = /\[the customer migration skill\]\(([^)]+)\)/u.exec(reference);
     expect(link).not.toBeNull();
@@ -248,6 +314,15 @@ describe('packed customer migration tooling', () => {
     const report = await scan(join(fixtures, 'before'));
     for (const item of report.findings) expect(headings).toContain(item.id);
   });
+
+  it.each(['F1', 'E1', 'E2', 'W1', 'W2', 'T1', 'T2'])(
+    'shows %s as 2.x code followed by its compiled 3.0 replacement',
+    async (id) => {
+      const guide = await readFile(join(repo, 'MIGRATION.md'), 'utf8');
+      const section = guide.split(/^### /mu).find((text) => text.startsWith(`${id} —`));
+      expect(guideExamples(section).map((example) => example.before)).toEqual([true, false]);
+    },
+  );
 
   it.each(['esm', 'commonjs'])(
     'runs strict %s consumer through meaningful real loopback requests',

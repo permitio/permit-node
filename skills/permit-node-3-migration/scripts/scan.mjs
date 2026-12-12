@@ -1,6 +1,6 @@
 import { lstat, open, readdir, readFile, realpath } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -95,9 +95,11 @@ const FLAT = {
   listConditionSetsRules: 'api.conditionSetRules.list({ page, perPage })',
   getUser: 'api.users.get(key)',
   getTenant: 'api.tenants.get(key)',
-  listTenants: 'api.tenants.list({ page })',
+  // 2.x sent only the page, so the API's 30-row default numbered the pages. The optional
+  // arguments are spread so the hints compile with exactOptionalPropertyTypes.
+  listTenants: 'api.tenants.list({ ...(page !== undefined && { page }), perPage: 30 })',
   getRole: 'api.roles.get(key)',
-  getAssignedRoles: 'api.users.getAssignedRoles({ user, tenant })',
+  getAssignedRoles: 'api.users.getAssignedRoles({ user, ...(tenant !== undefined && { tenant }) })',
   createResource: 'api.resources.create(data)',
   updateResource: 'api.resources.update(key, data)',
   deleteResource: 'api.resources.delete(key)',
@@ -119,6 +121,15 @@ const FLAT = {
   assignConditionSetRule: 'api.conditionSetRules.create(data)',
   unassignConditionSetRule: 'api.conditionSetRules.delete(data)',
 };
+const UNPAGED_LIST_TENANTS = 'api.tenants.list({ perPage: 30 })';
+// Grouped lists that sent no pagination in 2.x (the API's 30 rows) and now default to 100.
+const DEFAULT_PAGE_SIZE_CHANGED = new Set([
+  'users.list',
+  'tenants.list',
+  'tenants.listTenantUsers',
+  'resourceInstances.list',
+  'relationshipTuples.list',
+]);
 const REMOVED = new Set([
   'DeprecatedApiClient',
   'IDeprecatedPermitApi',
@@ -151,12 +162,26 @@ const WRAPPERS = new Set(['.vue', '.svelte', '.astro', '.mdx']);
 const HTML = new Set(['.html', '.htm']);
 // Excluded wherever they appear.
 const DEPENDENCY_DIRECTORIES = new Set(['node_modules', '.git']);
+// Package manager stores and vendored releases: .pnpm-store wherever it appears, and these
+// directly inside a .yarn directory. A Yarn release alone is larger than the default size limit.
+const TOOLING_DIRECTORIES = new Set(['.pnpm-store']);
+const YARN_TOOLING_DIRECTORIES = new Set(['releases', 'plugins', 'unplugged']);
 // Excluded only directly inside a package root (a directory with a package.json), so a source
 // folder that happens to be called build or dist deeper in the tree is still scanned.
 const OUTPUT_DIRECTORIES = new Set(['build', 'dist', 'coverage', '.next']);
 const RUNTIME_PINS = new Set(['.nvmrc', '.node-version', '.tool-versions', 'Dockerfile']);
-// An extensionless file with one of these interpreters in its shebang is a script source.
-const SHEBANG = /^#![^\n]*\b(node|nodejs|ts-node|tsx|bun|deno)\b/u;
+// Shebang interpreters whose extensionless scripts are scanned, and the extension each parses as.
+const INTERPRETERS = new Map([
+  ['node', '.js'],
+  ['nodejs', '.js'],
+  ['ts-node', '.ts'],
+  ['tsx', '.ts'],
+  ['bun', '.ts'],
+  ['deno', '.ts'],
+]);
+// Package runners that start the command named after them, as in `env -S npx tsx`.
+const RUNNERS = new Set(['npx', 'pnpx', 'bunx']);
+const ENV_OPTIONS_WITH_VALUES = new Set(['-u', '--unset', '-C', '--chdir']);
 // Packages permitio 2.x installed that 3.0 no longer does (MIGRATION.md C3).
 const FORMER_TRANSITIVE = new Set([
   '@bitauth/libauth',
@@ -183,8 +208,47 @@ const RESULTS = {
   'relationshipTuples.bulkUnRelationshipTuples': 'bulk',
 };
 
+/**
+ * The module an `npm:` specifier (Deno, Bun) loads, without its version: `npm:permitio@2/x` is
+ * `permitio/x`. Other specifiers are returned unchanged.
+ *
+ * @param {unknown} specifier - A module specifier, or undefined when it is not a literal.
+ * @returns {unknown} The specifier as a package name and optional subpath.
+ */
+function moduleName(specifier) {
+  if (typeof specifier !== 'string' || !specifier.startsWith('npm:')) return specifier;
+  return specifier.replace(/^npm:\/?((?:@[^/@]+\/)?[^/@]+)(?:@[^/]*)?/u, '$1');
+}
+
 function sdkPath(path) {
-  return path === 'permitio' || path?.startsWith('permitio/');
+  const name = moduleName(path);
+  return name === 'permitio' || name?.startsWith('permitio/');
+}
+
+/**
+ * The extension to parse an extensionless script as, when its shebang starts a supported
+ * interpreter directly, through env (after its options and variable assignments) or through a
+ * package runner. The interpreter is matched by command name, never by a word in its path.
+ *
+ * @param {string} text - The file's text; only its first line is read.
+ * @returns {string | undefined} `.js` or `.ts`, or undefined when it is not a script source.
+ */
+function shebangExtension(text) {
+  if (!text.startsWith('#!')) return undefined;
+  const words = text.slice(2).split('\n', 1)[0].trim().split(/\s+/u);
+  const command = (index) => words[index]?.split('/').at(-1);
+  let index = 0;
+  if (command(index) === 'env') {
+    index++;
+    while (words[index]?.startsWith('-') || words[index]?.includes('=')) {
+      index += ENV_OPTIONS_WITH_VALUES.has(words[index]) ? 2 : 1;
+    }
+  }
+  if (RUNNERS.has(command(index))) {
+    index++;
+    while (words[index]?.startsWith('-')) index++;
+  }
+  return INTERPRETERS.get(command(index));
 }
 
 function literal(node) {
@@ -218,9 +282,16 @@ function instance(origin) {
 }
 
 function packageName(specifier) {
-  if (typeof specifier !== 'string' || /^(?:[./]|node:|[a-z]+:)/u.test(specifier)) return undefined;
-  const parts = specifier.split('/');
-  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+  const name = moduleName(specifier);
+  if (typeof name !== 'string' || /^(?:[./]|node:|[a-z]+:)/u.test(name)) return undefined;
+  const parts = name.split('/');
+  return name.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+}
+
+/** Whether an import or export is erased at compile time: `import type`, `export type`. */
+function typeOnly(node) {
+  if (ts.isImportDeclaration(node)) return node.importClause?.isTypeOnly === true;
+  return (ts.isExportDeclaration(node) || ts.isImportEqualsDeclaration(node)) && node.isTypeOnly;
 }
 
 function property(origin, key) {
@@ -267,9 +338,139 @@ function unwrap(node) {
   return node;
 }
 
+/** Whether a grouped list call's options literal names a perPage other than `undefined`. */
+function setsPerPage(argument) {
+  const options = unwrap(argument);
+  return (
+    options !== undefined &&
+    ts.isObjectLiteralExpression(options) &&
+    options.properties.some(
+      (item) =>
+        (ts.isPropertyAssignment(item) || ts.isShorthandPropertyAssignment(item)) &&
+        (literal(item.name) ?? item.name.getText()) === 'perPage' &&
+        !(ts.isPropertyAssignment(item) && item.initializer.getText() === 'undefined'),
+    )
+  );
+}
+
+/** The outermost `&&` or `||` expression a node is an operand of, through `(...)` and `!`. */
+function logicalRoot(node) {
+  let root;
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    if (
+      ts.isBinaryExpression(parent) &&
+      [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken].includes(
+        parent.operatorToken.kind,
+      )
+    ) {
+      root = parent;
+    } else if (
+      !ts.isParenthesizedExpression(parent) &&
+      !(ts.isPrefixUnaryExpression(parent) && parent.operator === ts.SyntaxKind.ExclamationToken)
+    ) {
+      break;
+    }
+  }
+  return root;
+}
+
 function within(root, path) {
   const name = relative(root, path);
   return name === '' || (!isAbsolute(name) && name !== '..' && !name.startsWith(`..${sep}`));
+}
+
+const HTML_SPACE = new Set(['\t', '\n', '\f', '\r', ' ']);
+
+/** Whether a script type marks a data block that browsers never run. */
+function dataBlock(type) {
+  return (
+    type === 'importmap' ||
+    type === 'speculationrules' ||
+    /^(?:application|text)\/(?:[\w.-]+\+)?json$/u.test(type)
+  );
+}
+
+/**
+ * Reads the attributes of an HTML start tag in one pass, following HTML's attribute syntax:
+ * a name, then optionally `=` and a quoted or unquoted value. `>` inside quotes does not end it.
+ *
+ * @param {string} text - Lowercased HTML.
+ * @param {number} at - The index just after the tag name.
+ * @returns {{ attributes: Map<string, string>, end: number } | undefined} The attributes and the
+ * index of the closing `>`, or undefined when the text ends inside the tag (HTML drops it).
+ */
+function startTag(text, at) {
+  const attributes = new Map();
+  while (at < text.length && text[at] !== '>') {
+    if (HTML_SPACE.has(text[at]) || text[at] === '/') {
+      at++;
+      continue;
+    }
+    const nameStart = at++;
+    while (at < text.length && !HTML_SPACE.has(text[at]) && !'/>='.includes(text[at])) at++;
+    const name = text.slice(nameStart, at);
+    while (HTML_SPACE.has(text[at])) at++;
+    let value = '';
+    if (text[at] === '=') {
+      at++;
+      while (HTML_SPACE.has(text[at])) at++;
+      if (text[at] === '"' || text[at] === "'") {
+        const quoteEnd = text.indexOf(text[at], at + 1);
+        if (quoteEnd === -1) return undefined;
+        value = text.slice(at + 1, quoteEnd);
+        at = quoteEnd + 1;
+      } else {
+        const valueStart = at;
+        while (at < text.length && !HTML_SPACE.has(text[at]) && text[at] !== '>') at++;
+        value = text.slice(valueStart, at);
+      }
+    }
+    if (!attributes.has(name)) attributes.set(name, value);
+  }
+  return at < text.length ? { attributes, end: at } : undefined;
+}
+
+/** The index of the end tag that closes a script body starting at `from`, or -1 at none. */
+function scriptEnd(text, from) {
+  let end = text.indexOf('</script', from);
+  while (end !== -1) {
+    const next = text[end + '</script'.length];
+    if (next === undefined || next === '/' || next === '>' || HTML_SPACE.has(next)) return end;
+    end = text.indexOf('</script', end + 1);
+  }
+  return -1;
+}
+
+/**
+ * Whether HTML has an inline script the scanner cannot parse: a script element without a `src`
+ * attribute and with a nonblank body (a `<!--` wrapper included), unless its type marks JSON
+ * data, an import map or speculation rules. Unknown types count as scripts. Linear in the text.
+ *
+ * @param {string} html - The HTML text.
+ * @returns {boolean} True when the file needs manual inspection.
+ */
+function hasInlineScript(html) {
+  const text = html.toLowerCase();
+  let at = text.indexOf('<script');
+  while (at !== -1) {
+    const next = text[at + '<script'.length];
+    // `<scripts>` or `<script-panel>` is another element.
+    if (next !== undefined && next !== '/' && next !== '>' && !HTML_SPACE.has(next)) {
+      at = text.indexOf('<script', at + 1);
+      continue;
+    }
+    const tag = startTag(text, at + '<script'.length);
+    if (!tag) return false;
+    const end = scriptEnd(text, tag.end + 1);
+    const body = text.slice(tag.end + 1, end === -1 ? undefined : end);
+    const type = tag.attributes.get('type')?.split(';')[0].trim();
+    if (!tag.attributes.has('src') && body.trim() !== '' && !(type && dataBlock(type))) {
+      return true;
+    }
+    if (end === -1) return false;
+    at = text.indexOf('<script', end + 1);
+  }
+  return false;
 }
 
 class DeadlineError extends Error {}
@@ -279,8 +480,11 @@ class DeadlineError extends Error {}
  *
  * @param {string} directory - Customer project directory.
  * @param {object} [options] - Optional limits.
- * @param {number} [options.maxFileBytes] - Larger files are not read and make coverage incomplete.
- * @param {number} [options.deadlineMs] - Ends the scan INCOMPLETE once this many ms have passed.
+ * @param {number} [options.maxFileBytes] - Larger files are not parsed and make coverage
+ * incomplete; only the first 256 bytes of a larger extensionless file are read, for its shebang.
+ * @param {number} [options.deadlineMs] - Ends the scan INCOMPLETE once this many ms have passed,
+ * checked between directory entries, between parsed files and during analysis. Best effort: the
+ * compiler's binding pass over the parsed files cannot be interrupted.
  * @returns {Promise<object>} Findings and independent traversal/parser completeness information.
  * @throws {PrerequisiteError} When the skill's own pinned compiler or semver is unavailable.
  */
@@ -300,9 +504,12 @@ export async function scan(directory, options = {}) {
       'Dynamic SDK sites and escaped values require review; external modules are never executed.',
       'Runtime metadata supports package.json and literal Node pins, not arbitrary configuration.',
       'Exclusions are not inspected; unsupported source wrappers make the scan incomplete.',
-      'node_modules and .git are excluded everywhere; build, dist, coverage and .next only ' +
-        'directly inside a directory that has a package.json.',
-      `Files over ${maxFileBytes} bytes are not read and make the scan incomplete.`,
+      'node_modules, .git and .pnpm-store are excluded everywhere, and releases, plugins and ' +
+        'unplugged inside .yarn; build, dist, coverage and .next only directly inside a ' +
+        'directory that has a package.json.',
+      `Files over ${maxFileBytes} bytes are not parsed and make the scan incomplete, except ` +
+        'extensionless files: only their first 256 bytes are read, and without a supported ' +
+        'shebang they are excluded.',
       `No rule detects ${NOT_DETECTED.join(', ')}; review those IDs manually. ` +
         'N1–N3 are optional additions, not required migrations.',
     ],
@@ -351,6 +558,11 @@ export async function scan(directory, options = {}) {
       if (entry.isDirectory()) {
         if (DEPENDENCY_DIRECTORIES.has(entry.name)) {
           report.excluded.push({ path: name, reason: 'Dependency or Git directory.' });
+        } else if (
+          TOOLING_DIRECTORIES.has(entry.name) ||
+          (basename(path) === '.yarn' && YARN_TOOLING_DIRECTORIES.has(entry.name))
+        ) {
+          report.excluded.push({ path: name, reason: 'Package manager tooling directory.' });
         } else if (packageRoot && OUTPUT_DIRECTORIES.has(entry.name)) {
           report.excluded.push({ path: name, reason: 'Build output directory of a package.' });
         } else await walk(full);
@@ -401,7 +613,7 @@ export async function scan(directory, options = {}) {
           report.failures.push({ path: name, reason: `Cannot read: ${error.code}` });
           continue;
         }
-        if (!SHEBANG.test(first)) {
+        if (!shebangExtension(first)) {
           report.excluded.push({ path: name, reason: 'Not a supported source or metadata file.' });
           continue;
         }
@@ -409,7 +621,9 @@ export async function scan(directory, options = {}) {
       if (size > maxFileBytes) {
         report.failures.push({
           path: name,
-          reason: `File is ${size} bytes, over the ${maxFileBytes}-byte scan limit; inspect manually.`,
+          reason:
+            `File is ${size} bytes, over the ${maxFileBytes}-byte scan limit; ` +
+            'inspect manually.',
         });
         continue;
       }
@@ -429,16 +643,16 @@ export async function scan(directory, options = {}) {
           files.set(full, text);
           report.scanned.push(name);
         } else if (HTML.has(extension)) {
-          if (/<script\b(?![^>]*\bsrc\s*=)[^>]*>\s*[^\s<]/iu.test(text)) {
+          if (hasInlineScript(text)) {
             report.failures.push({
               path: name,
               reason: 'Inline HTML script is not scanned; inspect manually.',
             });
           } else report.excluded.push({ path: name, reason: 'HTML without inline script.' });
         } else {
-          const shebang = SHEBANG.exec(text);
+          const shebang = shebangExtension(text);
           if (shebang) {
-            const virtual = `${full}.permit-scan${/ts-node|tsx/u.test(shebang[1]) ? '.ts' : '.js'}`;
+            const virtual = `${full}.permit-scan${shebang}`;
             files.set(virtual, text);
             display.set(virtual, name);
             report.scanned.push(name);
@@ -500,7 +714,8 @@ async function metadata(full, name, report, declared) {
     if (!data || typeof data !== 'object' || Array.isArray(data))
       throw new Error('Expected object');
     report.scanned.push(name);
-    const names = new Set();
+    // Each declared package, and whether a production install (which omits devDependencies) has it.
+    const names = new Map();
     declared.set(dirname(full), names);
     for (const section of [
       'dependencies',
@@ -513,7 +728,10 @@ async function metadata(full, name, report, declared) {
         (!data[section] || typeof data[section] !== 'object' || Array.isArray(data[section]))
       )
         throw new Error(`Expected ${section} to be an object.`);
-      for (const dependency of Object.keys(data[section] ?? {})) names.add(dependency);
+      for (const dependency of Object.keys(data[section] ?? {})) {
+        if (section !== 'devDependencies') names.set(dependency, 'runtime');
+        else if (!names.has(dependency)) names.set(dependency, 'development');
+      }
       const version = data[section]?.permitio;
       if (version === undefined) continue;
       if (typeof version !== 'string' || !/^[~^]?3\.\d+\.\d+$/u.test(version)) {
@@ -629,8 +847,11 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
   const host = ts.createCompilerHost({});
   host.fileExists = (path) => files.has(path);
   host.readFile = (path) => files.get(path);
-  host.getSourceFile = (path, version) =>
-    files.has(path) ? ts.createSourceFile(path, files.get(path), version, true) : undefined;
+  // The program parses one file per call, so the deadline is checked between files.
+  host.getSourceFile = (path, version) => {
+    checkDeadline();
+    return files.has(path) ? ts.createSourceFile(path, files.get(path), version, true) : undefined;
+  };
   host.writeFile = () => {
     throw new Error('Read-only scanner cannot emit files.');
   };
@@ -646,6 +867,8 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
     },
     host,
   );
+  // Binding every file in getTypeChecker() cannot be interrupted, so it starts only in time.
+  checkDeadline();
   const checker = program.getTypeChecker();
   const symbols = new Map();
   const assignments = new Map();
@@ -657,14 +880,18 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
   const symbol = (node) => node && checker.getSymbolAtLocation(node);
   const pathOf = (fileName) =>
     display.get(fileName) ?? relative(root, fileName).split(sep).join('/');
-  // Whether a package.json in the file's directory or any ancestor up to the root declares it.
-  function declares(fileName, dependency) {
+  // How package.json files in the file's directory and its ancestors up to the root declare it:
+  // 'runtime' when any lists it outside devDependencies, else 'development' when any lists it.
+  function declaration(fileName, dependency) {
+    let found;
     for (let directory = dirname(fileName); within(root, directory);) {
-      if (declared.get(directory)?.has(dependency)) return true;
+      const kind = declared.get(directory)?.get(dependency);
+      if (kind === 'runtime') return kind;
+      found ??= kind;
       if (directory === root) break;
       directory = dirname(directory);
     }
-    return false;
+    return found;
   }
   const unshadowedRequire = (node) =>
     ts.isIdentifier(node) && node.text === 'require' && !symbol(node)?.declarations?.length;
@@ -713,12 +940,22 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
               ? literal(node.arguments[0])
               : undefined;
       const dependency = packageName(specifier);
-      if (FORMER_TRANSITIVE.has(dependency) && !declares(source.fileName, dependency)) {
-        add(
-          node,
-          'C3',
-          `Declare ${dependency} as a direct dependency; permitio 3.0 no longer installs it.`,
-        );
+      if (FORMER_TRANSITIVE.has(dependency) && !typeOnly(node)) {
+        const declaredAs = declaration(source.fileName, dependency);
+        if (declaredAs === undefined) {
+          add(
+            node,
+            'C3',
+            `Declare ${dependency} as a direct dependency; permitio 3.0 no longer installs it.`,
+          );
+        } else if (declaredAs === 'development') {
+          add(
+            node,
+            'C3',
+            `Confirm ${dependency} is not needed at runtime: it is declared only as a ` +
+              'devDependency, and permitio 3.0 no longer installs it.',
+          );
+        }
       }
       if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
         const path = literal(node.moduleSpecifier);
@@ -751,12 +988,12 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
       ) {
         bind(node.name, 'module');
         sdkFiles.add(source.fileName);
-        if (literal(node.moduleReference.expression) !== 'permitio') {
+        if (moduleName(literal(node.moduleReference.expression)) !== 'permitio') {
           add(node, 'C2', 'Replace internal/deep imports with public root exports.');
         }
       }
       if (ts.isImportDeclaration(node) && sdkPath(literal(node.moduleSpecifier))) {
-        if (literal(node.moduleSpecifier) !== 'permitio') {
+        if (moduleName(literal(node.moduleSpecifier)) !== 'permitio') {
           add(node, 'C2', 'Replace internal/deep imports with public root exports.');
         }
         const clause = node.importClause;
@@ -933,7 +1170,13 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
     if (origin === 'ambiguous' || (origin && key === undefined)) {
       add(node, 'A1', 'Resolve this dynamic/reassigned Permit-derived access manually.');
     } else if (origin === 'api' && Object.hasOwn(FLAT, key)) {
-      add(node, 'A1', `Use ${FLAT[key]}; verify arguments and result shape.`, 'MECHANICAL');
+      const unpaged =
+        key === 'listTenants' &&
+        ts.isCallExpression(node.parent) &&
+        node.parent.expression === node &&
+        node.parent.arguments.length === 0;
+      const replacement = unpaged ? UNPAGED_LIST_TENANTS : FLAT[key];
+      add(node, 'A1', `Use ${replacement}; verify arguments and result shape.`, 'MECHANICAL');
       if (
         ['listUsers', 'syncUser', 'assignConditionSetRule'].includes(key) ||
         key.startsWith('delete') ||
@@ -1093,6 +1336,19 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
             'Verify all-tenants JSON wire expectations and typed fail-closed results.',
           );
         }
+        const method = expression(node.expression);
+        if (
+          method?.startsWith('method:') &&
+          DEFAULT_PAGE_SIZE_CHANGED.has(method.slice(7)) &&
+          !setsPerPage(node.arguments[0])
+        ) {
+          add(
+            node,
+            'A3',
+            'This list now requests 100 rows per page (2.x got the API default of 30); ' +
+              'pass perPage explicitly.',
+          );
+        }
         for (const argument of node.arguments) {
           if (['config', 'settings'].includes(expression(argument))) {
             add(argument, 'F2', 'SDK settings escape local analysis; review mutation consumers.');
@@ -1108,7 +1364,7 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
         if (
           (unshadowedRequire(node.expression) ||
             node.expression.kind === ts.SyntaxKind.ImportKeyword) &&
-          literal(node.arguments[0])?.startsWith('permitio/')
+          moduleName(literal(node.arguments[0]))?.startsWith('permitio/')
         ) {
           add(node, 'C2', 'Replace internal/deep loading with public root exports.');
         }
@@ -1121,30 +1377,36 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
           for (const item of options?.properties ?? []) {
             if (ts.isSpreadAssignment(item)) {
               add(item, 'F1', 'Review spread constructor options and effective validation.');
-            } else if (ts.isPropertyAssignment(item)) {
+            } else if (ts.isPropertyAssignment(item) || ts.isShorthandPropertyAssignment(item)) {
               const key = literal(item.name) ?? item.name.getText();
+              // A shorthand property's value is the variable of the same name.
+              const initializer = ts.isPropertyAssignment(item) ? item.initializer : item.name;
               if (key === 'opaAxiosInstance') {
                 add(item, 'W2', 'Review OPA hooks/transforms: request data is JSON text.');
               } else if (['token', 'pdp', 'apiUrl'].includes(key)) {
-                const value = literal(item.initializer);
+                const value = literal(initializer);
                 if (value === '' || (value !== undefined && /\s/u.test(value))) {
                   add(item, 'F1', 'Replace invalid empty/whitespace constructor values.');
                 }
-              } else if (key === 'log') inspectLogOption(item.initializer);
+              } else if (key === 'log') inspectLogOption(initializer);
             }
           }
       }
+      // Any throwOnError value but a literal true, a shorthand property included, may be false.
       if (
-        ts.isPropertyAssignment(node) &&
+        (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) &&
         (literal(node.name) ?? node.name.getText()) === 'throwOnError' &&
-        node.initializer.kind === ts.SyntaxKind.FalseKeyword &&
+        node.initializer?.kind !== ts.SyntaxKind.TrueKeyword &&
         sdkFiles.has(node.getSourceFile().fileName)
       ) {
         add(
           node,
           'E1',
-          'throwOnError: false returns denial fallbacks (false, one false per bulk input, {} or ' +
-            '[]); do not read them as policy denials of a healthy request.',
+          (node.initializer?.kind === ts.SyntaxKind.FalseKeyword
+            ? 'throwOnError: false returns'
+            : 'Review the effective throwOnError value: false returns') +
+            ' denial fallbacks (false, one false per bulk input, {} or []); do not read them as ' +
+            'policy denials of a healthy request.',
         );
       }
       if (
@@ -1222,7 +1484,13 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
       );
     } else if (
       check.kind === 'status-error-type' &&
-      earlier.some((other) => other.kind === 'connection-error-type')
+      earlier.some(
+        (other) =>
+          other.kind === 'connection-error-type' &&
+          // `C || S` and `C && !S` already treat both classes as intended.
+          (logicalRoot(other.node) === undefined ||
+            logicalRoot(other.node) !== logicalRoot(check.node)),
+      )
     ) {
       add(
         check.node,

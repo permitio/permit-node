@@ -20,7 +20,9 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   Dependabot `runtime-dependencies` group and reach applications in a new `permitio` release.
 - **A1**: Remove all 29 flat API methods in favor of grouped clients. The 14 user and tenant
   replacements follow `proxyFactsViaPdp` and the facts sync timeout settings; the flat methods
-  always used `apiUrl`.
+  always used `apiUrl`. The `listTenants(page)` replacement passes `perPage: 30` to keep the 2.x
+  pages. The `listRoles()` and `getAssignedRoles(user, tenant)` replacements return up to 100 rows
+  on page 1, where the flat methods sent no pagination and got the API's default of 30.
 - **A2**: Remove getMethods, five legacy exports, and ApiContext.level.
 - **A3**: Adapt page/sync/rule results; reject empty rule creation and return void on unassign.
 - **A4**: Allow omitted/partial condition filters; permission filters use the action key/ID.
@@ -48,7 +50,10 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - **T2**: Type five bulk results as unspecified object; verify persisted outcomes by reads.
 - **T3**: Separate constructor/config types and accurately infer list envelopes, including
   `roles.list()`, `resources.list()` and `users.getAssignedRoles()` with a runtime flag. Classes
-  implementing `IPermitClient` or `IPermitApi` must add the new members.
+  and typed test doubles implementing these interfaces must add the new members: `IPermitClient`,
+  `IPermitApi`, `ITenantsApi` (`addUser`), `IRolesApi` (`bulkCreateOrReplace`),
+  `IEnvironmentsApi` (`copyAsync`, `getCopyResult`), and `IRoleAssignmentsApi`,
+  `IResourceInstancesApi` and `IRelationshipTuplesApi` (`listDetailed`).
 - **N1**: Add eight GA grouped Groups operations.
 - **N2**: Add new-user tenant membership, three detailed lists, and environment refresh ack.
 - **N3**: Add permission context, authorized-user/role-tenant discovery, and object filtering.
@@ -82,52 +87,54 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   documentation does not publish the candidate.
 - `new Permit()` works without an options object, reading every setting from the environment, and
   a nested `log` or `multiTenancy` field left `undefined` keeps its default, as in 2.x.
-- `X-Permit-SDK-Version` carries the SDK's own version; it carried the host application's
+- **F1**: `X-Permit-SDK-Version` carries the SDK's own version; it carried the host application's
   `npm_package_version`.
-- A PDP URL with a path prefix (`http://gateway/pdp`) gives the OPA URL
+- **W2**: A PDP URL with a path prefix (`http://gateway/pdp`) gives the OPA URL
   `http://gateway:8181/pdp/v1/data/permit/`; 2.x joined the prefix without a slash.
-- A PDP retry stops when less than a millisecond of the timeout budget is left, instead of sending
-  its last attempt with no timeout.
-- A `Retry-After` longer than `maxDelay` stops retrying and throws the response's error (a `429`
-  or `503`, for example); 2.7.6 and 2.7.7 retried after `maxDelay`, before the server allowed it.
-  A shorter `Retry-After` on any retried response is waited exactly. Raise `maxDelay` to wait
+- **W4**: A PDP retry stops when less than a millisecond of the timeout budget is left, instead of
+  sending its last attempt with no timeout.
+- **W4**: A `Retry-After` longer than `maxDelay` stops retrying and throws the response's error (a
+  `429` or `503`, for example); 2.7.6 and 2.7.7 retried after `maxDelay`, before the server allowed
+  it. A shorter `Retry-After` on any retried response is waited exactly. Raise `maxDelay` to wait
   longer.
-- Error and log messages remove a credential (Basic auth, URL user information, or a request or
-  HTTP client default header other than the protocol and SDK headers) at any length, inside longer
-  words too. Other request values shorter than 8 characters are removed only where they stand as a
-  whole word: `admin` is removed from `role admin`, and `administrator` stays. They stay in a
+- **E2**: Error and log messages remove a credential (Basic auth, URL user information, or a request
+  or HTTP client default header other than the protocol and SDK headers) at any length, inside
+  longer words too. Other request values shorter than 8 characters are removed only where they stand
+  as a whole word: `admin` is removed from `role admin`, and `administrator` stays. They stay in a
   connection failure's own description and in the configured PDP and API addresses.
 - A partly redacted error body keeps its surrounding text when a later error layer sanitizes it
   again. A large request, such as a `bulkCheck()` of many items, keeps the transport `code`,
   including TLS and certificate-verification codes, names it once in the PDP connection message
   and keeps the configured PDP address instead of a generic message.
-- Timeouts must be whole milliseconds from 0 to 2147483647. Axios truncated a fraction such as
-  `0.5` to `0`, which disabled the timeout on Node's native transport and timed the request out at
-  once through follow-redirects. A fractional SDK `timeout` throws `TypeError` at construction. A
-  supplied `axiosInstance` or `opaAxiosInstance` with a fractional default `timeout` fails each
-  request that uses that default before it is sent: REST and Elements methods reject with
+- **F1**, **W4**: Timeouts must be whole milliseconds from 0 to 2147483647. Axios truncated a
+  fraction such as `0.5` to `0`, which disabled the timeout on Node's native transport and timed the
+  request out at once through follow-redirects. A fractional SDK `timeout` throws `TypeError` at
+  construction. A supplied `axiosInstance` or `opaAxiosInstance` with a fractional default `timeout`
+  fails each request that uses that default before it is sent: REST and Elements methods reject with
   `PermitApiError` (or `PermitContextError` from the API key scope lookup), and `check()` with
   `useOpa: true` rejects with `PermitConnectionError`, or returns `false` with
   `throwOnError: false`. An SDK or per-call `timeout` replaces the `opaAxiosInstance` default.
-- A per-call `timeout` that is not whole milliseconds from 0 to 2147483647 rejects with
+- **E1**: A per-call `timeout` that is not whole milliseconds from 0 to 2147483647 rejects with
   `PermitError` before any request, regardless of `throwOnError`. In 2.x a numeric string such as
   `'500'` ran with that timeout and `NaN` used the configured one; a negative value threw an
   uncaught `RangeError` from the socket, and an infinite value or one above 2147483647 failed as a
   PDP connection error, or a deny with `throwOnError: false`.
-- `bulkCheck()` requires a check object with a string `action` and a string or object `user` and
-  `resource` at every array position. Any other slot, such as a hole, `null`, a primitive or `{}`,
-  raises `PermitError` in throwing mode, and denies every position otherwise, before any request.
-  The message is `permit.bulkCheck() requires a check object at every array position`. In 2.x a
-  hole was skipped, a `null` slot threw a raw `TypeError`, and a primitive or incomplete slot
+- **E1**: `bulkCheck()` requires a check object with a string `action` and a string or object `user`
+  and `resource` at every array position. Any other slot, such as a hole, `null`, a primitive or
+  `{}`, raises `PermitError` in throwing mode, and denies every position otherwise, before any
+  request. The message is `permit.bulkCheck() requires a check object at every array position`. In
+  2.x a hole was skipped, a `null` slot threw a raw `TypeError`, and a primitive or incomplete slot
   reached the PDP as a check without its user, action or resource.
-- `util.inspect()` and `JSON.stringify()` show the configured token, and the generated clients'
-  access token, as `[REDACTED]`; `permit.config.token` still reads it. Only these two redact: a
-  spread copy of `permit.config`, `Object.entries()`, `console.table()`, `structuredClone()` of a
-  copy without the Axios instances, and passing the configuration to pino as a merge object or
-  child bindings expose the key. A token of `[REDACTED]`, as a JSON copy of `permit.config`
-  carries, throws `TypeError` at construction instead of being sent as `Bearer [REDACTED]`.
+- **F2**: `util.inspect()` and `JSON.stringify()` show the configured token, and the generated
+  clients' access token, as `[REDACTED]`; `permit.config.token` still reads it. Only these two
+  redact: a spread copy of `permit.config`, `Object.entries()`, `console.table()`,
+  `structuredClone()` of a copy without the Axios instances, and passing the configuration to pino
+  as a merge object or child bindings expose the key. A token of `[REDACTED]`, as a JSON copy of
+  `permit.config` carries, throws `TypeError` at construction instead of being sent as
+  `Bearer [REDACTED]`.
 - `resourceRelations.list` also accepts the raw-array response of older APIs.
 - `users.list`, `tenants.list`, `tenants.listTenantUsers`, `resourceInstances.list` and
   `relationshipTuples.list` default to `page: 1, perPage: 100`, as their pagination
-  documentation and the `listDetailed()` methods already did. They sent no pagination before, so
+  documentation says, like the other grouped list methods and
+  `resourceInstances`/`relationshipTuples.listDetailed()`. They sent no pagination before, so
   the API returned its own default of 30 records. Pass `perPage` to keep a smaller page.

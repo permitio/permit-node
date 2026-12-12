@@ -66,7 +66,7 @@ typed arguments and await calls as before. Read A3 before adapting consumers of 
 | `api.listConditionSetsRules(page, perPage)`  | `api.conditionSetRules.list({ page, perPage })`   |
 | `api.getUser(key)`                           | `api.users.get(key)`                              |
 | `api.getTenant(key)`                         | `api.tenants.get(key)`                            |
-| `api.listTenants(page)`                      | `api.tenants.list({ page })`                      |
+| `api.listTenants(page)`                      | `api.tenants.list({ page, perPage: 30 })`         |
 | `api.getRole(key)`                           | `api.roles.get(key)`                              |
 | `api.getAssignedRoles(user, tenant)`         | `api.users.getAssignedRoles({ user, tenant })`    |
 | `api.createResource(data)`                   | `api.resources.create(data)`                      |
@@ -89,6 +89,15 @@ typed arguments and await calls as before. Read A3 before adapting consumers of 
 | `api.deleteConditionSet(key)`                | `api.conditionSets.delete(key)`                   |
 | `api.assignConditionSetRule(data)`           | `api.conditionSetRules.create(data)`              |
 | `api.unassignConditionSetRule(data)`         | `api.conditionSetRules.delete(data)`              |
+
+The flat `listTenants(page)` sent only the page, so the API's default of 30 tenants per page
+numbered the pages; `perPage: 30` keeps the same tenants on each page. Without a page, use
+`api.tenants.list({ perPage: 30 })`. The `listUsers()`, `listRoles()` and
+`getAssignedRoles(user, tenant)` replacements request page 1 of 100 rows, where the flat methods
+sent no pagination and got the API's first 30 (see A3). With `exactOptionalPropertyTypes`, an
+optional field does not accept `undefined`, so when `page` or `tenant` may be `undefined`, write
+`api.tenants.list({ ...(page !== undefined && { page }), perPage: 30 })` or
+`api.users.getAssignedRoles({ user, ...(tenant !== undefined && { tenant }) })`.
 
 Routing differs for 14 of these replacements. The removed flat methods always called `apiUrl`,
 but the grouped `users` and `tenants` clients are facts clients. With `proxyFactsViaPdp` enabled,
@@ -145,7 +154,10 @@ register an unused transform. Two additional removed root exports are covered un
 - `users.list()`, `tenants.list()`, `tenants.listTenantUsers()`, `resourceInstances.list()` and
   `relationshipTuples.list()` now request page 1 of 100 records when pagination is omitted, as
   documented. They previously sent no pagination and received the API's default of 30 records.
-  Pass `perPage` explicitly if a consumer depends on the smaller page.
+  Pass `perPage` explicitly if a consumer depends on the smaller page. The scanner reports each
+  of these calls that passes no explicit `perPage`. The A1 replacements for `listRoles()` and
+  `getAssignedRoles(user, tenant)` likewise return up to 100 rows on page 1 where 2.x got 30;
+  the `listTenants(page)` replacement keeps 30 through `perPage: 30`.
 
 ### A4 — Condition filters
 
@@ -183,6 +195,27 @@ surrounding whitespace are ignored. Update log parsers, or explicitly set `log.j
 Pretty output writes synchronously on the calling thread; blocked stdout can delay the application.
 The default JSON output keeps Pino's default destination and is preferred for production collection.
 Logs omit raw configuration, credentials, full attributes, request bodies and private errors.
+The debug `Permit.io SDK initialized` line carries only the `pdp` and `apiUrl` origins; 2.7.7
+also logged their paths and the other client settings.
+
+```ts
+// Before (2.x): log.json: false still wrote JSON lines.
+import { Permit } from 'permitio';
+
+export const permit = new Permit({ log: { json: false } });
+```
+
+```ts
+// After (3.0): request JSON lines explicitly; log.json: false now writes pretty text.
+import { Permit } from 'permitio';
+
+export const permit = new Permit({ log: { json: true } });
+```
+
+PDP, OPA and REST requests send `X-Permit-SDK-Version: node:<SDK version>`, such as
+`node:3.0.0`. 2.x sent `node:` followed by the host process's `npm_package_version`: the
+application's own version when npm started it, otherwise `unknown`. Update proxies, dashboards and
+tests that read this header as the application version.
 
 ### F2 — Configuration and API context ownership
 
@@ -196,12 +229,47 @@ Mutating the originally supplied context no longer changes this client. Current 
 interoperate; an old-version/plain context is not a supported substitute. Concurrent wrappers
 share one scope lookup, and a failed lookup allows a later retry.
 
+`util.inspect()` and `JSON.stringify()` of `permit.config` show the token as `[REDACTED]`;
+`permit.config.token` still returns it. A spread copy, `Object.entries()`, `console.table()`,
+`structuredClone()` of a copy without the Axios instances, and pino merge objects or child bindings
+still expose the token, so do not log them. A token of `[REDACTED]`, as a JSON copy of
+`permit.config` carries, throws `TypeError` at construction. Build a new client from the real
+token, not from a serialized configuration.
+
 ### E1 — PDP errors and non-throwing results
 
 Catch `PermitPDPStatusError` before `PermitConnectionError`: the status class now extends the
 connection class. HTTP failures and malformed successful PDP bodies retain the specific status
 class with safe `statusCode`/`responseBody`; transport failures have safe cause/code metadata.
 Stop matching raw/private error text or assuming raw request/body identity is retained.
+
+```ts
+// Before (2.x): the connection branch ran only for transport failures.
+import { Permit, PermitConnectionError, PermitPDPStatusError } from 'permitio';
+
+declare const permit: Permit;
+try {
+  await permit.check('alice', 'read', 'document');
+} catch (error) {
+  if (error instanceof PermitConnectionError) console.error('PDP unreachable');
+  else if (error instanceof PermitPDPStatusError) console.error('PDP status', error.message);
+  throw error;
+}
+```
+
+```ts
+// After (3.0): test the status class first; it now extends the connection class.
+import { Permit, PermitConnectionError, PermitPDPStatusError } from 'permitio';
+
+declare const permit: Permit;
+try {
+  await permit.check('alice', 'read', 'document');
+} catch (error: unknown) {
+  if (error instanceof PermitPDPStatusError) console.error('PDP status', error.statusCode);
+  else if (error instanceof PermitConnectionError) console.error('PDP unreachable', error.code);
+  throw error;
+}
+```
 
 With `throwOnError: false`, check failure returns `false`, bulk failure returns one `false` per
 input rather than `[]`, permissions return `{}`, and all-tenants return `[]`. These are denial
@@ -219,9 +287,44 @@ not the caller's thrown object. `request` is `undefined`; response data and form
 are `unknown`. Narrow them before reading fields. Use `status`, `code` and safe cause metadata.
 Do not rely on sockets, hooks, raw headers/bodies, identity, stacks or private server messages.
 Descriptions remove credentials at any length, and request values shorter than 8 characters where
-they stand as a whole word, except in a connection failure's own description. Non-Axios
-adapter/hook failures are normalized too. Scope errors expose safe status/code/cause as
-`PermitContextError`. Update log pipelines that relied on raw error or user/resource contents.
+they stand as a whole word, except in a connection failure's own description. Tests and alerts
+that look for such a value in an error message, such as a short role key, must match `status`,
+`code` or the call's own inputs instead. Non-Axios adapter/hook failures are normalized too. Scope
+errors expose safe status/code/cause as `PermitContextError`. Update log pipelines that relied on
+raw error or user/resource contents.
+
+```ts
+// Before (2.x): the response body was untyped and the raw request was kept.
+import { Permit, PermitApiError } from 'permitio';
+
+declare const permit: Permit;
+try {
+  await permit.api.users.get('alice');
+} catch (error) {
+  if (error instanceof PermitApiError) {
+    console.error(error.originalError.response?.data.detail, error.originalError.request);
+  }
+  throw error;
+}
+```
+
+```ts
+// After (3.0): narrow the unknown body, and report status and code instead of the request.
+import { Permit, PermitApiError } from 'permitio';
+
+declare const permit: Permit;
+try {
+  await permit.api.users.get('alice');
+} catch (error: unknown) {
+  if (error instanceof PermitApiError) {
+    const body = error.originalError.response?.data;
+    const detail =
+      typeof body === 'object' && body !== null && 'detail' in body ? body.detail : undefined;
+    console.error('Permit API error', { status: error.status, code: error.code, detail });
+  }
+  throw error;
+}
+```
 
 ## Wire and enforcement review
 
@@ -239,6 +342,20 @@ Both now raise `PermitPDPStatusError` (or the denial fallback in non-throwing mo
 Sparse bulk slots reject before partial dispatch. `useOpa: true` on bulk/permission queries now
 rejects through their configured throw/deny policy instead of being ignored; only check supports it.
 
+```ts
+// Before (2.x): truthy, missing and short PDP replies were accepted as decisions.
+export const checkReply = { allow: 1 };
+export const opaReply = { result: {} };
+export const bulkReply = { allow: [{ allow: true }] }; // for two checks
+```
+
+```ts
+// After (3.0): literal booleans, and exactly one decision per bulk input.
+export const checkReply = { allow: true };
+export const opaReply = { result: { allow: false } };
+export const bulkReply = { allow: [{ allow: true }, { allow: false }] }; // for two checks
+```
+
 ### W2 — OPA request hooks now receive JSON text
 
 The SDK serializes enforcement bodies before Axios merging to preserve legal `__proto__` and
@@ -247,6 +364,37 @@ OPA input envelope. Parse/edit/stringify that text if a hook changes it; do not 
 object. Direct caller requests keep the caller's own shape. Circular/unsupported serialization
 inputs produce safe `PermitError` before HTTP, or the operation's configured denial fallback.
 Review custom adapters/hooks manually; the scanner cannot prove their transformations correct.
+
+A hook registered with `opaAxiosInstance.interceptors.request.use(addRegion)` changes like this:
+
+```ts
+// Before (2.x): the hook received the OPA input envelope as an object.
+import type { InternalAxiosRequestConfig } from 'axios';
+
+export function addRegion(config: InternalAxiosRequestConfig) {
+  config.data.input.context.region = 'eu';
+  return config;
+}
+```
+
+```ts
+// After (3.0): the hook receives JSON text; parse, edit and serialize it again.
+import type { InternalAxiosRequestConfig } from 'axios';
+
+export function addRegion(config: InternalAxiosRequestConfig) {
+  if (typeof config.data === 'string') {
+    const body: { input?: { context?: Record<string, unknown> } } = JSON.parse(config.data);
+    if (body.input?.context) body.input.context['region'] = 'eu';
+    config.data = JSON.stringify(body);
+  }
+  return config;
+}
+```
+
+The OPA URL keeps a PDP path prefix as a directory: `pdp: 'http://gateway/pdp'` gives
+`http://gateway:8181/pdp/v1/data/permit/`, where 2.x requested
+`http://gateway:8181/pdpv1/data/permit/`. If you use `useOpa: true` with a path-prefixed PDP URL,
+update gateway routes and OPA mocks that matched the old path.
 
 ### W3 — All-tenants requests
 
@@ -268,6 +416,15 @@ A positive timeout covers failed attempts plus delays; each retry receives the r
 timeout. Caller adapters must honor it; arbitrary hooks are not interrupted by a wall-clock timer.
 Per-call timeout `0` disables that timeout instead of falling through to the configured value.
 SDK timeout applies to PDP/OPA; REST/Elements use the caller transport's timeout defaults.
+When less than 1 ms of the budget remains, no further retry is sent and the last error is thrown.
+A `Retry-After` longer than `maxDelay` also stops retrying and throws that response's error;
+2.7.6 and 2.7.7 retried after `maxDelay`, before the server allowed it. Raise `maxDelay` to wait
+longer. A shorter `Retry-After` on any retried response is waited exactly.
+
+Timeouts are whole milliseconds from 0 to 2147483647. A supplied `axiosInstance` or
+`opaAxiosInstance` whose default `timeout` is fractional, such as `0.5`, fails each request that
+uses that default before sending it, so set a whole value. An SDK or per-call `timeout` replaces the
+`opaAxiosInstance` default.
 
 ### W5 — Injected Axios ownership
 
@@ -306,12 +463,61 @@ Required fields include `ResourceInstanceCreate.tenant`, `ResourceInstanceRead.t
 typed fixtures. Role inheritance remains optional `string[]`; it is not a new stricter behavior.
 Server-generated array/envelope unions and generated removals do not imply backend route removal.
 
+```ts
+// Before (2.x): the old enum name, and no tenant on instance creation or role removal.
+import {
+  EnvironmentCopyConflictStrategyEnum,
+  type ResourceInstanceCreate,
+  type RoleAssignmentRemove,
+} from 'permitio';
+
+export const strategy = EnvironmentCopyConflictStrategyEnum.Fail;
+export const instance: ResourceInstanceCreate = { key: 'doc-1', resource: 'document' };
+export const removal: RoleAssignmentRemove = { user: 'alice', role: 'viewer' };
+```
+
+```ts
+// After (3.0): the new enum name, and the tenant each record belongs to.
+import {
+  EnvironmentCopyConflictStrategy,
+  type ResourceInstanceCreate,
+  type RoleAssignmentRemove,
+} from 'permitio';
+
+export const strategy = EnvironmentCopyConflictStrategy.Fail;
+export const instance: ResourceInstanceCreate = {
+  key: 'doc-1',
+  resource: 'document',
+  tenant: 'default',
+};
+export const removal: RoleAssignmentRemove = { user: 'alice', role: 'viewer', tenant: 'default' };
+```
+
 ### T2 — Unspecified bulk results
 
 `users.bulkUserCreate`, `bulkUserDelete`, `bulkUserReplace`,
 `relationshipTuples.bulkRelationshipTuples` and `bulkUnRelationshipTuples` return `object`.
 Their old request-payload result types were incorrect. Do not read synthetic counts, operation
 arrays or processing reports; verify persisted outcomes through readbacks when needed.
+
+```ts
+// Before (2.x): the result was typed as the request payload.
+import { Permit } from 'permitio';
+
+declare const permit: Permit;
+const result = await permit.api.users.bulkUserCreate([{ key: 'alice' }, { key: 'bob' }]);
+console.log(result.operations.length);
+```
+
+```ts
+// After (3.0): the result is unspecified; read back the records you depend on.
+import { Permit } from 'permitio';
+
+declare const permit: Permit;
+await permit.api.users.bulkUserCreate([{ key: 'alice' }, { key: 'bob' }]);
+const alice = await permit.api.users.get('alice');
+console.log(alice.key);
+```
 
 ### T3 — Strict consumer types
 
@@ -329,8 +535,12 @@ Classes that implement the exported interfaces no longer compile until they add 
 `IPermitClient` gains `checkUrl`, `getAuthorizedUsers`, `getUserTenants`,
 `getLocalRoleAssignments` and `filterObjects`, and its `config` is readonly. `IPermitApi` loses
 the flat methods (A1) and gains `apiKeys`, `auditLogs`, `proxyConfigs`, `userAttributes`,
-`userInvites`, `groups` and `pdps`. Prefer wrapping a real `Permit` instance to reimplementing
-these interfaces.
+`userInvites`, `groups` and `pdps`. Grouped client interfaces gain members too:
+`ITenantsApi.addUser`, `IRolesApi.bulkCreateOrReplace`, `IEnvironmentsApi.copyAsync` and
+`getCopyResult`, and `listDetailed` on `IRoleAssignmentsApi`, `IResourceInstancesApi` and
+`IRelationshipTuplesApi` (in 2.x the last two were reachable only as `IPermitApi` property types).
+A typed test double such as `const tenants: ITenantsApi = { ... }` needs the new members as well.
+Prefer wrapping a real `Permit` instance to reimplementing these interfaces.
 
 `IUsersApi`, `ITenantsApi` and `IResourceInstancesApi` methods that return user, tenant or
 resource-instance records take `<Attributes extends object = object>`: `list`, `get`, `getByKey`,
@@ -388,8 +598,9 @@ The read-only scanner identifies supported syntax and local Permit binding prove
 report means traversal/parsing completed for declared supported inputs, not that an application is
 semantically migrated. Always review constructor environment values, authorization policy/results,
 OPA hooks, error/log consumers, returned values, generated types, timeouts and external code.
-REVIEW_REQUIRED marks unresolved/dynamic/escaped SDK sites. INCOMPLETE records parse/read failures,
-unsupported wrappers, escaped/broken symlinks or zero supported sources. Exclusions are listed.
+REVIEW_REQUIRED marks unresolved/dynamic/escaped SDK sites. INCOMPLETE means some declared input
+was not covered; the skill's SKILL.md lists the exact causes, and each report names its failures
+and excluded paths.
 The scanner never executes target code, scripts, configuration modules or target dependencies.
 
 [inventory]: https://github.com/permitio/permit-node/blob/90b49a1878f0/openapi/MIGRATION.md
@@ -430,8 +641,9 @@ calls. Strict CJS/ESM fixtures and private loopback tests validate the packed en
 
 The package contains [the customer migration skill](../SKILL.md).
 Copy the whole `skills/permit-node-3-migration` directory from the package into your agent's skill
-directory. Install its locked compiler prerequisite with pnpm and lifecycle scripts disabled,
-as described in SKILL.md; then run its read-only scanner against the application directory.
+directory. Install its locked scanner prerequisites (TypeScript and semver) with lifecycle scripts
+disabled; SKILL.md gives the pnpm version this requires and the exact commands. Then run its
+read-only scanner against the application directory.
 Review the stable IDs above alongside the scanner's findings and coverage limitations. The scanner
 does not perform edits, network calls or execute application code. A clean scan does not replace
 policy, transport, generated-type and real consumer verification.

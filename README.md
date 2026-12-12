@@ -1,6 +1,7 @@
 ![Node.png](imgs/Node.png)
 
-Preparing for 3.0? Read the [2.x-to-3.0 migration guide](MIGRATION.md) and customer agent skill.
+Preparing for 3.0? Read the [2.x-to-3.0 migration guide](MIGRATION.md) and the
+[customer agent skill](skills/permit-node-3-migration/SKILL.md).
 
 # Permit.io client for Node.js
 

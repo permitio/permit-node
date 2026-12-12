@@ -32,21 +32,27 @@ registry access; scanning does not. The SDK package includes this directory; cop
 agent's skills directory first.
 For Codex, use `$CODEX_HOME/skills/permit-node-3-migration` (usually `~/.codex/skills/...`).
 
-The manifest also pins the package manager (`packageManager: pnpm@12.8.1`), and the lock records
-that pnpm release's per-platform binaries with integrity hashes. If the `pnpm` on your PATH is a
-different version, pnpm downloads pnpm 12.8.1 from the registry, verifies it against the lock and
-runs the install with it. Install pnpm 12.8.1 beforehand if that download is not acceptable. The
-skill keeps this pin rather than turning off pnpm's package-manager version management, because the
-install relies on settings in `pnpm-workspace.yaml` (`ignoreScripts`, `minimumReleaseAge`,
-`engineStrict`) and on the lock format, which other pnpm versions may ignore or read differently; a
-hash-verified, known pnpm is the safer choice than whichever version happens to be installed.
+The manifest also pins the package manager (`packageManager: pnpm@12.8.1`), and the skill's
+`pnpm-workspace.yaml` sets `pmOnFail: error`, so only pnpm 12.8.1 runs the install. Another
+version stops with `ERR_PNPM_BAD_PM_VERSION` before installing anything, rather than downloading
+12.8.1 or installing with itself. Install pnpm 12.8.1 as a standalone binary, or use Corepack and
+run the pnpm commands from the skill directory, as below: Corepack picks the pnpm version from the
+current directory's `package.json` and ignores `--dir`, and pnpm does not switch versions under
+Corepack. `corepack install` in the skill directory downloads 12.8.1 ahead of time. Never pass
+`--pm-on-fail=ignore` or `--pm-on-fail=warn`, or set `pnpm_config_pm_on_fail`, to get past the
+error: the install would then run with an unpinned pnpm. The skill fails closed with
+`pmOnFail: error` rather than downloading and running a pnpm executable or turning off pnpm's
+version management, because parts of the install depend on the pnpm version: how it applies
+`engineStrict`, whether it checks the locked versions against `minimumReleaseAge` (pnpm 12.8.1
+does, even with `--frozen-lockfile`), and how it reads the lock format. `ignoreScripts` does not:
+the install command also passes `--ignore-scripts`.
 
 ```bash
 set -euo pipefail
 PERMIT_MIGRATION_SKILL=/absolute/path/to/permit-node-3-migration
 cp "$PERMIT_MIGRATION_SKILL/compiler-lock.yaml" "$PERMIT_MIGRATION_SKILL/pnpm-lock.yaml"
-pnpm --dir "$PERMIT_MIGRATION_SKILL" audit --audit-level=moderate
-pnpm --dir "$PERMIT_MIGRATION_SKILL" install --frozen-lockfile --ignore-scripts
+(cd "$PERMIT_MIGRATION_SKILL" && pnpm audit --audit-level=moderate)
+(cd "$PERMIT_MIGRATION_SKILL" && pnpm install --frozen-lockfile --ignore-scripts)
 node "$PERMIT_MIGRATION_SKILL/scripts/scan.mjs" /absolute/path/to/customer-project
 ```
 
@@ -55,13 +61,21 @@ exit 1 means complete coverage with findings; exit 2 means incomplete coverage, 
 These statuses do not certify semantic migration. A missing, foreign or differently versioned
 compiler/semver is an installation failure: the scanner prints the reason to stderr, no JSON, and
 exits 2. It never executes customer code, package scripts, configuration modules, target
-dependencies, network calls or writes. Symlinks are not followed. `node_modules` and `.git` are
-excluded everywhere; `build`, `dist`, `coverage` and `.next` only directly inside a directory with
-a `package.json`. Extensionless files with a Node/tsx/ts-node/Bun/Deno shebang are scanned as
-sources. Unsupported Vue/Svelte/Astro/MDX sources, HTML with inline scripts, files over the size
-limit (2 MiB by default, `--max-file-bytes <n>`), parse/read errors, escaped/broken links, an
-expired `--deadline-ms <n>` or zero supported source files make coverage incomplete. See the
-report's limitations, including the migration IDs no rule detects, and its excluded paths.
+dependencies, network calls or writes. Symlinks are not followed. `node_modules`, `.git` and
+`.pnpm-store` are excluded everywhere, and `releases`, `plugins` and `unplugged` inside `.yarn`;
+`build`, `dist`, `coverage` and `.next` only directly inside a directory with a `package.json`.
+Extensionless files whose shebang starts Node, tsx, ts-node, Bun or Deno, directly or through
+`env`, `npx`, `pnpx` or `bunx`, are scanned as sources; all but Node scripts parse as TypeScript.
+An `npm:` specifier such as `npm:permitio@2` counts as the package it names. Unsupported
+Vue/Svelte/Astro/MDX sources, HTML with an inline script (any `<script>` without `src` and with a
+nonblank body, except JSON data, import maps and speculation rules), files over the size limit
+(2 MiB by default, `--max-file-bytes <n>`), parse/read errors, escaped/broken links, an expired
+`--deadline-ms <n>` or zero supported source files make coverage incomplete. Of an extensionless
+file over the limit only the first 256 bytes are read; without a supported shebang it is excluded.
+The deadline is best effort: it is checked between directory entries, between parsed files and
+during analysis, but the compiler's binding pass over the parsed files cannot be interrupted, so a
+large project can overrun it by that pass. See the report's limitations, including the migration
+IDs no rule detects, and its excluded paths.
 
 The shipped `compiler-lock.yaml` is copied to pnpm's expected filename because package packing
 omits pnpm-lock.yaml. These prerequisite writes happen inside the copied skill, not the target.

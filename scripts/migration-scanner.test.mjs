@@ -1,9 +1,10 @@
 import { cp, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const sourceScript = resolve('skills/permit-node-3-migration/scripts/scan.mjs');
 const skillSource = resolve('skills/permit-node-3-migration');
@@ -261,6 +262,73 @@ describe('customer migration scanner', () => {
     );
     expect(new Set(report.findings.map((item) => item.id))).toEqual(
       new Set(['A3', 'T2', 'F2', 'A2', 'E2', 'T1', 'T3']),
+    );
+  });
+
+  it.each([
+    [
+      'p.api.listTenants(2);',
+      'api.tenants.list({ ...(page !== undefined && { page }), perPage: 30 })',
+    ],
+    ['p.api.listTenants();', 'api.tenants.list({ perPage: 30 })'],
+    [
+      'const { listTenants } = p.api; listTenants(2);',
+      'api.tenants.list({ ...(page !== undefined && { page }), perPage: 30 })',
+    ],
+    [
+      "p.api.getAssignedRoles('u', tenant);",
+      'api.users.getAssignedRoles({ user, ...(tenant !== undefined && { tenant }) })',
+    ],
+  ])('hints a replacement that keeps the 2.x request for %s', async (call, replacement) => {
+    const report = await scan(await project({ 'customer.ts': `${construct} ${call}` }));
+    expect(report.findings.filter((item) => item.id === 'A1')).toEqual([
+      expect.objectContaining({
+        classification: 'MECHANICAL',
+        action: `Use ${replacement}; verify arguments and result shape.`,
+      }),
+    ]);
+  });
+
+  it.each([
+    ['users.list()', 1],
+    ["users.list({ search: 'a' })", 1],
+    ['users.list({ perPage: 30 })', 0],
+    ['tenants.list()', 1],
+    ['tenants.list({ page: 2, perPage: 30 })', 0],
+    ["tenants.listTenantUsers({ tenantKey: 't' })", 1],
+    ["tenants.listTenantUsers({ tenantKey: 't', perPage: 30 })", 0],
+    ['resourceInstances.list()', 1],
+    ['resourceInstances.list({ perPage })', 0],
+    ['relationshipTuples.list({ ...filters })', 1],
+    ['relationshipTuples.list({ ...filters, perPage: 30 })', 0],
+    ['relationshipTuples.list(filters)', 1],
+    ['users.list({ perPage: undefined })', 1],
+    ['resourceInstances.listDetailed()', 0],
+    ['roles.list()', 0],
+  ])('reviews the omitted page size of grouped %s', async (call, count) => {
+    const report = await scan(
+      await project({
+        'customer.ts': `${construct} const filters = {}; const perPage = 30; await p.api.${call};`,
+      }),
+    );
+    expect(report.findings.filter((item) => item.id === 'A3')).toEqual(
+      Array.from({ length: count }, () =>
+        expect.objectContaining({
+          classification: 'REVIEW_REQUIRED',
+          action: expect.stringContaining('perPage'),
+        }),
+      ),
+    );
+  });
+
+  it('reviews the omitted page size through a destructured grouped method', async () => {
+    const report = await scan(
+      await project({
+        'customer.ts': `${construct} const { list } = p.api.tenants; await list();`,
+      }),
+    );
+    expect(report.findings).toContainEqual(
+      expect.objectContaining({ id: 'A3', action: expect.stringContaining('perPage') }),
     );
   });
 
@@ -632,26 +700,29 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     expect(result.stderr).toBe('');
   });
 
-  it('excludes build output only at a package root and scans same-named source folders', async () => {
-    const sdk = `${construct} p.api.getUser('u');`;
-    const report = await scan(
-      await project({
-        'package.json': '{}',
-        'dist/bundle.js': sdk,
-        'src/build/helper.ts': sdk,
-        'packages/app/package.json': '{}',
-        'packages/app/coverage/report.js': sdk,
-        'packages/app/src/dist/tool.ts': sdk,
-      }),
-    );
-    expect(report.excluded.map((item) => item.path)).toEqual(['dist', 'packages/app/coverage']);
-    expect(new Set(report.findings.map((item) => item.path))).toEqual(
-      new Set(['src/build/helper.ts', 'packages/app/src/dist/tool.ts']),
-    );
-    const bare = await scan(await project({ 'dist/bundle.js': sdk }));
-    expect(bare.scanned).toEqual(['dist/bundle.js']);
-    expect(bare.findings.some((item) => item.id === 'A1')).toBe(true);
-  });
+  it(
+    'excludes build output only at a package root and scans ' + 'same-named source folders',
+    async () => {
+      const sdk = `${construct} p.api.getUser('u');`;
+      const report = await scan(
+        await project({
+          'package.json': '{}',
+          'dist/bundle.js': sdk,
+          'src/build/helper.ts': sdk,
+          'packages/app/package.json': '{}',
+          'packages/app/coverage/report.js': sdk,
+          'packages/app/src/dist/tool.ts': sdk,
+        }),
+      );
+      expect(report.excluded.map((item) => item.path)).toEqual(['dist', 'packages/app/coverage']);
+      expect(new Set(report.findings.map((item) => item.path))).toEqual(
+        new Set(['src/build/helper.ts', 'packages/app/src/dist/tool.ts']),
+      );
+      const bare = await scan(await project({ 'dist/bundle.js': sdk }));
+      expect(bare.scanned).toEqual(['dist/bundle.js']);
+      expect(bare.findings.some((item) => item.id === 'A1')).toBe(true);
+    },
+  );
 
   it('scans extensionless Node shebang scripts under their real path', async () => {
     const report = await scan(
@@ -746,7 +817,8 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
   it('reviews throwOnError: false only in SDK-bearing files', async () => {
     const report = await scan(
       await project({
-        'customer.ts': `${construct} await p.check('u', 'read', 'doc', {}, { throwOnError: false });`,
+        'customer.ts':
+          `${construct} ` + "await p.check('u', 'read', 'doc', {}, { throwOnError: false });",
         'other.ts': 'export const options = { throwOnError: false };',
       }),
     );
@@ -759,6 +831,7 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     ['log: { json: false }', 1],
     ['log: { level: "debug", json: process.env.JSON === "1" }', 1],
     ['log: logOptions', 1],
+    ['log', 1],
     ['log: { json: true }', 0],
     ['log: { level: "silent" }', 0],
   ])('reviews constructor log option %s', async (option, count) => {
@@ -779,15 +852,30 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     ["import parse = require('url-parse');", {}, ['url-parse']],
     ["const hook = await import('require-in-the-middle');", {}, ['require-in-the-middle']],
     ["import _ from 'lodash';", { 'package.json': '{"dependencies":{"lodash":"4.17.21"}}' }, []],
+    ["import _ from 'lodash';", { 'package.json': '{"peerDependencies":{"lodash":"4"}}' }, []],
+    ["import _ from 'lodash';", { 'package.json': '{"optionalDependencies":{"lodash":"4"}}' }, []],
     [
       "import _ from 'lodash';",
       {
         'package.json': '{"devDependencies":{"lodash":"4.17.21"}}',
         'packages/app/package.json': '{}',
       },
+      ['lodash'],
+    ],
+    [
+      "import _ from 'lodash';",
+      {
+        'package.json': '{"dependencies":{"lodash":"4.17.21"}}',
+        'packages/app/package.json': '{"devDependencies":{"lodash":"4.17.21"}}',
+      },
       [],
     ],
     ["import _ from 'lodash-es'; import x from './lodash';", {}, []],
+    ["import type { LoDashStatic } from 'lodash';", {}, []],
+    ["export type { LoDashStatic } from 'lodash';", {}, []],
+    ["import type merge = require('lodash/merge');", {}, []],
+    ["import { type LoDashStatic } from 'lodash';", {}, ['lodash']],
+    ["import _ from 'npm:lodash@4.17.21';", {}, ['lodash']],
   ])('reviews former transitive package use: %s', async (source, extra, packages) => {
     const file = Object.keys(extra).some((name) => name.startsWith('packages/'))
       ? 'packages/app/customer.ts'
@@ -808,7 +896,7 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     const after = await scan(join(fixtures, 'after'));
     expect(after.status).toBe('COMPLETE');
     expect(after.findings).toEqual([]);
-    expect(after.scanned).toEqual(['consumer.cts', 'consumer.mts', 'package.json']);
+    expect(after.scanned).toEqual(['consumer.cts', 'consumer.mts', 'customer.mjs', 'package.json']);
   });
 
   it('lists every migration ID without a scanner rule in the limitations', async () => {
@@ -869,5 +957,397 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     });
     expect(result.status).toBe(2);
     expect(result.stdout).toContain('--deadline-ms');
+  });
+});
+
+describe('customer migration scanner failure paths and documented coverage', () => {
+  it('keeps the findings made before a deadline that expires during analysis', async () => {
+    const path = await project({
+      'a.ts': "import merge from 'lodash/merge';",
+      'b.ts': `${construct} p.api.getUser('u');`,
+      'c.ts': "import parse from 'url-parse';",
+    });
+    const complete = await scan(path);
+    expect(complete.status).toBe('COMPLETE');
+    const partial = [];
+    // The mocked clock reads 0 until `readings` calls have passed, then jumps past the 1 s
+    // deadline. Each run expires one reading later, until a run finishes before it expires.
+    for (let readings = 1; readings < 1000; readings++) {
+      let calls = 0;
+      const clock = vi.spyOn(Date, 'now').mockImplementation(() => (++calls > readings ? 2000 : 0));
+      let report;
+      try {
+        report = await scan(path, { deadlineMs: 1000 });
+      } finally {
+        clock.mockRestore();
+      }
+      if (report.status === 'COMPLETE') break;
+      expect(report.exitCode).toBe(2);
+      expect(report.failures).toContainEqual({
+        path: '.',
+        reason: 'Scan deadline of 1000 ms reached; coverage is incomplete.',
+      });
+      for (const item of report.findings) expect(complete.findings).toContainEqual(item);
+      const walked = report.scanned.length === complete.scanned.length;
+      const found = report.findings.length;
+      if (walked && found > 0 && found < complete.findings.length) partial.push(report);
+    }
+    expect(partial).not.toEqual([]);
+  });
+
+  it('exits 2 without a report when the scan throws after loading its prerequisites', async () => {
+    const path = await project({ 'customer.ts': 'const x = 1;' });
+    const brokenClock =
+      "data:text/javascript,Date.now = () => { throw new Error('clock unavailable'); };";
+    const result = spawnSync(
+      process.execPath,
+      ['--import', brokenClock, script, '--deadline-ms', '1000', path],
+      { encoding: 'utf8' },
+    );
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toBe('Scanner failed before producing a report: clock unavailable\n');
+  });
+
+  it('finds the same cyclic-assignment origins with and without the origin cache', async () => {
+    const source = await readFile(script, 'utf8');
+    const lookup = '    if (origins.has(key)) return origins.get(key);\n';
+    expect(source).toContain(lookup);
+    const uncachedScript = join(toolDirectory, 'scripts', 'scan-uncached.mjs');
+    await writeFile(uncachedScript, source.replace(lookup, ''));
+    const { scan: uncachedScan } = await import(pathToFileURL(uncachedScript).href);
+    const path = await project({
+      'customer.ts': `${construct}
+      let a = p.api; let b = a; a = b; b.getUser('u'); a.listTenants(2);
+      let c; let d = c; c = d; c = p; d.api.getUser('u'); c.api.getRole('r');
+      let e = p.api.users; let f = e; e = f; await f.list(); e.get('u');
+      let g; let h; let i; g = h; h = i; i = g; i = p.api; g.listRoles();`,
+    });
+    const cached = await scan(path);
+    expect(cached.findings.filter((item) => item.id === 'A1').length).toBeGreaterThan(3);
+    expect((await uncachedScan(path)).findings).toEqual(cached.findings);
+  });
+
+  it('excludes node_modules and .git directories at every depth', async () => {
+    const sdk = `${construct} p.api.getUser('u');`;
+    const report = await scan(
+      await project({
+        'customer.ts': 'const x = 1;',
+        '.git/hooks/pre-commit.js': sdk,
+        'node_modules/dep/index.js': sdk,
+        'packages/app/node_modules/dep/index.ts': sdk,
+        'packages/app/src/.git/config.js': sdk,
+        'tools/vendor/node_modules/helper.js': sdk,
+      }),
+    );
+    expect(report.status).toBe('COMPLETE');
+    expect(report.findings).toEqual([]);
+    expect(report.scanned).toEqual(['customer.ts']);
+    expect(report.excluded.map((item) => item.path)).toEqual([
+      '.git',
+      'node_modules',
+      'packages/app/node_modules',
+      'packages/app/src/.git',
+      'tools/vendor/node_modules',
+    ]);
+  });
+
+  it.each([
+    '#!/usr/bin/env node',
+    '#!/usr/bin/env tsx',
+    '#!/usr/bin/env ts-node',
+    '#!/usr/bin/env bun',
+    '#!/usr/bin/env -S deno run --allow-net',
+  ])('scans an extensionless script with the shebang %s', async (shebang) => {
+    const report = await scan(
+      await project({
+        'bin/tool':
+          `${shebang}\nimport { Permit } from 'permitio';\n` +
+          "new Permit({ token: 'opaque' }).api.getUser('u');\n",
+      }),
+    );
+    expect(report.status).toBe('COMPLETE');
+    expect(report.scanned).toEqual(['bin/tool']);
+    expect(report.findings).toContainEqual(
+      expect.objectContaining({ id: 'A1', path: 'bin/tool', line: 3 }),
+    );
+  });
+
+  it.each(['component.vue', 'Widget.svelte', 'pages/index.astro', 'docs/page.mdx'])(
+    'makes coverage incomplete for the unsupported source wrapper %s',
+    async (file) => {
+      const report = await scan(
+        await project({
+          'customer.ts': 'const x = 1;',
+          [file]: "<script>import { Permit } from 'permitio';</script>\n",
+        }),
+      );
+      expect(report.status).toBe('INCOMPLETE');
+      expect(report.exitCode).toBe(2);
+      expect(report.failures).toEqual([
+        { path: file, reason: 'Unsupported source wrapper; inspect manually.' },
+      ]);
+    },
+  );
+
+  // A loadable compiler at the pinned version, so the semver check is the one that fails.
+  async function stubCompiler(skill) {
+    const directory = join(skill, 'node_modules', 'typescript');
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      join(directory, 'package.json'),
+      JSON.stringify({ name: 'typescript', version: '6.0.3', main: 'index.js' }),
+    );
+    await writeFile(join(directory, 'index.js'), "module.exports = { version: '6.0.3' };\n");
+  }
+
+  it('exits 2 instead of loading an ancestor semver', async () => {
+    const bare = join(decoyRoot, 'semver-ancestor-skill');
+    await copySkill(bare);
+    await stubCompiler(bare);
+    const path = await project({ 'customer.ts': 'const x = 1;' });
+    const result = spawnSync(process.execPath, [join(bare, 'scripts/scan.mjs'), path], {
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH },
+    });
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('Scanner prerequisite unavailable: semver');
+    expect(result.stderr).toContain("outside the skill's own node_modules");
+    await expect(readFile(join(decoyRoot, 'DECOY_LOADED'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
+
+  it('exits 2 when the installed semver differs from its pin', async () => {
+    const skewed = join(decoyRoot, 'semver-skewed-skill');
+    await copySkill(skewed);
+    await plantDecoys(skewed);
+    await stubCompiler(skewed);
+    await writeFile(
+      join(skewed, 'node_modules/semver/package.json'),
+      JSON.stringify({ name: 'semver', version: '7.0.0', main: 'index.js' }),
+    );
+    const path = await project({ 'customer.ts': 'const x = 1;' });
+    const result = spawnSync(process.execPath, [join(skewed, 'scripts/scan.mjs'), path], {
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH },
+    });
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('semver 7.0.0 is installed, but the skill pins 7.8.5');
+    await expect(readFile(join(skewed, 'DECOY_LOADED'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+});
+
+describe('customer migration scanner false-clean and missed-file cases', () => {
+  const legacy = "const { Permit } = require('permitio'); new Permit().api.getUser('u');";
+
+  it.each([
+    ["const throwOnError = false; new Permit({ token: 'opaque', throwOnError });", 1],
+    ["const throwOnError = false; await p.check('u', 'read', 'doc', {}, { throwOnError });", 1],
+    ["await p.check('u', 'read', 'doc', {}, { throwOnError: strict });", 1],
+    ["await p.check('u', 'read', 'doc', {}, { throwOnError: true });", 0],
+  ])('reviews a throwOnError value that may be false: %s', async (source, count) => {
+    const report = await scan(await project({ 'customer.ts': `${construct} ${source}` }));
+    expect(report.findings.filter((item) => item.id === 'E1')).toHaveLength(count);
+    expect(report.exitCode).toBe(count);
+  });
+
+  it('reviews a shorthand OPA Axios instance', async () => {
+    const report = await scan(
+      await project({
+        'customer.ts':
+          "import { Permit } from 'permitio'; const opaAxiosInstance = transport;" +
+          " new Permit({ token: 'opaque', opaAxiosInstance });",
+      }),
+    );
+    expect(report.findings).toContainEqual(expect.objectContaining({ id: 'W2' }));
+  });
+
+  it('asks whether a package declared only for development is needed at runtime', async () => {
+    const report = await scan(
+      await project({
+        'package.json': '{"devDependencies":{"lodash":"4.17.21"}}',
+        'src/server.ts': "import _ from 'lodash';",
+      }),
+    );
+    expect(report.exitCode).toBe(1);
+    expect(report.findings).toEqual([
+      expect.objectContaining({
+        id: 'C3',
+        path: 'src/server.ts',
+        classification: 'REVIEW_REQUIRED',
+        action: expect.stringContaining('declared only as a devDependency'),
+      }),
+    ]);
+  });
+
+  it('excludes package manager tooling without making the scan incomplete', async () => {
+    const sdk = `${construct} p.api.getUser('u');`;
+    const report = await scan(
+      await project({
+        'customer.ts': 'const x = 1;',
+        '.yarn/releases/yarn-4.cjs': `// ${'x'.repeat(3 * 1024 * 1024)}\n`,
+        '.yarn/plugins/@yarnpkg/plugin-workspace-tools.cjs': sdk,
+        '.yarn/unplugged/package/index.js': sdk,
+        'packages/app/.pnpm-store/v10/files/index.js': sdk,
+        'src/releases/tool.ts': sdk,
+      }),
+    );
+    expect(report.status).toBe('COMPLETE');
+    expect(report.failures).toEqual([]);
+    expect(report.scanned).toEqual(['customer.ts', 'src/releases/tool.ts']);
+    expect(report.excluded).toEqual([
+      { path: '.yarn/plugins', reason: 'Package manager tooling directory.' },
+      { path: '.yarn/releases', reason: 'Package manager tooling directory.' },
+      { path: '.yarn/unplugged', reason: 'Package manager tooling directory.' },
+      { path: 'packages/app/.pnpm-store', reason: 'Package manager tooling directory.' },
+    ]);
+    expect(new Set(report.findings.map((item) => item.path))).toEqual(
+      new Set(['src/releases/tool.ts']),
+    );
+  });
+
+  it('checks HTML for inline scripts in linear time', async () => {
+    const path = await project({
+      'customer.ts': 'const x = 1;',
+      'index.html': '<script'.repeat(20_000),
+    });
+    const started = performance.now();
+    const report = await scan(path);
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(report.status).toBe('COMPLETE');
+  });
+
+  it('ends a scan whose deadline passes during parsing before the rest is parsed', async () => {
+    const files = {};
+    for (let index = 0; index < 24; index++) {
+      files[`src/file-${index}.ts`] = `export const values = [${'0,'.repeat(60_000)}];\n`;
+    }
+    const path = await project(files);
+    // The skill's own compiler times parsing every file once, the work a deadline should cut.
+    const ts = createRequire(join(toolDirectory, 'package.json'))('typescript');
+    let started = performance.now();
+    for (const text of Object.values(files)) {
+      ts.createSourceFile('file.ts', text, ts.ScriptTarget.Latest, true);
+    }
+    const parseMs = performance.now() - started;
+    started = performance.now();
+    const report = await scan(path, { deadlineMs: Math.max(1, Math.round(parseMs / 4)) });
+    expect(performance.now() - started).toBeLessThan(parseMs * 0.75);
+    expect(report.status).toBe('INCOMPLETE');
+    expect(report.failures).toContainEqual(
+      expect.objectContaining({ reason: expect.stringContaining('deadline') }),
+    );
+  });
+
+  it.each([
+    ['a data-src attribute', `<script data-src="./app.js">${legacy}</script>`],
+    ['a body wrapped in an HTML comment', `<script><!--\n${legacy}\n//--></script>`],
+    ['a quoted > in an attribute', `<script data-note="a>b">${legacy}</script>`],
+    ['an end tag lookalike first', `<script></scriptx>${legacy}</script>`],
+    ['an uppercase module tag', `<SCRIPT TYPE="MODULE">${legacy}</SCRIPT>`],
+    ['a type the scanner does not know', `<script type="text/babel">${legacy}</script>`],
+    ['no closing tag', `<script>${legacy}`],
+  ])('reports an inline HTML script with %s as incomplete', async (_name, html) => {
+    const report = await scan(
+      await project({ 'customer.ts': 'const x = 1;', 'index.html': `<html>${html}</html>` }),
+    );
+    expect(report.status).toBe('INCOMPLETE');
+    expect(report.failures).toContainEqual(
+      expect.objectContaining({ path: 'index.html', reason: expect.stringContaining('Inline') }),
+    );
+  });
+
+  it.each([
+    ['JSON-LD data', '<script type="application/ld+json">{"@type":"Thing"}</script>'],
+    ['an import map', '<script type="importmap">{"imports":{"permitio":"/sdk.js"}}</script>'],
+    ['a repeated type attribute', '<script type="importmap" type="module">{}</script>'],
+    ['a quoted > before src', `<script data-note="a>b" src="./app.js">${legacy}</script>`],
+    ['speculation rules', '<script type="speculationrules">{"prerender":[]}</script>'],
+    ['JSON data with parameters', '<script type=" Application/JSON; charset=utf-8">{}</script>'],
+    ['an external script', `<script data-x="1" src="./app.js">${legacy}</script>`],
+    ['an empty inline script', '<script>\n  </script>'],
+    ['a custom element named like a script', `<script-panel>${legacy}</script-panel>`],
+  ])('keeps HTML with %s complete', async (_name, html) => {
+    const report = await scan(
+      await project({ 'customer.ts': 'const x = 1;', 'index.html': `<html>${html}</html>` }),
+    );
+    expect(report.status).toBe('COMPLETE');
+    expect(report.excluded).toContainEqual(expect.objectContaining({ path: 'index.html' }));
+  });
+
+  it('scans Deno and Bun scripts as TypeScript and resolves npm: SDK specifiers', async () => {
+    const report = await scan(
+      await project({
+        'bin/deno-tool':
+          "#!/usr/bin/env -S deno run --allow-net\nimport { Permit } from 'npm:permitio@2';\n" +
+          "const p = new Permit({ token: 'opaque' });\np.api.getUser('u');\n",
+        'bin/bun-tool': '#!/usr/bin/env bun\nconst value: unknown = 1;\nconst n = <number>value;\n',
+        'deep.ts': "import model from 'npm:/permitio@2.7.0/build/openapi';",
+      }),
+    );
+    expect(report.status).toBe('COMPLETE');
+    expect(report.scanned).toEqual(['bin/bun-tool', 'bin/deno-tool', 'deep.ts']);
+    expect(report.findings).toContainEqual(
+      expect.objectContaining({ id: 'A1', path: 'bin/deno-tool', line: 4 }),
+    );
+    expect(report.findings.filter((item) => item.id === 'C2')).toEqual([
+      expect.objectContaining({ path: 'deep.ts' }),
+    ]);
+  });
+
+  it.each([
+    ['#!/usr/local/bin/nodejs', true],
+    ['#!/usr/bin/env -S NODE_ENV=production node --enable-source-maps', true],
+    ['#!/usr/bin/env -S npx --yes tsx', true],
+    ['#!/usr/bin/env -S -u DEBUG node', true],
+    ['#!/usr/bin/env -S bunx tsx', true],
+    ['#!/home/dev/.deno/bin/deno run', true],
+    ['#!/opt/node-tools/bin/python3', false],
+    ['#!/usr/bin/env python3 -c node', false],
+    ['#!/usr/bin/env -S npx cowsay', false],
+  ])('decides from the interpreter whether %s starts a script', async (shebang, source) => {
+    const report = await scan(
+      await project({ 'customer.ts': 'const x = 1;', 'bin/tool': `${shebang}\n${legacy}\n` }),
+    );
+    expect(report.status).toBe('COMPLETE');
+    expect(report.scanned.includes('bin/tool')).toBe(source);
+    expect(report.findings.some((item) => item.path === 'bin/tool')).toBe(source);
+  });
+
+  it.each([
+    [
+      'C || S',
+      'error instanceof SDK.PermitConnectionError || error instanceof SDK.PermitPDPStatusError',
+      0,
+    ],
+    [
+      'C && !S',
+      'error instanceof SDK.PermitConnectionError && !(error instanceof SDK.PermitPDPStatusError)',
+      0,
+    ],
+    [
+      'C ? x : S',
+      'error instanceof SDK.PermitConnectionError ? true : ' +
+        'error instanceof SDK.PermitPDPStatusError',
+      1,
+    ],
+  ])('asks to reorder %s only across separate checks', async (_name, condition, reorders) => {
+    const report = await scan(
+      await project({
+        'customer.ts': `import * as SDK from 'permitio';
+        function handle(error: unknown) { if (${condition}) return 1; return 0; }`,
+      }),
+    );
+    expect(report.findings.filter((item) => item.action.endsWith('reorder.'))).toHaveLength(
+      reorders,
+    );
+  });
+
+  it('describes how extensionless files over the size limit are handled', async () => {
+    const report = await scan(await project({ 'customer.ts': 'const x = 1;' }));
+    expect(report.limitations.join('\n')).toContain('first 256 bytes');
   });
 });
