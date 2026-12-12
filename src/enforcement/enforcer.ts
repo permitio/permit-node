@@ -168,8 +168,10 @@ export interface IEnforcer {
   /**
    * Checks multiple requests within the specified context.
    *
-   * @param checks   - The check requests.
-   * @param context  - The context object representing the context in which the action is performed.
+   * @param checks   - The check requests. Each request's `context` overrides the method `context`.
+   * @param context  - Context applied to every check in this call. It overrides the global context,
+   * and each check's own `context` overrides it. Contexts merge key by key: a nested object under
+   * the same key replaces the lower-precedence one instead of merging into it.
    * @returns array containing `true` if the user is authorized, `false` otherwise for each check
    * request.
    * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
