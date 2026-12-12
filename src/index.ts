@@ -100,7 +100,7 @@ export interface IPermitClient extends IEnforcer {
  *   token: "[YOUR_API_KEY]",
  *   // in production, you might need to change this url to fit your deployment
  *   pdp: "http://localhost:7766",
- *   ...
+ *   // see IPermitOptions for logging, retry, tenancy and other settings
  * });
  *
  * // creates (or updates) a user on that can be assigned roles and permissions
@@ -142,7 +142,6 @@ export class Permit implements IPermitClient {
    * Usage example:
    *
    * ```typescript
-   * const permit = new Permit(config);
    * const pdpUrl = permit.config.pdp;
    * ```
    */
@@ -154,8 +153,7 @@ export class Permit implements IPermitClient {
    * Usage example:
    *
    * ```typescript
-   * const permit = new Permit(config);
-   * permit.api.roles.create(...);
+   * const role = await permit.api.roles.create({ key: 'viewer', name: 'Viewer' });
    * ```
    */
   public readonly api: IPermitApi;
@@ -166,8 +164,7 @@ export class Permit implements IPermitClient {
    * Usage example:
    *
    * ```typescript
-   * const permit = new Permit(config);
-   * permit.elements.loginAs(user, tenant);
+   * const login = await permit.elements.loginAs({ userId: 'alice', tenantId: 'east' });
    * ```
    */
   public readonly elements: IPermitElementsApi;

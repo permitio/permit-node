@@ -49,10 +49,10 @@ requires collected files and executed tests in every selected suite, and rejects
 Backend commands exit with `UNAVAILABLE` and a nonzero status when `PDP_API_KEY` is absent.
 Absent optional organization/project keys and disabled direct OPA checks are named `UNAVAILABLE`
 limitations; a supplied key with the wrong scope fails. The known ABAC decision test remains
-`BLOCKED` by PER-16553. A run with these limitations reports `PARTIAL`, with passed execution
-counted
-separately. CI runs backend checks against the cloud control plane and a pinned local PDP; fork and
-Dependabot runs explicitly report unavailable backend coverage.
+`BLOCKED` because new condition-set policy does not reliably reach the PDP. A run with these
+limitations reports `PARTIAL`, with passed execution counted separately. CI runs backend checks
+against the cloud control plane and a pinned local PDP; fork and Dependabot runs explicitly report
+unavailable backend coverage.
 
 `pnpm coverage` measures all authored runtime TypeScript, including API wrappers, enforcement,
 configuration and utilities. Generated OpenAPI clients and test files are excluded. Text, HTML,
@@ -92,11 +92,12 @@ header behavior. This requires no additional configuration.
 **Publication is currently unavailable.** The schema 2 Node release validator requires exact local
 and hosted evidence, all reviewed runtime/case/phase cells, quality/security jobs, migration
 comparisons and verified cleanup. The owned cloud producer checks both packed entries on all five
-Node runtimes; PR fixture checks are separate from publication acceptance. Required user-attribute
-backend rollout (PER-16954) and the owner-approved exact local evidence handoff remain pending.
-Shared five-SDK acceptance stays unavailable (PER-16345); Curtain Call (PER-16574) and bulk counts
-(PER-9298) remain owner-deferred and do not erase required Node proof. See
-[Packed release evidence](api-coverage/RELEASE-EVIDENCE.md) for the exact contract and limits.
+Node runtimes; PR fixture checks are separate from publication acceptance. Two requirements remain
+pending: the backend rollout of the required user-attribute support, and the handoff of the exact
+local evidence. Acceptance against the target shared by all five Permit SDKs stays unavailable.
+Work that waits on a shared contract and UI, and bulk operation counts, are deferred; neither erases
+the required Node proof. See [Packed release evidence](api-coverage/RELEASE-EVIDENCE.md) for the
+exact contract and limits.
 
 Repository check, production approval, release tag and npm publisher settings require the separate
 owner rollout described in [Contributing](.github/CONTRIBUTING.md). Workflow
@@ -719,6 +720,8 @@ when `proxyFactsViaPdp` is enabled. These methods store and approve facts; they 
 invitation mail and have no `waitForSync()` method or PDP synchronization guarantee.
 
 ```typescript
+const role = await permit.api.roles.get('viewer');
+const tenant = await permit.api.tenants.get('east');
 const invite = await permit.api.userInvites.create({
   key: null,
   status: 'pending',
@@ -902,8 +905,16 @@ website](https://docs.permit.io/sdk/nodejs/quickstart-nodejs#add-the-sdk-to-your
 ## API Reference
 
 The [API reference](https://permitio.github.io/permit-node/classes/Permit.html) is hosted on
-GitHub Pages. For this unreleased candidate, run `pnpm run docs` and inspect the generated
-`docs/index.html`; building the reference does not publish it.
+GitHub Pages, which currently serves the committed `docs/` directory (the legacy `main:/docs`
+source). To preview the reference without changing `docs/`, build it into an untracked directory
+and open its `index.html`:
+
+```sh
+pnpm run docs -- --out .test-results/reference
+```
+
+Building does not publish it. `pnpm run docs` without `--out` regenerates the tracked `docs/`
+directory, so run it only together with the TSDoc or API changes it reflects.
 
 Grouped interfaces and the named input/result/error contracts used by public methods are imported
 from `permitio`. This includes `IRelationshipTuplesApi`, `IResourceInstancesApi`,
