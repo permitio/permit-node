@@ -97,7 +97,7 @@
       "src/api/user-invites.ts:UserInvitesApi": "0f000adabfee6953fe5ce7944e11adbf952c901f86b7163755918c733b1c7e6e",
       "src/api/users.ts:UsersApi": "2bedf1f7f3601869d61360c2d368c5316f5c87722b7f866b1a721b47965380e6",
       "src/config.ts:ConfigFactory": "429634f7340e26f48b5399182b68daa10e02120bd2f55e8c0d124ca7fcaefe49",
-      "src/enforcement/enforcer.ts:Enforcer": "5ebf753b2d6e2ba133f2995171064399f975aa811cf9409cb059bee71f146d9f",
+      "src/enforcement/enforcer.ts:Enforcer": "10de54fc5e1055ac241c15bdc21c0f3d0d7aa05e661ce20677fe04276a36d6e4",
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
       "src/enforcement/enforcer.ts:PermitError": "93daac3739a0e4feefad07b32fd3817ddfd0682880874c0783c9ffd8d528e8c9",
       "src/enforcement/enforcer.ts:PermitPDPStatusError": "25fff480295bb4b4afaca85625891e5ea3e98c8767a68333a2a246f3a4acd82a",
@@ -1559,6 +1559,36 @@
             }
           ],
           "returns": "string"
+        }
+      },
+      "src/enforcement/enforcer.ts:isCheckQuery": {
+        "implementationSha256": "4b81d163f9a8d6e0ea42047ffb12cb2f1776a6a04f6e555b518ac253ebc89158",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "slot",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "slot is ICheckQuery"
+        }
+      },
+      "src/enforcement/enforcer.ts:isRecord": {
+        "implementationSha256": "b42d10fd379371889b77f9ff4c1ffc87ddc9faeb42de5aaaab43340e915f295b",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "x",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "x is Record<string, unknown>"
         }
       },
       "src/enforcement/enforcer.ts:isString": {
@@ -21598,13 +21628,15 @@
       "src/api/users.ts:UsersApi.sync": "43059d47516ffa3f49e462687516356fdc5abac7cca71c6394e0e0896319da2f",
       "src/api/users.ts:UsersApi.unassignRole": "10c70ca8cf7256fdf92be249de1f35ff0ff246b75d5c44eb121026ff64f79814",
       "src/api/users.ts:UsersApi.update": "a14a9d18eaafdf987355da4699e9197ac1b608a931d84ef2faefdb07496153d2",
+      "src/enforcement/enforcer.ts:.isCheckQuery": "38580d16bfa4010be13303682a0c309f4c3774600092518e77f656da609d9800",
+      "src/enforcement/enforcer.ts:.isRecord": "605459bbf3b3cf964494d816dc9204a8bc4743e5c852e49756e3bcf5fe556658",
       "src/enforcement/enforcer.ts:.isString": "6809b400b07b7344d876bfa38d90a150c171ad47969b53e4014dd01a607b81e4",
       "src/enforcement/enforcer.ts:.validateCallTimeout": "eb6153f764e5ea741e03317ed9c65a9c5e54df5161b21a0ddd014953884d407f",
       "src/enforcement/enforcer.ts:Enforcer.buildCheckInput": "0efb94d0ecaf599f8f17da7a6e205414703e1a99c74dc87f616de239b849a4c5",
       "src/enforcement/enforcer.ts:Enforcer.buildCheckUrlInput": "0de6851b42807e9544c702476f6d1f256e9f76da2fa57215859680b92e7899a4",
       "src/enforcement/enforcer.ts:Enforcer.buildLocalRoleAssignmentsQuery": "f67d6256324166d004343116c1f73dd4f22022804dd8efcb2523ae4c3b3b1b95",
       "src/enforcement/enforcer.ts:Enforcer.bulkCheck": "fef6e66b953339d30900c0714e2abc2ca092e6f84d935a34bf71a8b22d91a485",
-      "src/enforcement/enforcer.ts:Enforcer.bulkCheckWithExceptions": "56fd275041b5ae009625e1ec9a8d96d7baef1b8fca3eae35b84faae5f12567a0",
+      "src/enforcement/enforcer.ts:Enforcer.bulkCheckWithExceptions": "b5f18003168e66d8db767fd445c1f114032998286c602f3831db4f18c8fb74d8",
       "src/enforcement/enforcer.ts:Enforcer.check": "0d11e52dda38b2f335c0761d4c2765411e521154b4d41630e3534f172f747b10",
       "src/enforcement/enforcer.ts:Enforcer.checkAllTenants": "aade4c8b413526c58d096401f27bb1b5ad34901ab9c4ff55896cf00eca4e8aee",
       "src/enforcement/enforcer.ts:Enforcer.checkAllTenantsWithExceptions": "13d4497c3bf0269461a6ada2160503cf5110d72b6ed5336ef7120a70a0a2016f",

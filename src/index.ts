@@ -221,6 +221,7 @@ export class Permit implements IPermitClient {
    * @param resource - The resource object representing the resource.
    * @param context  - The context object representing the context in which the action is performed.
    * @returns `true` if the user is authorized, `false` otherwise.
+   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {@link PermitConnectionError} if an error occurs while sending the authorization request to the PDP.
    * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response body.
    */
@@ -263,8 +264,10 @@ export class Permit implements IPermitClient {
    * @param checks   - The check requests.
    * @param context  - The context object representing the context in which the action is performed.
    * @returns array containing `true` if the user is authorized, `false` otherwise for each check request.
-   * @throws {@link PermitError} if an array position holds no check object (a hole, `null` or a
-   * primitive); in non-throwing mode every position is denied instead.
+   * @throws {@link PermitError} if an array position holds no check object with a string or object
+   * `user` and `resource` and a string `action` (such as a hole, `null`, a primitive or `{}`); in
+   * non-throwing mode every position is denied instead.
+   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {@link PermitConnectionError} if an error occurs while sending the authorization request to the PDP.
    * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response body.
    */
@@ -285,6 +288,7 @@ export class Permit implements IPermitClient {
    * @param config - Timeout/error policy; unsupported useOpa:true always rejects.
    * @returns The validated result or a normalized empty result in non-throwing mode.
    * @throws {PermitError} For unsupported OPA, invalid resource strings, or non-JSON inputs.
+   * @throws {PermitError} For an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {PermitConnectionError} On an operational failure in throwing mode.
    * @throws {PermitPDPStatusError} On a rejected or malformed response in throwing mode.
    */
@@ -305,6 +309,7 @@ export class Permit implements IPermitClient {
    * @param config - Timeout/error policy; unsupported useOpa:true always rejects.
    * @returns Validated tenants, or [] on operational failure in non-throwing mode.
    * @throws {PermitError} For unsupported OPA or non-JSON input in throwing mode.
+   * @throws {PermitError} For an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {PermitPDPStatusError} For an unavailable endpoint regardless of error policy,
    *   or other rejected/malformed responses in throwing mode.
    * @throws {PermitConnectionError} On an operational failure in throwing mode.
@@ -346,6 +351,7 @@ export class Permit implements IPermitClient {
    * @param config - Bulk timeout/error policy; unsupported OPA queries always reject.
    * @returns Authorized original objects from a synchronous snapshot, including duplicates.
    * @throws {PermitError} For unsupported OPA/invalid slots, or non-JSON inputs in throwing mode.
+   * @throws {PermitError} For an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {PermitConnectionError} On an operational failure in throwing mode.
    * @throws {PermitPDPStatusError} On rejected/malformed bulk responses in throwing mode.
    */
@@ -382,6 +388,7 @@ export class Permit implements IPermitClient {
    * @param resource_types - The list of resource types to filter the permissions on ( given by resource roles ).
    * @param config - Timeout/error policy and request context overriding existing global context.
    * @returns object with key as the resource identifier and value as the resource details and permissions.
+   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {@link PermitConnectionError} if an error occurs while sending the authorization request to the PDP.
    * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response body.
    */

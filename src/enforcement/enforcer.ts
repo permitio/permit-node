@@ -58,8 +58,24 @@ function isString(x: unknown): x is string {
   return typeof x === 'string';
 }
 
+function isRecord(x: unknown): x is Record<string, unknown> {
+  return typeof x === 'object' && x !== null && !Array.isArray(x);
+}
+
+/** Whether a bulkCheck() slot has a string or object user and resource, and a string action. */
+function isCheckQuery(slot: unknown): slot is ICheckQuery {
+  if (!isRecord(slot)) return false;
+  const { user, action, resource } = slot;
+  return (
+    (isString(user) || isRecord(user)) &&
+    isString(action) &&
+    (isString(resource) || isRecord(resource))
+  );
+}
+
 /**
- * Rejects a per-call timeout Axios cannot use, so it never surfaces as a connection failure.
+ * Rejects a per-call timeout that the SDK transport would reject, so it never surfaces as a
+ * connection failure.
  *
  * @param method - Public method name used in the message.
  * @param timeout - Per-call timeout in milliseconds; undefined keeps the configured default.
@@ -128,6 +144,7 @@ export interface IEnforcer {
    * @param resource - The resource object representing the resource.
    * @param context  - The context object representing the context in which the action is performed.
    * @returns `true` if the user is authorized, `false` otherwise.
+   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {@link PermitConnectionError} if an error occurs while sending the authorization
    * request to the PDP.
    * @throws {@link PermitPDPStatusError} if the PDP's status code or response body is unexpected.
@@ -155,6 +172,7 @@ export interface IEnforcer {
    * @param context  - The context object representing the context in which the action is performed.
    * @returns array containing `true` if the user is authorized, `false` otherwise for each check
    * request.
+   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {@link PermitConnectionError} if an error occurs while sending the authorization
    * request to the PDP.
    * @throws {@link PermitPDPStatusError} if the PDP's status code or response body is unexpected.
@@ -177,6 +195,7 @@ export interface IEnforcer {
    * @param config - Timeout/error policy and request context overriding existing global context.
    * @returns object with key as the resource identifier and value as the resource details and
    * permissions.
+   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {@link PermitConnectionError} if an error occurs while sending the authorization
    * request to the PDP.
    * @throws {@link PermitPDPStatusError} if the PDP's status code or response body is unexpected.
@@ -189,7 +208,11 @@ export interface IEnforcer {
     config?: GetUserPermissionsConfig,
   ): Promise<IUserPermissions>;
 
-  /** Queries the full authorized-user envelope; unsupported OPA queries always reject. */
+  /**
+   * Queries the full authorized-user envelope; unsupported OPA queries always reject.
+   *
+   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
+   */
   getAuthorizedUsers(
     action: IAction,
     resource: IResource | string,
@@ -197,7 +220,11 @@ export interface IEnforcer {
     config?: CheckConfig,
   ): Promise<IAuthorizedUsersResult>;
 
-  /** Queries container PDP role-derived tenants; an unavailable endpoint always rejects. */
+  /**
+   * Queries container PDP role-derived tenants; an unavailable endpoint always rejects.
+   *
+   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
+   */
   getUserTenants(
     user: IUser | string,
     context?: Context,
@@ -210,7 +237,11 @@ export interface IEnforcer {
     config?: CheckConfig,
   ): Promise<ILocalRoleAssignment[]>;
 
-  /** Filters a stable snapshot of objects through positional bulk authorization decisions. */
+  /**
+   * Filters a stable snapshot of objects through positional bulk authorization decisions.
+   *
+   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
+   */
   filterObjects<T extends IFilterObject>(
     user: IUser | string,
     action: IAction,
@@ -765,8 +796,9 @@ export class Enforcer implements IEnforcer {
     }
     const inputs: Array<ICheckInput> = [];
     for (const check of checks) {
-      // A hole, null or primitive slot would otherwise surface as a raw TypeError.
-      if (check == null || typeof check !== 'object') {
+      // Without this guard a null slot would throw a raw TypeError, and a primitive or incomplete
+      // slot would reach the PDP as a check without its user, action or resource.
+      if (!isCheckQuery(check)) {
         throw new PermitError('permit.bulkCheck() requires a check object at every array position');
       }
       const input = this.buildCheckInput(check.user, check.action, check.resource, {

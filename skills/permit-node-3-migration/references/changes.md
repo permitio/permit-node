@@ -194,8 +194,10 @@ With `throwOnError: false`, check failure returns `false`, bulk failure returns 
 input rather than `[]`, permissions return `{}`, and all-tenants return `[]`. These are denial
 fallbacks, not proof a policy denied a healthy request. New discovery exceptions are covered in N3.
 A per-call `timeout` that is not whole milliseconds from 0 to 2147483647, such as `0.5`, rejects
-with `PermitError` before any request in either mode, as does a `null` or primitive `bulkCheck()`
-slot in throwing mode.
+with `PermitError` before any request in either mode. A `bulkCheck()` slot without a string
+`action` and a string or object `user` and `resource`, such as a hole, `null`, a primitive or
+`{}`, rejects with `PermitError` before any request in throwing mode, and denies every position
+otherwise. Its message is `permit.bulkCheck() requires a check object at every array position`.
 
 ### E2 — REST and scope error snapshots
 
@@ -218,8 +220,9 @@ bulk, permissions or all-tenant result; no partial allow result is accepted. All
 require `allow: true` and a string tenant key. Permission entries validate arrays/details, default
 missing permissions/attributes, and omit nullable optional members. Legal own dictionary keys and
 additive fields survive. Update truthy/incomplete fixtures and verify the live policy contract.
-An OPA `{ result: {} }` without `allow`, or a bulk entry without a boolean `allow`, was `false` in
-2.x and now raises `PermitPDPStatusError` (or the denial fallback in non-throwing mode).
+In 2.x a missing or falsy `allow`, as in an OPA `{ result: {} }`, was `false`, and a truthy
+non-boolean `allow` such as `1` or `'false'` was returned as-is, by check and in each bulk entry.
+Both now raise `PermitPDPStatusError` (or the denial fallback in non-throwing mode).
 Sparse bulk slots reject before partial dispatch. `useOpa: true` on bulk/permission queries now
 rejects through their configured throw/deny policy instead of being ignored; only check supports it.
 

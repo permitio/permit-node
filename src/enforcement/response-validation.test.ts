@@ -6,6 +6,7 @@ import axios from 'axios';
 import { Permit, PermitError, PermitPDPStatusError } from '#src/index';
 import { type ICheckQuery } from '#src/enforcement/interfaces';
 import { startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 import { type CheckConfig } from '#src/utils/context';
 
 const checks: ICheckQuery[] = [
@@ -320,7 +321,7 @@ it('requires zero bulk decisions for zero checks', async () => {
   expect(await permit.bulkCheck([], {}, { throwOnError: false })).toStrictEqual([]);
 });
 
-it('rejects sparse bulk input and returns one dense deny per position in non-throwing mode', async () => {
+it('rejects sparse bulk input, or denies each position in non-throwing mode', async () => {
   const pdp = await startPdp({ status: 200, body: { allow: [{ allow: true }] } });
   const permit = new Permit({
     token: TEST_TOKEN,
@@ -331,7 +332,9 @@ it('rejects sparse bulk input and returns one dense deny per position in non-thr
   const sparse: ICheckQuery[] = [];
   sparse.length = 2;
   sparse[1] = { user: 'user', action: 'read', resource: 'document' };
-  await expect(permit.bulkCheck(sparse)).rejects.toBeInstanceOf(PermitError);
+  const error = await rejectionOf(permit.bulkCheck(sparse));
+  expect(error).toBeInstanceOf(PermitError);
+  expect(error.message).toBe('permit.bulkCheck() requires a check object at every array position');
   expect(await permit.bulkCheck(sparse, {}, { throwOnError: false })).toStrictEqual([false, false]);
   expect(pdp.requests).toHaveLength(0);
 });

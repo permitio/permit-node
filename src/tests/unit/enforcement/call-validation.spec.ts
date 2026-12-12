@@ -2,7 +2,7 @@ import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axio
 
 import { Permit, PermitConnectionError, PermitError } from '#src/index';
 import { type ICheckQuery } from '#src/enforcement/interfaces';
-import { startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
+import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 import { rejectionOf } from '#src/tests/helpers/rejection';
 import { type CheckConfig } from '#src/utils/context';
 
@@ -46,7 +46,7 @@ describe('per-call timeout validation', () => {
   for (const [name, call] of operations) {
     const invalid = [-1, Number.NaN, Number.POSITIVE_INFINITY, '500', 2_147_483_648, 0.5, 1.5];
     for (const timeout of invalid) {
-      it(`${name} rejects timeout ${String(timeout)} with PermitError in either error policy`, async () => {
+      it(`${name} rejects timeout ${String(timeout)} with PermitError in both modes`, async () => {
         const pdp = await startPdp({ status: 200, body: {} });
         for (const throwOnError of [true, false]) {
           const permit = new Permit({
@@ -70,13 +70,17 @@ describe('per-call timeout validation', () => {
         expect(pdp.requests).toHaveLength(0);
       });
     }
+    // The reply is slower than the SDK timeout, so the call succeeds only if the request is sent
+    // with the per-call boundary: 0 turns the timeout off and 2147483647 outlasts the reply.
     for (const timeout of [0, 2_147_483_647]) {
-      it(`${name} sends its request with timeout ${timeout}`, async () => {
-        const pdp = await startPdp({ status: 200, body: replies[name] });
+      it(`${name} sends timeout ${timeout} in place of the SDK timeout`, async () => {
+        const pdp = await startPdp({ status: 200, body: replies[name], delayMs: 100 });
         const permit = new Permit({
           token: TEST_TOKEN,
           pdp: pdp.url,
+          timeout: 20,
           retry: false,
+          throwOnError: true,
           log: { level: 'silent' },
         });
         await call(permit, { timeout });
@@ -144,19 +148,37 @@ describe('fractional opaAxiosInstance default timeout', () => {
 });
 
 describe('bulkCheck slot validation', () => {
-  for (const slot of [null, 'document:one', 7]) {
-    it(`rejects a ${slot === null ? 'null' : typeof slot} slot with PermitError, not a TypeError`, async () => {
-      const pdp = await startPdp({ status: 200, body: { allow: [{ allow: true }] } });
+  const read = { user: 'user-1', action: 'read', resource: 'document:one' };
+  const noUser = '(it used to reach the PDP as a check with no user)';
+  const slots: [string, unknown][] = [
+    ['a null slot (it used to throw TypeError)', null],
+    [`a string slot ${noUser}`, 'document:one'],
+    [`a number slot ${noUser}`, 7],
+    [`an empty object slot ${noUser}`, {}],
+    [`an array slot ${noUser}`, []],
+    ['a slot without a user', { action: 'read', resource: 'document:one' }],
+    ['a slot with a null user', { ...read, user: null }],
+    ['a slot with an array user', { ...read, user: ['user-1'] }],
+    ['a slot without an action', { user: 'user-1', resource: 'document:one' }],
+    ['a slot with a numeric action', { ...read, action: 7 }],
+    ['a slot without a resource', { user: 'user-1', action: 'read' }],
+    ['a slot with a null resource', { ...read, resource: null }],
+    ['a slot with an array resource', { ...read, resource: ['document'] }],
+  ];
+  for (const [label, slot] of slots) {
+    it(`rejects ${label} with PermitError before any request`, async () => {
+      // Two allows: a slot that reached the PDP would come back allowed, not denied.
+      const pdp = await startPdp({
+        status: 200,
+        body: { allow: [{ allow: true }, { allow: true }] },
+      });
       const permit = new Permit({
         token: TEST_TOKEN,
         pdp: pdp.url,
         retry: false,
         log: { level: 'silent' },
       });
-      const checks = [
-        slot,
-        { user: 'user-1', action: 'read', resource: 'document:one' },
-      ] as unknown as ICheckQuery[];
+      const checks = [slot, read] as unknown as ICheckQuery[];
       const error = await rejectionOf(permit.bulkCheck(checks));
       expect(error).toBeInstanceOf(PermitError);
       expect(error.message).toBe(
@@ -169,4 +191,37 @@ describe('bulkCheck slot validation', () => {
       expect(pdp.requests).toHaveLength(0);
     });
   }
+
+  it('sends user and resource objects as well as their string forms', async () => {
+    const pdp = await startPdp({
+      status: 200,
+      body: { allow: [{ allow: true }, { allow: false }] },
+    });
+    const permit = new Permit({
+      token: TEST_TOKEN,
+      pdp: pdp.url,
+      retry: false,
+      log: { level: 'silent' },
+    });
+    const user = { key: 'user-2', attributes: { team: 'blue' } };
+    const objects = { user, action: 'read', resource: { type: 'document', key: 'two' } };
+    expect(await permit.bulkCheck([read, objects])).toStrictEqual([true, false]);
+    assertPdpRequest(pdp.requests[0], {
+      path: '/allowed/bulk',
+      body: [
+        {
+          user: { key: 'user-1' },
+          action: 'read',
+          resource: { type: 'document', key: 'one', tenant: 'default' },
+          context: {},
+        },
+        {
+          user,
+          action: 'read',
+          resource: { type: 'document', key: 'two', tenant: 'default' },
+          context: {},
+        },
+      ],
+    });
+  });
 });

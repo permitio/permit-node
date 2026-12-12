@@ -29,9 +29,10 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - **F2**: Freeze SDK settings and copy initial context while keeping caller transports live.
 - **E1**: Normalize PDP errors and preserve denial cardinality in non-throwing bulk results.
 - **E2**: Detach and bound REST/scope error data; remove raw request and error identity access.
-- **W1**: Require literal booleans and validate complete authorization responses. An OPA
-  `{ result: {} }` or a bulk entry without a boolean `allow` raises `PermitPDPStatusError` in
-  throwing mode instead of returning `false`.
+- **W1**: Require literal booleans and validate complete authorization responses. In 2.x a missing
+  or falsy `allow`, as in an OPA `{ result: {} }`, was `false`, and a truthy non-boolean `allow`
+  was returned as-is, by check and in each bulk entry. Both now raise `PermitPDPStatusError` in
+  throwing mode, or return the denial fallback otherwise.
 - **W2**: Serialize enforcement bodies before Axios; OPA hooks now receive JSON text.
 - **W3**: Send normalized all-tenants JSON and validate allowed_tenants grants.
 - **W4**: Exclude REST POST/PATCH retries and share the PDP timeout budget across attempts.
@@ -99,9 +100,16 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   `useOpa: true` rejects with `PermitConnectionError`, or returns `false` with
   `throwOnError: false`. An SDK or per-call `timeout` replaces the `opaAxiosInstance` default.
 - A per-call `timeout` that is not whole milliseconds from 0 to 2147483647 rejects with
-  `PermitError` before any request, regardless of `throwOnError`; it surfaced as a PDP connection
-  failure, or a silent deny. A `null` or primitive `bulkCheck()` slot raises `PermitError`, not a
-  raw `TypeError`.
+  `PermitError` before any request, regardless of `throwOnError`. In 2.x a numeric string such as
+  `'500'` ran with that timeout and `NaN` used the configured one; a negative value threw an
+  uncaught `RangeError` from the socket, and an infinite value or one above 2147483647 failed as a
+  PDP connection error, or a deny with `throwOnError: false`.
+- `bulkCheck()` requires a check object with a string `action` and a string or object `user` and
+  `resource` at every array position. Any other slot, such as a hole, `null`, a primitive or `{}`,
+  raises `PermitError` in throwing mode, and denies every position otherwise, before any request.
+  The message is `permit.bulkCheck() requires a check object at every array position`. In 2.x a
+  hole was skipped, a `null` slot threw a raw `TypeError`, and a primitive or incomplete slot
+  reached the PDP as a check without its user, action or resource.
 - `util.inspect()` and `JSON.stringify()` show the configured token, and the generated clients'
   access token, as `[REDACTED]`; `permit.config.token` still reads it. Only these two redact: a
   spread copy of `permit.config`, `Object.entries()`, `console.table()`, `structuredClone()` of a
