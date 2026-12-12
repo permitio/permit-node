@@ -4,5 +4,6 @@
   "exclude": ["**/*.spec.ts"],
   "out": "docs",
   "excludePrivate": true,
-  "excludeProtected": true
+  "excludeProtected": true,
+  "disableSources": true
 }

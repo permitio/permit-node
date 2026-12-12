@@ -9,10 +9,15 @@ pnpm hooks:install
 pnpm verify
 ```
 
-`verify` runs the frozen dependency check, Oxlint, Oxfmt, strict TypeScript, both module builds,
-all local unit, module-import, and tooling tests, and the reviewed API contract inventory.
-It requires no Permit credentials or Java. CI runs these checks in separate required jobs,
-then validates generated contracts, workflows, packed consumers and dependency security.
+`verify` runs the frozen dependency check, Oxlint, Oxfmt, strict TypeScript, the zizmor and
+actionlint workflow checks, the gitleaks scan of staged changes, the typos spelling check, both
+module builds, all local unit, module-import, and tooling tests, and the reviewed API contract
+inventory. It requires no Permit credentials or Java. prek downloads and builds the four remote
+hooks on its first run, so that run needs network access.
+CI's lint job runs the same prek hooks with `--all-files`. CI stages nothing, so the gitleaks hook
+has nothing to scan there; the CI secret scan checks the pushed commits instead. Separate required
+jobs check strict types and run the tests, then validate generated contracts, workflows, packed
+consumers and dependency security.
 Use `pnpm fix` for lint fixes and formatting, then rerun `pnpm verify`.
 Hooks check files without rewriting them.
 
@@ -26,10 +31,24 @@ setup budget; behavioral assertions and failure/skip gates remain unchanged.
 The hook installer writes pinned prek shims under `permit-hooks/hooks` in the current checkout's
 Git directory, then enables Git's per-worktree configuration and selects that private hook path.
 Primary and linked checkouts preserve shared default/custom hook files and sibling configuration.
-A failed shim installation leaves the existing hook selection intact. Repeated installation is safe.
+The one shared change is `extensions.worktreeConfig=true`. When that extension is off and the
+shared config sets `core.bare=true` or `core.worktree` (a bare clone or relocated work tree),
+enabling it would apply those keys to every worktree, so the installer stops before changing
+anything. Move those keys to `$GIT_COMMON_DIR/config.worktree` as described under
+CONFIGURATION FILE in git-worktree(1), then rerun `pnpm hooks:install`. A failed shim
+installation leaves the existing hook selection intact. Repeated installation is safe.
 Tool versions are pinned in the pnpm lockfile; Dependabot groups updates with a seven-day delay.
-For any future remote prek hooks, use frozen commit hashes and `pnpm exec prek update
---cooldown-days 7 --freeze` when reviewing updates.
+The remote zizmor, actionlint, gitleaks and typos prek hooks use frozen commit hashes, which
+Dependabot does not update; review their updates with
+`pnpm exec prek update --cooldown-days 7 --freeze`.
+The typos hook reports misspelled words in tracked text. Fix a real typo. Add an exception to
+`_typos.toml` only for text this repository cannot change, such as generated OpenAPI code, the
+pinned upstream schemas, or a quote of upstream text, as narrowly as the existing entries.
+The gitleaks hook rejects a commit whose staged changes hold a secret, using gitleaks' default
+rules plus the `permit-api-key` rule in `.gitleaks.toml`. Remove the secret and rotate it if it
+was real. Add an allowlist entry only for a proven false positive, scoped as narrowly as the API
+coverage baseline entry, with a comment saying why. `.gitignore` excludes env files (except
+`.env.example`), keys, certificates, Terraform state and `credentials*` files.
 
 ## Builds and imports
 
@@ -70,27 +89,42 @@ and exits 2 before backend tests start. Optional organization/project credential
 but supplied keys with the wrong scope fail. Named optional gaps and the existing PER-16553 ABAC
 block appear separately from executed tests as a `PARTIAL` result. `pnpm coverage` reports every
 authored runtime module, excluding generated clients and tests, without a percentage threshold.
+It runs at most two test files at a time.
+
+Pull requests must test the source lines they change. CI runs `pnpm coverage`, then
+`pnpm check:changed-coverage --base HEAD^1` on the merge commit, and fails when a line or branch
+added under `src/` (outside `src/openapi` and tests) never runs in a unit test. Lines without
+executable code, such as types and comments, are skipped. Run the same check locally against your
+base branch with `pnpm coverage` and `pnpm check:changed-coverage --base origin/main`.
 
 ## API operation and shape evidence
 
 `pnpm check:api-contracts` verifies the local AST inventory, source provenance and exact operation
 omission decisions. `pnpm check:api-drift` also compares current public schema documentation with
 the pinned snapshots; it makes no backend operation calls. Reports distinguish local integrity,
-coverage gaps, the unavailable shared parity target and unmeasured backend behavior. See
+coverage gaps, the unavailable shared parity target and unmeasured backend behavior. A failed
+check lists each difference from `api-coverage/baseline.json`; removing a public method, type or
+class is labelled BREAKING and belongs only in a major release. See
 [the evidence guide][inventory] before changing a baseline or exclusion.
 
 ## Documentation and changes
 
-Run `pnpm run docs` to generate API documentation, or `pnpm run docs:watch` while editing TSDoc.
+Run `pnpm run docs` to regenerate the tracked `docs/` reference, or `pnpm run docs:watch` while
+editing TSDoc. Commit the regenerated `docs/` in the same change as the TSDoc, public API or
+Markdown edit it reflects: the reference copies README and the files it links into `docs/media/`.
+Keep generated documentation out of unrelated changes. The reference leaves out source file
+locations, so every checkout builds the same files and moving code needs no regeneration.
 Use `pnpm run docs -- --out /absolute/output/path` to inspect output without replacing tracked docs.
-Keep generated documentation out of unrelated changes.
 Generation fails on missing root method contracts, API group navigation/member links and broken
 local files, fragments or media assets. `pnpm run check:docs` checks an existing output tree;
 pass an absolute output directory to check a preview. These checks do not fetch external links
 or publish the reference. Root API exports determine the grouped interface inventory.
 
-CI's candidate `docs` job rebuilds the public reference and checks these links. Failed, skipped,
-cancelled or missing docs prevent the candidate and `CI` from passing.
+`pnpm run check:docs:fresh` builds the reference into `.test-results/reference` and fails when
+tracked `docs/` differs from it, listing each changed, missing or no longer generated file.
+CI's candidate `docs` job runs it, so it rebuilds the public reference, checks these links and
+rejects a stale `docs/`. Failed, skipped, cancelled or missing docs prevent the candidate and `CI`
+from passing.
 
 ### Website publication
 
@@ -102,18 +136,18 @@ owner approves reference publication.
 
 Before that approved rollout, the repository owner must switch Settings → Pages → Build and
 deployment → Source from the current legacy `main:/docs` source to GitHub Actions. The owner must
-also configure the `github-pages` environment with a main-only deployment branch policy and
-required reviewer approval. These are prerequisites, not settings applied by the workflow.
+also configure the `github-pages` environment with a main-only deployment branch policy. These are
+prerequisites, not settings applied by the workflow.
 It does not run `configure-pages` or enable/switch Pages automatically.
 
-After the approved source commit is on main and its required checks pass, select main in the
-workflow's Run workflow control and enter that exact full 40-character commit SHA in `commit`.
-Another branch, repository or mismatched SHA fails before checkout. The build checks HEAD,
-requires a clean tracked/untracked source checkout, rebuilds/validates docs and records the commit,
-run and attempt with a digest of the actual files in `reference-source.json`. Symlinks, hard links
-and excluded repository paths fail the artifact check. Only that run's uniquely named artifact
-reaches the deployment job; it runs no checkout or repository code and alone receives Pages/OIDC
-write permissions.
+After the approved source commit is on main, select main in the workflow's Run workflow control and
+enter that exact full 40-character commit SHA in `commit`. The guard requires a successful `CI`
+check run on that commit and fails if main has moved past it. Another branch, repository or
+mismatched SHA fails before checkout. The build checks HEAD, requires a clean tracked/untracked
+source checkout, rebuilds/validates docs and records the commit, run and attempt with a digest of
+the actual files in `reference-source.json`. Symlinks, hard links and excluded repository paths
+fail the artifact check. Only that run's uniquely named artifact reaches the deployment job; it
+runs no checkout or repository code and alone receives Pages/OIDC write permissions.
 
 After an authorized deployment succeeds, use the workflow's deployed URL to fetch
 `reference-source.json` and compare its commit, run/attempt and content digest with the build's
@@ -126,10 +160,23 @@ publisher settings or bypass npm's separate publication acceptance.
 Keep changes focused, preserve supported runtime behavior, and describe validation and remaining
 limitations in the PR. Check [AGENTS.md][rules] for repository development rules.
 
+### Slack notifications
+
+`node_sdk_publish.yaml` and `reference-pages.yaml` each have a `notify-slack` job that posts one
+line to the `SLACK_WEBHOOK_URL` repository secret after every run, including blocked and failed
+runs, for example `permit-node release v3.0.0: failure. candidate success, publication-acceptance
+failure, publish skipped. <run URL>`. In those workflows only that job reads the secret. The same
+secret receives one line when the `CI` aggregate fails on a push to `main` and when the scheduled
+API contract drift check fails. The dependency security report and the weekly security digest
+(`security-digest.yaml`: open Dependabot pull requests, flagging those open 14 days or more, and
+the last scan run) go to the separate `SECURITY_SLACK_WEBHOOK_URL` secret. With a secret unset,
+the run logs a notice and posts nothing.
+
 ## Dependency security
 
 Install [Trivy 0.74.0](https://github.com/aquasecurity/trivy/releases/tag/v0.74.0) for the same
-scanner used in CI. The audit runner uses Node built-ins and runs before SDK dependencies install:
+scanner used in CI. With `--locked-only` the audit runner uses Node built-ins and runs before SDK
+dependencies install; the full gate also reads registry metadata with the installed `semver`:
 
 ```sh
 node scripts/audit-dependencies.mjs --locked-only --out security-preinstall
@@ -139,25 +186,39 @@ pnpm pack --out candidate.tgz --ignore-scripts
 pnpm audit:dependencies --artifact candidate.tgz --out security-report
 ```
 
-The report covers the locked SDK runtime graph, the complete development/tooling workspace,
-and two independently resolved consumers of the actual tarball. Runtime dependencies are exact
-pins, so the minimum and newest supported direct versions are identical. Both consumer lanes
-resolve current compatible transitive versions; neither claims to test the lowest transitive
-versions. Adding dependency ranges or peer dependencies requires explicit supported-range lanes.
+The report covers the locked SDK runtime graph, the complete development/tooling workspace, the
+migration skill's install tree and two independently resolved consumers of the actual tarball.
+`--locked-only` scans the repository's skill; the full gate scans the copy inside the tarball.
+The skill lane takes its roots from the skill's `package.json`, so a pin change without a
+refreshed `compiler-lock.yaml` is INVALID.
 
-The pinned pnpm resolver uses a 24-hour release delay and disables scripts. It resolves a consumer
+Runtime dependencies are exact pins. The newest-runtime consumer resolves current compatible
+transitive versions. The minimum-runtime consumer picks, from registry metadata, the lowest
+published version that each transitive range allows below those pins and forces it with exact
+parent-scoped overrides in that scratch consumer only; its lock must match the computed tree or the
+lane is INVALID. A fixable HIGH/CRITICAL finding there fails the gate where the SDK can raise the
+floor: the vulnerable version is an SDK pin, or a newer compatible release of a direct dependency
+requires a patched version (the report names it). Otherwise the report lists it as unresolved
+consumer risk, because an existing application lock may keep that version; MIGRATION P1 names the
+known floors. Adding dependency ranges or peer dependencies requires explicit supported-range lanes.
+
+Each consumer runs the pinned pnpm with scripts disabled and a 24-hour release delay, which
+imitates a customer install rather than the repository's 7-day delay. It resolves a consumer
 lockfile, audits it, then performs a frozen installation only after that lane passes. Trivy's
 runtime dependency graph must match an independent pnpm lock inventory. Empty results, incomplete
 inventory, malformed output, process failures and unresolved consumer installs are INVALID.
 
 Exit codes are 0 (PASS), 1 (FAIL: fixable HIGH/CRITICAL findings) and 2 (INVALID: not completed).
 All other advisories and registry severity totals remain visible in JSON and Markdown, including
-findings without available fixes. Raw scanner output and each consumer lockfile are retained.
-Do not add ignored advisory IDs, dependency overrides or scanner suppression files.
+findings without available fixes. Raw scanner output, each consumer and skill lockfile and the
+lowest tree's overrides are retained. Do not add ignored advisory IDs, dependency overrides or
+scanner suppression files to the repository.
 
-CI requires these checks on Node 22.13 and 24.0. The weekly Monday workflow and manual dispatch
-publish GitHub summaries and downloadable evidence; repository maintainers review failed runs.
-Slack delivery requires a separately authorized destination and is not configured here.
+CI requires these checks on Node 22.13 and 24.0. The Monday and Thursday schedule and manual
+dispatch publish downloadable evidence and post one report to `SECURITY_SLACK_WEBHOOK_URL`;
+repository maintainers review failed runs. On those runs findings pass only after Slack accepted
+the report, so without the secret they still fail, and an INVALID scan always fails. PR and
+release runs fail on fixable HIGH/CRITICAL findings directly.
 The shared candidate security jobs scan the same versioned archive as the packed consumer jobs.
 Failed, skipped, cancelled or missing candidate gates prevent the publisher from running.
 npm Trusted Publishing requires Node >=22.14.0 and npm >=11.5.1; the release job validates
@@ -165,17 +226,40 @@ the npm bundled with its Node 24 runner.
 The SDK supports Node >=22.13.0, including later major versions. Local behavior and packed
 consumer CI retain the 22.13.0 and 24.0.0 floors and test current Node 22, 24 and 26 releases.
 
-Dependabot groups runtime and tooling minor/patch updates, uses `increase`, and waits seven days
-(fourteen for majors). Its published support matrix currently lists pnpm through version 10;
-pnpm 12 lock updates are not yet verified. Maintainers must review dependency update failures and
-apply compatible pinned updates manually until the bot supports this lockfile. The scheduled
-security gate does not depend on Dependabot and continues to scan all four trees.
+The repository workspace and the shipped migration skill set `minimumReleaseAge: 10080`, so pnpm
+rejects any version published less than 7 days ago, including locked versions during
+`pnpm install --frozen-lockfile`. When a security fix cannot wait, add that exact release (for
+example `axios@1.22.1`, never a bare package name) to `minimumReleaseAgeExclude` in the workspace
+file that installs it, with a comment giving the date it turns 7 days old. Remove the entry once
+that date has passed. Never lower `minimumReleaseAge` instead.
+
+Dependabot groups minor and patch updates: tooling first (TypeScript, Oxlint, Oxfmt, Vitest and
+prek), then runtime and development dependencies. Security updates form one group per entry, and
+each major update opens its own pull request. It uses `increase`, waits seven days (fourteen for
+majors), and prefixes commits with `deps` (`deps-dev` for development dependencies). Its published
+support matrix currently lists pnpm through version 10; pnpm 12 lock updates are not yet verified.
+Maintainers must review dependency update failures and apply compatible pinned updates manually
+until the bot supports this lockfile.
+
+A second npm entry updates the migration skill's `package.json`. Dependabot cannot read the
+skill's `compiler-lock.yaml`, so the packed skill's frozen install fails on those pull requests
+until a maintainer refreshes the lock on the pull request branch from the repository root:
+
+```sh
+pnpm --dir skills/permit-node-3-migration install --lockfile-only
+mv skills/permit-node-3-migration/pnpm-lock.yaml skills/permit-node-3-migration/compiler-lock.yaml
+pnpm exec oxfmt skills/permit-node-3-migration/compiler-lock.yaml
+```
+
+The scheduled security gate does not depend on Dependabot and continues to scan all five trees.
 
 ## Release gate rollout
 
-The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path and cleanup
-to succeed, and the cloud legs to succeed on same-repo runs or be skipped on fork and Dependabot
-runs. Candidate gates require lint, strict types, public docs,
+The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path, cleanup
+and the secret scan to succeed, and the cloud legs to succeed on same-repo runs or be skipped on
+fork and Dependabot runs. The secret scan runs gitleaks with `.gitleaks.toml` over the commits the
+push or pull request adds, prints findings redacted, and fails when the checkout is shallow or
+lacks either end of that range. Candidate gates require lint, strict types, public docs,
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,
 the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
@@ -183,31 +267,63 @@ local checks; same-repository backend runs fail when their required secret is mi
 cleanup attempts every owned environment deletion, then fails the aggregate rather than warning
 and reporting success.
 
+The weekly Monday secret history scan (`secret-history.yaml`, also run by manual dispatch) uploads
+a redacted gitleaks SARIF report of every branch and tag to code scanning without failing. It
+fails only when TruffleHog verifies a live secret, and then prints only each redacted value.
+TruffleHog verifies a candidate by signing in with it. Both scanners and the CI secret scan run
+release binaries pinned by version and SHA-256, which Dependabot does not update: change a version
+and its checksum together, and keep the CI gitleaks version equal to the frozen prek hook.
+
 The trusted cloud aggregate separately requires all five reviewed Node runtimes, both packed
 entries,
 all four published PDP operations and verified owned cleanup. Forks and Dependabot cannot execute
 trusted cloud setup. A successful PR cloud run does not establish publication readiness.
 
 The publisher receives the archive from the same workflow run. Its SHA-256, metadata and committed
-source identity must match before npm executes. Computed Node publication acceptance also requires
-quality and security gates, exact local and trusted hosted evidence, migration comparisons,
-persisted inline user-role and async-copy proof, verified cleanup and backend rollout PER-16954.
+source identity must match before npm executes. The tagged commit must also be on `main`, and every
+check run named `CI` on that commit must have completed with success. Computed Node publication
+acceptance also requires quality and security gates, exact local and trusted hosted evidence,
+migration comparisons, persisted inline user-role and async-copy proof, verified cleanup and
+backend rollout PER-16954.
 The exact local-evidence handoff and rollout remain unavailable until approved and proven. The
-shared five-SDK target remains UNAVAILABLE/PER-16345; Curtain Call is OWNER_DEFERRED/PER-16574
-and bulk counts are OWNER_DEFERRED/PER-9298. No dispatch flag or manual boolean replaces proof.
+shared five-SDK target remains UNAVAILABLE/PER-16345. Curtain Call is blocked on the shared
+Curtain Call contract and UI (PER-16430, PER-16431); its machine label stays
+OWNER_DEFERRED/PER-16574. Bulk counts are OWNER_DEFERRED/PER-9298. No dispatch flag or manual
+boolean replaces proof.
 
-Owner steps for the release path, each applied only with a separate owner approval: once a
-check named exactly `CI` has been seen green on the final PR commit (a fork run
-and a trusted backend run), make it a required status check on the default branch, and confirm a
-missing or failing check blocks merge. Keep release publication behind the `production`
-environment's reviewers and the repository's release-tag rules, and never grant a bypass to get a
-release through.
+Owner steps for the release path are not applied yet. Each one needs a separate owner approval
+and runs only after the publication acceptance blockers above are cleared:
 
-Before an authorized release, an npm package owner verifies that the active Trusted Publisher binds
-`permitio/permit-node`, `node_sdk_publish.yaml` and `production`, with publication permission and
-appropriate account protection.
+1. Protect the `production` environment: required reviewers from the R&D team, self-review
+   prevented, admin bypass off, and deployments limited to release tags (`[0-9]*` and `v[0-9]*`).
+   Keep the name `production`, because the npm Trusted Publisher binds it.
+2. Add a tag ruleset, "Release tags", on `refs/tags/[0-9]*` and `refs/tags/v[0-9]*` that restricts
+   creation, update and deletion. Only repository administrators bypass it.
+3. Make the `CI` aggregate a required status check on the default branch, bound to the GitHub
+   Actions app (integration ID 15368). Add it only after the ruleset's admin bypass is
+   pull-request-only, never to a ruleset with an always bypass. Change only the required-check list;
+   keep every other rule and setting of the ruleset (strict checks, bypass mode, approvals, thread
+   resolution).
+
+Before an authorized release, an npm package owner must verify that the active Trusted Publisher
+binds `permitio/permit-node`, `node_sdk_publish.yaml` and `production`, with publication permission
+and appropriate account protection. Provenance on a previously published version does not prove the
+current configuration; a package owner checks it in npm.
 No credentials belong in the archive, validation evidence or workflow logs. Website reference
 publication remains separate from npm publication.
+
+### npm dist-tags
+
+`scripts/npm-dist-tag.mjs` chooses the dist-tag from the registry's current dist-tags. A stable
+release gets `latest` only when it is newer than the registry's `latest`. Any other stable release
+gets `latest-<major>`. A prerelease gets its first identifier, which must be `alpha`, `beta` or
+`rc`. The release candidate, which CI also runs on pull requests and pushes to `main`, refuses any
+other identifier in the committed version. `rc`, `alpha` and `beta` are shared across major lines,
+so they also refuse any release that is older than the release the tag already points at. The
+publish job fails before `npm publish` when the registry cannot be read, `latest` is missing, the
+prerelease identifier is anything else, or the chosen tag, or a release in the same major line,
+already points at a newer release. Changing that choice is a maintainer decision made in the
+policy code, not a workaround in the workflow.
 
 [generation]: https://github.com/permitio/permit-node/blob/097f8e37008e/openapi/README.md
 [inventory]: https://github.com/permitio/permit-node/blob/097f8e37008e/api-coverage/README.md

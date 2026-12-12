@@ -20,9 +20,7 @@
 <section class="tsd-panel">
 <h4>Implemented by</h4>
 <ul class="tsd-hierarchy">
-<li><a href="../classes/Permit.html" class="tsd-signature-type tsd-kind-class">Permit</a></li></ul></section><aside class="tsd-sources">
-<ul>
-<li>Defined in src/index.ts:66</li></ul></aside>
+<li><a href="../classes/Permit.html" class="tsd-signature-type tsd-kind-class">Permit</a></li></ul></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -53,24 +51,18 @@
 <h3 class="tsd-anchor-link" id="api"><span>api</span><a href="#api" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">api</span><span class="tsd-signature-symbol">:</span> <a href="IPermitApi.html" class="tsd-signature-type tsd-kind-interface">IPermitApi</a></div>
 <div class="tsd-comment tsd-typography"><p>Access the Permit REST API using this property.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/index.ts:76</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="config"><code class="tsd-tag">Readonly</code><span>config</span><a href="#config" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">config</span><span class="tsd-signature-symbol">:</span> <a href="IPermitConfig.html" class="tsd-signature-type tsd-kind-interface">IPermitConfig</a></div>
 <div class="tsd-comment tsd-typography"><p>Access the SDK configuration using this property.
 Once the SDK is initialized, the configuration is read-only.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/index.ts:71</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="elements"><span>elements</span><a href="#elements" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">elements</span><span class="tsd-signature-symbol">:</span> <a href="IPermitElementsApi.html" class="tsd-signature-type tsd-kind-interface">IPermitElementsApi</a></div>
 <div class="tsd-comment tsd-typography"><p>Access the Permit Elements API using this property.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/index.ts:81</li></ul></aside></section></section></details>
+</div></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -86,10 +78,12 @@ Once the SDK is initialized, the configuration is read-only.</p>
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">checks</span>: <a href="ICheckQuery.html" class="tsd-signature-type tsd-kind-interface">ICheckQuery</a><span class="tsd-signature-symbol">[]</span></span>
-<div class="tsd-comment tsd-typography"><p>The check requests.</p>
+<div class="tsd-comment tsd-typography"><p>The check requests. Each request's <code>context</code> overrides the method <code>context</code>.</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">context</span>: <a href="Context.html" class="tsd-signature-type tsd-kind-interface">Context</a></span>
-<div class="tsd-comment tsd-typography"><p>The context object representing the context in which the action is performed.</p>
+<div class="tsd-comment tsd-typography"><p>Context applied to every check in this call. It overrides the global context,
+and each check's own <code>context</code> overrides it. Contexts merge key by key: a nested object under
+the same key replaces the lower-precedence one instead of merging into it.</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">config</span>: <a href="CheckConfig.html" class="tsd-signature-type tsd-kind-interface">CheckConfig</a></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>array containing <code>true</code> if the user is authorized, <code>false</code> otherwise for each check
@@ -97,15 +91,16 @@ request.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitError.html" class="tsd-kind-class">PermitError</a> for an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization
 request to the PDP.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP's status code or response body is unexpected.</p>
+<h4 class="tsd-anchor-link" id="throws-2">Throws<a href="#throws-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP's status code or response body is unexpected.</p>
 </div></div><aside class="tsd-sources">
-<p>Inherited from IEnforcer.bulkCheck</p>
-<ul>
-<li>Defined in src/enforcement/enforcer.ts:145</li></ul></aside></div></li></ul></section>
+<p>Inherited from IEnforcer.bulkCheck</p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="check"><span>check</span><a href="#check" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -135,15 +130,16 @@ context.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-2">Throws<a href="#throws-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization
+<h4 class="tsd-anchor-link" id="throws-3">Throws<a href="#throws-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitError.html" class="tsd-kind-class">PermitError</a> for an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-4">Throws<a href="#throws-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization
 request to the PDP.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-3">Throws<a href="#throws-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP's status code or response body is unexpected.</p>
+<h4 class="tsd-anchor-link" id="throws-5">Throws<a href="#throws-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP's status code or response body is unexpected.</p>
 </div></div><aside class="tsd-sources">
-<p>Inherited from IEnforcer.check</p>
-<ul>
-<li>Defined in src/enforcement/enforcer.ts:118</li></ul></aside></div></li></ul></section>
+<p>Inherited from IEnforcer.check</p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="checkalltenants"><span>check<wbr/>All<wbr/>Tenants</span><a href="#checkalltenants" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -162,9 +158,7 @@ request to the PDP.</p>
 <li><span><span class="tsd-kind-parameter">sdk</span>: <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="TenantDetails.html" class="tsd-signature-type tsd-kind-interface">TenantDetails</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>An array of TenantDetails representing all tenants.</p>
 <aside class="tsd-sources">
-<p>Inherited from IEnforcer.checkAllTenants</p>
-<ul>
-<li>Defined in src/enforcement/enforcer.ts:209</li></ul></aside></div></li></ul></section>
+<p>Inherited from IEnforcer.checkAllTenants</p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="checkurl"><span>check<wbr/>Url</span><a href="#checkurl" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -181,9 +175,7 @@ request to the PDP.</p>
 <li><span><span class="tsd-kind-parameter">url</span>: <span class="tsd-signature-type">string</span></span></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">config</span>: <a href="CheckUrlConfig.html" class="tsd-signature-type tsd-kind-interface">CheckUrlConfig</a></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
-<p>Inherited from IEnforcer.checkUrl</p>
-<ul>
-<li>Defined in src/enforcement/enforcer.ts:127</li></ul></aside></div></li></ul></section>
+<p>Inherited from IEnforcer.checkUrl</p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="filterobjects"><span>filter<wbr/>Objects</span><a href="#filterobjects" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -204,10 +196,12 @@ request to the PDP.</p>
 <li><span><span class="tsd-kind-parameter">objects</span>: <span class="tsd-signature-keyword">readonly</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#filterobjectst">T</a><span class="tsd-signature-symbol">[]</span></span></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">context</span>: <a href="Context.html" class="tsd-signature-type tsd-kind-interface">Context</a></span></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">config</span>: <a href="CheckConfig.html" class="tsd-signature-type tsd-kind-interface">CheckConfig</a></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#filterobjectst">T</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
-<p>Inherited from IEnforcer.filterObjects</p>
-<ul>
-<li>Defined in src/enforcement/enforcer.ts:197</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#filterobjectst">T</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-6">Throws<a href="#throws-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitError.html" class="tsd-kind-class">PermitError</a> for an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
+</div></div><aside class="tsd-sources">
+<p>Inherited from IEnforcer.filterObjects</p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="getauthorizedusers"><span>get<wbr/>Authorized<wbr/>Users</span><a href="#getauthorizedusers" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -223,10 +217,12 @@ request to the PDP.</p>
 <li><span><span class="tsd-kind-parameter">resource</span>: <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <a href="IResource.html" class="tsd-signature-type tsd-kind-interface">IResource</a></span></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">context</span>: <a href="Context.html" class="tsd-signature-type tsd-kind-interface">Context</a></span></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">config</span>: <a href="CheckConfig.html" class="tsd-signature-type tsd-kind-interface">CheckConfig</a></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="IAuthorizedUsersResult.html" class="tsd-signature-type tsd-kind-interface">IAuthorizedUsersResult</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
-<p>Inherited from IEnforcer.getAuthorizedUsers</p>
-<ul>
-<li>Defined in src/enforcement/enforcer.ts:176</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="IAuthorizedUsersResult.html" class="tsd-signature-type tsd-kind-interface">IAuthorizedUsersResult</a><span class="tsd-signature-symbol">&gt;</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-7">Throws<a href="#throws-7" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitError.html" class="tsd-kind-class">PermitError</a> for an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
+</div></div><aside class="tsd-sources">
+<p>Inherited from IEnforcer.getAuthorizedUsers</p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="getlocalroleassignments"><span>get<wbr/>Local<wbr/>Role<wbr/>Assignments</span><a href="#getlocalroleassignments" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -241,9 +237,7 @@ request to the PDP.</p>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">query</span>: <a href="ILocalRoleAssignmentsQuery.html" class="tsd-signature-type tsd-kind-interface">ILocalRoleAssignmentsQuery</a></span></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">config</span>: <a href="CheckConfig.html" class="tsd-signature-type tsd-kind-interface">CheckConfig</a></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="ILocalRoleAssignment.html" class="tsd-signature-type tsd-kind-interface">ILocalRoleAssignment</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
-<p>Inherited from IEnforcer.getLocalRoleAssignments</p>
-<ul>
-<li>Defined in src/enforcement/enforcer.ts:191</li></ul></aside></div></li></ul></section>
+<p>Inherited from IEnforcer.getLocalRoleAssignments</p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="getuserpermissions"><span>get<wbr/>User<wbr/>Permissions</span><a href="#getuserpermissions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -259,15 +253,15 @@ request to the PDP.</p>
 <div class="tsd-comment tsd-typography"><p>The user object representing the user.</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">tenants</span>: <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></span>
-<div class="tsd-comment tsd-typography"><p>The list of tenants to filter the permissions on ( given by roles ).</p>
+<div class="tsd-comment tsd-typography"><p>The list of tenants to filter the permissions on (given by roles).</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">resources</span>: <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></span>
-<div class="tsd-comment tsd-typography"><p>The list of resources to filter the permissions on ( given by resource roles
-).</p>
+<div class="tsd-comment tsd-typography"><p>The list of resources to filter the permissions on (given by resource
+roles).</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">resource_types</span>: <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></span>
-<div class="tsd-comment tsd-typography"><p>The list of resource types to filter the permissions on ( given by
-resource roles ).</p>
+<div class="tsd-comment tsd-typography"><p>The list of resource types to filter the permissions on (given by
+resource roles).</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">config</span>: <a href="GetUserPermissionsConfig.html" class="tsd-signature-type tsd-kind-interface">GetUserPermissionsConfig</a></span>
 <div class="tsd-comment tsd-typography"><p>Timeout/error policy and request context overriding existing global context.</p>
@@ -277,15 +271,16 @@ permissions.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-4">Throws<a href="#throws-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization
+<h4 class="tsd-anchor-link" id="throws-8">Throws<a href="#throws-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitError.html" class="tsd-kind-class">PermitError</a> for an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-9">Throws<a href="#throws-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization
 request to the PDP.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-5">Throws<a href="#throws-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP's status code or response body is unexpected.</p>
+<h4 class="tsd-anchor-link" id="throws-10">Throws<a href="#throws-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP's status code or response body is unexpected.</p>
 </div></div><aside class="tsd-sources">
-<p>Inherited from IEnforcer.getUserPermissions</p>
-<ul>
-<li>Defined in src/enforcement/enforcer.ts:167</li></ul></aside></div></li></ul></section>
+<p>Inherited from IEnforcer.getUserPermissions</p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="getusertenants"><span>get<wbr/>User<wbr/>Tenants</span><a href="#getusertenants" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -300,10 +295,12 @@ request to the PDP.</p>
 <li><span><span class="tsd-kind-parameter">user</span>: <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <a href="IUser.html" class="tsd-signature-type tsd-kind-interface">IUser</a></span></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">context</span>: <a href="Context.html" class="tsd-signature-type tsd-kind-interface">Context</a></span></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">config</span>: <a href="CheckConfig.html" class="tsd-signature-type tsd-kind-interface">CheckConfig</a></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="TenantDetails.html" class="tsd-signature-type tsd-kind-interface">TenantDetails</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
-<p>Inherited from IEnforcer.getUserTenants</p>
-<ul>
-<li>Defined in src/enforcement/enforcer.ts:184</li></ul></aside></div></li></ul></section></section></details></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="TenantDetails.html" class="tsd-signature-type tsd-kind-interface">TenantDetails</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-11">Throws<a href="#throws-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitError.html" class="tsd-kind-class">PermitError</a> for an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
+</div></div><aside class="tsd-sources">
+<p>Inherited from IEnforcer.getUserTenants</p></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

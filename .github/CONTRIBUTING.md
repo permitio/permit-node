@@ -109,16 +109,22 @@ class is labelled BREAKING and belongs only in a major release. See
 
 ## Documentation and changes
 
-Run `pnpm run docs` to generate API documentation, or `pnpm run docs:watch` while editing TSDoc.
+Run `pnpm run docs` to regenerate the tracked `docs/` reference, or `pnpm run docs:watch` while
+editing TSDoc. Commit the regenerated `docs/` in the same change as the TSDoc, public API or
+Markdown edit it reflects: the reference copies README and the files it links into `docs/media/`.
+Keep generated documentation out of unrelated changes. The reference leaves out source file
+locations, so every checkout builds the same files and moving code needs no regeneration.
 Use `pnpm run docs -- --out /absolute/output/path` to inspect output without replacing tracked docs.
-Keep generated documentation out of unrelated changes.
 Generation fails on missing root method contracts, API group navigation/member links and broken
 local files, fragments or media assets. `pnpm run check:docs` checks an existing output tree;
 pass an absolute output directory to check a preview. These checks do not fetch external links
 or publish the reference. Root API exports determine the grouped interface inventory.
 
-CI's candidate `docs` job rebuilds the public reference and checks these links. Failed, skipped,
-cancelled or missing docs prevent the candidate and `CI` from passing.
+`pnpm run check:docs:fresh` builds the reference into `.test-results/reference` and fails when
+tracked `docs/` differs from it, listing each changed, missing or no longer generated file.
+CI's candidate `docs` job runs it, so it rebuilds the public reference, checks these links and
+rejects a stale `docs/`. Failed, skipped, cancelled or missing docs prevent the candidate and `CI`
+from passing.
 
 ### Website publication
 
@@ -130,18 +136,18 @@ owner approves reference publication.
 
 Before that approved rollout, the repository owner must switch Settings → Pages → Build and
 deployment → Source from the current legacy `main:/docs` source to GitHub Actions. The owner must
-also configure the `github-pages` environment with a main-only deployment branch policy and
-required reviewer approval. These are prerequisites, not settings applied by the workflow.
+also configure the `github-pages` environment with a main-only deployment branch policy. These are
+prerequisites, not settings applied by the workflow.
 It does not run `configure-pages` or enable/switch Pages automatically.
 
-After the approved source commit is on main and its required checks pass, select main in the
-workflow's Run workflow control and enter that exact full 40-character commit SHA in `commit`.
-Another branch, repository or mismatched SHA fails before checkout. The build checks HEAD,
-requires a clean tracked/untracked source checkout, rebuilds/validates docs and records the commit,
-run and attempt with a digest of the actual files in `reference-source.json`. Symlinks, hard links
-and excluded repository paths fail the artifact check. Only that run's uniquely named artifact
-reaches the deployment job; it runs no checkout or repository code and alone receives Pages/OIDC
-write permissions.
+After the approved source commit is on main, select main in the workflow's Run workflow control and
+enter that exact full 40-character commit SHA in `commit`. The guard requires a successful `CI`
+check run on that commit and fails if main has moved past it. Another branch, repository or
+mismatched SHA fails before checkout. The build checks HEAD, requires a clean tracked/untracked
+source checkout, rebuilds/validates docs and records the commit, run and attempt with a digest of
+the actual files in `reference-source.json`. Symlinks, hard links and excluded repository paths
+fail the artifact check. Only that run's uniquely named artifact reaches the deployment job; it
+runs no checkout or repository code and alone receives Pages/OIDC write permissions.
 
 After an authorized deployment succeeds, use the workflow's deployed URL to fetch
 `reference-source.json` and compare its commit, run/attempt and content digest with the build's

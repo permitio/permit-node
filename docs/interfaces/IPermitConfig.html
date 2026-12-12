@@ -10,9 +10,7 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">IPermitConfig</a></li></ul>
 <h1>Interface IPermitConfig</h1></div>
-<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IPermitConfig</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#apicontext">apiContext</a><span class="tsd-signature-symbol">:</span> <a href="../classes/ApiContext.html" class="tsd-signature-type tsd-kind-class">ApiContext</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#apiurl">apiUrl</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#axiosinstance">axiosInstance</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">AxiosInstance</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#factssynctimeout">factsSyncTimeout</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#factssynctimeoutpolicy">factsSyncTimeoutPolicy</a><span class="tsd-signature-symbol">:</span> <a href="../types/FactsSyncTimeoutPolicy.html" class="tsd-signature-type tsd-kind-type-alias">FactsSyncTimeoutPolicy</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#log">log</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">ILoggerConfig</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#multitenancy">multiTenancy</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">IMultiTenancyConfig</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#opaaxiosinstance">opaAxiosInstance</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">AxiosInstance</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pdp">pdp</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pdpretry">pdpRetry</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><a href="IRetryConfig.html" class="tsd-signature-type tsd-kind-interface">IRetryConfig</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#proxyfactsviapdp">proxyFactsViaPdp</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retry">retry</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><a href="IRetryConfig.html" class="tsd-signature-type tsd-kind-interface">IRetryConfig</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#throwonerror">throwOnError</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#timeout">timeout</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#token">token</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:37</li></ul></aside>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IPermitConfig</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#apicontext">apiContext</a><span class="tsd-signature-symbol">:</span> <a href="../classes/ApiContext.html" class="tsd-signature-type tsd-kind-class">ApiContext</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#apiurl">apiUrl</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#axiosinstance">axiosInstance</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">AxiosInstance</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#factssynctimeout">factsSyncTimeout</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#factssynctimeoutpolicy">factsSyncTimeoutPolicy</a><span class="tsd-signature-symbol">:</span> <a href="../types/FactsSyncTimeoutPolicy.html" class="tsd-signature-type tsd-kind-type-alias">FactsSyncTimeoutPolicy</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#log">log</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">ILoggerConfig</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#multitenancy">multiTenancy</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">IMultiTenancyConfig</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#opaaxiosinstance">opaAxiosInstance</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">AxiosInstance</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pdp">pdp</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#pdpretry">pdpRetry</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><a href="IRetryConfig.html" class="tsd-signature-type tsd-kind-interface">IRetryConfig</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#proxyfactsviapdp">proxyFactsViaPdp</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retry">retry</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><a href="IRetryConfig.html" class="tsd-signature-type tsd-kind-interface">IRetryConfig</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#throwonerror">throwOnError</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#timeout">timeout</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#token">token</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -47,16 +45,13 @@
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
 <h4 class="tsd-anchor-link" id="see">See<a href="#see" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a></p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:81</li></ul></aside></section>
+</div></div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="apiurl"><code class="tsd-tag">Readonly</code><span>api<wbr/>Url</span><a href="#apiurl" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">apiUrl</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
-<div class="tsd-comment tsd-typography"><p>Configures the absolute HTTP(S) REST base URL, without query or fragment components.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:51</li></ul></aside></section>
+<div class="tsd-comment tsd-typography"><p>Configures the absolute HTTP(S) REST base URL. It starts with <code>http://</code> or <code>https://</code> (any
+case) and has no backslash and no query or fragment components.</p>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="axiosinstance"><code class="tsd-tag">Readonly</code><span>axios<wbr/>Instance</span><a href="#axiosinstance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">axiosInstance</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">AxiosInstance</span></div>
@@ -76,28 +71,23 @@ the caller's responsibility. PDP uses an internal transport; OPA has its own opt
 <li><a href="https://axios-http.com/docs/instance">https://axios-http.com/docs/instance</a></li>
 <li><a href="https://axios-http.com/docs/req_config">https://axios-http.com/docs/req_config</a></li>
 </ul>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:98</li></ul></aside></section>
+</div></div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="factssynctimeout"><code class="tsd-tag">Readonly</code><span>facts<wbr/>Sync<wbr/>Timeout</span><a href="#factssynctimeout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">factsSyncTimeout</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
 <div class="tsd-comment tsd-typography"><p>The amount of time in seconds to wait for facts to be available
 in the PDP cache before returning the response.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:107</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="factssynctimeoutpolicy"><code class="tsd-tag">Readonly</code><span>facts<wbr/>Sync<wbr/>Timeout<wbr/>Policy</span><a href="#factssynctimeoutpolicy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">factsSyncTimeoutPolicy</span><span class="tsd-signature-symbol">:</span> <a href="../types/FactsSyncTimeoutPolicy.html" class="tsd-signature-type tsd-kind-type-alias">FactsSyncTimeoutPolicy</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
-<div class="tsd-comment tsd-typography"><p>Controls what happens when the facts synchronization timeout is reached during proxy requests to the PDP.</p>
+<div class="tsd-comment tsd-typography"><p>Controls what happens when the facts synchronization timeout is reached during proxy requests
+to the PDP.</p>
 <ul>
 <li>'ignore': Respond immediately when data update did not apply within the timeout period</li>
 <li>'fail': Respond with 424 status code when data update did not apply within the timeout period</li>
 </ul>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:113</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="log"><code class="tsd-tag">Readonly</code><span>log</span><a href="#log" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">log</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">ILoggerConfig</span><span class="tsd-signature-symbol">&gt;</span></div>
@@ -106,16 +96,12 @@ in the PDP cache before returning the response.</p>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
 <h4 class="tsd-anchor-link" id="see-2">See<a href="#see-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>ILoggerConfig</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:56</li></ul></aside></section>
+</div></div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="multitenancy"><code class="tsd-tag">Readonly</code><span>multi<wbr/>Tenancy</span><a href="#multitenancy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">multiTenancy</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">IMultiTenancyConfig</span><span class="tsd-signature-symbol">&gt;</span></div>
 <div class="tsd-comment tsd-typography"><p>@see: IMultiTenancyConfig</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:61</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="opaaxiosinstance"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>opa<wbr/>Axios<wbr/>Instance</span><a href="#opaaxiosinstance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">opaAxiosInstance</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">AxiosInstance</span></div>
@@ -131,16 +117,13 @@ are applied privately; intentional caller hooks still run for each attempt.</p>
 <li><a href="https://axios-http.com/docs/instance">https://axios-http.com/docs/instance</a></li>
 <li><a href="https://axios-http.com/docs/req_config">https://axios-http.com/docs/req_config</a></li>
 </ul>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:124</li></ul></aside></section>
+</div></div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="pdp"><code class="tsd-tag">Readonly</code><span>pdp</span><a href="#pdp" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">pdp</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
-<div class="tsd-comment tsd-typography"><p>Configures the absolute HTTP(S) PDP base URL, without query or fragment components.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:46</li></ul></aside></section>
+<div class="tsd-comment tsd-typography"><p>Configures the absolute HTTP(S) PDP base URL. It starts with <code>http://</code> or <code>https://</code> (any
+case) and has no backslash and no query or fragment components.</p>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="pdpretry"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>pdp<wbr/>Retry</span><a href="#pdpretry" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">pdpRetry</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><a href="IRetryConfig.html" class="tsd-signature-type tsd-kind-interface">IRetryConfig</a><span class="tsd-signature-symbol">&gt;</span></div>
@@ -151,16 +134,12 @@ Set to false to disable retries for PDP calls only.</p>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
 <h4 class="tsd-anchor-link" id="see-4">See<a href="#see-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="IRetryConfig.html" class="tsd-kind-interface">IRetryConfig</a></p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:143</li></ul></aside></section>
+</div></div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="proxyfactsviapdp"><code class="tsd-tag">Readonly</code><span>proxy<wbr/>Facts<wbr/>Via<wbr/>Pdp</span><a href="#proxyfactsviapdp" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">proxyFactsViaPdp</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Create facts via the PDP API instead of using the default Permit REST API.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:102</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="retry"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>retry</span><a href="#retry" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">retry</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">false</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><a href="IRetryConfig.html" class="tsd-signature-type tsd-kind-interface">IRetryConfig</a><span class="tsd-signature-symbol">&gt;</span></div>
@@ -172,34 +151,34 @@ by default).</p>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
 <h4 class="tsd-anchor-link" id="see-5">See<a href="#see-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="IRetryConfig.html" class="tsd-kind-interface">IRetryConfig</a></p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:134</li></ul></aside></section>
+</div></div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="throwonerror"><code class="tsd-tag">Readonly</code><span>throw<wbr/>On<wbr/>Error</span><a href="#throwonerror" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">throwOnError</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></div>
 <div class="tsd-comment tsd-typography"><p>whether or not permit.check() will throw on error, or return a default denied decision.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:75</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="timeout"><code class="tsd-tag">Readonly</code><span>timeout</span><a href="#timeout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">timeout</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></div>
-<div class="tsd-comment tsd-typography"><p>PDP/OPA request timeout in milliseconds; 0 disables it. REST and Elements use
+<div class="tsd-comment tsd-typography"><p>PDP/OPA request timeout in whole milliseconds from 0 to 2147483647; 0 disables it. A fraction
+such as 0.5 throws a <code>TypeError</code>, since Axios would truncate it. REST and Elements use
 the supplied Axios instance timeout instead. When retries are enabled,
 failed attempts and backoff consume one shared timeout budget. Each retry receives
 the remaining Axios timeout. Caller adapters must honor it; arbitrary caller hooks
 are not interrupted. When omitted, supplied transport timeout defaults are preserved.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:70</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="token"><code class="tsd-tag">Readonly</code><span>token</span><a href="#token" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">token</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The token (API Key) used for authorization against the PDP and the Permit REST API.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/config.ts:41</li></ul></aside></section></section></details></div>
+<p>Only <code>util.inspect()</code> and <code>JSON.stringify()</code> of the SDK's configuration render it as
+<code>[REDACTED]</code>. Other paths read the enumerable property and expose the key: a spread copy,
+<code>Object.entries()</code>, <code>console.table()</code>, <code>structuredClone()</code> of a copy without the Axios
+instances, and passing the configuration to pino as a merge object
+(<code>logger.info(permit.config)</code>) or as child bindings.
+The <code>[REDACTED]</code> placeholder itself, as a JSON copy of the configuration carries, is rejected
+at construction with a <code>TypeError</code>.</p>
+</div></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

@@ -139,8 +139,8 @@ jobs:
           package-manager-cache: false
       - name: Install locked tools without lifecycle scripts
         run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Build and validate the actual public reference
-        run: pnpm run docs -- --out .test-results/reference
+      - name: Build and validate the public reference and require docs/ to match it
+        run: pnpm run check:docs:fresh
 
   unit:
     name: SDK unit and tooling (${{ matrix.node }})

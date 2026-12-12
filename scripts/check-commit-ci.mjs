@@ -16,11 +16,7 @@ const maximumPages = 20;
  * @throws When the commit has no `CI` check run, any is pending or unsuccessful, or the API fails.
  */
 export async function requireCommitCi({ repository, sha, token, fetchImpl = fetch }) {
-  if (!/^[\w.-]+\/[\w.-]+$/u.test(repository ?? ''))
-    throw new Error('Repository must be owner/name to read commit check runs.');
-  if (!/^[a-f0-9]{40}$/u.test(sha ?? ''))
-    throw new Error('Commit SHA must be a full 40-character SHA to read check runs.');
-  if (!token) throw new Error('A token with checks read access is required.');
+  assertReadable({ repository, sha, token });
   const runs = [];
   for (let page = 1; page <= maximumPages; page++) {
     const response = await fetchImpl(
@@ -58,14 +54,52 @@ export async function requireCommitCi({ repository, sha, token, fetchImpl = fetc
     );
 }
 
+/**
+ * Requires `main` to still point at the commit, so a dispatch of an older main commit is refused.
+ * @param options - Repository as `owner/name`, a full commit SHA, a read-scoped token and an
+ *   optional fetch implementation for tests.
+ * @throws When main points at another commit, the ref has no SHA, or the API fails.
+ */
+export async function requireMainHead({ repository, sha, token, fetchImpl = fetch }) {
+  assertReadable({ repository, sha, token });
+  const response = await fetchImpl(
+    `https://api.github.com/repos/${repository}/git/ref/heads/main`,
+    {
+      headers: {
+        accept: 'application/vnd.github+json',
+        authorization: `Bearer ${token}`,
+        'x-github-api-version': '2022-11-28',
+      },
+    },
+  );
+  if (!response.ok)
+    throw new Error(`Reading the main branch head failed with HTTP ${response.status}.`);
+  const body = await response.json();
+  const head = body.object?.sha;
+  if (typeof head !== 'string')
+    throw new Error('The main branch ref has no commit SHA; it cannot be compared to the commit.');
+  if (head !== sha)
+    throw new Error(`main is now at ${head}, not ${sha}; dispatch the current main head.`);
+}
+
+function assertReadable({ repository, sha, token }) {
+  if (!/^[\w.-]+\/[\w.-]+$/u.test(repository ?? ''))
+    throw new Error('Repository must be owner/name to read commit check runs.');
+  if (!/^[a-f0-9]{40}$/u.test(sha ?? ''))
+    throw new Error('Commit SHA must be a full 40-character SHA to read check runs.');
+  if (!token) throw new Error('A token with checks read access is required.');
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    await requireCommitCi({
+    const options = {
       repository: process.env['GITHUB_REPOSITORY'],
       sha: process.env['GITHUB_SHA'],
       token: process.env['GITHUB_TOKEN'],
-    });
-    console.log(`"${requiredCheckName}" passed for the release commit.`);
+    };
+    await requireCommitCi(options);
+    await requireMainHead(options);
+    console.log(`"${requiredCheckName}" passed and the commit is the head of main.`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

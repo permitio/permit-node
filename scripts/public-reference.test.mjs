@@ -1,20 +1,26 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   renameSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 
 import { afterAll, beforeAll, expect, onTestFinished, test } from 'vitest';
 
-import { auditPublicExports, checkReferenceLinks } from '#scripts/public-reference.mjs';
+import {
+  auditPublicExports,
+  checkReferenceLinks,
+  compareReference,
+} from '#scripts/public-reference.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 let output;
@@ -186,3 +192,83 @@ export interface IPermitApi { group: IGroupApi; }
     expect(() => auditPublicExports(directory)).toThrow(new RegExp(`missing:.*${omitted}`));
   },
 );
+
+test('compares a built reference with its tracked copy file by file', () => {
+  const tracked = fixture();
+  expect(compareReference(output, tracked)).toEqual([]);
+  const index = join(tracked, 'index.html');
+  writeFileSync(index, readFileSync(index, 'utf8') + '\n');
+  rmSync(join(tracked, 'interfaces/IRetryConfig.html'));
+  writeFileSync(join(tracked, 'interfaces/IRemovedApi.html'), 'Removed public page');
+  expect(compareReference(output, tracked)).toEqual([
+    { path: 'index.html', change: 'changed' },
+    { path: 'interfaces/IRemovedApi.html', change: 'stale' },
+    { path: 'interfaces/IRetryConfig.html', change: 'missing' },
+  ]);
+});
+
+test('reports an unreadable reference directory by path', () => {
+  const absent = join(fixture(), 'absent');
+  expect(() => compareReference(output, absent)).toThrow(
+    `Cannot read reference directory ${absent}.`,
+  );
+});
+
+// A developer's global or system Git configuration must not change the copied checkout.
+const gitEnv = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+
+/** Copies the checkout's tracked and unignored files, without docs/, next to its dependencies. */
+function checkoutCopy() {
+  const directory = mkdtempSync(join(tmpdir(), 'permit-docs-fresh-'));
+  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  const list = ['ls-files', '-z', '--cached', '--others', '--exclude-standard'];
+  const files = execFileSync('git', list, { cwd: root, env: gitEnv, encoding: 'utf8' })
+    .split('\0')
+    .filter((file) => file && !file.endsWith('/') && !file.startsWith('docs/'))
+    .filter((file) => existsSync(join(root, file)));
+  for (const file of new Set(files)) {
+    mkdirSync(dirname(join(directory, file)), { recursive: true });
+    cpSync(join(root, file), join(directory, file));
+  }
+  for (const modules of ['node_modules', 'tools/compiler/node_modules']) {
+    symlinkSync(join(root, modules), join(directory, modules), 'dir');
+  }
+  return directory;
+}
+
+test('check:docs:fresh accepts docs/ built anywhere and rejects a TSDoc edit without it', () => {
+  const checkout = checkoutCopy();
+  const run = (script) =>
+    spawnSync(process.execPath, [join(checkout, script)], { cwd: checkout, encoding: 'utf8' });
+  const generated = run('tools/compiler/docs.mjs');
+  expect(generated.status, generated.stderr).toBe(0);
+  // In CI the checkout is a Git repository with the GitHub origin, so TypeDoc can link sources.
+  // Docs generated outside a repository, as in a linked worktree, must match that build.
+  const git = (...args) => execFileSync('git', args, { cwd: checkout, env: gitEnv, stdio: 'pipe' });
+  git('init', '--quiet');
+  git('config', 'user.email', 'test@example.invalid');
+  git('config', 'user.name', 'Reference test');
+  git('remote', 'add', 'origin', 'https://github.com/permitio/permit-node.git');
+  git('add', '--all');
+  git('commit', '--quiet', '-m', 'Generate the reference');
+  const fresh = run('scripts/check-docs-fresh.mjs');
+  expect(fresh.status, fresh.stderr).toBe(0);
+  expect(fresh.stdout).toContain('Docs freshness check PASS');
+
+  const file = join(checkout, 'src/utils/retry.ts');
+  const source = readFileSync(file, 'utf8');
+  const edited = source.replace(
+    /\/\*\*(?:(?!\*\/)[\s\S])*\*\/\n(?<declaration>export interface IRetryConfig )/,
+    '/** Retry settings edited without regenerating docs/. */\n$<declaration>',
+  );
+  expect(edited).not.toBe(source);
+  writeFileSync(file, edited);
+  const stale = run('scripts/check-docs-fresh.mjs');
+  expect(stale.status).toBe(1);
+  expect(stale.stderr).toContain('Docs freshness check FAILED: docs/ differs');
+  expect(stale.stderr).toContain('  changed: interfaces/IRetryConfig.html');
+  expect(stale.stderr).toContain('Run `pnpm run docs` and commit docs/');
+  expect(
+    readFileSync(join(checkout, '.test-results/reference/interfaces/IRetryConfig.html'), 'utf8'),
+  ).toContain('Retry settings edited without regenerating docs/.');
+}, 120_000);

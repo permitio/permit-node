@@ -9,7 +9,8 @@
 <div class="tsd-page-title">
 <h1>permitio</h1></div>
 <div class="tsd-panel tsd-typography"><p><img src="media/Node.png" alt="Node.png"></p>
-<p>Preparing for 3.0? Read the <a href="media/MIGRATION.md">2.x-to-3.0 migration guide</a> and customer agent skill.</p>
+<p>Preparing for 3.0? Read the <a href="media/MIGRATION.md">2.x-to-3.0 migration guide</a> and the
+<a href="media/SKILL.md">customer agent skill</a>.</p>
 <h1 id="permitio-client-for-nodejs" class="tsd-anchor-link"><a href="http://Permit.io">Permit.io</a> client for Node.js<a href="#permitio-client-for-nodejs" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
 <p>Node.js client library for the <a href="http://Permit.io">Permit.io</a> full-stack permissions platform.</p>
 <h2 id="supported-runtimes" class="tsd-anchor-link">Supported runtimes<a href="#supported-runtimes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
@@ -30,7 +31,7 @@ Install pnpm with <code>npm install --global --ignore-scripts pnpm@12.8.1</code>
 
 <p>Installs disable lifecycle scripts, so builds and hook setup are explicit. Run <code>pnpm hooks:install</code>
 to install prek for the current checkout without changing sibling worktree hooks. New dependency
-versions must be at least 24 hours old; direct dependencies are saved with exact versions.</p>
+versions must be at least 7 days old; direct dependencies are saved with exact versions.</p>
 <p><code>pnpm test</code> runs the unit and module-import suites without a Permit backend.
 <code>pnpm test:codegen</code> tests the generator guard without Java; <code>pnpm check:codegen</code> also
 regenerates the fixture and requires Java 17. <code>pnpm check:openapi</code> regenerates the reviewed
@@ -41,10 +42,10 @@ requires collected files and executed tests in every selected suite, and rejects
 Backend commands exit with <code>UNAVAILABLE</code> and a nonzero status when <code>PDP_API_KEY</code> is absent.
 Absent optional organization/project keys and disabled direct OPA checks are named <code>UNAVAILABLE</code>
 limitations; a supplied key with the wrong scope fails. The known ABAC decision test remains
-<code>BLOCKED</code> by PER-16553. A run with these limitations reports <code>PARTIAL</code>, with passed execution
-counted
-separately. CI runs backend checks against the cloud control plane and a pinned local PDP; fork and
-Dependabot runs explicitly report unavailable backend coverage.</p>
+<code>BLOCKED</code> because new condition-set policy does not reliably reach the PDP. A run with these
+limitations reports <code>PARTIAL</code>, with passed execution counted separately. CI runs backend checks
+against the cloud control plane and a pinned local PDP; fork and Dependabot runs explicitly report
+unavailable backend coverage.</p>
 <p><code>pnpm coverage</code> measures all authored runtime TypeScript, including API wrappers, enforcement,
 configuration and utilities. Generated OpenAPI clients and test files are excluded. Text, HTML,
 LCOV and JSON summaries are saved in <code>coverage/</code>; this measured scope has no percentage threshold.</p>
@@ -62,6 +63,13 @@ requires the resulting version to match the reviewed package version.
 Its production job downloads and revalidates the tested/scanned archive, then uses npm Trusted
 Publishing with lifecycle scripts disabled. It does not build, change the version or repack.
 Release candidates use the <code>rc</code> distribution tag.</p>
+<p>Release builds include a CycloneDX SBOM generated from the lockfile. Before npm publication, the
+publish job records two GitHub attestations for the archive: its build provenance and that SBOM.
+After publication, it downloads the npm tarball, checks its SHA-256 against the candidate, and
+verifies the provenance with <code>gh attestation verify</code>. To verify an archive yourself:</p>
+<pre><code class="sh"><span class="hl-2">gh</span><span class="hl-1"> </span><span class="hl-3">attestation</span><span class="hl-1"> </span><span class="hl-3">verify</span><span class="hl-1"> </span><span class="hl-3">permitio-</span><span class="hl-1">&lt;</span><span class="hl-3">versio</span><span class="hl-1">n&gt;</span><span class="hl-3">.tgz</span><span class="hl-1"> </span><span class="hl-4">--repo</span><span class="hl-1"> </span><span class="hl-3">permitio/permit-node</span>
+</code><button type="button">Copy</button></pre>
+
 <p>PDP requests generate a request ID for each logical call and preserve it through SDK retries.
 A usable inherited ID is kept; unusable or blank IDs receive a generated UUID. Other inherited
 headers and caller defaults remain unchanged. OPA and control-plane requests keep their existing
@@ -69,11 +77,12 @@ header behavior. This requires no additional configuration.</p>
 <p><strong>Publication is currently unavailable.</strong> The schema 2 Node release validator requires exact local
 and hosted evidence, all reviewed runtime/case/phase cells, quality/security jobs, migration
 comparisons and verified cleanup. The owned cloud producer checks both packed entries on all five
-Node runtimes; PR fixture checks are separate from publication acceptance. Required user-attribute
-backend rollout (PER-16954) and the owner-approved exact local evidence handoff remain pending.
-Shared five-SDK acceptance stays unavailable (PER-16345); Curtain Call (PER-16574) and bulk counts
-(PER-9298) remain owner-deferred and do not erase required Node proof. See
-<a href="media/RELEASE-EVIDENCE.md">Packed release evidence</a> for the exact contract and limits.</p>
+Node runtimes; PR fixture checks are separate from publication acceptance. Two requirements remain
+pending: the backend rollout of the required user-attribute support, and the handoff of the exact
+local evidence. Acceptance against the target shared by all five Permit SDKs stays unavailable.
+Work that waits on a shared contract and UI, and bulk operation counts, are deferred; neither erases
+the required Node proof. See <a href="media/RELEASE-EVIDENCE.md">Packed release evidence</a> for the
+exact contract and limits.</p>
 <p>Repository check, production approval, release tag and npm publisher settings require the separate
 owner rollout described in <a href="media/CONTRIBUTING.md">Contributing</a>. Workflow
 source alone does not configure those protections. Actual merge, tag creation and publication
@@ -84,8 +93,10 @@ also require separate authorization.</p>
 defaults. A nonempty token is required after <code>PERMIT_API_KEY</code> fallback; tokens are opaque strings
 and cannot contain whitespace or control characters. PDP and REST URLs must be absolute HTTP(S)
 URLs without literal query (<code>?</code>) or fragment (<code>#</code>) components, including empty delimiters.
-Path prefixes and encoded path characters such as <code>%3F</code> and <code>%23</code> remain supported. Omitted
-<code>pdp</code> and <code>apiUrl</code> use the existing <code>PERMIT_PDP_URL</code> and <code>PERMIT_API_URL</code> defaults. Invalid
+They must start with <code>http://</code> or <code>https://</code> (any case) and contain no backslash: the URL parser
+reads <code>http:/host</code>, <code>http:\\host</code> and <code>https:host</code> as <code>http(s)://host</code>, but Axios refuses to
+send them. Path prefixes and encoded path characters such as <code>%3F</code> and <code>%23</code> remain supported.
+Omitted <code>pdp</code> and <code>apiUrl</code> use the existing <code>PERMIT_PDP_URL</code> and <code>PERMIT_API_URL</code> defaults. Invalid
 settings throw before the SDK creates a logger or transport, with errors that omit caller values.</p>
 <p>In 3.0, <code>permit.config</code> settings and their SDK-owned nested objects are frozen. Configure tokens,
 URLs, logging, tenancy and retry settings at construction time. Supplied Axios instances and
@@ -105,7 +116,10 @@ they are <strong>off</strong> unless you pass a <code>retry</code> config (or <c
 <li><strong>3 retries</strong> (up to 4 total attempts) with exponential backoff</li>
 <li>Retries on recognized transient network errors and status codes: <code>408</code>, <code>429</code>, <code>500</code>, <code>502</code>,
 <code>503</code>, <code>504</code></li>
-<li>Respects <code>Retry-After</code> headers for rate limiting (429)</li>
+<li>Honors a <code>Retry-After</code> header on any retried response, such as <code>429</code> or <code>503</code>: the retry waits
+exactly that long, without backoff or jitter. When the header asks for longer than <code>maxDelay</code>
+(default 30 seconds) or than the timeout budget has left, the SDK stops retrying and throws
+that response's error. Set <code>respectRetryAfter: false</code> to ignore the header and use the backoff.</li>
 </ul>
 <p><code>maxRetries</code> is the number of retries <em>after</em> the initial request, so the default of <code>3</code> means
 up to 4 total requests.</p>
@@ -118,6 +132,11 @@ passing <code>retry: false</code>) leaves them off.</li>
 idempotent.</li>
 <li>SDK retries never repeat REST <code>POST</code> or <code>PATCH</code>, even when listed in <code>retryMethods</code>. The
 default idempotent methods remain <code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code>, <code>PUT</code> and <code>DELETE</code>.</li>
+<li>Retried REST <code>PUT</code> and <code>DELETE</code> requests are at-least-once. When the server applies an
+attempt but its response is lost (a connection reset, or a <code>502</code> or <code>504</code> from a gateway), the
+retry replays it. A replayed <code>DELETE</code> then throws a <code>404</code> <code>PermitApiError</code> for a delete that
+succeeded, and a replayed <code>PUT</code> reports an object an earlier attempt created as replaced.
+Leave <code>PUT</code> and <code>DELETE</code> out of <code>retry.retryMethods</code> when the outcome must be exact.</li>
 <li>Cancellation and invalid request configuration are never retried, even with a custom
 predicate. Unclassified response-less errors are not retried by the default predicate.</li>
 </ul>
@@ -157,6 +176,13 @@ instances to dispose of.</p>
 <pre><code class="typescript"><span class="hl-5">import</span><span class="hl-1"> { </span><span class="hl-0">Permit</span><span class="hl-1"> } </span><span class="hl-5">from</span><span class="hl-1"> </span><span class="hl-3">&#39;permitio&#39;</span><span class="hl-1">;</span><br/><br/><span class="hl-6">// Retries are off by default (opt-in)</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permitDefault</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-2">Permit</span><span class="hl-1">({ </span><span class="hl-0">token:</span><span class="hl-1"> </span><span class="hl-3">&#39;your-api-key&#39;</span><span class="hl-1"> });</span><br/><br/><span class="hl-6">// Enable with custom retry configuration</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permitCustom</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-2">Permit</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-0">token:</span><span class="hl-1"> </span><span class="hl-3">&#39;your-api-key&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">retry:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-0">maxRetries:</span><span class="hl-1"> </span><span class="hl-8">5</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-0">retryDelay:</span><span class="hl-1"> </span><span class="hl-8">500</span><span class="hl-1">, </span><span class="hl-6">// Initial delay in ms</span><br/><span class="hl-1">    </span><span class="hl-0">backoffMultiplier:</span><span class="hl-1"> </span><span class="hl-8">2</span><span class="hl-1">, </span><span class="hl-6">// Exponential backoff multiplier</span><br/><span class="hl-1">    </span><span class="hl-0">maxDelay:</span><span class="hl-1"> </span><span class="hl-8">30000</span><span class="hl-1">, </span><span class="hl-6">// Maximum delay cap</span><br/><span class="hl-1">  },</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-6">// Explicitly disable retry</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permitNoRetry</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-2">Permit</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-0">token:</span><span class="hl-1"> </span><span class="hl-3">&#39;your-api-key&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">retry:</span><span class="hl-1"> </span><span class="hl-4">false</span><span class="hl-1">,</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-6">// Different config for PDP vs REST API</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permitPdp</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-2">Permit</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-0">token:</span><span class="hl-1"> </span><span class="hl-3">&#39;your-api-key&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">retry:</span><span class="hl-1"> { </span><span class="hl-0">maxRetries:</span><span class="hl-1"> </span><span class="hl-8">3</span><span class="hl-1"> },</span><br/><span class="hl-1">  </span><span class="hl-0">pdpRetry:</span><span class="hl-1"> { </span><span class="hl-0">maxRetries:</span><span class="hl-1"> </span><span class="hl-8">5</span><span class="hl-1"> },</span><br/><span class="hl-1">});</span>
 </code><button type="button">Copy</button></pre>
 
+<p>A custom <code>retryCondition</code> receives the raw Axios error. Its <code>config.headers</code> include the
+<code>Authorization</code> header with your API key, and its <code>config.data</code> and <code>response</code> hold request and
+response bodies, so read only what the decision needs, such as <code>error.code</code> or
+<code>error.response?.status</code>, and do not log or retain the error. With REST retries enabled, a
+retried PUT can replay a request the server already applied, so <code>users.sync()</code>'s <code>created</code> flag
+and <code>roles.bulkCreateOrReplace()</code>'s created/updated split are reliable only when nothing retries
+the PUT: neither the SDK <code>retry</code> option nor retry logic in a supplied <code>axiosInstance</code>.</p>
 <h2 id="logging-and-errors" class="tsd-anchor-link">Logging and errors<a href="#logging-and-errors" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>log.level</code> controls the SDK's log level (default: <code>warn</code>). Set it to <code>debug</code> to include HTTP
 request and response diagnostics, or <code>silent</code> to disable SDK logs. <code>PERMIT_LOG_LEVEL</code> supplies
@@ -196,14 +222,17 @@ before use.
 original stacks and raw causes. Response diagnostics keep only <code>message</code>, <code>detail</code>, <code>msg</code>,
 <code>error_code</code>, <code>code</code> and <code>errors</code>; nested values, item counts and text lengths are bounded.
 Request header values remain redacted except known protocol/SDK headers. Response header values
-are redacted except content type, content length and retry timing. Credential URL components
-(user information, query values and fragments) are removed. Known request credentials and private
-values are scrubbed from error descriptions; oversized or deeply nested requests cause descriptions
-to be redacted. Failures from caller adapters, interceptors and retry hooks follow the same rules;
-uninspectable primitive rejections use a useful operation fallback. Credentials and
-identity/permission
-attributes are omitted from JSON and pretty
-SDK logs, including successful authorization calls.</p>
+are redacted except content type, content length and retry timing. URLs lose their user
+information, query values and fragments. Error descriptions never show a known credential: the API
+key, Basic auth, URL user information, or a request or HTTP client default header other than the
+protocol/SDK ones, at any length and inside longer words too. Other request values of 8 or more
+characters are removed the same way; shorter ones where they stand as a whole word, so <code>admin</code> is
+removed from <code>role admin</code> and <code>administrator</code> stays readable. They stay in a connection failure's
+own description, such as <code>connect ECONNREFUSED 127.0.0.1:7766</code>, and in the configured PDP and API
+addresses. Oversized or deeply nested requests cause descriptions to be redacted. Failures from
+caller adapters, interceptors and retry hooks follow the same rules; uninspectable primitive
+rejections use a useful operation fallback. Credentials and identity/permission attributes are
+omitted from JSON and pretty SDK logs, including successful authorization calls.</p>
 <p>These rules apply to <code>check</code>, <code>bulkCheck</code>, <code>getUserPermissions</code>, <code>checkAllTenants</code>,
 <code>getAuthorizedUsers</code>, <code>getUserTenants</code>, and <code>filterObjects</code>.
 PDP responses are validated before authorization data reaches the caller. Direct PDP responses
@@ -436,7 +465,7 @@ Existing <code>permit.api.environments.getApiKey</code> remains the separate env
 <code>update</code>, <code>delete</code> and <code>approve</code>. Calls use the selected environment on <code>apiUrl</code>, including
 when <code>proxyFactsViaPdp</code> is enabled. These methods store and approve facts; they do not send
 invitation mail and have no <code>waitForSync()</code> method or PDP synchronization guarantee.</p>
-<pre><code class="typescript"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">invite</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">userInvites</span><span class="hl-1">.</span><span class="hl-2">create</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-4">null</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">status:</span><span class="hl-1"> </span><span class="hl-3">&#39;pending&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">email:</span><span class="hl-1"> </span><span class="hl-3">&#39;invitee@example.com&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">first_name:</span><span class="hl-1"> </span><span class="hl-4">null</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">last_name:</span><span class="hl-1"> </span><span class="hl-4">null</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">role_id:</span><span class="hl-1"> </span><span class="hl-0">role</span><span class="hl-1">.</span><span class="hl-0">id</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">tenant_id:</span><span class="hl-1"> </span><span class="hl-0">tenant</span><span class="hl-1">.</span><span class="hl-0">id</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">resource_instance_id:</span><span class="hl-1"> </span><span class="hl-4">null</span><span class="hl-1">,</span><br/><span class="hl-1">});</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">page</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">userInvites</span><span class="hl-1">.</span><span class="hl-2">list</span><span class="hl-1">({ </span><span class="hl-0">tenant:</span><span class="hl-1"> </span><span class="hl-0">tenant</span><span class="hl-1">.</span><span class="hl-0">key</span><span class="hl-1">, </span><span class="hl-0">page:</span><span class="hl-1"> </span><span class="hl-8">1</span><span class="hl-1">, </span><span class="hl-0">perPage:</span><span class="hl-1"> </span><span class="hl-8">20</span><span class="hl-1"> });</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">user</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">userInvites</span><span class="hl-1">.</span><span class="hl-2">approve</span><span class="hl-1">(</span><span class="hl-0">invite</span><span class="hl-1">.</span><span class="hl-0">id</span><span class="hl-1">, {</span><br/><span class="hl-1">  </span><span class="hl-0">email:</span><span class="hl-1"> </span><span class="hl-0">invite</span><span class="hl-1">.</span><span class="hl-0">email</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-3">&#39;approved-user&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">attributes:</span><span class="hl-1"> </span><span class="hl-4">null</span><span class="hl-1">,</span><br/><span class="hl-1">});</span><br/><span class="hl-0">console</span><span class="hl-1">.</span><span class="hl-2">log</span><span class="hl-1">(</span><span class="hl-0">page</span><span class="hl-1">.</span><span class="hl-0">total_count</span><span class="hl-1">, </span><span class="hl-0">user</span><span class="hl-1">.</span><span class="hl-0">key</span><span class="hl-1">);</span>
+<pre><code class="typescript"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">role</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">roles</span><span class="hl-1">.</span><span class="hl-2">get</span><span class="hl-1">(</span><span class="hl-3">&#39;viewer&#39;</span><span class="hl-1">);</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">tenant</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">tenants</span><span class="hl-1">.</span><span class="hl-2">get</span><span class="hl-1">(</span><span class="hl-3">&#39;east&#39;</span><span class="hl-1">);</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">invite</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">userInvites</span><span class="hl-1">.</span><span class="hl-2">create</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-4">null</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">status:</span><span class="hl-1"> </span><span class="hl-3">&#39;pending&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">email:</span><span class="hl-1"> </span><span class="hl-3">&#39;invitee@example.com&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">first_name:</span><span class="hl-1"> </span><span class="hl-4">null</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">last_name:</span><span class="hl-1"> </span><span class="hl-4">null</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">role_id:</span><span class="hl-1"> </span><span class="hl-0">role</span><span class="hl-1">.</span><span class="hl-0">id</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">tenant_id:</span><span class="hl-1"> </span><span class="hl-0">tenant</span><span class="hl-1">.</span><span class="hl-0">id</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">resource_instance_id:</span><span class="hl-1"> </span><span class="hl-4">null</span><span class="hl-1">,</span><br/><span class="hl-1">});</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">page</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">userInvites</span><span class="hl-1">.</span><span class="hl-2">list</span><span class="hl-1">({ </span><span class="hl-0">tenant:</span><span class="hl-1"> </span><span class="hl-0">tenant</span><span class="hl-1">.</span><span class="hl-0">key</span><span class="hl-1">, </span><span class="hl-0">page:</span><span class="hl-1"> </span><span class="hl-8">1</span><span class="hl-1">, </span><span class="hl-0">perPage:</span><span class="hl-1"> </span><span class="hl-8">20</span><span class="hl-1"> });</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">user</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">userInvites</span><span class="hl-1">.</span><span class="hl-2">approve</span><span class="hl-1">(</span><span class="hl-0">invite</span><span class="hl-1">.</span><span class="hl-0">id</span><span class="hl-1">, {</span><br/><span class="hl-1">  </span><span class="hl-0">email:</span><span class="hl-1"> </span><span class="hl-0">invite</span><span class="hl-1">.</span><span class="hl-0">email</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-3">&#39;approved-user&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">attributes:</span><span class="hl-1"> </span><span class="hl-4">null</span><span class="hl-1">,</span><br/><span class="hl-1">});</span><br/><span class="hl-0">console</span><span class="hl-1">.</span><span class="hl-2">log</span><span class="hl-1">(</span><span class="hl-0">page</span><span class="hl-1">.</span><span class="hl-0">total_count</span><span class="hl-1">, </span><span class="hl-0">user</span><span class="hl-1">.</span><span class="hl-0">key</span><span class="hl-1">);</span>
 </code><button type="button">Copy</button></pre>
 
 <p>Creation and update require every editable field, including the four nullable fields shown
@@ -460,7 +489,8 @@ does not revoke membership or roles created by approval.</p>
 <h2 id="tenant-lists-and-totals" class="tsd-anchor-link">Tenant lists and totals<a href="#tenant-lists-and-totals" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>permit.api.tenants.list()</code> returns a tenant array. Pass <code>includeTotalCount: true</code> to keep the
 complete API page, including <code>data</code>, <code>total_count</code> and optional <code>page_count</code>. False or omitted
-flags preserve the array result. Search, page and perPage are forwarded without new defaults.</p>
+flags preserve the array result. Search, page and perPage are forwarded; pagination defaults to
+page 1 and perPage 100, rather than the API's own default of 30.</p>
 <pre><code class="typescript"><span class="hl-4">interface</span><span class="hl-1"> </span><span class="hl-9">TenantAttributes</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-0">region</span><span class="hl-1">: </span><span class="hl-9">string</span><span class="hl-1">;</span><br/><span class="hl-1">}</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">tenants</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">tenants</span><span class="hl-1">.</span><span class="hl-2">list</span><span class="hl-1">&lt;</span><span class="hl-9">TenantAttributes</span><span class="hl-1">&gt;();</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">page</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">tenants</span><span class="hl-1">.</span><span class="hl-2">list</span><span class="hl-1">&lt;</span><span class="hl-9">TenantAttributes</span><span class="hl-1">&gt;({</span><br/><span class="hl-1">  </span><span class="hl-0">includeTotalCount:</span><span class="hl-1"> </span><span class="hl-4">true</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">search:</span><span class="hl-1"> </span><span class="hl-3">&#39;east&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">page:</span><span class="hl-1"> </span><span class="hl-8">1</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">perPage:</span><span class="hl-1"> </span><span class="hl-8">20</span><span class="hl-1">,</span><br/><span class="hl-1">});</span><br/><span class="hl-0">console</span><span class="hl-1">.</span><span class="hl-2">log</span><span class="hl-1">(</span><span class="hl-0">tenants</span><span class="hl-1">[</span><span class="hl-8">0</span><span class="hl-1">]?.</span><span class="hl-0">attributes</span><span class="hl-1">?.</span><span class="hl-0">region</span><span class="hl-1">, </span><span class="hl-0">page</span><span class="hl-1">.</span><span class="hl-0">total_count</span><span class="hl-1">, </span><span class="hl-0">page</span><span class="hl-1">.</span><span class="hl-0">data</span><span class="hl-1">);</span>
 </code><button type="button">Copy</button></pre>
 
@@ -525,8 +555,14 @@ an environment-level API key or broader access.</p>
 website</a></p>
 <h2 id="api-reference" class="tsd-anchor-link">API Reference<a href="#api-reference" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>The <a href="https://permitio.github.io/permit-node/classes/Permit.html">API reference</a> is hosted on
-GitHub Pages. For this unreleased candidate, run <code>pnpm run docs</code> and inspect the generated
-<code>docs/index.html</code>; building the reference does not publish it.</p>
+GitHub Pages, which currently serves the committed <code>docs/</code> directory (the legacy <code>main:/docs</code>
+source). To preview the reference without changing <code>docs/</code>, build it into an untracked directory
+and open its <code>index.html</code>:</p>
+<pre><code class="sh"><span class="hl-2">pnpm</span><span class="hl-1"> </span><span class="hl-3">run</span><span class="hl-1"> </span><span class="hl-3">docs</span><span class="hl-1"> </span><span class="hl-4">--</span><span class="hl-1"> </span><span class="hl-4">--out</span><span class="hl-1"> </span><span class="hl-3">.test-results/reference</span>
+</code><button type="button">Copy</button></pre>
+
+<p>Building does not publish it. <code>pnpm run docs</code> without <code>--out</code> regenerates the tracked <code>docs/</code>
+directory, so run it only together with the TSDoc or API changes it reflects.</p>
 <p>Grouped interfaces and the named input/result/error contracts used by public methods are imported
 from <code>permitio</code>. This includes <code>IRelationshipTuplesApi</code>, <code>IResourceInstancesApi</code>,
 <code>IResourceRelationsApi</code> and <code>IResourceRolesApi</code>. The reference links these interfaces from

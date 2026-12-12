@@ -13,9 +13,7 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Configuration options for the retry mechanism</p>
 </div></section>
-<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IRetryConfig</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#backoffmultiplier">backoffMultiplier</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#enabled">enabled</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxdelay">maxDelay</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxretries">maxRetries</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#respectretryafter">respectRetryAfter</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retrycondition">retryCondition</a><span class="tsd-signature-symbol">?:</span> <a href="../types/RetryConditionFn.html" class="tsd-signature-type tsd-kind-type-alias">RetryConditionFn</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retrydelay">retryDelay</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retrymethods">retryMethods</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/retry.ts:31</li></ul></aside>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IRetryConfig</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#backoffmultiplier">backoffMultiplier</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#enabled">enabled</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxdelay">maxDelay</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxretries">maxRetries</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#respectretryafter">respectRetryAfter</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retrycondition">retryCondition</a><span class="tsd-signature-symbol">?:</span> <a href="../types/RetryConditionFn.html" class="tsd-signature-type tsd-kind-type-alias">RetryConditionFn</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retrydelay">retryDelay</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retrymethods">retryMethods</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -40,66 +38,64 @@
 <div class="tsd-signature"><span class="tsd-kind-property">backoffMultiplier</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Multiplier for exponential backoff. Defaults to 2.
 Each retry will wait: retryDelay * (backoffMultiplier ^ attemptNumber)</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/retry.ts:54</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="enabled"><code class="tsd-tag">Optional</code><span>enabled</span><a href="#enabled" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">enabled</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Whether retry is enabled. Retries are opt-in: they are off unless a retry
 config object is supplied (which opts you in) or <code>enabled: true</code> is set
 explicitly. The default config is disabled.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/retry.ts:37</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="maxdelay"><code class="tsd-tag">Optional</code><span>max<wbr/>Delay</span><a href="#maxdelay" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">maxDelay</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Maximum delay between retries in milliseconds. Defaults to 30000 (30 seconds).
-Prevents exponential backoff from growing too large.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/retry.ts:60</li></ul></aside></section>
+Prevents exponential backoff from growing too large. A respected Retry-After header that asks
+for longer stops retrying: the SDK throws that response's error instead of retrying early.</p>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="maxretries"><code class="tsd-tag">Optional</code><span>max<wbr/>Retries</span><a href="#maxretries" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">maxRetries</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Maximum number of retries after the initial request. Defaults to 3
 (i.e. up to 4 total attempts).</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/retry.ts:43</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="respectretryafter"><code class="tsd-tag">Optional</code><span>respect<wbr/>Retry<wbr/>After</span><a href="#respectretryafter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">respectRetryAfter</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
-<div class="tsd-comment tsd-typography"><p>Whether to respect the Retry-After header for 429 responses. Defaults to true.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/retry.ts:72</li></ul></aside></section>
+<div class="tsd-comment tsd-typography"><p>Whether to respect a Retry-After header (delta-seconds or HTTP-date) on any retried response,
+such as 429 or 503. Defaults to true. The retry then waits exactly that long, without backoff
+or jitter. When the header asks for longer than <code>maxDelay</code>, or than the timeout budget has
+left, the SDK stops retrying and throws that response's error. When false, the header is
+ignored and the backoff applies.</p>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="retrycondition"><code class="tsd-tag">Optional</code><span>retry<wbr/>Condition</span><a href="#retrycondition" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">retryCondition</span><span class="tsd-signature-symbol">?:</span> <a href="../types/RetryConditionFn.html" class="tsd-signature-type tsd-kind-type-alias">RetryConditionFn</a></div>
 <div class="tsd-comment tsd-typography"><p>Custom function to determine if a request should be retried.
 If not provided, retries recognized transient network errors and retryable status codes.
 Cancellation, invalid request configuration and unsafe REST methods cannot be overridden.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/retry.ts:67</li></ul></aside></section>
+<p>The callback receives the raw Axios error, unsanitized: its <code>config.headers</code> include the
+<code>Authorization</code> header with the API key, and its <code>config.data</code> and <code>response</code> hold request and
+response bodies. Do not log or retain the error; read only what the decision needs, such as
+<code>error.code</code> or <code>error.response?.status</code>.</p>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="retrydelay"><code class="tsd-tag">Optional</code><span>retry<wbr/>Delay</span><a href="#retrydelay" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">retryDelay</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Initial delay between retries in milliseconds. Defaults to 1000 (1 second).</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/retry.ts:48</li></ul></aside></section>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="retrymethods"><code class="tsd-tag">Optional</code><span>retry<wbr/>Methods</span><a href="#retrymethods" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">retryMethods</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>HTTP methods to retry. Defaults to ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'].
 REST POST/PATCH are never retried by the SDK, even if listed. PDP/OPA authorization
 POST requests are idempotent and are added to their separate retry policy.</p>
-</div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/retry.ts:79</li></ul></aside></section></section></details></div>
+<p>Retried REST PUT and DELETE requests are at-least-once. When the server applies an attempt
+but its response is lost (a connection reset, or a 502 or 504 from a gateway), the retry
+replays it. A replayed DELETE then throws a 404 <code>PermitApiError</code> for a delete that succeeded,
+and a replayed PUT reports an object an earlier attempt created as replaced, such as
+<code>created: false</code> from <code>users.sync()</code>.</p>
+</div></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

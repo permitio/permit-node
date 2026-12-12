@@ -14,9 +14,7 @@
 <section class="tsd-panel">
 <h4>Implemented by</h4>
 <ul class="tsd-hierarchy">
-<li><a href="../classes/EnvironmentsApi.html" class="tsd-signature-type tsd-kind-class">EnvironmentsApi</a></li></ul></section><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:43</li></ul></aside>
+<li><a href="../classes/EnvironmentsApi.html" class="tsd-signature-type tsd-kind-class">EnvironmentsApi</a></li></ul></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -48,10 +46,10 @@
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Clones data (creates a copy) from a source specified environment into a different target
 environment in the same project. The target environment can be a new environment or an existing
-environment. For existing environments, the user must specify a conflict strategy - meaning what
-the system should do in case a copied object conflicts with an existing object (with the same key)
-in the target environment. The system can overwrite all the conflicting objects, or fail (and
-cancel the copy) when encountering the first conflict.</p>
+environment. For existing environments, the user must specify a conflict strategy - meaning
+what the system should do in case a copied object conflicts with an existing object (with the
+same key) in the target environment. The system can overwrite all the conflicting objects, or
+fail (and cancel the copy) when encountering the first conflict.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -65,17 +63,17 @@ cancel the copy) when encountering the first conflict.</p>
 <li><span><span class="tsd-kind-parameter">copyParams</span>: <a href="EnvironmentCopy.html" class="tsd-signature-type tsd-kind-interface">EnvironmentCopy</a></span>
 <div class="tsd-comment tsd-typography"><p>The parameters for copying the environment.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the copied environment.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the copied
+environment.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the required endpoint context.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:154</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+required endpoint context.</p>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="copyasync"><span>copy<wbr/>Async</span><a href="#copyasync" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -111,9 +109,7 @@ The SDK requires a project or organization API key and does not replay submissio
 </div>
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-4">Throws<a href="#throws-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>RangeError If wait is outside its supported range or is not a finite number.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:173</li></ul></aside></div></li></ul></section>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="create"><span>create</span><a href="#create" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -131,17 +127,17 @@ The SDK requires a project or organization API key and does not replay submissio
 <li><span><span class="tsd-kind-parameter">environmentData</span>: <a href="EnvironmentCreate.html" class="tsd-signature-type tsd-kind-interface">EnvironmentCreate</a></span>
 <div class="tsd-comment tsd-typography"><p>The data for creating the environment.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the created environment.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the created
+environment.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-5">Throws<a href="#throws-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-6">Throws<a href="#throws-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the required endpoint context.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:121</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-anchor-link" id="throws-6">Throws<a href="#throws-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+required endpoint context.</p>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="delete"><span>delete</span><a href="#delete" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -166,10 +162,9 @@ The SDK requires a project or organization API key and does not replay submissio
 <h4 class="tsd-anchor-link" id="throws-7">Throws<a href="#throws-7" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-8">Throws<a href="#throws-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the required endpoint context.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:209</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-anchor-link" id="throws-8">Throws<a href="#throws-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+required endpoint context.</p>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="get"><span>get</span><a href="#get" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -187,25 +182,25 @@ The SDK requires a project or organization API key and does not replay submissio
 <li><span><span class="tsd-kind-parameter">environmentKey</span>: <span class="tsd-signature-type">string</span></span>
 <div class="tsd-comment tsd-typography"><p>The environment key.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the retrieved environment.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the retrieved
+environment.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-9">Throws<a href="#throws-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-10">Throws<a href="#throws-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the required endpoint context.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:63</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-anchor-link" id="throws-10">Throws<a href="#throws-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+required endpoint context.</p>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getapikey"><span>get<wbr/>Api<wbr/>Key</span><a href="#getapikey" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="getapikey-1"><span class="tsd-kind-call-signature">getApiKey</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">projectKey</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">environmentKey</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="APIKeyRead.html" class="tsd-signature-type tsd-kind-interface">APIKeyRead</a><span class="tsd-signature-symbol">&gt;</span><a href="#getapikey-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Retrieves the API key that grants access for an environment (and only the requested environment).
-Must be requested with an organization-level api key.</p>
+<div class="tsd-comment tsd-typography"><p>Retrieves the API key that grants access for an environment (and only the requested
+environment). Must be requested with an organization-level api key.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -216,17 +211,17 @@ Must be requested with an organization-level api key.</p>
 <li><span><span class="tsd-kind-parameter">environmentKey</span>: <span class="tsd-signature-type">string</span></span>
 <div class="tsd-comment tsd-typography"><p>The environment key.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="APIKeyRead.html" class="tsd-signature-type tsd-kind-interface">APIKeyRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an APIKeyRead object containing the API key and its metadata.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="APIKeyRead.html" class="tsd-signature-type tsd-kind-interface">APIKeyRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an APIKeyRead object containing the API key and its
+metadata.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-11">Throws<a href="#throws-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-12">Throws<a href="#throws-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the required endpoint context.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:110</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-anchor-link" id="throws-12">Throws<a href="#throws-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+required endpoint context.</p>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getbyid"><span>get<wbr/>By<wbr/>Id</span><a href="#getbyid" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -245,17 +240,17 @@ Alias for the <a href="#get" class="tsd-kind-method">get</a> method.</p>
 <li><span><span class="tsd-kind-parameter">environmentId</span>: <span class="tsd-signature-type">string</span></span>
 <div class="tsd-comment tsd-typography"><p>The environment ID.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the retrieved environment.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the retrieved
+environment.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-13">Throws<a href="#throws-13" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-14">Throws<a href="#throws-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the required endpoint context.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:87</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-anchor-link" id="throws-14">Throws<a href="#throws-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+required endpoint context.</p>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getbykey"><span>get<wbr/>By<wbr/>Key</span><a href="#getbykey" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -274,17 +269,17 @@ Alias for the <a href="#get" class="tsd-kind-method">get</a> method.</p>
 <li><span><span class="tsd-kind-parameter">environmentKey</span>: <span class="tsd-signature-type">string</span></span>
 <div class="tsd-comment tsd-typography"><p>The environment key.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the retrieved environment.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the retrieved
+environment.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-15">Throws<a href="#throws-15" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-16">Throws<a href="#throws-16" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the required endpoint context.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:75</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-anchor-link" id="throws-16">Throws<a href="#throws-16" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+required endpoint context.</p>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getcopyresult"><span>get<wbr/>Copy<wbr/>Result</span><a href="#getcopyresult" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -320,9 +315,7 @@ The SDK returns once, including a processing response; it does not poll or cance
 </div>
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-19">Throws<a href="#throws-19" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>RangeError If wait is outside its supported range or is not a finite number.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:193</li></ul></aside></div></li></ul></section>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getstats"><span>get<wbr/>Stats</span><a href="#getstats" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -340,17 +333,17 @@ The SDK returns once, including a processing response; it does not poll or cance
 <li><span><span class="tsd-kind-parameter">environmentKey</span>: <span class="tsd-signature-type">string</span></span>
 <div class="tsd-comment tsd-typography"><p>The environment key.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentStats.html" class="tsd-signature-type tsd-kind-interface">EnvironmentStats</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentStats object representing the statistics data.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentStats.html" class="tsd-signature-type tsd-kind-interface">EnvironmentStats</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentStats object representing the statistics
+data.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-20">Throws<a href="#throws-20" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-21">Throws<a href="#throws-21" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the required endpoint context.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:98</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-anchor-link" id="throws-21">Throws<a href="#throws-21" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+required endpoint context.</p>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="list"><span>list</span><a href="#list" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -365,7 +358,8 @@ The SDK returns once, including a processing response; it does not poll or cance
 <li><span><span class="tsd-kind-parameter">params</span>: <a href="IListEnvironments.html" class="tsd-signature-type tsd-kind-interface">IListEnvironments</a></span>
 <div class="tsd-comment tsd-typography"><p>the filters and pagination options,</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an array of EnvironmentRead objects representing the listed environments.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an array of EnvironmentRead objects representing the listed
+environments.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
@@ -375,10 +369,9 @@ The SDK returns once, including a processing response; it does not poll or cance
 <h4 class="tsd-anchor-link" id="throws-22">Throws<a href="#throws-22" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-23">Throws<a href="#throws-23" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the required endpoint context.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:52</li></ul></aside></div></li></ul></section>
+<h4 class="tsd-anchor-link" id="throws-23">Throws<a href="#throws-23" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+required endpoint context.</p>
+</div></div></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="update"><span>update</span><a href="#update" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -399,17 +392,17 @@ The SDK returns once, including a processing response; it does not poll or cance
 <li><span><span class="tsd-kind-parameter">environmentData</span>: <a href="EnvironmentUpdate.html" class="tsd-signature-type tsd-kind-interface">EnvironmentUpdate</a></span>
 <div class="tsd-comment tsd-typography"><p>The data for updating the environment.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the updated environment.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EnvironmentRead.html" class="tsd-signature-type tsd-kind-interface">EnvironmentRead</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an EnvironmentRead object representing the updated
+environment.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-24">Throws<a href="#throws-24" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-25">Throws<a href="#throws-25" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the required endpoint context.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/api/environments.ts:133</li></ul></aside></div></li></ul></section></section></details></div>
+<h4 class="tsd-anchor-link" id="throws-25">Throws<a href="#throws-25" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../classes/PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="../classes/ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+required endpoint context.</p>
+</div></div></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

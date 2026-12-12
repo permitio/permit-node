@@ -19,9 +19,7 @@
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="CheckConfig.html" class="tsd-signature-type tsd-kind-interface">CheckConfig</a>
 <ul class="tsd-hierarchy">
-<li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">GetUserPermissionsConfig</span></li></ul></li></ul></section><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/context.ts:17</li></ul></aside>
+<li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">GetUserPermissionsConfig</span></li></ul></li></ul></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -39,32 +37,26 @@
 <section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="context"><code class="tsd-tag">Optional</code><span>context</span><a href="#context" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">context</span><span class="tsd-signature-symbol">?:</span> <a href="Context.html" class="tsd-signature-type tsd-kind-interface">Context</a></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/utils/context.ts:18</li></ul></aside></section>
+<div class="tsd-signature"><span class="tsd-kind-property">context</span><span class="tsd-signature-symbol">?:</span> <a href="Context.html" class="tsd-signature-type tsd-kind-interface">Context</a></div></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="throwonerror"><code class="tsd-tag">Optional</code><span>throw<wbr/>On<wbr/>Error</span><a href="#throwonerror" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">throwOnError</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
-<p>Inherited from <a href="CheckConfig.html">CheckConfig</a>.<a href="CheckConfig.html#throwonerror">throwOnError</a></p>
-<ul>
-<li>Defined in src/utils/context.ts:13</li></ul></aside></section>
+<p>Inherited from <a href="CheckConfig.html">CheckConfig</a>.<a href="CheckConfig.html#throwonerror">throwOnError</a></p></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="timeout"><code class="tsd-tag">Optional</code><span>timeout</span><a href="#timeout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">timeout</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-comment tsd-typography"><p>Request timeout in milliseconds; zero disables the timeout for this call.</p>
+<div class="tsd-comment tsd-typography"><p>Request timeout in milliseconds; zero disables the timeout for this call. A value that is not
+whole milliseconds from 0 to 2147483647, such as 0.5, rejects with <code>PermitError</code> before any
+request is sent, regardless of <code>throwOnError</code>.</p>
 </div><aside class="tsd-sources">
-<p>Inherited from <a href="CheckConfig.html">CheckConfig</a>.<a href="CheckConfig.html#timeout">timeout</a></p>
-<ul>
-<li>Defined in src/utils/context.ts:12</li></ul></aside></section>
+<p>Inherited from <a href="CheckConfig.html">CheckConfig</a>.<a href="CheckConfig.html#timeout">timeout</a></p></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="useopa"><code class="tsd-tag">Optional</code><span>use<wbr/>Opa</span><a href="#useopa" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">useOpa</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Use OPA for check(); discovery/filtering/URL checks reject true regardless of error policy.
 Existing bulk/permission queries retain their configured throw/deny policy.</p>
 </div><aside class="tsd-sources">
-<p>Inherited from <a href="CheckConfig.html">CheckConfig</a>.<a href="CheckConfig.html#useopa">useOpa</a></p>
-<ul>
-<li>Defined in src/utils/context.ts:10</li></ul></aside></section></section></details></div>
+<p>Inherited from <a href="CheckConfig.html">CheckConfig</a>.<a href="CheckConfig.html#useopa">useOpa</a></p></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

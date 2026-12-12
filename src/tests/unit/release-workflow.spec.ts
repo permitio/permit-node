@@ -443,6 +443,16 @@ test('the required candidate lint job runs every prek hook on all tracked files'
   );
 });
 
+test('the candidate docs job fails when tracked docs/ differs from the source build', () => {
+  const candidate = parse(
+    readFileSync(join(root, '.github/workflows/release-candidate.yaml'), 'utf8'),
+  ) as { jobs: Record<string, { needs?: string[]; steps?: { run?: string }[] }> };
+  const runs = (candidate.jobs['docs']?.steps ?? []).flatMap((step) => step.run ?? []);
+  expect(runs).toContain('pnpm run check:docs:fresh');
+  expect(manifest.scripts['check:docs:fresh']).toBe('node scripts/check-docs-fresh.mjs');
+  expect(candidate.jobs['candidate-ready']?.needs).toContain('docs');
+});
+
 const ci = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
 test('required aggregates always evaluate missing or failed dependencies', () => {
   const candidate = readFileSync(join(root, '.github/workflows/release-candidate.yaml'), 'utf8');

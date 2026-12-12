@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { requireCommitCi } from '#scripts/check-commit-ci.mjs';
+import { requireCommitCi, requireMainHead } from '#scripts/check-commit-ci.mjs';
 
 const repository = 'permitio/permit-node';
 const sha = 'c'.repeat(40);
@@ -98,5 +98,47 @@ test('refuses an unreadable repository, SHA or token before any request', async 
   await expect(callWith(fetchImpl, { repository: 'not a repo' })).rejects.toThrow('owner/name');
   await expect(callWith(fetchImpl, { sha: 'main' })).rejects.toThrow('full 40-character');
   await expect(callWith(fetchImpl, { token: '' })).rejects.toThrow('checks read access');
+  expect(requests).toEqual([]);
+});
+
+function stubMainRef(object, status = 200) {
+  const requests = [];
+  const fetchImpl = async (url) => {
+    requests.push(url);
+    return new Response(JSON.stringify({ object }), { status });
+  };
+  return { fetchImpl, requests };
+}
+
+const headWith = (fetchImpl, overrides = {}) =>
+  requireMainHead({ repository, sha, token: 'read-token', fetchImpl, ...overrides });
+
+test('a commit that is still the head of main passes', async () => {
+  const { fetchImpl, requests } = stubMainRef({ sha });
+  await expect(headWith(fetchImpl)).resolves.toBeUndefined();
+  expect(requests).toEqual([`https://api.github.com/repos/${repository}/git/ref/heads/main`]);
+});
+
+test('a commit that main has moved past is refused', async () => {
+  const newer = 'd'.repeat(40);
+  const { fetchImpl } = stubMainRef({ sha: newer });
+  await expect(headWith(fetchImpl)).rejects.toThrow(`main is now at ${newer}, not ${sha}`);
+});
+
+test('a main ref without a commit SHA fails closed', async () => {
+  const { fetchImpl } = stubMainRef({});
+  await expect(headWith(fetchImpl)).rejects.toThrow('has no commit SHA');
+});
+
+test('a failed read of the main ref fails closed with its status', async () => {
+  const { fetchImpl } = stubMainRef({ sha }, 404);
+  await expect(headWith(fetchImpl)).rejects.toThrow('failed with HTTP 404');
+});
+
+test('refuses an unreadable repository, SHA or token for the main head check', async () => {
+  const { fetchImpl, requests } = stubMainRef({ sha });
+  await expect(headWith(fetchImpl, { repository: 'not a repo' })).rejects.toThrow('owner/name');
+  await expect(headWith(fetchImpl, { sha: 'main' })).rejects.toThrow('full 40-character');
+  await expect(headWith(fetchImpl, { token: '' })).rejects.toThrow('checks read access');
   expect(requests).toEqual([]);
 });

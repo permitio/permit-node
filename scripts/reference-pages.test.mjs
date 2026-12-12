@@ -46,8 +46,11 @@ beforeAll(() => {
 afterAll(() => rmSync(cleanRoot, { recursive: true, force: true }));
 const workflow = readFileSync(join(root, '.github/workflows/reference-pages.yaml'), 'utf8');
 const guardJob = workflow.slice(workflow.indexOf('  guard:'), workflow.indexOf('  build:'));
-const guard = guardJob
-  .slice(guardJob.indexOf('        run: |\n') + '        run: |\n'.length)
+const preCheckoutRun = guardJob.slice(
+  guardJob.indexOf('        run: |\n') + '        run: |\n'.length,
+);
+const guard = preCheckoutRun
+  .slice(0, preCheckoutRun.indexOf('\n      - name:'))
   .trimEnd()
   .split('\n')
   .map((line) => line.slice(10))
@@ -93,6 +96,16 @@ function dispatch(env = {}) {
   });
   return { ...result, output: readFileSync(output, 'utf8') };
 }
+
+test('the guard holds checks read only and gates on CI after checking out the script', () => {
+  expect(guardJob).toContain('    permissions:\n      checks: read\n    steps:');
+  const checkout = guardJob.indexOf('Checkout the CI gate script');
+  const gate = guardJob.indexOf('run: node scripts/check-commit-ci.mjs');
+  expect(checkout).toBeGreaterThan(guardJob.indexOf('Require trusted main'));
+  expect(gate).toBeGreaterThan(checkout);
+  const gateStep = guardJob.indexOf('Require a successful CI check run');
+  expect(guardJob.slice(gateStep)).toMatch(/GITHUB_TOKEN: \$\{\{ github\.token \}\}/u);
+});
 
 test('actual pre-checkout dispatch guard accepts only the intended trusted main source', () => {
   mkdirSync(join(root, '.test-results'), { recursive: true });

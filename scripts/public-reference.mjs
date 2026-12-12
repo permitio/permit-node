@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
 
@@ -194,4 +194,43 @@ export function checkReferenceLinks(output, groups) {
     }
   }
   return { htmlFiles: files.length, localReferences: references, publicGroups: groups.length };
+}
+
+function referenceFiles(directory) {
+  const root = resolve(directory);
+  try {
+    return new Set(
+      readdirSync(root, { recursive: true, withFileTypes: true })
+        .filter((entry) => !entry.isDirectory())
+        .map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/')),
+    );
+  } catch (cause) {
+    throw new Error(`Cannot read reference directory ${root}.`, { cause });
+  }
+}
+
+/**
+ * Compares a reference built from the current source with the tracked copy, byte for byte.
+ *
+ * @param built - Reference output generated from the checkout.
+ * @param tracked - Committed reference directory, normally docs/.
+ * @returns Sorted differing paths relative to both directories. `changed` files differ in content,
+ *   `missing` files exist only in the build and `stale` files exist only in the tracked copy.
+ *   The list is empty when both directories hold the same files and bytes.
+ * @throws If either directory cannot be read.
+ */
+export function compareReference(built, tracked) {
+  const builtFiles = referenceFiles(built);
+  const trackedFiles = referenceFiles(tracked);
+  const differences = [];
+  for (const path of [...new Set([...builtFiles, ...trackedFiles])].sort()) {
+    if (!trackedFiles.has(path)) {
+      differences.push({ path, change: 'missing' });
+    } else if (!builtFiles.has(path)) {
+      differences.push({ path, change: 'stale' });
+    } else if (!readFileSync(resolve(built, path)).equals(readFileSync(resolve(tracked, path)))) {
+      differences.push({ path, change: 'changed' });
+    }
+  }
+  return differences;
 }

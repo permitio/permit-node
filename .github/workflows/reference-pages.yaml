@@ -23,6 +23,8 @@ jobs:
     name: Validate approved reference source
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      checks: read
     steps:
       - name: Require trusted main and exact intended commit before checkout
         env:
@@ -40,6 +42,17 @@ jobs:
             echo '::error::The commit input must be the full SHA selected on main for this run.' >&2
             exit 1
           fi
+      - name: Checkout the CI gate script at the validated commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/check-commit-ci.mjs
+          sparse-checkout-cone-mode: false
+      - name: Require a successful CI check run and the current main head
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-commit-ci.mjs
 
   build:
     name: Build the approved reference artifact

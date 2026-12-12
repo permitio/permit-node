@@ -14,16 +14,14 @@
 <div class="tsd-comment tsd-typography"><p>The <code>Permit</code> class represents the main entry point for interacting with the <a href="http://Permit.io">Permit.io</a> SDK.
 The SDK constructor expects <a href="../interfaces/IPermitOptions.html" class="tsd-kind-interface">IPermitOptions</a>; effective settings are validated and frozen.</p>
 <p>Example usage:</p>
-<pre><code class="typescript"><span class="hl-5">import</span><span class="hl-1"> { </span><span class="hl-0">Permit</span><span class="hl-1"> } </span><span class="hl-5">from</span><span class="hl-1"> </span><span class="hl-3">&#39;permitio&#39;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permit</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-2">Permit</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-6">// this is typically the same API Key you would use for the PDP container</span><br/><span class="hl-1">  </span><span class="hl-0">token:</span><span class="hl-1"> </span><span class="hl-3">&quot;[YOUR_API_KEY]&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">// in production, you might need to change this url to fit your deployment</span><br/><span class="hl-1">  </span><span class="hl-0">pdp:</span><span class="hl-1"> </span><span class="hl-3">&quot;http://localhost:7766&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  ...</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-6">// creates (or updates) a user on that can be assigned roles and permissions</span><br/><span class="hl-4">const</span><span class="hl-1"> { </span><span class="hl-7">user</span><span class="hl-1"> } = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">users</span><span class="hl-1">.</span><span class="hl-2">sync</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-6">// the user key must be a unique id of the user</span><br/><span class="hl-1">  </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-3">&#39;auth0|elon&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">// optional params</span><br/><span class="hl-1">  </span><span class="hl-0">email:</span><span class="hl-1"> </span><span class="hl-3">&#39;elonmusk@tesla.com&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">first_name:</span><span class="hl-1"> </span><span class="hl-3">&#39;Elon&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">last_name:</span><span class="hl-1"> </span><span class="hl-3">&#39;Musk&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">// user attributes can be used in attribute-based access-control policies</span><br/><span class="hl-1">  </span><span class="hl-0">attributes:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-0">age:</span><span class="hl-1"> </span><span class="hl-8">50</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-0">favoriteColor:</span><span class="hl-1"> </span><span class="hl-3">&#39;red&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  },</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-6">// &#39;document&#39; is the protected resource we are enforcing access to</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">resource</span><span class="hl-1"> = </span><span class="hl-3">&#39;document&#39;</span><span class="hl-1">;</span><br/><span class="hl-6">// the action the user is trying to do on the resource</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">action</span><span class="hl-1"> = </span><span class="hl-3">&#39;read&#39;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permitted</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-2">check</span><span class="hl-1">(</span><span class="hl-0">user</span><span class="hl-1">, </span><span class="hl-0">action</span><span class="hl-1">, </span><span class="hl-0">resource</span><span class="hl-1">);</span><br/><span class="hl-5">if</span><span class="hl-1"> (</span><span class="hl-0">permitted</span><span class="hl-1">) {</span><br/><span class="hl-1">    </span><span class="hl-0">console</span><span class="hl-1">.</span><span class="hl-2">log</span><span class="hl-1">(</span><span class="hl-3">&#39;User is authorized to read a document.&#39;</span><span class="hl-1">);</span><br/><span class="hl-1">} </span><span class="hl-5">else</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-0">console</span><span class="hl-1">.</span><span class="hl-2">log</span><span class="hl-1">(</span><span class="hl-3">&#39;User is not authorized to read a document.&#39;</span><span class="hl-1">);</span><br/><span class="hl-1">}</span>
+<pre><code class="typescript"><span class="hl-5">import</span><span class="hl-1"> { </span><span class="hl-0">Permit</span><span class="hl-1"> } </span><span class="hl-5">from</span><span class="hl-1"> </span><span class="hl-3">&#39;permitio&#39;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permit</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-2">Permit</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-6">// this is typically the same API Key you would use for the PDP container</span><br/><span class="hl-1">  </span><span class="hl-0">token:</span><span class="hl-1"> </span><span class="hl-3">&quot;[YOUR_API_KEY]&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">// in production, you might need to change this url to fit your deployment</span><br/><span class="hl-1">  </span><span class="hl-0">pdp:</span><span class="hl-1"> </span><span class="hl-3">&quot;http://localhost:7766&quot;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">// see IPermitOptions for logging, retry, tenancy and other settings</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-6">// creates (or updates) a user on that can be assigned roles and permissions</span><br/><span class="hl-4">const</span><span class="hl-1"> { </span><span class="hl-7">user</span><span class="hl-1"> } = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">users</span><span class="hl-1">.</span><span class="hl-2">sync</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-6">// the user key must be a unique id of the user</span><br/><span class="hl-1">  </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-3">&#39;auth0|elon&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">// optional params</span><br/><span class="hl-1">  </span><span class="hl-0">email:</span><span class="hl-1"> </span><span class="hl-3">&#39;elonmusk@tesla.com&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">first_name:</span><span class="hl-1"> </span><span class="hl-3">&#39;Elon&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-0">last_name:</span><span class="hl-1"> </span><span class="hl-3">&#39;Musk&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-6">// user attributes can be used in attribute-based access-control policies</span><br/><span class="hl-1">  </span><span class="hl-0">attributes:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-0">age:</span><span class="hl-1"> </span><span class="hl-8">50</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-0">favoriteColor:</span><span class="hl-1"> </span><span class="hl-3">&#39;red&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">  },</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-6">// &#39;document&#39; is the protected resource we are enforcing access to</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">resource</span><span class="hl-1"> = </span><span class="hl-3">&#39;document&#39;</span><span class="hl-1">;</span><br/><span class="hl-6">// the action the user is trying to do on the resource</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">action</span><span class="hl-1"> = </span><span class="hl-3">&#39;read&#39;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permitted</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-2">check</span><span class="hl-1">(</span><span class="hl-0">user</span><span class="hl-1">, </span><span class="hl-0">action</span><span class="hl-1">, </span><span class="hl-0">resource</span><span class="hl-1">);</span><br/><span class="hl-5">if</span><span class="hl-1"> (</span><span class="hl-0">permitted</span><span class="hl-1">) {</span><br/><span class="hl-1">    </span><span class="hl-0">console</span><span class="hl-1">.</span><span class="hl-2">log</span><span class="hl-1">(</span><span class="hl-3">&#39;User is authorized to read a document.&#39;</span><span class="hl-1">);</span><br/><span class="hl-1">} </span><span class="hl-5">else</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-0">console</span><span class="hl-1">.</span><span class="hl-2">log</span><span class="hl-1">(</span><span class="hl-3">&#39;User is not authorized to read a document.&#39;</span><span class="hl-1">);</span><br/><span class="hl-1">}</span>
 </code><button type="button">Copy</button></pre>
 
 </div></section>
 <section class="tsd-panel">
 <h4>Implements</h4>
 <ul class="tsd-hierarchy">
-<li><a href="../interfaces/IPermitClient.html" class="tsd-signature-type tsd-kind-interface">IPermitClient</a></li></ul></section><aside class="tsd-sources">
-<ul>
-<li>Defined in src/index.ts:129</li></ul></aside>
+<li><a href="../interfaces/IPermitClient.html" class="tsd-signature-type tsd-kind-interface">IPermitClient</a></li></ul></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -58,23 +56,21 @@ The SDK constructor expects <a href="../interfaces/IPermitOptions.html" class="t
 <h3 class="tsd-anchor-link" id="constructor"><span>constructor</span><a href="#constructor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="constructorpermit"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">Permit</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">config</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/IPermitOptions.html" class="tsd-signature-type tsd-kind-interface">IPermitOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">Permit</a><a href="#constructorpermit" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="constructorpermit"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">Permit</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">config</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/IPermitOptions.html" class="tsd-signature-type tsd-kind-interface">IPermitOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">Permit</a><a href="#constructorpermit" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Constructs a new instance of the <a href="#" class="tsd-kind-class">Permit</a> class with the specified configuration.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">config</span>: <a href="../interfaces/IPermitOptions.html" class="tsd-signature-type tsd-kind-interface">IPermitOptions</a></span>
+<li><span><span class="tsd-kind-parameter">config</span>: <a href="../interfaces/IPermitOptions.html" class="tsd-signature-type tsd-kind-interface">IPermitOptions</a><span class="tsd-signature-symbol"> = {}</span></span>
 <div class="tsd-comment tsd-typography"><p>The configuration for the Permit SDK.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">Permit</a></h4>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>TypeError When effective constructor options are invalid.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in src/index.ts:176</li></ul></aside></div></li></ul></section></section></details>
+</div></div></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -83,38 +79,32 @@ The SDK constructor expects <a href="../interfaces/IPermitOptions.html" class="t
 <div class="tsd-signature"><span class="tsd-kind-property">api</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/IPermitApi.html" class="tsd-signature-type tsd-kind-interface">IPermitApi</a></div>
 <div class="tsd-comment tsd-typography"><p>Access the Permit REST API using this property.</p>
 <p>Usage example:</p>
-<pre><code class="typescript"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permit</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-2">Permit</span><span class="hl-1">(</span><span class="hl-0">config</span><span class="hl-1">);</span><br/><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">roles</span><span class="hl-1">.</span><span class="hl-2">create</span><span class="hl-1">(...);</span>
+<pre><code class="typescript"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">role</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">roles</span><span class="hl-1">.</span><span class="hl-2">create</span><span class="hl-1">({ </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-3">&#39;viewer&#39;</span><span class="hl-1">, </span><span class="hl-0">name:</span><span class="hl-1"> </span><span class="hl-3">&#39;Viewer&#39;</span><span class="hl-1"> });</span>
 </code><button type="button">Copy</button></pre>
 
 </div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#api">api</a></p>
-<ul>
-<li>Defined in src/index.ts:156</li></ul></aside></section>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#api">api</a></p></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="config"><code class="tsd-tag">Readonly</code><span>config</span><a href="#config" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">config</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/IPermitConfig.html" class="tsd-signature-type tsd-kind-interface">IPermitConfig</a></div>
 <div class="tsd-comment tsd-typography"><p>Access the SDK configuration using this property.
 Once the SDK is initialized, the configuration is read-only.</p>
 <p>Usage example:</p>
-<pre><code class="typescript"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permit</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-2">Permit</span><span class="hl-1">(</span><span class="hl-0">config</span><span class="hl-1">);</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">pdpUrl</span><span class="hl-1"> = </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">config</span><span class="hl-1">.</span><span class="hl-0">pdp</span><span class="hl-1">;</span>
+<pre><code class="typescript"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">pdpUrl</span><span class="hl-1"> = </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">config</span><span class="hl-1">.</span><span class="hl-0">pdp</span><span class="hl-1">;</span>
 </code><button type="button">Copy</button></pre>
 
 </div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#config">config</a></p>
-<ul>
-<li>Defined in src/index.ts:144</li></ul></aside></section>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#config">config</a></p></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="elements"><code class="tsd-tag">Readonly</code><span>elements</span><a href="#elements" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">elements</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/IPermitElementsApi.html" class="tsd-signature-type tsd-kind-interface">IPermitElementsApi</a></div>
 <div class="tsd-comment tsd-typography"><p>Access the Permit Elements API using this property.</p>
 <p>Usage example:</p>
-<pre><code class="typescript"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">permit</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-2">Permit</span><span class="hl-1">(</span><span class="hl-0">config</span><span class="hl-1">);</span><br/><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">elements</span><span class="hl-1">.</span><span class="hl-2">loginAs</span><span class="hl-1">(</span><span class="hl-0">user</span><span class="hl-1">, </span><span class="hl-0">tenant</span><span class="hl-1">);</span>
+<pre><code class="typescript"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-7">login</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">elements</span><span class="hl-1">.</span><span class="hl-2">loginAs</span><span class="hl-1">({ </span><span class="hl-0">userId:</span><span class="hl-1"> </span><span class="hl-3">&#39;alice&#39;</span><span class="hl-1">, </span><span class="hl-0">tenantId:</span><span class="hl-1"> </span><span class="hl-3">&#39;east&#39;</span><span class="hl-1"> });</span>
 </code><button type="button">Copy</button></pre>
 
 </div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#elements">elements</a></p>
-<ul>
-<li>Defined in src/index.ts:168</li></ul></aside></section></section></details>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#elements">elements</a></p></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -130,31 +120,43 @@ Once the SDK is initialized, the configuration is read-only.</p>
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">checks</span>: <a href="../interfaces/ICheckQuery.html" class="tsd-signature-type tsd-kind-interface">ICheckQuery</a><span class="tsd-signature-symbol">[]</span></span>
-<div class="tsd-comment tsd-typography"><p>The check requests.</p>
+<div class="tsd-comment tsd-typography"><p>The check requests. Each request's <code>context</code> overrides the method <code>context</code>.</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">context</span>: <a href="../interfaces/Context.html" class="tsd-signature-type tsd-kind-interface">Context</a></span>
-<div class="tsd-comment tsd-typography"><p>The context object representing the context in which the action is performed.</p>
+<div class="tsd-comment tsd-typography"><p>Context applied to every check in this call. It overrides the global context,
+and each check's own <code>context</code> overrides it. Contexts merge key by key: a nested object under
+the same key replaces the lower-precedence one instead of merging into it.</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">config</span>: <a href="../interfaces/CheckConfig.html" class="tsd-signature-type tsd-kind-interface">CheckConfig</a></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>array containing <code>true</code> if the user is authorized, <code>false</code> otherwise for each check request.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>array containing <code>true</code> if the user is authorized, <code>false</code> otherwise for each check
+request.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization request to the PDP.</p>
+<h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitError.html" class="tsd-kind-class">PermitError</a> if an array position holds no check object with a string or object
+<code>user</code> and <code>resource</code> and a string <code>action</code> (such as a hole, <code>null</code>, a primitive or <code>{}</code>); in
+non-throwing mode every position is denied instead.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-2">Throws<a href="#throws-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP returned an unexpected status code or response body.</p>
+<h4 class="tsd-anchor-link" id="throws-2">Throws<a href="#throws-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitError.html" class="tsd-kind-class">PermitError</a> for an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-3">Throws<a href="#throws-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization
+request to the PDP.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-4">Throws<a href="#throws-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP returned an unexpected status code or response
+body.</p>
 </div></div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#bulkcheck">bulkCheck</a></p>
-<ul>
-<li>Defined in src/index.ts:255</li></ul></aside></div></li></ul></section>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#bulkcheck">bulkCheck</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="check"><span>check</span><a href="#check" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="check-1"><span class="tsd-kind-call-signature">check</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">user</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <a href="../interfaces/IUser.html" class="tsd-signature-type tsd-kind-interface">IUser</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">action</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">resource</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <a href="../interfaces/IResource.html" class="tsd-signature-type tsd-kind-interface">IResource</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">context</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/Context.html" class="tsd-signature-type tsd-kind-interface">Context</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">config</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/CheckConfig.html" class="tsd-signature-type tsd-kind-interface">CheckConfig</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span><a href="#check-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Checks if a <code>user</code> is authorized to perform an <code>action</code> on a <code>resource</code> within the specified context.</p>
+<div class="tsd-comment tsd-typography"><p>Checks if a <code>user</code> is authorized to perform an <code>action</code> on a <code>resource</code> within the specified
+context.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -176,14 +178,17 @@ Once the SDK is initialized, the configuration is read-only.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-3">Throws<a href="#throws-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization request to the PDP.</p>
+<h4 class="tsd-anchor-link" id="throws-5">Throws<a href="#throws-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitError.html" class="tsd-kind-class">PermitError</a> for an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-4">Throws<a href="#throws-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP returned an unexpected status code or response body.</p>
+<h4 class="tsd-anchor-link" id="throws-6">Throws<a href="#throws-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization
+request to the PDP.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-7">Throws<a href="#throws-7" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP returned an unexpected status code or response
+body.</p>
 </div></div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#check">check</a></p>
-<ul>
-<li>Defined in src/index.ts:213</li></ul></aside></div></li></ul></section>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#check">check</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="checkalltenants"><span>check<wbr/>All<wbr/>Tenants</span><a href="#checkalltenants" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -202,9 +207,7 @@ Once the SDK is initialized, the configuration is read-only.</p>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">sdk</span>: <span class="tsd-signature-type">string</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/TenantDetails.html" class="tsd-signature-type tsd-kind-interface">TenantDetails</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>An array of TenantDetails representing all tenants.</p>
 <aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#checkalltenants">checkAllTenants</a></p>
-<ul>
-<li>Defined in src/index.ts:350</li></ul></aside></div></li></ul></section>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#checkalltenants">checkAllTenants</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="checkurl"><span>check<wbr/>Url</span><a href="#checkurl" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -232,19 +235,17 @@ Once the SDK is initialized, the configuration is read-only.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-5">Throws<a href="#throws-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For invalid input, input that cannot be JSON-serialized,
+<h4 class="tsd-anchor-link" id="throws-8">Throws<a href="#throws-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For invalid input, input that cannot be JSON-serialized,
 or a missing tenant with default tenancy disabled.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-6">Throws<a href="#throws-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For malformed decisions or unavailable 404/405/501 regardless
+<h4 class="tsd-anchor-link" id="throws-9">Throws<a href="#throws-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For malformed decisions or unavailable 404/405/501 regardless
 of error policy; other rejected responses throw in throwing mode.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-7">Throws<a href="#throws-7" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On connection/timeout failure in throwing mode.</p>
+<h4 class="tsd-anchor-link" id="throws-10">Throws<a href="#throws-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On connection/timeout failure in throwing mode.</p>
 </div></div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#checkurl">checkUrl</a></p>
-<ul>
-<li>Defined in src/index.ts:237</li></ul></aside></div></li></ul></section>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#checkurl">checkUrl</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="filterobjects"><span>filter<wbr/>Objects</span><a href="#filterobjects" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -279,17 +280,18 @@ of error policy; other rejected responses throw in throwing mode.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-8">Throws<a href="#throws-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For unsupported OPA/invalid slots, or non-JSON inputs in throwing mode.</p>
+<h4 class="tsd-anchor-link" id="throws-11">Throws<a href="#throws-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For unsupported OPA/invalid slots, or non-JSON inputs in throwing mode.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-9">Throws<a href="#throws-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On an operational failure in throwing mode.</p>
+<h4 class="tsd-anchor-link" id="throws-12">Throws<a href="#throws-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-10">Throws<a href="#throws-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On rejected/malformed bulk responses in throwing mode.</p>
+<h4 class="tsd-anchor-link" id="throws-13">Throws<a href="#throws-13" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On an operational failure in throwing mode.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-14">Throws<a href="#throws-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On rejected/malformed bulk responses in throwing mode.</p>
 </div></div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#filterobjects">filterObjects</a></p>
-<ul>
-<li>Defined in src/index.ts:336</li></ul></aside></div></li></ul></section>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#filterobjects">filterObjects</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getauthorizedusers"><span>get<wbr/>Authorized<wbr/>Users</span><a href="#getauthorizedusers" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -317,17 +319,18 @@ of error policy; other rejected responses throw in throwing mode.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-11">Throws<a href="#throws-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For unsupported OPA, invalid resource strings, or non-JSON inputs.</p>
+<h4 class="tsd-anchor-link" id="throws-15">Throws<a href="#throws-15" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For unsupported OPA, invalid resource strings, or non-JSON inputs.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-12">Throws<a href="#throws-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On an operational failure in throwing mode.</p>
+<h4 class="tsd-anchor-link" id="throws-16">Throws<a href="#throws-16" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-13">Throws<a href="#throws-13" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On a rejected or malformed response in throwing mode.</p>
+<h4 class="tsd-anchor-link" id="throws-17">Throws<a href="#throws-17" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On an operational failure in throwing mode.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-18">Throws<a href="#throws-18" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On a rejected or malformed response in throwing mode.</p>
 </div></div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#getauthorizedusers">getAuthorizedUsers</a></p>
-<ul>
-<li>Defined in src/index.ts:275</li></ul></aside></div></li></ul></section>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#getauthorizedusers">getAuthorizedUsers</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getlocalroleassignments"><span>get<wbr/>Local<wbr/>Role<wbr/>Assignments</span><a href="#getlocalroleassignments" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -350,18 +353,16 @@ Omitted tenant is unfiltered. There is no automatic pagination or cache synchron
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-14">Throws<a href="#throws-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For invalid input or unsupported OPA, regardless of error policy.</p>
+<h4 class="tsd-anchor-link" id="throws-19">Throws<a href="#throws-19" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For invalid input or unsupported OPA, regardless of error policy.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-15">Throws<a href="#throws-15" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For malformed responses or unavailable 404/405/501 endpoints
+<h4 class="tsd-anchor-link" id="throws-20">Throws<a href="#throws-20" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For malformed responses or unavailable 404/405/501 endpoints
 regardless of policy; for other rejected responses in throwing mode.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-16">Throws<a href="#throws-16" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On operational failure in throwing mode.</p>
+<h4 class="tsd-anchor-link" id="throws-21">Throws<a href="#throws-21" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On operational failure in throwing mode.</p>
 </div></div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#getlocalroleassignments">getLocalRoleAssignments</a></p>
-<ul>
-<li>Defined in src/index.ts:316</li></ul></aside></div></li></ul></section>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#getlocalroleassignments">getLocalRoleAssignments</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getuserpermissions"><span>get<wbr/>User<wbr/>Permissions</span><a href="#getuserpermissions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -377,29 +378,35 @@ regardless of policy; for other rejected responses in throwing mode.</p>
 <div class="tsd-comment tsd-typography"><p>The user object representing the user.</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">tenants</span>: <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></span>
-<div class="tsd-comment tsd-typography"><p>The list of tenants to filter the permissions on ( given by roles ).</p>
+<div class="tsd-comment tsd-typography"><p>The list of tenants to filter the permissions on (given by roles).</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">resources</span>: <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></span>
-<div class="tsd-comment tsd-typography"><p>The list of resources to filter the permissions on ( given by resource roles ).</p>
+<div class="tsd-comment tsd-typography"><p>The list of resources to filter the permissions on (given by resource
+roles).</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">resource_types</span>: <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></span>
-<div class="tsd-comment tsd-typography"><p>The list of resource types to filter the permissions on ( given by resource roles ).</p>
+<div class="tsd-comment tsd-typography"><p>The list of resource types to filter the permissions on (given by
+resource roles).</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">config</span>: <a href="../interfaces/GetUserPermissionsConfig.html" class="tsd-signature-type tsd-kind-interface">GetUserPermissionsConfig</a></span>
 <div class="tsd-comment tsd-typography"><p>Timeout/error policy and request context overriding existing global context.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/IUserPermissions.html" class="tsd-signature-type tsd-kind-interface">IUserPermissions</a><span class="tsd-signature-symbol">&gt;</span></h4><p>object with key as the resource identifier and value as the resource details and permissions.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/IUserPermissions.html" class="tsd-signature-type tsd-kind-interface">IUserPermissions</a><span class="tsd-signature-symbol">&gt;</span></h4><p>object with key as the resource identifier and value as the resource details and
+permissions.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-17">Throws<a href="#throws-17" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization request to the PDP.</p>
+<h4 class="tsd-anchor-link" id="throws-22">Throws<a href="#throws-22" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitError.html" class="tsd-kind-class">PermitError</a> for an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-18">Throws<a href="#throws-18" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP returned an unexpected status code or response body.</p>
+<h4 class="tsd-anchor-link" id="throws-23">Throws<a href="#throws-23" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitConnectionError.html" class="tsd-kind-class">PermitConnectionError</a> if an error occurs while sending the authorization
+request to the PDP.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-24">Throws<a href="#throws-24" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitPDPStatusError.html" class="tsd-kind-class">PermitPDPStatusError</a> if the PDP returned an unexpected status code or response
+body.</p>
 </div></div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#getuserpermissions">getUserPermissions</a></p>
-<ul>
-<li>Defined in src/index.ts:372</li></ul></aside></div></li></ul></section>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#getuserpermissions">getUserPermissions</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getusertenants"><span>get<wbr/>User<wbr/>Tenants</span><a href="#getusertenants" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -424,18 +431,19 @@ regardless of policy; for other rejected responses in throwing mode.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-19">Throws<a href="#throws-19" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For unsupported OPA or non-JSON input in throwing mode.</p>
+<h4 class="tsd-anchor-link" id="throws-25">Throws<a href="#throws-25" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For unsupported OPA or non-JSON input in throwing mode.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-20">Throws<a href="#throws-20" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For an unavailable endpoint regardless of error policy,
+<h4 class="tsd-anchor-link" id="throws-26">Throws<a href="#throws-26" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For an invalid per-call timeout, regardless of <code>throwOnError</code>.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-27">Throws<a href="#throws-27" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For an unavailable endpoint regardless of error policy,
 or other rejected/malformed responses in throwing mode.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-21">Throws<a href="#throws-21" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On an operational failure in throwing mode.</p>
+<h4 class="tsd-anchor-link" id="throws-28">Throws<a href="#throws-28" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>On an operational failure in throwing mode.</p>
 </div></div><aside class="tsd-sources">
-<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#getusertenants">getUserTenants</a></p>
-<ul>
-<li>Defined in src/index.ts:296</li></ul></aside></div></li></ul></section></section></details></div>
+<p>Implementation of <a href="../interfaces/IPermitClient.html">IPermitClient</a>.<a href="../interfaces/IPermitClient.html#getusertenants">getUserTenants</a></p></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

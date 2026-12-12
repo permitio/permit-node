@@ -58,6 +58,7 @@
     "docs": "node tools/compiler/docs.mjs",
     "docs:watch": "node tools/compiler/docs.mjs --watch",
     "check:docs": "node scripts/check-public-reference.mjs",
+    "check:docs:fresh": "node scripts/check-docs-fresh.mjs",
     "generate-openapi-client": "node scripts/generate-openapi.mjs",
     "check:openapi": "node scripts/generate-openapi.mjs --check",
     "check:codegen": "node scripts/check-codegen.mjs",
