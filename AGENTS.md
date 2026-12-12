@@ -35,10 +35,15 @@ keep the 24-hour release delay, and leave install scripts disabled. Audit findin
 named owner and follow-up; do not add overrides or ignore advisory IDs to hide them.
 
 Run `pnpm hooks:install` for each checkout. It installs pinned prek under that checkout's
-Git directory at `permit-hooks/hooks`, then sets only its worktree hook path. Shared default
-and custom hook files stay intact, including when installing from the primary checkout.
-Never unset the common `core.hooksPath`: another worktree may still use it. Hook dependencies are
-the exact tools in the pnpm lockfile; Dependabot groups their updates with a seven-day cooldown.
+Git directory at `permit-hooks/hooks`, enables `extensions.worktreeConfig` in the shared config,
+then sets only its worktree hook path. Shared default and custom hook files stay intact,
+including when installing from the primary checkout. If the extension is off and the shared
+config sets `core.bare=true` or `core.worktree` (a bare clone or relocated work tree), enabling it
+would apply those keys to every worktree, so the installer stops before changing anything. The
+fix is to move them to `$GIT_COMMON_DIR/config.worktree` as git-worktree(1) describes; do not
+make the installer migrate them. Never unset the common `core.hooksPath`: another worktree may
+still use it. Hook dependencies are the exact tools in the pnpm lockfile; Dependabot groups their
+updates with a seven-day cooldown.
 
 Run tests against local fixtures on this computer. Backend integration and e2e commands require
 explicit authorization and suitable credentials; `pnpm verify` never invokes them.
