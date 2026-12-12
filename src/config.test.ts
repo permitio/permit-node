@@ -41,6 +41,8 @@ const invalidOptions: Array<[string, unknown]> = [
   ['nonfinite timeout', { timeout: Infinity }],
   ['NaN timeout', { timeout: NaN }],
   ['oversized timeout', { timeout: 2_147_483_648 }],
+  ['fractional timeout', { timeout: 0.5 }],
+  ['fractional timeout above 1 ms', { timeout: 1.5 }],
   ['string timeout', { timeout: marker }],
   ['null timeout', { timeout: null }],
   ['string error policy', { throwOnError: marker }],
@@ -169,9 +171,24 @@ test('checks invalid environment defaults before constructing transport', () => 
   expect(transport).not.toHaveBeenCalled();
 });
 
+test.each([0.5, 1.5])('rejects a %d ms timeout, which Axios would truncate', (timeout) => {
+  let failure: unknown;
+  try {
+    ConfigFactory.build({ token: 'test-token', timeout });
+  } catch (error) {
+    failure = error;
+  }
+  expect(failure).toBeInstanceOf(TypeError);
+  expect(failure).toHaveProperty(
+    'message',
+    'Invalid timeout: expected whole milliseconds from 0 to 2147483647.',
+  );
+});
+
 test('preserves zero/undefined timeout and nullable facts options', () => {
   const base = { token: 'test-token' };
   expect(ConfigFactory.build({ ...base, timeout: 0 }).timeout).toBe(0);
+  expect(ConfigFactory.build({ ...base, timeout: 2_147_483_647 }).timeout).toBe(2_147_483_647);
   expect(ConfigFactory.build({ ...base, timeout: undefined }).timeout).toBeUndefined();
   expect(ConfigFactory.build({ ...base, factsSyncTimeout: 0 }).factsSyncTimeout).toBe(0);
   expect(ConfigFactory.build({ ...base, factsSyncTimeout: null }).factsSyncTimeout).toBeNull();

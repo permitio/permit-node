@@ -96,7 +96,7 @@
       "src/api/user-attributes.ts:UserAttributesApi": "5e0081bc92454c12785e3ab3b97882b2547d257da6d078c507bd2a22511c96e8",
       "src/api/user-invites.ts:UserInvitesApi": "0f000adabfee6953fe5ce7944e11adbf952c901f86b7163755918c733b1c7e6e",
       "src/api/users.ts:UsersApi": "2bedf1f7f3601869d61360c2d368c5316f5c87722b7f866b1a721b47965380e6",
-      "src/config.ts:ConfigFactory": "3a7c65f7d9656ec31a8db72e29663bb0e30c6c7c76bd2235c2016ce4f6975292",
+      "src/config.ts:ConfigFactory": "429634f7340e26f48b5399182b68daa10e02120bd2f55e8c0d124ca7fcaefe49",
       "src/enforcement/enforcer.ts:Enforcer": "5ebf753b2d6e2ba133f2995171064399f975aa811cf9409cb059bee71f146d9f",
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
       "src/enforcement/enforcer.ts:PermitError": "93daac3739a0e4feefad07b32fd3817ddfd0682880874c0783c9ffd8d528e8c9",
@@ -1421,7 +1421,7 @@
         }
       },
       "src/config.ts:nonnegativeOption": {
-        "implementationSha256": "8c407a5018b5715924db55cf773567b87f94b02a81bcb229e6bea7b8ce91865d",
+        "implementationSha256": "c6d30270d2fafa73fe2ec464f7396d1e1e8aea098cf68688e7ccd4fa50d0286e",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1436,12 +1436,6 @@
               "name": "name",
               "optional": false,
               "type": "string"
-            },
-            {
-              "initializer": "Number.MAX_VALUE",
-              "name": "maximum",
-              "optional": true,
-              "type": "(inferred)"
             }
           ],
           "returns": "void"
@@ -1532,7 +1526,7 @@
         }
       },
       "src/config.ts:withRedactedField": {
-        "implementationSha256": "c6bc95510456019fd6515d6415a31ba91d21a932a1c400ef5dc4873d808ae318",
+        "implementationSha256": "e7ee25bbea7a7006017ee220e1013747211719f1912fd747e24c9cd62cf83af1",
         "signature": {
           "generics": ["T extends object"],
           "parameters": [
@@ -1583,7 +1577,7 @@
         }
       },
       "src/enforcement/enforcer.ts:validateCallTimeout": {
-        "implementationSha256": "382a0628d4f1046fc244f962ea8bafa70ea7adc98569db06da09b952e39fcbae",
+        "implementationSha256": "9a1f86e6678f1dad96d89231e451d655d7d65a0e25326e3ef1fa360869870e11",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2421,7 +2415,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "a0d5b7d15b74f4d788409f537842b560901423de04786cc228603b9c6475a736",
+        "implementationSha256": "46a076ed2c4d69bc23c8c6841c50d95cc60027e00ecd3d69dcf183509cc07ac2",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2439,6 +2433,21 @@
             }
           ],
           "returns": "Promise<AxiosResponse>"
+        }
+      },
+      "src/utils/http-transport.ts:isWholeMilliseconds": {
+        "implementationSha256": "2c137cb810dd26ddb616e8f1eaaf1e9999ba86d668ee8b858e71bccdf251ce2a",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "value",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "value is number"
         }
       },
       "src/utils/http-transport.ts:throwIfCancelled": {
@@ -21590,7 +21599,7 @@
       "src/api/users.ts:UsersApi.unassignRole": "10c70ca8cf7256fdf92be249de1f35ff0ff246b75d5c44eb121026ff64f79814",
       "src/api/users.ts:UsersApi.update": "a14a9d18eaafdf987355da4699e9197ac1b608a931d84ef2faefdb07496153d2",
       "src/enforcement/enforcer.ts:.isString": "6809b400b07b7344d876bfa38d90a150c171ad47969b53e4014dd01a607b81e4",
-      "src/enforcement/enforcer.ts:.validateCallTimeout": "7b5ba23c9f99cd029b5d1c6c86d138b570da6527a22a816628293a847c2b9f51",
+      "src/enforcement/enforcer.ts:.validateCallTimeout": "eb6153f764e5ea741e03317ed9c65a9c5e54df5161b21a0ddd014953884d407f",
       "src/enforcement/enforcer.ts:Enforcer.buildCheckInput": "0efb94d0ecaf599f8f17da7a6e205414703e1a99c74dc87f616de239b849a4c5",
       "src/enforcement/enforcer.ts:Enforcer.buildCheckUrlInput": "0de6851b42807e9544c702476f6d1f256e9f76da2fa57215859680b92e7899a4",
       "src/enforcement/enforcer.ts:Enforcer.buildLocalRoleAssignmentsQuery": "f67d6256324166d004343116c1f73dd4f22022804dd8efcb2523ae4c3b3b1b95",
@@ -21658,7 +21667,8 @@
       "src/utils/diagnostics.ts:.redactPrivateValues": "7f1860a9be29f22a5437adcd7191689a1994982f88ccd00d62608b7d44ec20d6",
       "src/utils/diagnostics.ts:.replaceOutsideMarkers": "3b81bd5566d71425075039b41c4494268e745892d3cfb0c2133d6b561518636c",
       "src/utils/diagnostics.ts:.visit": "df37b433c55e9eb2529dae6ffbcedc3329fdf8e01a379c33030fcb81f63d0873",
-      "src/utils/diagnostics.ts:.withoutShortValues": "a6246036ddf73b5d566623fac93b84d16cf81fadc48693664f15c85419bd3205"
+      "src/utils/diagnostics.ts:.withoutShortValues": "a6246036ddf73b5d566623fac93b84d16cf81fadc48693664f15c85419bd3205",
+      "src/utils/http-transport.ts:.isWholeMilliseconds": "5f9a3c5ea32484198e7490f7982380cb7e8fae3fa8ca417e4f014fbb93126ef1"
     },
     "initializationShapes": {
       "src/api/api-client.ts:ApiClient.constructor": "4f138b7d207032a9d67b2cbb1512e9345daee21a1e9af590a5215acac2c691ae",
@@ -21695,6 +21705,7 @@
       "src/api/user-attributes.ts:UserAttributesApi.constructor": "9df99cd50dfd82a45b3f497d9888e06f489097b81de4a68018270e3845eefa73",
       "src/api/user-invites.ts:UserInvitesApi.constructor": "b7d9171211725879e89c774ff6da0010d46415896fde5e569ce82ba4a15d4861",
       "src/api/users.ts:UsersApi.constructor": "c3f53ff93453caac14ceb493c097cdf551654434a54b8c4ebea2ed01db1d620f",
+      "src/config.ts:REDACTED": "cbc83d74db05dc5da1d6bdfb77e4df00b57567f6272844f3f5efe0b7afd50d73",
       "src/enforcement/enforcer.ts:Enforcer.constructor": "1c08eb30e269c5d579b7854a377c5f96104f1f92d4e35070caa69b6f310d5ea7",
       "src/enforcement/enforcer.ts:PermitConnectionError.constructor": "b281f839d10bd89f178407d6e5d76256d0bd614f4655d75632ef416d4e269042",
       "src/enforcement/enforcer.ts:PermitError.constructor": "a8d51a5d6e781bfaf7dfadcafcd82b022e184ae22cb292b7f348b17813484b39",

@@ -31,6 +31,21 @@ interface TransportOptions {
   defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers'>;
 }
 
+/**
+ * Checks that a timeout is whole milliseconds from 0 to 2147483647, the range Node timers accept.
+ * Axios parseInt()s a timeout, so 0.5 became 0: no timeout on Node's native transport, or an
+ * immediate one through follow-redirects.
+ *
+ * @internal
+ * @param value - Timeout to check.
+ * @returns Whether Axios sends the timeout unchanged.
+ */
+export function isWholeMilliseconds(value: unknown): value is number {
+  return (
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_147_483_647
+  );
+}
+
 function throwIfCancelled(config: InternalAxiosRequestConfig): void {
   config.cancelToken?.throwIfRequested();
   if (config.signal?.aborted) throw new CanceledError('Request canceled', config);
@@ -86,11 +101,8 @@ async function dispatch(
   if (signal !== undefined) forward.signal = signal;
   if (cancelToken !== undefined) forward.cancelToken = cancelToken;
   const timeout = forward.timeout ?? options.caller.defaults.timeout;
-  if (
-    timeout !== undefined &&
-    (!Number.isFinite(timeout) || timeout < 0 || timeout > 2_147_483_647)
-  ) {
-    throw new TypeError('Invalid HTTP timeout: expected milliseconds between 0 and 2147483647.');
+  if (timeout !== undefined && !isWholeMilliseconds(timeout)) {
+    throw new TypeError('Invalid HTTP timeout: expected whole milliseconds from 0 to 2147483647.');
   }
   // Read now: a caller may rotate a default header, such as a refreshed token, mid-request.
   const callerHeaders = diagnosticHeaderSecrets(options.caller.defaults.headers);

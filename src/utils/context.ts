@@ -10,8 +10,8 @@ export interface CheckConfig {
   useOpa?: boolean;
   /**
    * Request timeout in milliseconds; zero disables the timeout for this call. A value that is not
-   * a finite number from 0 to 2147483647 rejects with `PermitError` before any request is sent,
-   * regardless of `throwOnError`.
+   * whole milliseconds from 0 to 2147483647, such as 0.5, rejects with `PermitError` before any
+   * request is sent, regardless of `throwOnError`.
    */
   timeout?: number;
   throwOnError?: boolean;

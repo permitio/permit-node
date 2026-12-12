@@ -152,8 +152,10 @@ deployment variables before construction. Base URLs cannot contain literal query
 fragment (`#`) components, even empty trailing delimiters. Remove those components rather than
 expecting the SDK to strip them. Existing path prefixes and encoded path characters such as
 `%3F` and `%23` remain supported, including existing environment URL defaults. Logger levels,
-booleans, timeout and retry values are checked. Invalid effective options throw `TypeError`
-before HTTP, without echoing credentials.
+booleans, timeout and retry values are checked. `timeout` must be whole milliseconds from 0 to
+2147483647: Axios truncated a fraction such as `0.5` to `0`, which disabled the timeout on Node's
+native transport and timed the request out at once through follow-redirects. Invalid effective
+options throw `TypeError` before HTTP, without echoing credentials.
 Use complete instances from `axios.create()` of axios 1.0.0 or later and a genuine
 current-version `ApiContext`, rather than partial mock objects. The instance check requires the
 form helpers and interceptor `clear()` methods, which earlier axios releases lack. Explicit
@@ -188,9 +190,9 @@ Stop matching raw/private error text or assuming raw request/body identity is re
 With `throwOnError: false`, check failure returns `false`, bulk failure returns one `false` per
 input rather than `[]`, permissions return `{}`, and all-tenants return `[]`. These are denial
 fallbacks, not proof a policy denied a healthy request. New discovery exceptions are covered in N3.
-A per-call `timeout` that is not a finite number from 0 to 2147483647 ms rejects with
-`PermitError` before any request in either mode, as does a `null` or primitive `bulkCheck()` slot
-in throwing mode.
+A per-call `timeout` that is not whole milliseconds from 0 to 2147483647, such as `0.5`, rejects
+with `PermitError` before any request in either mode, as does a `null` or primitive `bulkCheck()`
+slot in throwing mode.
 
 ### E2 — REST and scope error snapshots
 

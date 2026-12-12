@@ -87,12 +87,24 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   again. A large request, such as a `bulkCheck()` of many items, keeps the transport `code`,
   including TLS and certificate-verification codes, names it once in the PDP connection message
   and keeps the configured PDP address instead of a generic message.
-- A per-call `timeout` that is not a finite number from 0 to 2147483647 ms rejects with
+- Timeouts must be whole milliseconds from 0 to 2147483647. Axios truncated a fraction such as
+  `0.5` to `0`, which disabled the timeout on Node's native transport and timed the request out at
+  once through follow-redirects. A fractional SDK `timeout` throws `TypeError` at construction. A
+  supplied `axiosInstance` or `opaAxiosInstance` with a fractional default `timeout` fails each
+  request that uses that default before it is sent: REST and Elements methods reject with
+  `PermitApiError` (or `PermitContextError` from the API key scope lookup), and `check()` with
+  `useOpa: true` rejects with `PermitConnectionError`, or returns `false` with
+  `throwOnError: false`. An SDK or per-call `timeout` replaces the `opaAxiosInstance` default.
+- A per-call `timeout` that is not whole milliseconds from 0 to 2147483647 rejects with
   `PermitError` before any request, regardless of `throwOnError`; it surfaced as a PDP connection
   failure, or a silent deny. A `null` or primitive `bulkCheck()` slot raises `PermitError`, not a
   raw `TypeError`.
 - `util.inspect()` and `JSON.stringify()` show the configured token, and the generated clients'
-  access token, as `[REDACTED]`; `permit.config.token` still reads it.
+  access token, as `[REDACTED]`; `permit.config.token` still reads it. Only these two redact: a
+  spread copy of `permit.config`, `Object.entries()`, `console.table()`, `structuredClone()` of a
+  copy without the Axios instances, and passing the configuration to pino as a merge object or
+  child bindings expose the key. A token of `[REDACTED]`, as a JSON copy of `permit.config`
+  carries, throws `TypeError` at construction instead of being sent as `Bearer [REDACTED]`.
 - `resourceRelations.list` also accepts the raw-array response of older APIs.
 - `users.list`, `tenants.list`, `tenants.listTenantUsers`, `resourceInstances.list` and
   `relationshipTuples.list` default to `page: 1, perPage: 100`, as their pagination

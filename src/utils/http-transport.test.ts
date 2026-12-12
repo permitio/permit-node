@@ -248,7 +248,7 @@ for (const cancellation of ['signal', 'token']) {
   });
 }
 
-for (const timeout of [undefined, 0, 100]) {
+for (const timeout of [undefined, 0, 100, 2_147_483_647]) {
   test(`forwards ${timeout} timeout without a facade default override`, async () => {
     const caller = axios.create({ timeout: 900 });
     const seen: (number | undefined)[] = [];
@@ -448,14 +448,26 @@ test('PER-16493: a request with neither url nor baseURL logs an empty URL', asyn
   ]);
 });
 
-for (const timeout of [-1, NaN, Infinity, 2_147_483_648]) {
+const invalidTimeoutMessage =
+  'Invalid HTTP timeout: expected whole milliseconds from 0 to 2147483647.';
+for (const timeout of [-1, NaN, Infinity, 2_147_483_648, 0.5, 1.5]) {
   test(`rejects invalid timeout ${timeout} before caller execution`, async () => {
     const caller = axios.create();
     const request = vi.spyOn(caller, 'request');
-    await expect(owned(caller).get('/error', { timeout })).rejects.toThrow('Invalid HTTP timeout');
+    const error = await rejectionOf(owned(caller).get('/error', { timeout }));
+    expect(error).toBeInstanceOf(TypeError);
+    expect(error.message).toBe(invalidTimeoutMessage);
     expect(request).not.toHaveBeenCalled();
   });
 }
+
+test('rejects a fractional caller default timeout, which Axios would truncate', async () => {
+  const caller = axios.create({ timeout: 0.5 });
+  const request = vi.spyOn(caller, 'request');
+  const error = await rejectionOf(owned(caller).get('/error'));
+  expect(error.message).toBe(invalidTimeoutMessage);
+  expect(request).not.toHaveBeenCalled();
+});
 
 test('preserves a custom retry predicate failure rather than masking it', async () => {
   const caller = axios.create();

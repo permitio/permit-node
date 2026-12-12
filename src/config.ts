@@ -1,9 +1,12 @@
 import globalAxios, { type AxiosInstance } from 'axios';
 import { inspect } from 'node:util';
 import { ApiContext, snapshotApiContext } from '#src/api/context';
+import { isWholeMilliseconds } from '#src/utils/http-transport';
 import { type IRetryConfig, resolveRetryConfig } from '#src/utils/retry';
 
 export type FactsSyncTimeoutPolicy = 'ignore' | 'fail';
+
+const REDACTED = '[REDACTED]';
 
 interface ILoggerConfig {
   /**
@@ -38,7 +41,14 @@ interface IMultiTenancyConfig {
 export interface IPermitConfig {
   /**
    * The token (API Key) used for authorization against the PDP and the Permit REST API.
-   * `util.inspect()` and `JSON.stringify()` of the SDK's configuration render it as `[REDACTED]`.
+   *
+   * Only `util.inspect()` and `JSON.stringify()` of the SDK's configuration render it as
+   * `[REDACTED]`. Other paths read the enumerable property and expose the key: a spread copy,
+   * `Object.entries()`, `console.table()`, `structuredClone()` of a copy without the Axios
+   * instances, and passing the configuration to pino as a merge object
+   * (`logger.info(permit.config)`) or as child bindings.
+   * The `[REDACTED]` placeholder itself, as a JSON copy of the configuration carries, is rejected
+   * at construction with a `TypeError`.
    */
   readonly token: string;
 
@@ -63,7 +73,8 @@ export interface IPermitConfig {
   readonly multiTenancy: Readonly<IMultiTenancyConfig>;
 
   /**
-   * PDP/OPA request timeout in milliseconds; 0 disables it. REST and Elements use
+   * PDP/OPA request timeout in whole milliseconds from 0 to 2147483647; 0 disables it. A fraction
+   * such as 0.5 throws a `TypeError`, since Axios would truncate it. REST and Elements use
    * the supplied Axios instance timeout instead. When retries are enabled,
    * failed attempts and backoff consume one shared timeout budget. Each retry receives
    * the remaining Axios timeout. Caller adapters must honor it; arbitrary caller hooks
@@ -194,7 +205,8 @@ export class ConfigFactory {
    *
    * @param options - Constructor options, using environment/default values when omitted.
    * @returns Frozen SDK-owned settings with a mutable SDK-owned API context.
-   * @throws TypeError When an effective option is invalid; errors never echo caller values.
+   * @throws TypeError When an effective option is invalid, including a `[REDACTED]` token or a
+   * fractional `timeout`; errors never echo caller values.
    */
   static build(options: IPermitOptions = {}): IPermitConfig {
     objectOption(options, 'options');
@@ -223,6 +235,9 @@ export class ConfigFactory {
         'Invalid token: API keys must not contain whitespace or control characters.',
       );
     }
+    if (settings.token === REDACTED) {
+      throw new TypeError('Invalid token: a redacted placeholder was passed; pass the API key.');
+    }
     urlOption(settings.pdp, 'pdp');
     urlOption(settings.apiUrl, 'apiUrl');
     stringOption(settings.log.level, 'log.level', true);
@@ -244,8 +259,8 @@ export class ConfigFactory {
       if (options[key] !== undefined) booleanOption(options[key], key);
       booleanOption(settings[key], key);
     }
-    if (settings.timeout !== undefined) {
-      nonnegativeOption(settings.timeout, 'timeout', 2_147_483_647);
+    if (settings.timeout !== undefined && !isWholeMilliseconds(settings.timeout)) {
+      throw new TypeError('Invalid timeout: expected whole milliseconds from 0 to 2147483647.');
     }
     if (settings.factsSyncTimeout !== null)
       nonnegativeOption(settings.factsSyncTimeout, 'factsSyncTimeout');
@@ -298,7 +313,7 @@ export class ConfigFactory {
  */
 export function withRedactedField<T extends object>(target: T, field: keyof T & string): T {
   const redacted = function (this: T): Record<string, unknown> {
-    return { ...this, [field]: '[REDACTED]' };
+    return { ...this, [field]: REDACTED };
   };
   return Object.defineProperties(target, {
     toJSON: { value: redacted },
@@ -350,11 +365,9 @@ function booleanOption(value: unknown, name: string): void {
   if (typeof value !== 'boolean') throw new TypeError(`Invalid ${name}: expected a boolean.`);
 }
 
-function nonnegativeOption(value: unknown, name: string, maximum = Number.MAX_VALUE): void {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > maximum) {
-    throw new TypeError(
-      `Invalid ${name}: expected a finite nonnegative number no greater than ${maximum}.`,
-    );
+function nonnegativeOption(value: unknown, name: string): void {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new TypeError(`Invalid ${name}: expected a finite nonnegative number.`);
   }
 }
 

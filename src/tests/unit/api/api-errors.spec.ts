@@ -1,7 +1,12 @@
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { inspect } from 'node:util';
 
-import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
+import axios, {
+  AxiosError,
+  AxiosHeaders,
+  type AxiosInstance,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 
 import { ApiContext, Permit, PermitApiError, PermitContextError } from '#src/index';
 import { closedPort } from '#src/tests/helpers/closed-port';
@@ -97,6 +102,36 @@ function assertNoSecrets(error: unknown): void {
   expectRenderingsExclude(error, SECRETS);
 }
 
+const INVALID_TIMEOUT = 'Invalid HTTP timeout: expected whole milliseconds from 0 to 2147483647.';
+
+/**
+ * A supplied `axiosInstance` whose default timeout is a fraction, which Axios would truncate to 0.
+ * Its adapter records every request that reaches it and answers 200.
+ */
+function fractionalTimeoutAxios(sent: InternalAxiosRequestConfig[]): AxiosInstance {
+  return axios.create({
+    timeout: 0.5,
+    adapter: async (config) => {
+      sent.push(config);
+      return { status: 200, statusText: 'OK', headers: {}, config, data: {} };
+    },
+  });
+}
+
+function fractionalTimeoutPermit(
+  sent: InternalAxiosRequestConfig[],
+  apiContext?: ApiContext,
+): Permit {
+  return new Permit({
+    token: TOKEN,
+    apiUrl: 'https://api.example.com',
+    apiContext,
+    retry: false,
+    log: { level: 'silent' },
+    axiosInstance: fractionalTimeoutAxios(sent),
+  });
+}
+
 describe('REST API errors (unit)', () => {
   for (const status of [401, 500]) {
     const body = { message: `test API failure ${status}`, error_code: 'TEST_FAILURE' };
@@ -183,6 +218,35 @@ describe('REST API errors (unit)', () => {
     expect(error.status).toBeUndefined();
     expect(error.message).toContain('Could not fetch the API key scope');
     expect(error.message).toContain('ECONNREFUSED');
+  });
+
+  it('PER-16564: a fractional Axios timeout rejects a REST call before it is sent', async () => {
+    const sent: InternalAxiosRequestConfig[] = [];
+    const permit = fractionalTimeoutPermit(sent, environmentContext());
+    const error = await rejectionOf(permit.api.users.get('user-1'));
+    expect(error).toBeInstanceOf(PermitApiError);
+    expect(error.message).toBe(INVALID_TIMEOUT);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('PER-16564: a fractional Axios timeout rejects the API key scope lookup', async () => {
+    const sent: InternalAxiosRequestConfig[] = [];
+    const permit = fractionalTimeoutPermit(sent);
+    const error = await rejectionOf(permit.api.users.get('user-1'));
+    expect(error).toBeInstanceOf(PermitContextError);
+    expect(error.message).toContain(INVALID_TIMEOUT);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('PER-16564: a fractional Axios timeout rejects an Elements call before sending', async () => {
+    const sent: InternalAxiosRequestConfig[] = [];
+    const permit = fractionalTimeoutPermit(sent);
+    const error = await rejectionOf(
+      permit.elements.loginAs({ userId: 'user-1', tenantId: 'tenant-1' }),
+    );
+    expect(error).toBeInstanceOf(PermitApiError);
+    expect(error.message).toBe(INVALID_TIMEOUT);
+    expect(sent).toHaveLength(0);
   });
 
   it('PER-16493: a PermitApiError without an API message keeps the Axios message', () => {

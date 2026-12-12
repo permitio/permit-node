@@ -10,7 +10,7 @@ import {
   type GetUserPermissionsConfig,
   ContextStore,
 } from '#src/utils/context';
-import { createOwnedTransport } from '#src/utils/http-transport';
+import { createOwnedTransport, isWholeMilliseconds } from '#src/utils/http-transport';
 import {
   diagnosticAxiosError,
   diagnosticBody,
@@ -63,17 +63,13 @@ function isString(x: unknown): x is string {
  *
  * @param method - Public method name used in the message.
  * @param timeout - Per-call timeout in milliseconds; undefined keeps the configured default.
- * @throws {PermitError} Unless the timeout is undefined or a finite number from 0 to 2147483647.
+ * @throws {PermitError} Unless the timeout is undefined or whole milliseconds from 0 to 2147483647.
  */
 function validateCallTimeout(method: string, timeout: unknown): void {
-  if (
-    timeout !== undefined &&
-    (typeof timeout !== 'number' ||
-      !Number.isFinite(timeout) ||
-      timeout < 0 ||
-      timeout > 2_147_483_647)
-  ) {
-    throw new PermitError(`Permit.${method}() timeout must be between 0 and 2147483647 ms.`);
+  if (timeout !== undefined && !isWholeMilliseconds(timeout)) {
+    throw new PermitError(
+      `Permit.${method}() timeout must be whole milliseconds from 0 to 2147483647.`,
+    );
   }
 }
 

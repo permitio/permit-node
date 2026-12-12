@@ -54,7 +54,8 @@ export async function startPdp(reply?: PdpReply | ((index: number) => PdpReply))
     request.on('error', (error: Error) => requestErrors.push(error));
     request.on('end', () => {
       try {
-        const parsedBody: unknown = JSON.parse(body);
+        // A GET, such as getLocalRoleAssignments(), has no body.
+        const parsedBody: unknown = body === '' ? undefined : JSON.parse(body);
         requests.push({
           method: request.method,
           path: request.url,
