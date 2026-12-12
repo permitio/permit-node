@@ -9,9 +9,11 @@ pnpm hooks:install
 pnpm verify
 ```
 
-`verify` runs the frozen dependency check, Oxlint, Oxfmt, strict TypeScript, both module builds,
-all local unit, module-import, and tooling tests, and the reviewed API contract inventory.
-It requires no Permit credentials or Java. CI runs these checks in separate required jobs,
+`verify` runs the frozen dependency check, Oxlint, Oxfmt, strict TypeScript, the zizmor and
+actionlint workflow checks, both module builds, all local unit, module-import, and tooling tests,
+and the reviewed API contract inventory. It requires no Permit credentials or Java. prek
+downloads the two remote workflow-check hooks on its first run, so that run needs network access.
+CI runs these checks in separate required jobs,
 then validates generated contracts, workflows, packed consumers and dependency security.
 Use `pnpm fix` for lint fixes and formatting, then rerun `pnpm verify`.
 Hooks check files without rewriting them.
@@ -33,8 +35,8 @@ anything. Move those keys to `$GIT_COMMON_DIR/config.worktree` as described unde
 CONFIGURATION FILE in git-worktree(1), then rerun `pnpm hooks:install`. A failed shim
 installation leaves the existing hook selection intact. Repeated installation is safe.
 Tool versions are pinned in the pnpm lockfile; Dependabot groups updates with a seven-day delay.
-For any future remote prek hooks, use frozen commit hashes and `pnpm exec prek update
---cooldown-days 7 --freeze` when reviewing updates.
+The remote zizmor and actionlint prek hooks use frozen commit hashes, which Dependabot does not
+update; review their updates with `pnpm exec prek update --cooldown-days 7 --freeze`.
 
 ## Builds and imports
 
@@ -95,7 +97,7 @@ pass an absolute output directory to check a preview. These checks do not fetch 
 or publish the reference. Root API exports determine the grouped interface inventory.
 
 CI's candidate `docs` job rebuilds the public reference and checks these links. Failed, skipped,
-cancelled or missing docs prevent the candidate and `SDK required checks` from passing.
+cancelled or missing docs prevent the candidate and `CI` from passing.
 
 ### Website publication
 
@@ -178,8 +180,9 @@ security gate does not depend on Dependabot and continues to scan all four trees
 
 ## Release gate rollout
 
-The `SDK required checks` aggregate requires the shared candidate, the explicit trusted/fork backend
-path and cleanup to succeed. Candidate gates require lint, strict types, public docs,
+The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path and cleanup
+to succeed, and the cloud legs to succeed on same-repo runs or be skipped on fork and Dependabot
+runs. Candidate gates require lint, strict types, public docs,
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,
 the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
@@ -212,11 +215,11 @@ and runs only after the publication acceptance blockers above are cleared:
    Keep the name `production`, because the npm Trusted Publisher binds it.
 2. Add a tag ruleset, "Release tags", on `refs/tags/[0-9]*` and `refs/tags/v[0-9]*` that restricts
    creation, update and deletion. Only repository administrators bypass it.
-3. Make the `SDK required checks` aggregate a required status check on the default branch, bound to
-   the GitHub Actions app (integration ID 15368). Add it only after the ruleset's admin bypass is
+3. Make the `CI` aggregate a required status check on the default branch, bound to the GitHub
+   Actions app (integration ID 15368). Add it only after the ruleset's admin bypass is
    pull-request-only, never to a ruleset with an always bypass. Change only the required-check list;
    keep every other rule and setting of the ruleset (strict checks, bypass mode, approvals, thread
-   resolution). Once the aggregate is renamed to `CI`, require that name instead.
+   resolution).
 
 Before an authorized release, an npm package owner must verify that the active Trusted Publisher
 binds `permitio/permit-node`, `node_sdk_publish.yaml` and `production`, with publication permission

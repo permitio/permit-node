@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+import { appendGithubOutput } from '#scripts/github-output.mjs';
 
 // The publish job installs no dependencies, so this script uses only Node builtins.
 //
@@ -175,7 +176,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const distTags = registryDistTags({ name: 'permitio' });
     const tag = chooseDistTag({ version, distTags });
     const output = process.env['GITHUB_OUTPUT'];
-    if (output) appendFileSync(output, `tag=${tag}\n`);
+    if (output) appendGithubOutput({ file: output, name: 'tag', value: tag });
     console.log(`npm dist-tag for ${version}: ${tag} (registry latest: ${distTags.latest}).`);
   } catch (error) {
     console.error(`Cannot choose the npm dist-tag: ${error.message}`);

@@ -9,8 +9,8 @@ const maximumPages = 20;
 /**
  * Requires every check run named `CI` on the commit to have completed with success. Check runs
  * are read through the checks API, so the release never calls the jobs that produce them. Only
- * runs created by the GitHub Actions app count. The name depends on the ci.yaml aggregate job
- * being named `CI` (PER-20902); until that rename lands, this gate refuses every release.
+ * runs created by the GitHub Actions app count. The name is the name of the ci.yaml aggregate job
+ * `CI` (PER-20902); renaming that job makes this gate refuse every release.
  * @param options - Repository as `owner/name`, a full commit SHA, a read-scoped token and an
  *   optional fetch implementation for tests.
  * @throws When the commit has no `CI` check run, any is pending or unsuccessful, or the API fails.

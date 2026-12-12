@@ -65,6 +65,14 @@ function sealed(value, env) {
     data: data.toString('base64'),
   });
 }
+/** Asserts the step output holds exactly one api_key written in GitHub's heredoc form. */
+function expectApiKeyOutput(file, value) {
+  const match = /^api_key<<(ghadelimiter_[0-9a-f]{32})\n([\s\S]*)\n\1\n$/u.exec(
+    readFileSync(file, 'utf8'),
+  );
+  expect(match?.[2]).toBe(value);
+}
+
 const canary = 'CLOUD_LIFECYCLE_RESPONSE_ONLY_CANARY';
 const diagnostic = (code) => `Cloud lifecycle diagnostic: ${code}`;
 const censusKinds = [
@@ -277,7 +285,7 @@ test('trusted lifecycle stores only identifiers, masks handoff, and verifies abs
     },
   });
   expect(masks).toEqual(['::add-mask::synthetic-env%25credential']);
-  expect(readFileSync(f.output, 'utf8')).toBe(`api_key=${credential}\n`);
+  expectApiKeyOutput(f.output, credential);
   const cleanup = await cleanupTrustedCloud(f);
   expect(cleanup.cleanup).toEqual({ registered: 1, completed: 1, verified: 1 });
   expect(f.hasEnvironment()).toBe(false);
@@ -373,7 +381,7 @@ test('a re-run cleanup at a later attempt deletes the environment an earlier set
   await setup(f);
   f.env.GITHUB_RUN_ATTEMPT = '2';
   await handoffTrustedCloud({ ...f, mask: () => {} });
-  expect(readFileSync(f.output, 'utf8')).toBe(`api_key=${credential}\n`);
+  expectApiKeyOutput(f.output, credential);
   const receipt = await cleanupTrustedCloud(f);
   expect(receipt.ci.runAttempt).toBe('2');
   expect(receipt.cleanup).toEqual({ registered: 1, completed: 1, verified: 1 });

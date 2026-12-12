@@ -131,7 +131,7 @@ test.each(['PROVISION', 'FETCH_KEY', 'CLEANUP'])(
 );
 
 test.each([
-  ['cloud-lifecycle.mjs', "import '#scripts/github-output.mjs';\n"],
+  ['cloud-lifecycle.mjs', "import '#scripts/ci-environment.mjs';\n"],
   ['ci-environment.mjs', "import '#scripts/cloud-lifecycle.mjs';\n"],
 ])('%s cannot import the other block set modules', (file, importLine) => {
   const directory = fixture();

@@ -48,7 +48,7 @@ jobs:
         timeout-minutes: 3
         run: pnpm check:api-drift
       - name: Summarize evidence
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           if [[ -f coverage/api-contracts/report.md ]]; then
             cat coverage/api-contracts/report.md >> "$GITHUB_STEP_SUMMARY"
@@ -56,7 +56,7 @@ jobs:
             printf '%s\n' 'API contract inspection did not complete. Inspect the failed setup step.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Retain drift evidence
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: api-contract-evidence

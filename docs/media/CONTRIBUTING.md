@@ -90,7 +90,7 @@ pass an absolute output directory to check a preview. These checks do not fetch 
 or publish the reference. Root API exports determine the grouped interface inventory.
 
 CI's candidate `docs` job rebuilds the public reference and checks these links. Failed, skipped,
-cancelled or missing docs prevent the candidate and `SDK required checks` from passing.
+cancelled or missing docs prevent the candidate and `CI` from passing.
 
 ### Website publication
 
@@ -173,8 +173,9 @@ security gate does not depend on Dependabot and continues to scan all four trees
 
 ## Release gate rollout
 
-The `SDK required checks` aggregate requires the shared candidate, the explicit trusted/fork backend
-path and cleanup to succeed. Candidate gates require lint, strict types, public docs,
+The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path and cleanup
+to succeed, and the cloud legs to succeed on same-repo runs or be skipped on fork and Dependabot
+runs. Candidate gates require lint, strict types, public docs,
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,
 the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
@@ -196,7 +197,7 @@ shared five-SDK target remains UNAVAILABLE/PER-16345; Curtain Call is OWNER_DEFE
 and bulk counts are OWNER_DEFERRED/PER-9298. No dispatch flag or manual boolean replaces proof.
 
 Owner steps for the release path, each applied only with a separate owner approval: once a
-check named exactly `SDK required checks` has been seen green on the final PR commit (a fork run
+check named exactly `CI` has been seen green on the final PR commit (a fork run
 and a trusted backend run), make it a required status check on the default branch, and confirm a
 missing or failing check blocks merge. Keep release publication behind the `production`
 environment's reviewers and the repository's release-tag rules, and never grant a bypass to get a

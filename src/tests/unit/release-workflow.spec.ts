@@ -14,6 +14,7 @@ import { tmpdir } from 'os';
 import { delimiter, join } from 'path';
 
 import { expect, onTestFinished, test } from 'vitest';
+import { parse } from 'yaml';
 
 const root = process.cwd();
 const workflow = readFileSync(join(root, '.github/workflows/node_sdk_publish.yaml'), 'utf8');
@@ -42,6 +43,7 @@ function fixture(version = manifest.version) {
     'check-release-gates.mjs',
     'check-release-tag.mjs',
     'npm-dist-tag.mjs',
+    'github-output.mjs',
     'package.json',
   ]) {
     copyFileSync(join(root, 'scripts', file), join(cwd, 'scripts', file));
@@ -285,11 +287,63 @@ test('publish without a chosen dist-tag cannot publish', () => {
   expect(existsSync(join(f.cwd, 'published'))).toBe(false);
 });
 
+test('always() stays only on cleanup, state preservation and aggregate jobs', () => {
+  const found: string[] = [];
+  const directory = join(root, '.github/workflows');
+  for (const file of readdirSync(directory)) {
+    const jobs = parse(readFileSync(join(directory, file), 'utf8')).jobs ?? {};
+    for (const [id, job] of Object.entries<{
+      if?: string;
+      steps?: { name: string; if?: string }[];
+    }>(jobs)) {
+      if (String(job.if ?? '').includes('always()')) found.push(`${file}:${id}`);
+      for (const step of job.steps ?? []) {
+        if (String(step.if ?? '').includes('always()')) found.push(`${file}:${id}/${step.name}`);
+      }
+    }
+  }
+  expect(found.sort()).toEqual(
+    [
+      'ci.yaml:CI',
+      'ci.yaml:cleanup',
+      'ci.yaml:cloud-cleanup',
+      'ci.yaml:cloud-required-checks',
+      'ci.yaml:cloud-setup/Preserve finite owned state for independent cleanup',
+      'release-candidate.yaml:candidate-ready',
+    ].sort(),
+  );
+});
+
+test('zizmor and actionlint run as prek hooks pinned to their reviewed commits', () => {
+  const raw = readFileSync(join(root, '.pre-commit-config.yaml'), 'utf8');
+  const remotes = parse(raw).repos.filter((repo: { repo: string }) => repo.repo !== 'local');
+  expect(
+    remotes.map((repo: { repo: string; rev: string; hooks: { id: string }[] }) => [
+      repo.repo,
+      repo.rev,
+      repo.hooks.map((hook) => hook.id),
+    ]),
+  ).toEqual([
+    [
+      'https://github.com/zizmorcore/zizmor-pre-commit',
+      'c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8',
+      ['zizmor'],
+    ],
+    [
+      'https://github.com/rhysd/actionlint',
+      '914e7df21a07ef503a81201c76d2b11c789d3fca',
+      ['actionlint'],
+    ],
+  ]);
+  expect(raw).toContain('rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8 # frozen: v1.33.1');
+  expect(raw).toContain('rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12');
+});
+
 const ci = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
 test('required aggregates always evaluate missing or failed dependencies', () => {
   const candidate = readFileSync(join(root, '.github/workflows/release-candidate.yaml'), 'utf8');
   for (const [source, job] of [
-    [ci, 'required-checks'],
+    [ci, 'CI'],
     [candidate, 'candidate-ready'],
   ] as const) {
     const block = source.split(`  ${job}:\n`)[1];
@@ -301,4 +355,101 @@ test('required aggregates always evaluate missing or failed dependencies', () =>
   expect(workflow).not.toContain('pnpm pack');
   expect(workflow).not.toContain('pnpm build');
   expect(workflow).not.toContain('pnpm install');
+});
+
+type WorkflowStep = {
+  name?: string;
+  id?: string;
+  if?: string;
+  uses?: string;
+  env?: Record<string, string>;
+  with?: Record<string, string>;
+};
+type WorkflowJobs = Record<string, { if?: string; steps?: WorkflowStep[] }>;
+
+const ciJobs: WorkflowJobs = parse(ci).jobs;
+
+function collapse(text: string): string {
+  return text.replace(/\s+/gu, ' ').trim();
+}
+
+function stepNamed(steps: WorkflowStep[] | undefined, name: string): WorkflowStep {
+  const step = steps?.find((candidate) => candidate.name === name);
+  if (!step) {
+    throw new Error(`Cannot find workflow step: ${name}`);
+  }
+  return step;
+}
+
+test('the CI gate and cloud jobs share one event condition', () => {
+  const cloudEvent = collapse(ciJobs['cloud-setup']?.if ?? '');
+  const gateValue = collapse(
+    stepNamed(ciJobs['CI']?.steps, 'Require candidate, backend and cloud checks to match the event')
+      .env?.['GATE_CLOUD_REQUIRED'] ?? '',
+  );
+  expect(gateValue.replace(/^\$\{\{ /u, '').replace(/ \}\}$/u, '')).toBe(cloudEvent);
+  expect(collapse(ciJobs['cloud-test']?.if ?? '')).toBe(cloudEvent);
+  const withoutSetupGate = (text: string): string =>
+    collapse(text)
+      .replace('always() && ', '')
+      .replace(" && needs.cloud-setup.result != 'skipped'", '');
+  expect(withoutSetupGate(ciJobs['cloud-cleanup']?.if ?? '')).toBe(cloudEvent);
+  expect(withoutSetupGate(ciJobs['cloud-required-checks']?.if ?? '')).toBe(cloudEvent);
+});
+
+test('the PDP diagnostics run only after the checkout that provides their script', () => {
+  const steps = ciJobs['test']?.steps;
+  const checkout = stepNamed(steps, 'Checkout code');
+  const diagnostics = stepNamed(steps, 'Dump PDP diagnostics on failure');
+  expect(checkout.id).toBe('checkout');
+  expect(diagnostics.if).toContain("steps.checkout.outcome == 'success'");
+  expect(steps?.indexOf(diagnostics)).toBeGreaterThan(steps?.indexOf(checkout) ?? Infinity);
+});
+
+test('the actionlint and zizmor versions match their frozen prek pins', () => {
+  const pins = readFileSync(join(root, '.pre-commit-config.yaml'), 'utf8');
+  const frozenVersion = (hook: string): string | undefined =>
+    new RegExp(`# frozen: v([\\d.]+)\\n    hooks:\\n      - id: ${hook}\\n`, 'u').exec(pins)?.[1];
+  const installer = readFileSync(join(root, 'scripts/install-actionlint.mjs'), 'utf8');
+  const actionlintVersion = /const actionlintVersion = '([\d.]+)';/u.exec(installer)?.[1];
+  const candidate: WorkflowJobs = parse(
+    readFileSync(join(root, '.github/workflows/release-candidate.yaml'), 'utf8'),
+  ).jobs;
+  const zizmor = Object.values(candidate)
+    .flatMap((job) => job.steps ?? [])
+    .find((step) => step.uses?.startsWith('zizmorcore/zizmor-action@'));
+  expect(actionlintVersion).toBe(frozenVersion('actionlint'));
+  expect(zizmor?.with?.['version']).toBe(frozenVersion('zizmor'));
+});
+
+test('GITHUB_OUTPUT is written only through appendGithubOutput', () => {
+  const allowed = [
+    /appendGithubOutput\(\{ file: (?:env\.GITHUB_OUTPUT|output),/u,
+    /[=:]\s*(?:process\.)?env(?:\.GITHUB_OUTPUT|\['GITHUB_OUTPUT'\])/u,
+    /GITHUB_OUTPUT is not set/u,
+  ];
+  const scripts = readdirSync(join(root, 'scripts'))
+    .filter((name) => name.endsWith('.mjs') && !name.endsWith('.test.mjs'))
+    .filter((name) => name !== 'github-output.mjs')
+    .map((name) => join(root, 'scripts', name));
+  const workflows = readdirSync(join(root, '.github/workflows'))
+    .filter((name) => name.endsWith('.yaml'))
+    .map((name) => join(root, '.github/workflows', name));
+  const unexpected: string[] = [];
+  for (const file of [...scripts, ...workflows]) {
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((line, index) => {
+        if (line.includes('GITHUB_OUTPUT') && !allowed.some((pattern) => pattern.test(line))) {
+          unexpected.push(`${file}:${index + 1}`);
+        }
+      });
+  }
+  expect(unexpected).toEqual([]);
+  expect(allowed.some((pattern) => pattern.test('echo "tag=$TAG" >> "$GITHUB_OUTPUT"'))).toBe(
+    false,
+  );
+  expect(allowed.some((pattern) => pattern.test('appendFileSync(process.env.GITHUB_OUTPUT,'))).toBe(
+    false,
+  );
 });

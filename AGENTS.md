@@ -42,8 +42,10 @@ config sets `core.bare=true` or `core.worktree` (a bare clone or relocated work 
 would apply those keys to every worktree, so the installer stops before changing anything. The
 fix is to move them to `$GIT_COMMON_DIR/config.worktree` as git-worktree(1) describes; do not
 make the installer migrate them. Never unset the common `core.hooksPath`: another worktree may
-still use it. Hook dependencies are the exact tools in the pnpm lockfile; Dependabot groups their
-updates with a seven-day cooldown.
+still use it. Hook dependencies are the exact tools in the pnpm lockfile, whose updates Dependabot
+groups with a seven-day cooldown, plus the zizmor and actionlint prek hooks. Those two are pinned
+to frozen commit hashes that Dependabot does not update; review their updates with
+`pnpm exec prek update --cooldown-days 7 --freeze`.
 
 Run tests against local fixtures on this computer. Backend integration and e2e commands require
 explicit authorization and suitable credentials; `pnpm verify` never invokes them.

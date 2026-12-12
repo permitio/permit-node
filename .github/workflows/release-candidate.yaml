@@ -55,7 +55,7 @@ jobs:
       - name: Audit locked runtime and tooling before installation
         run: node scripts/audit-dependencies.mjs --locked-only --out security-preinstall
       - name: Save preinstall evidence
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: candidate-preinstall-${{ matrix.node }}
@@ -182,23 +182,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22.13.0'
+          package-manager-cache: false
       - name: Install verified actionlint binary
-        run: |
-          actionlint_url=https://github.com/rhysd/actionlint/releases/download/v1.7.12
-          curl --fail --silent --show-error --location --max-time 60 \
-            "$actionlint_url/actionlint_1.7.12_linux_amd64.tar.gz" \
-            --output "$RUNNER_TEMP/actionlint.tar.gz"
-          printf '%s  %s\n' \
-            '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' \
-            "$RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+        run: node scripts/install-actionlint.mjs "$RUNNER_TEMP"
       - name: Validate workflow behavior and shell scripts
         run: '"$RUNNER_TEMP/actionlint" .github/workflows/*.yaml'
       - name: Inspect workflow security with online audits
         uses: zizmorcore/zizmor-action@cc914d7f3750a2d13d75c7f184a1060aa0e9d482 # v0.6.4
         with:
           inputs: .github/workflows
-          version: '1.30.1'
+          version: '1.33.1'
           online-audits: true
           advanced-security: false
 
@@ -285,13 +282,7 @@ jobs:
           node scripts/release-artifact.mjs \
             --artifact .test-results/release-candidate/permitio.tgz \
             --identity .test-results/release-candidate/identity.json --write
-          node --input-type=module <<'NODE'
-          import { appendFileSync, readFileSync } from 'node:fs';
-          const file = '.test-results/release-candidate/identity.json';
-          const identity = JSON.parse(readFileSync(file));
-          appendFileSync(process.env.GITHUB_OUTPUT,
-            `sha256=${identity.sha256}\nversion=${identity.version}\n`);
-          NODE
+          node scripts/release-identity-output.mjs .test-results/release-candidate/identity.json
       - name: Save the exact candidate archive
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -351,7 +342,7 @@ jobs:
           node scripts/release-artifact.mjs --artifact .test-results/release-candidate/permitio.tgz
           --identity .test-results/release-candidate/identity.json --sha256 "$EXPECTED_SHA256"
       - name: Save packed consumer evidence
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: packed-consumers-${{ matrix.node }}

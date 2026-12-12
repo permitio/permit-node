@@ -1,5 +1,4 @@
 import {
-  appendFileSync,
   lstatSync,
   mkdirSync,
   readFileSync,
@@ -27,6 +26,7 @@ import {
   seedCloudFixture,
   verifyCloudFixtureSettled,
 } from '#scripts/cloud-fixture.mjs';
+import { appendGithubOutput } from '#scripts/github-output.mjs';
 
 const diagnosticPattern = /^[a-z]+(?::[a-z0-9_-]{1,40}){1,4}$/u;
 const censusEntry = '[a-z_]{1,40}=(?:12[0-8]|1[01]\\d|[1-9]?\\d|invalid)';
@@ -384,7 +384,7 @@ export async function handoffTrustedCloud({
     );
     regularBytes(output);
     mask('::add-mask::' + scoped.credential.replaceAll('%', '%25'));
-    appendFileSync(output, `api_key=${scoped.credential}\n`);
+    appendGithubOutput({ file: output, name: 'api_key', value: scoped.credential });
   } catch {
     throw new Error('Trusted cloud credential handoff failed; no candidate execution is allowed.');
   }

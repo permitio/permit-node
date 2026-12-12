@@ -40,6 +40,7 @@ const blockSets = [
     steps: trustedCloudSteps,
     allowedInputs: new Set([
       entryInput,
+      'scripts/github-output.mjs',
       ...[
         'cloud-http',
         'cloud-closure',
