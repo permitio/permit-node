@@ -884,31 +884,6 @@
           "getUserTenants(user: IUser | string, context?: Context, config?: CheckConfig): Promise<TenantDetails[]>;"
         ]
       },
-      "src/enforcement/interfaces.ts:AllTenantsCheckResponse": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["allow: true;", "tenant: TenantDetails;"]
-      },
-      "src/enforcement/interfaces.ts:AllTenantsResponse": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["allowed_tenants: AllTenantsCheckResponse[];"]
-      },
-      "src/enforcement/interfaces.ts:BulkOpaDecisionResult": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["result: BulkPolicyDecision;"]
-      },
-      "src/enforcement/interfaces.ts:BulkPolicyDecision": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["allow: Array<PolicyDecision>;"]
-      },
-      "src/enforcement/interfaces.ts:GetUserPermissionsResult": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["permissions: IUserPermissions;"]
-      },
       "src/enforcement/interfaces.ts:IAction": {
         "kind": "type",
         "type": "string"
@@ -975,16 +950,6 @@
         "kind": "interface",
         "members": ["context?: Context;"]
       },
-      "src/enforcement/interfaces.ts:IGetUserPermissionsInput": {
-        "extends": [],
-        "kind": "interface",
-        "members": [
-          "resource?: string[];",
-          "resource_type?: string[];",
-          "tenants?: string[];",
-          "user: IUser | string;"
-        ]
-      },
       "src/enforcement/interfaces.ts:ILocalRoleAssignment": {
         "extends": [],
         "kind": "interface",
@@ -1029,21 +994,6 @@
         "extends": [],
         "kind": "interface",
         "members": ["[id: string]: ResourcePermissions | TenantPermissions;"]
-      },
-      "src/enforcement/interfaces.ts:OpaDecisionResult": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["result: PolicyDecision;"]
-      },
-      "src/enforcement/interfaces.ts:OpaGetUserPermissionsResult": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["result: GetUserPermissionsResult;"]
-      },
-      "src/enforcement/interfaces.ts:PolicyDecision": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["allow: boolean;"]
       },
       "src/enforcement/interfaces.ts:ResourcePermissions": {
         "extends": [],

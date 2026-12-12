@@ -28,13 +28,6 @@ export interface ICheckQuery {
   context?: Context;
 }
 
-export interface IGetUserPermissionsInput {
-  user: IUser | string;
-  tenants?: string[];
-  resource?: string[];
-  resource_type?: string[];
-}
-
 /**
  * Respresents a user that is attempting to do an action on a protected resource.
  * Passed as part of the input to the permit.check() function.
@@ -149,60 +142,11 @@ export interface IAuthorizedUsersResult {
   [id: string]: unknown;
 }
 
-/**
- * Represents the bulk decision made by a policy.
- */
-export interface BulkPolicyDecision {
-  /**
-   * Specifies whether the actions are allowed or not.
-   */
-  allow: Array<PolicyDecision>;
-}
-
-/**
- * Represents the decision made by a policy.
- */
-export interface PolicyDecision {
-  /**
-   * Specifies whether the action is allowed or not.
-   */
-  allow: boolean;
-}
-
-/**
- * Represents the result of a policy decision made by OPA (Open Policy Agent).
- */
-export interface BulkOpaDecisionResult {
-  /**
-   * The policy decision result.
-   */
-  result: BulkPolicyDecision;
-}
-
-/**
- * Represents the result of a policy decision made by OPA (Open Policy Agent).
- */
-export interface OpaDecisionResult {
-  /**
-   * The policy decision result.
-   */
-  result: PolicyDecision;
-}
-
 export interface TenantDetails {
   key: string;
   attributes: {
     [id: string]: any;
   };
-}
-
-export interface AllTenantsCheckResponse {
-  allow: true;
-  tenant: TenantDetails;
-}
-
-export interface AllTenantsResponse {
-  allowed_tenants: AllTenantsCheckResponse[];
 }
 
 interface TenantPermissions {
@@ -230,11 +174,4 @@ interface ResourcePermissions {
 
 export interface IUserPermissions {
   [id: string]: ResourcePermissions | TenantPermissions;
-}
-export interface GetUserPermissionsResult {
-  permissions: IUserPermissions;
-}
-
-export interface OpaGetUserPermissionsResult {
-  result: GetUserPermissionsResult;
 }
