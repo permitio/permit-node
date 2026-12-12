@@ -12,6 +12,12 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - **C3**: Remove six former dependencies (`@bitauth/libauth`, `axios-retry`, `lodash`,
   `path-to-regexp`, `require-in-the-middle`, `url-parse`); consumers that import them must
   declare them.
+- The three runtime dependencies are exact pins: axios 1.22.0, pino 8.21.0 and pino-pretty 10.3.1.
+  axios 1.22.0 requires follow-redirects 1.16.2 or later, so an application lock can no longer
+  resolve the 1.16.0 and 1.16.1 releases that GHSA-mrwp-f3q8-3g9p affects. 3.0.0 stays on pino 8
+  and pino-pretty 10: the exported API classes take a pino `Logger`, so a later pino major changes
+  the SDK's published types. Later axios patch and minor releases come through the weekly
+  Dependabot `runtime-dependencies` group and reach applications in a new `permitio` release.
 - **A1**: Remove all 29 flat API methods in favor of grouped clients. The 14 user and tenant
   replacements follow `proxyFactsViaPdp` and the facts sync timeout settings; the flat methods
   always used `apiUrl`.
