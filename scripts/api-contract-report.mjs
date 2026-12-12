@@ -314,6 +314,23 @@ function operationDecision(decisions, source, operation) {
   return decisions.operations[`${source} ${routeKey(operation)}`];
 }
 
+/** Baseline sections that callers reach through the package exports and public method types. */
+const publicSurface = new Set(['methods', 'authoredShapes', 'authoredClassShapes', 'modelShapes']);
+
+/** Marks the removal of a public method or declared shape as breaking; other drift needs review. */
+function sdkFailure(difference) {
+  if (difference.kind === 'removed' && publicSurface.has(difference.path.split('/')[2]))
+    return {
+      ...difference,
+      breaking: true,
+      reason: 'Public SDK method or declared shape removed; callers that use it break.',
+    };
+  return {
+    ...difference,
+    reason: 'SDK route or declared shape changed; review its contract baseline.',
+  };
+}
+
 /** Builds operation evidence without turning source/type checks into backend execution claims. */
 export function coverageReport({ sdk, sources, provenance, decisions, baseline }) {
   if (
@@ -333,10 +350,7 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
   const usedDecisions = new Set();
   const snapshot = sdkSnapshot(sdk);
   for (const difference of compareShapes(baseline.sdk, snapshot, '/sdk'))
-    failures.push({
-      ...difference,
-      reason: 'SDK route or declared shape changed; review its contract baseline.',
-    });
+    failures.push(sdkFailure(difference));
   const generated = new Set(sdk.generated.map(routeKey));
   const aliases = provenance.containerFactsAlias;
   const allMethods = [...sdk.methods, ...sdk.helpers];

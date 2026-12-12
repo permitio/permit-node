@@ -1,0 +1,27 @@
+# Spelling check run by the typos prek hook. Fix real typos in authored files; add an exception
+# here only for text this repository cannot change, as narrowly as the entries below.
+
+[files]
+extend-exclude = [
+  # Generated from the reviewed OpenAPI snapshot; its names and prose come from the backend.
+  "src/openapi/**",
+  # Generated reference pages, rebuilt from source.
+  "docs/**",
+  # Upstream schema snapshots, pinned by hash in openapi/provenance.json and api-coverage.
+  "openapi/permit-api.json",
+  "openapi/elements-login.json",
+  "openapi/pdp/*.json",
+  "src/tests/codegen/fixtures/openapi-3.1.0.json",
+  "pnpm-lock.yaml",
+  "skills/permit-node-3-migration/compiler-lock.yaml",
+]
+
+[default]
+extend-ignore-re = [
+  # scripts/openapi-source.mjs must match the upstream description it corrects, typo included.
+  "'Arbitraty tenant attributes that will be used to enforce attribute-based '",
+]
+
+[default.extend-identifiers]
+# Test titles use the HTTP verb as a plural ("DELETEs the keyed path").
+DELETEs = "DELETEs"

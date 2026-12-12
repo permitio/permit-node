@@ -98,7 +98,7 @@ test('readReports marks a missing report and keeps the order of the directories'
   expect(entries[1]).toEqual({ dir: absent, report: null, reason: 'report.json is missing' });
 });
 
-test('readReports marks unparseable JSON with the parse error', () => {
+test('readReports marks unparsable JSON with the parse error', () => {
   const root = mkdtempSync(join(tmpdir(), 'format-report-'));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   writeFileSync(join(root, 'report.json'), '{truncated');

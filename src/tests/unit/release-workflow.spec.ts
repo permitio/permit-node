@@ -315,7 +315,7 @@ test('always() stays only on cleanup, state preservation and aggregate jobs', ()
   );
 });
 
-test('zizmor, actionlint and gitleaks run as prek hooks pinned to their reviewed commits', () => {
+test('zizmor, actionlint, gitleaks and typos run as prek hooks pinned to reviewed commits', () => {
   const raw = readFileSync(join(root, '.pre-commit-config.yaml'), 'utf8');
   const remotes = parse(raw).repos.filter((repo: { repo: string }) => repo.repo !== 'local');
   expect(
@@ -340,10 +340,14 @@ test('zizmor, actionlint and gitleaks run as prek hooks pinned to their reviewed
       '83d9cd684c87d95d656c1458ef04895a7f1cbd8e',
       ['gitleaks'],
     ],
+    ['https://github.com/crate-ci/typos', '530a344fe896d73d3051f14d9985d10463c95fba', ['typos']],
   ]);
   expect(raw).toContain('rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8 # frozen: v1.33.1');
   expect(raw).toContain('rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12');
   expect(raw).toContain('rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1');
+  expect(raw).toContain('rev: 530a344fe896d73d3051f14d9985d10463c95fba # frozen: v1.53.0');
+  // Hooks report without rewriting files; the typos hook would otherwise pass --write-changes.
+  expect(remotes.at(-1).hooks[0].args).toEqual(['--force-exclude']);
 });
 
 const ci = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');

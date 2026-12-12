@@ -71,6 +71,12 @@ export async function inspectContracts({ root, live = false, fetcher = fetch }) 
   };
 }
 
+/** Renders one failure as a Markdown list item that starts with BREAKING for a breaking change. */
+function failureLine(failure) {
+  const label = failure.breaking ? 'BREAKING ' : '';
+  return `- ${label}${failure.kind}: ${failure.path} — ${failure.reason}`;
+}
+
 /** Renders evidence status and per-operation results without an overall parity percentage. */
 export function markdownReport(report) {
   if (report.integrity === 'INVALID')
@@ -97,8 +103,7 @@ export function markdownReport(report) {
   lines.push('', '## Failures', '');
   if (!report.failures.length)
     lines.push('No local inventory or reviewed-contract drift detected.');
-  for (const failure of report.failures)
-    lines.push(`- ${failure.kind}: ${failure.path} — ${failure.reason}`);
+  for (const failure of report.failures) lines.push(failureLine(failure));
   lines.push(
     '',
     '## Operations',
@@ -143,6 +148,7 @@ export async function main(
   }
   console.log(`API contract evidence: ${report.integrity}; report: ${join(output, 'report.md')}`);
   if (report.integrity === 'INVALID') console.error(report.error);
+  if (report.integrity === 'FAIL') console.error(report.failures.map(failureLine).join('\n'));
   return report.integrity === 'PASS' ? 0 : report.integrity === 'FAIL' ? 1 : 2;
 }
 

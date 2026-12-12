@@ -10,10 +10,10 @@ pnpm verify
 ```
 
 `verify` runs the frozen dependency check, Oxlint, Oxfmt, strict TypeScript, the zizmor and
-actionlint workflow checks, the gitleaks scan of staged changes, both module builds, all local
-unit, module-import, and tooling tests, and the reviewed API contract inventory. It requires no
-Permit credentials or Java. prek downloads and builds the three remote hooks on its first run, so
-that run needs network access.
+actionlint workflow checks, the gitleaks scan of staged changes, the typos spelling check, both
+module builds, all local unit, module-import, and tooling tests, and the reviewed API contract
+inventory. It requires no Permit credentials or Java. prek downloads and builds the four remote
+hooks on its first run, so that run needs network access.
 CI runs these checks in separate required jobs,
 then validates generated contracts, workflows, packed consumers and dependency security.
 Use `pnpm fix` for lint fixes and formatting, then rerun `pnpm verify`.
@@ -36,8 +36,12 @@ anything. Move those keys to `$GIT_COMMON_DIR/config.worktree` as described unde
 CONFIGURATION FILE in git-worktree(1), then rerun `pnpm hooks:install`. A failed shim
 installation leaves the existing hook selection intact. Repeated installation is safe.
 Tool versions are pinned in the pnpm lockfile; Dependabot groups updates with a seven-day delay.
-The remote zizmor, actionlint and gitleaks prek hooks use frozen commit hashes, which Dependabot
-does not update; review their updates with `pnpm exec prek update --cooldown-days 7 --freeze`.
+The remote zizmor, actionlint, gitleaks and typos prek hooks use frozen commit hashes, which
+Dependabot does not update; review their updates with
+`pnpm exec prek update --cooldown-days 7 --freeze`.
+The typos hook reports misspelled words in tracked text. Fix a real typo. Add an exception to
+`_typos.toml` only for text this repository cannot change, such as generated OpenAPI code, the
+pinned upstream schemas, or a quote of upstream text, as narrowly as the existing entries.
 The gitleaks hook rejects a commit whose staged changes hold a secret, using gitleaks' default
 rules plus the `permit-api-key` rule in `.gitleaks.toml`. Remove the secret and rotate it if it
 was real. Add an allowlist entry only for a proven false positive, scoped as narrowly as the API
@@ -83,13 +87,22 @@ and exits 2 before backend tests start. Optional organization/project credential
 but supplied keys with the wrong scope fail. Named optional gaps and the existing PER-16553 ABAC
 block appear separately from executed tests as a `PARTIAL` result. `pnpm coverage` reports every
 authored runtime module, excluding generated clients and tests, without a percentage threshold.
+It runs at most two test files at a time.
+
+Pull requests must test the source lines they change. CI runs `pnpm coverage`, then
+`pnpm check:changed-coverage --base HEAD^1` on the merge commit, and fails when a line or branch
+added under `src/` (outside `src/openapi` and tests) never runs in a unit test. Lines without
+executable code, such as types and comments, are skipped. Run the same check locally against your
+base branch with `pnpm coverage` and `pnpm check:changed-coverage --base origin/main`.
 
 ## API operation and shape evidence
 
 `pnpm check:api-contracts` verifies the local AST inventory, source provenance and exact operation
 omission decisions. `pnpm check:api-drift` also compares current public schema documentation with
 the pinned snapshots; it makes no backend operation calls. Reports distinguish local integrity,
-coverage gaps, the unavailable shared parity target and unmeasured backend behavior. See
+coverage gaps, the unavailable shared parity target and unmeasured backend behavior. A failed
+check lists each difference from `api-coverage/baseline.json`; removing a public method, type or
+class is labelled BREAKING and belongs only in a major release. See
 [the evidence guide][inventory] before changing a baseline or exclusion.
 
 ## Documentation and changes
@@ -181,7 +194,8 @@ requires a patched version (the report names it). Otherwise the report lists it 
 consumer risk, because an existing application lock may keep that version; MIGRATION P1 names the
 known floors. Adding dependency ranges or peer dependencies requires explicit supported-range lanes.
 
-The pinned pnpm resolver uses a 24-hour release delay and disables scripts. It resolves a consumer
+Each consumer runs the pinned pnpm with scripts disabled and a 24-hour release delay, which
+imitates a customer install rather than the repository's 7-day delay. It resolves a consumer
 lockfile, audits it, then performs a frozen installation only after that lane passes. Trivy's
 runtime dependency graph must match an independent pnpm lock inventory. Empty results, incomplete
 inventory, malformed output, process failures and unresolved consumer installs are INVALID.
@@ -203,6 +217,13 @@ npm Trusted Publishing requires Node >=22.14.0 and npm >=11.5.1; the release job
 the npm bundled with its Node 24 runner.
 The SDK supports Node >=22.13.0, including later major versions. Local behavior and packed
 consumer CI retain the 22.13.0 and 24.0.0 floors and test current Node 22, 24 and 26 releases.
+
+The repository workspace and the shipped migration skill set `minimumReleaseAge: 10080`, so pnpm
+rejects any version published less than 7 days ago, including locked versions during
+`pnpm install --frozen-lockfile`. When a security fix cannot wait, add that exact release (for
+example `axios@1.22.1`, never a bare package name) to `minimumReleaseAgeExclude` in the workspace
+file that installs it, with a comment giving the date it turns 7 days old. Remove the entry once
+that date has passed. Never lower `minimumReleaseAge` instead.
 
 Dependabot groups minor and patch updates: tooling first (TypeScript, Oxlint, Oxfmt, Vitest and
 prek), then runtime and development dependencies. Security updates form one group per entry, and

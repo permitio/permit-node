@@ -1,7 +1,7 @@
 packages: []
 engineStrict: true
 ignoreScripts: true
-minimumReleaseAge: 1440
+minimumReleaseAge: 10080
 pmOnFail: error
 savePrefix: ''
 autoInstallPeers: false

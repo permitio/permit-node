@@ -56,7 +56,8 @@ if (!process.exitCode) {
       join(root, 'node_modules/vitest/vitest.mjs'),
       'run',
       ...projects.flatMap((project) => ['--project', project]),
-      ...(selection === 'coverage' ? ['--coverage'] : []),
+      // Instrumented workers use more memory, so coverage runs at most two test files at a time.
+      ...(selection === 'coverage' ? ['--coverage', '--maxWorkers=2'] : []),
       '--reporter=default',
       '--reporter=json',
       `--outputFile=${reportPath}`,

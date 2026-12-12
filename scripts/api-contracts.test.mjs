@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { beforeAll, expect, onTestFinished, test } from 'vitest';
+import { beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 
 import { extractSdk } from '#scripts/api-contracts.mjs';
 import {
@@ -853,6 +853,43 @@ test('the command returns 1 and retained evidence for a changed declared shape',
   const report = readJson(join(output, 'report.json'));
   expect(report.integrity).toBe('FAIL');
   expect(report.failures.some((entry) => entry.path.includes('/authoredShapes/'))).toBe(true);
+}, 20_000);
+
+test('a removed public shape is reported as BREAKING and an internal removal is not', async () => {
+  const copy = sourceCopy();
+  for (const folder of ['api-coverage', 'openapi'])
+    cpSync(join(root, folder), join(copy, folder), { recursive: true });
+  replace(
+    join(copy, 'src/enforcement/interfaces.ts'),
+    'export interface ICheckUrlInput {',
+    'export interface ICheckUrlRequest {',
+  );
+  replace(
+    join(copy, 'src/utils/retry.ts'),
+    'export function parseRetryAfter(',
+    'export function parseRetryAfterHeader(',
+  );
+  const errors = [];
+  const consoleError = vi.spyOn(console, 'error').mockImplementation((text) => errors.push(text));
+  onTestFinished(() => consoleError.mockRestore());
+  const output = temporaryRoot();
+  expect(await main(['--output', output], copy)).toBe(1);
+  const failures = new Map(
+    readJson(join(output, 'report.json')).failures.map((entry) => [entry.path, entry]),
+  );
+  const shape = '/sdk/authoredShapes/src~1enforcement~1interfaces.ts:';
+  const helper = '/sdk/functionShapes/src~1utils~1retry.ts:';
+  expect(failures.get(`${shape}ICheckUrlInput`)).toMatchObject({ kind: 'removed', breaking: true });
+  expect(failures.get(`${shape}ICheckUrlRequest`)).toMatchObject({ kind: 'added' });
+  expect(failures.get(`${helper}parseRetryAfter`)).toMatchObject({ kind: 'removed' });
+  const breaking = [...failures.values()].filter((entry) => entry.breaking);
+  expect(breaking.map((entry) => entry.path)).toEqual([`${shape}ICheckUrlInput`]);
+  const line =
+    `- BREAKING removed: ${shape}ICheckUrlInput — ` +
+    'Public SDK method or declared shape removed; callers that use it break.';
+  expect(readFileSync(join(output, 'report.md'), 'utf8')).toContain(`\n${line}\n`);
+  expect(errors.join('\n')).toContain(line);
+  expect(errors.join('\n')).toContain(`- removed: ${helper}parseRetryAfter — `);
 }, 20_000);
 
 for (const section of ['parameters', 'requestBodies', 'responses', 'headers']) {

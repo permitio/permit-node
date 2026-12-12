@@ -29,7 +29,7 @@ export interface ICheckQuery {
 }
 
 /**
- * Respresents a user that is attempting to do an action on a protected resource.
+ * Represents a user that is attempting to do an action on a protected resource.
  * Passed as part of the input to the permit.check() function.
  */
 export interface IUser {
@@ -56,13 +56,13 @@ export interface IUser {
 }
 
 /**
- * Respresents an action the user is attempting to do on a protected resource.
+ * Represents an action the user is attempting to do on a protected resource.
  * Passed as part of the input to the permit.check() function.
  */
 export type IAction = string;
 
 /**
- * Respresents a protected resource passed to the permit.check() function.
+ * Represents a protected resource passed to the permit.check() function.
  * The permit.check() function will check if the user is authorized to access
  * the resource described by this interface, according to the specified check parameters.
  */

@@ -31,8 +31,10 @@ refreshing the snapshot; never bypass schema validation or invent unspecified bu
 ## Dependencies and hooks
 
 Run `pnpm audit --audit-level=moderate` before changing dependencies. Pin exact direct versions,
-keep the 24-hour release delay, and leave install scripts disabled. Audit findings require a
-named owner and follow-up; do not add overrides or ignore advisory IDs to hide them.
+keep the 7-day release delay, and leave install scripts disabled. A security fix needed sooner
+gets a temporary exact-version exclude, as `.github/CONTRIBUTING.md` describes; never lower the
+delay. Audit findings require a named owner and follow-up; do not add overrides or ignore advisory
+IDs to hide them.
 
 Run `pnpm hooks:install` for each checkout. It installs pinned prek under that checkout's
 Git directory at `permit-hooks/hooks`, enables `extensions.worktreeConfig` in the shared config,
@@ -43,10 +45,12 @@ would apply those keys to every worktree, so the installer stops before changing
 fix is to move them to `$GIT_COMMON_DIR/config.worktree` as git-worktree(1) describes; do not
 make the installer migrate them. Never unset the common `core.hooksPath`: another worktree may
 still use it. Hook dependencies are the exact tools in the pnpm lockfile, whose updates Dependabot
-groups with a seven-day cooldown, plus the zizmor, actionlint and gitleaks prek hooks. Those three
-are pinned to frozen commit hashes that Dependabot does not update; review their updates with
-`pnpm exec prek update --cooldown-days 7 --freeze`. gitleaks reads `.gitleaks.toml`; allowlist only
-a proven false positive, as narrowly as the existing entry and with a comment saying why.
+groups with a seven-day cooldown, plus the zizmor, actionlint, gitleaks and typos prek hooks.
+Those four are pinned to frozen commit hashes that Dependabot does not update; review their updates
+with `pnpm exec prek update --cooldown-days 7 --freeze`. gitleaks reads `.gitleaks.toml`; allowlist
+only a proven false positive, as narrowly as the existing entry and with a comment saying why.
+typos reads `_typos.toml`; fix real typos, and add an exception only for text this repository
+cannot change (generated OpenAPI code, pinned upstream schemas, quotes of upstream text).
 
 Run tests against local fixtures on this computer. Backend integration and e2e commands require
 explicit authorization and suitable credentials; `pnpm verify` never invokes them.

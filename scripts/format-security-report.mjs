@@ -44,7 +44,7 @@ export function formatSecurityReport(entries) {
 }
 
 /**
- * Reads the `report.json` of each scan directory. A missing or unparseable report yields `null`
+ * Reads the `report.json` of each scan directory. A missing or unparsable report yields `null`
  * and the reason, which the summary shows as a scan that did not complete.
  *
  * @param dirs - Scan output directories written by `scripts/audit-dependencies.mjs`.

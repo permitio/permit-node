@@ -274,6 +274,11 @@ describe('packed customer migration tooling', () => {
     expect(workspace.pmOnFail).toBe('error');
   });
 
+  it('ships a skill workspace that only installs releases at least 7 days old', async () => {
+    const workspace = parse(await readFile(join(skill, 'pnpm-workspace.yaml'), 'utf8'));
+    expect(workspace.minimumReleaseAge).toBe(10080);
+  });
+
   it('fails clearly when the copied compiler prerequisite is absent', async () => {
     const bare = join(directory, 'bare-skill');
     await cp(join(consumer, 'node_modules/permitio/skills/permit-node-3-migration'), bare, {

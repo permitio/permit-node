@@ -36,7 +36,7 @@ pnpm verify
 
 Installs disable lifecycle scripts, so builds and hook setup are explicit. Run `pnpm hooks:install`
 to install prek for the current checkout without changing sibling worktree hooks. New dependency
-versions must be at least 24 hours old; direct dependencies are saved with exact versions.
+versions must be at least 7 days old; direct dependencies are saved with exact versions.
 
 `pnpm test` runs the unit and module-import suites without a Permit backend.
 `pnpm test:codegen` tests the generator guard without Java; `pnpm check:codegen` also
