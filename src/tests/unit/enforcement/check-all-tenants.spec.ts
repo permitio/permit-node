@@ -1,11 +1,10 @@
-import { inspect } from 'node:util';
-
 import { type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import pino from 'pino';
 
 import { ConfigFactory } from '#src/config';
 import { Enforcer } from '#src/enforcement/enforcer';
 import { Permit, PermitPDPStatusError } from '#src/index';
+import { expectRenderingsExclude } from '#src/tests/helpers/error-renderings';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 import { rejectionOf } from '#src/tests/helpers/rejection';
 
@@ -131,13 +130,7 @@ describe('checkAllTenants (unit)', () => {
 
     const error = await rejectionOf(permit.checkAllTenants('user-1', 'read', 'document:one'));
     expect(error).toBeInstanceOf(PermitPDPStatusError);
-    for (const text of [
-      String(error),
-      inspect(error, { depth: Infinity, showHidden: true }),
-      JSON.stringify(error),
-    ]) {
-      expect(text).not.toContain(TEST_TOKEN);
-    }
+    expectRenderingsExclude(error, [TEST_TOKEN]);
 
     expect(await permit.checkAllTenants('user-1', 'read', 'document:one')).toStrictEqual([]);
     expect(pdp.requests).toHaveLength(2);

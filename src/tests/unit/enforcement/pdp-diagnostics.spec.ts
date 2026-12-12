@@ -1,21 +1,12 @@
-import { createServer, type Server } from 'node:net';
-import { inspect } from 'node:util';
-
 import axios from 'axios';
 
 import { Permit, PermitConnectionError, PermitPDPStatusError } from '#src/index';
+import { closedPort } from '#src/tests/helpers/closed-port';
+import { expectRenderingsExclude, loggedCode } from '#src/tests/helpers/error-renderings';
 import { startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 import { rejectionOf } from '#src/tests/helpers/rejection';
 
 const ECHOED = 'echoed-request-value';
-
-function representations(error: Error): string[] {
-  return [
-    String(error),
-    inspect(error, { depth: Infinity, showHidden: true }),
-    JSON.stringify(error),
-  ];
-}
 
 function checks(count: number) {
   return Array.from({ length: count }, (_, index) => ({
@@ -23,16 +14,6 @@ function checks(count: number) {
     action: 'read',
     resource: `document:document-${index}-key`,
   }));
-}
-
-/** A loopback port with nothing listening on it, for connection-refused failures. */
-async function closedPort(): Promise<string> {
-  const server: Server = createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  assert(address !== null && typeof address !== 'string');
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  return `http://127.0.0.1:${address.port}`;
 }
 
 describe('PDP diagnostics keep useful context', () => {
@@ -47,10 +28,7 @@ describe('PDP diagnostics keep useful context', () => {
     const error = await rejectionOf(permit.check({ key: ECHOED }, 'read', 'document:one'));
     assert(error instanceof PermitPDPStatusError);
     expect(error.responseBody).toStrictEqual({ detail: 'busy evaluating [REDACTED] now' });
-    for (const text of representations(error)) {
-      expect(text).not.toContain(ECHOED);
-      expect(text).not.toContain(TEST_TOKEN);
-    }
+    expectRenderingsExclude(error, [ECHOED, TEST_TOKEN]);
   });
 
   for (const count of [100, 1000]) {
@@ -68,11 +46,7 @@ describe('PDP diagnostics keep useful context', () => {
       expect(error.code).toBe('ECONNREFUSED');
       expect(error.message).toContain(`running at ${pdp}/pdp-prefix `);
       expect(error.message).toContain('ECONNREFUSED');
-      for (const text of representations(error)) {
-        expect(text).not.toContain(TEST_TOKEN);
-        expect(text).not.toContain('private-note-1');
-        expect(text).not.toContain('user-1@example.test');
-      }
+      expectRenderingsExclude(error, [TEST_TOKEN, 'private-note-1', 'user-1@example.test']);
     });
 
     it(`keeps the transport code for a ${count}-item bulkCheck that times out`, async () => {
@@ -88,10 +62,7 @@ describe('PDP diagnostics keep useful context', () => {
       assert(error instanceof PermitConnectionError);
       expect(error.code).toBe('ECONNABORTED');
       expect(error.message).toContain(`running at ${pdp.url}/ `);
-      for (const text of representations(error)) {
-        expect(text).not.toContain(TEST_TOKEN);
-        expect(text).not.toContain('private-note-1');
-      }
+      expectRenderingsExclude(error, [TEST_TOKEN, 'private-note-1']);
     });
   }
 
@@ -107,7 +78,7 @@ describe('PDP diagnostics keep useful context', () => {
     assert(error instanceof PermitConnectionError);
     expect(error.code).toBe('ECONNREFUSED');
     expect(error.message).toContain(`running at ${pdp}/[REDACTED] `);
-    for (const text of representations(error)) expect(text).not.toContain(TEST_TOKEN);
+    expectRenderingsExclude(error, [TEST_TOKEN]);
   });
 
   it('drops a custom error code that is not a transport constant when privacy overflows', async () => {
@@ -131,12 +102,15 @@ describe('PDP diagnostics keep useful context', () => {
     );
     assert(error instanceof PermitConnectionError);
     expect(error.code).toBeUndefined();
-    for (const text of representations(error)) expect(text).not.toContain(secretCode);
+    expectRenderingsExclude(error, [secretCode]);
   });
 
   // The URL parser, and so the configuration, accepts `http:/` for `http://`; Axios refuses to
-  // send it, and the error must still name the PDP without its credentials.
-  for (const scheme of ['http://', 'http:/']) {
+  // send it (ERR_INVALID_URL), and the error must still name the PDP without its credentials.
+  for (const [scheme, code] of [
+    ['http://', 'ECONNREFUSED'],
+    ['http:/', 'ERR_INVALID_URL'],
+  ] as const) {
     for (const operation of [
       'check',
       'bulkCheck',
@@ -163,12 +137,10 @@ describe('PDP diagnostics keep useful context', () => {
 
         assert(error instanceof PermitConnectionError);
         expect(error).not.toBeInstanceOf(PermitPDPStatusError);
+        expect(error.code).toBe(code);
+        expect(loggedCode(error)).toBe(code);
         expect(error.message).toContain(`running at ${pdp}/prefix `);
-        for (const text of representations(error)) {
-          for (const secret of [TEST_TOKEN, 'pdp-user', 'pdp-password']) {
-            expect(text).not.toContain(secret);
-          }
-        }
+        expectRenderingsExclude(error, [TEST_TOKEN, 'pdp-user', 'pdp-password']);
       });
     }
   }

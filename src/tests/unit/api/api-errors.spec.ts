@@ -2,9 +2,10 @@ import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { inspect } from 'node:util';
 
 import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
-import pino from 'pino';
 
-import { Permit, PermitApiError } from '#src/index';
+import { ApiContext, Permit, PermitApiError, PermitContextError } from '#src/index';
+import { closedPort } from '#src/tests/helpers/closed-port';
+import { expectRenderingsExclude, loggedCode, pinoLine } from '#src/tests/helpers/error-renderings';
 import { rejectionOf } from '#src/tests/helpers/rejection';
 
 const TOKEN = 'permit_key_rest-token-do-not-log';
@@ -67,22 +68,23 @@ async function startApi(reply: Reply): Promise<string> {
   return `http://127.0.0.1:${address.port}`;
 }
 
-function createPermit(apiUrl: string): Permit {
+function createPermit(apiUrl: string, apiContext?: ApiContext): Permit {
   return new Permit({
     token: TOKEN,
     apiUrl,
+    apiContext,
     retry: false,
     log: { level: 'silent' },
     axiosInstance: axios.create({ headers: { 'X-Custom-Secret': CUSTOM_SECRET } }),
   });
 }
 
-/** Logs the error the way applications commonly do: through pino's standard err serializer. */
-function pinoLine(error: unknown): string {
-  const lines: string[] = [];
-  const logger = pino({ level: 'error' }, { write: (line: string) => lines.push(line) });
-  logger.error({ err: error }, 'REST call failed');
-  return lines.join('');
+/** An API context whose environment scope is already known, so no scope lookup is sent. */
+function environmentContext(): ApiContext {
+  const context = new ApiContext();
+  context._saveApiKeyAccessibleScope('org-1', 'proj-1', 'env-1');
+  context.setEnvironmentLevelContext('org-1', 'proj-1', 'env-1');
+  return context;
 }
 
 /** The pathname of an absolute request URL kept on an error. */
@@ -92,17 +94,7 @@ function pathOf(url: string | undefined): string {
 }
 
 function assertNoSecrets(error: unknown): void {
-  const renderings = {
-    inspect: inspect(error),
-    inspectDeep: inspect(error, { depth: Infinity, showHidden: true }),
-    json: JSON.stringify(error),
-    pino: pinoLine(error),
-  };
-  for (const [name, text] of Object.entries(renderings)) {
-    for (const secret of SECRETS) {
-      expect(text, `${name} contains ${secret}`).not.toContain(secret);
-    }
-  }
+  expectRenderingsExclude(error, SECRETS);
 }
 
 describe('REST API errors (unit)', () => {
@@ -159,6 +151,38 @@ describe('REST API errors (unit)', () => {
     expect(error.message).toBe(error.originalError.message);
     expect(error.originalError.config?.method).toBe('get');
     expect(pathOf(error.originalError.config?.url)).toBe(USER_PATH);
+  });
+
+  it('PER-16544: a REST call to a refused port does not expose the API key', async () => {
+    const apiUrl = await closedPort();
+    const permit = createPermit(apiUrl, environmentContext());
+    const error = await rejectionOf(permit.api.users.get('user-1'));
+    expect(error).toBeInstanceOf(PermitApiError);
+    assert(error instanceof PermitApiError);
+    assertNoSecrets(error);
+    expect(error.code).toBe('ECONNREFUSED');
+    expect(error.status).toBeUndefined();
+    expect(error.response).toBeUndefined();
+    expect(error.message).toContain('ECONNREFUSED');
+    expect(error.originalError.code).toBe('ECONNREFUSED');
+    const config = error.originalError.config;
+    expect(config?.method).toBe('get');
+    expect(pathOf(config?.url)).toBe(USER_PATH);
+    expect(config?.headers.Authorization).toBe('[REDACTED]');
+    expect(config?.headers['X-Custom-Secret']).toBe('[REDACTED]');
+    expect(loggedCode(error)).toBe('ECONNREFUSED');
+  });
+
+  it('PER-16544: a refused API key scope lookup does not expose the API key', async () => {
+    const permit = createPermit(await closedPort());
+    const error = await rejectionOf(permit.api.users.get('user-1'));
+    expect(error).toBeInstanceOf(PermitContextError);
+    assert(error instanceof PermitContextError);
+    assertNoSecrets(error);
+    expect(error.code).toBe('ECONNREFUSED');
+    expect(error.status).toBeUndefined();
+    expect(error.message).toContain('Could not fetch the API key scope');
+    expect(error.message).toContain('ECONNREFUSED');
   });
 
   it('PER-16493: a PermitApiError without an API message keeps the Axios message', () => {

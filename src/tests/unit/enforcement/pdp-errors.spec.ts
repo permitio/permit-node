@@ -1,7 +1,6 @@
-import { inspect } from 'node:util';
-
 import { Permit, PermitConnectionError, PermitPDPStatusError } from '#src/index';
 import { type CheckConfig } from '#src/utils/context';
+import { expectRenderingsExclude, loggedCode } from '#src/tests/helpers/error-renderings';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 import { rejectionOf } from '#src/tests/helpers/rejection';
 
@@ -118,11 +117,14 @@ function scenariosFor(operation: { malformedBodies: unknown[] }): Scenario[] {
   return [...statusScenarios, ...malformed];
 }
 
+/** Asserts that no rendering of the error, pino's included, shows the token or user data. */
 function assertSafeError(error: Error): void {
-  expect(inspect(error)).not.toContain(TEST_TOKEN);
-  expect(error.message).not.toContain(user.email);
-  expect(error.message).not.toContain('privateNote');
-  expect(error.message).not.toContain(user.attributes.privateNote);
+  expectRenderingsExclude(error, [
+    TEST_TOKEN,
+    user.email,
+    'privateNote',
+    user.attributes.privateNote,
+  ]);
 }
 
 describe('PDP error classification (unit)', () => {
@@ -161,6 +163,8 @@ describe('PDP error classification (unit)', () => {
             error instanceof PermitConnectionError,
             'Expected a connection error for a transport timeout',
           );
+          expect(error.code).toBe('ECONNABORTED');
+          expect(loggedCode(error)).toBe('ECONNABORTED');
           expect(error.message).toContain('timeout of 500ms exceeded');
           expect(error.message).toContain(pdp.url);
           expect('statusCode' in error).toBe(false);
