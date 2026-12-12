@@ -32,6 +32,8 @@ function fixture() {
     'cloud-environment.mjs',
     'cloud-fixture.mjs',
     'cloud-lifecycle.mjs',
+    'ci-environment.mjs',
+    'github-output.mjs',
   ])
     writeFileSync(join(directory, 'scripts', name), readFileSync(join(root, 'scripts', name)));
   writeFileSync(
@@ -41,11 +43,11 @@ function fixture() {
   return directory;
 }
 function program(workflow, name) {
-  const start = '# BEGIN TRUSTED_CLOUD_' + name,
-    end = '# END TRUSTED_CLOUD_' + name;
-  const block = workflow.slice(workflow.indexOf(start), workflow.indexOf(end));
-  return block
-    .slice(block.indexOf("<<'NODE'\n") + 9, block.lastIndexOf('          NODE'))
+  const start = '# BEGIN ' + name,
+    end = '# END ' + name;
+  const section = workflow.slice(workflow.indexOf(start), workflow.indexOf(end));
+  return section
+    .slice(section.indexOf("<<'NODE'\n") + 9, section.lastIndexOf('          NODE'))
     .split('\n')
     .map((line) => (line.startsWith('          ') ? line.slice(10) : line))
     .join('\n');
@@ -54,8 +56,15 @@ function program(workflow, name) {
 test('fixed pre-checkout bundles are exact reviewed public source with no runtime packages', () => {
   const workflow = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
   expect(generateCloudWorkflow({ root })).toBe(workflow);
-  for (const name of ['SETUP', 'HANDOFF', 'CLEANUP']) {
-    const source = program(workflow, name);
+  for (const block of [
+    'TRUSTED_CLOUD_SETUP',
+    'TRUSTED_CLOUD_HANDOFF',
+    'TRUSTED_CLOUD_CLEANUP',
+    'CI_ENVIRONMENT_PROVISION',
+    'CI_ENVIRONMENT_FETCH_KEY',
+    'CI_ENVIRONMENT_CLEANUP',
+  ]) {
+    const source = program(workflow, block);
     expect(source).toContain('node:');
     expect(source).not.toContain('node_modules');
     expect(source).not.toContain('PROJECT_API_KEY=');
@@ -71,7 +80,7 @@ test.each(['SETUP', 'HANDOFF', 'CLEANUP'])(
       input:
         "let calls=0;globalThis.fetch=()=>{calls++;throw new Error('NO_NETWORK');};" +
         "process.on('exit',()=>console.log('http-count='+calls));\n" +
-        program(workflow, name),
+        program(workflow, 'TRUSTED_CLOUD_' + name),
       env: { PATH: process.env.PATH, RUNNER_TEMP: temporary(), PROJECT_API_KEY: 'PRIVATE_CANARY' },
       encoding: 'utf8',
       timeout: 10_000,
@@ -86,6 +95,59 @@ test.each(['SETUP', 'HANDOFF', 'CLEANUP'])(
     expect(result.stdout + result.stderr).not.toContain('PRIVATE_CANARY');
   },
 );
+
+test.each(['PROVISION', 'FETCH_KEY'])(
+  'actual CI environment %s bundle refuses a missing key before any HTTP and prints no key',
+  (name) => {
+    const workflow = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
+    const result = spawnSync(process.execPath, ['--input-type=module'], {
+      input:
+        "let calls=0;globalThis.fetch=()=>{calls++;throw new Error('NO_NETWORK');};" +
+        "process.on('exit',()=>console.log('http-count='+calls));\n" +
+        program(workflow, 'CI_ENVIRONMENT_' + name),
+      env: {
+        PATH: process.env.PATH,
+        PROJECT_ID: 'fixture-project',
+        ENV_KEY: 'node-sdk-ci-1-1-n22',
+        ENV_ID: 'fixture-env',
+        GITHUB_OUTPUT: join(temporary(), 'output'),
+      },
+      encoding: 'utf8',
+      timeout: 10_000,
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('http-count=0\n');
+    expect(result.stderr).toContain('Missing CI environment variable: PROJECT_API_KEY.');
+  },
+);
+
+test.each(['PROVISION', 'FETCH_KEY', 'CLEANUP'])(
+  'CI_ENVIRONMENT_%s bundle spawns no child process',
+  (name) => {
+    const workflow = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
+    expect(program(workflow, 'CI_ENVIRONMENT_' + name)).not.toMatch(/child_process/u);
+  },
+);
+
+test.each([
+  ['cloud-lifecycle.mjs', "import '#scripts/github-output.mjs';\n"],
+  ['ci-environment.mjs', "import '#scripts/cloud-lifecycle.mjs';\n"],
+])('%s cannot import the other block set modules', (file, importLine) => {
+  const directory = fixture();
+  const path = join(directory, 'scripts', file);
+  writeFileSync(path, importLine + readFileSync(path, 'utf8'));
+  expect(() => generateCloudWorkflow({ root: directory })).toThrow(
+    'unsupported runtime dependency',
+  );
+});
+
+test('CI environment bundles are regenerated from the reviewed CI helper source', () => {
+  const directory = fixture();
+  const path = join(directory, 'scripts/ci-environment.mjs');
+  writeFileSync(path, readFileSync(path, 'utf8') + "\nglobalThis.CI_MARKER = 'reviewed-change';\n");
+  expect(generateCloudWorkflow({ root: directory })).toContain("CI_MARKER = 'reviewed-change'");
+});
 
 test('additional local runtime source cannot be silently embedded into the broad-key steps', () => {
   const directory = fixture();

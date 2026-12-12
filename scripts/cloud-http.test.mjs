@@ -75,6 +75,14 @@ test.each([401, 403, 404, 429, 500])(
   },
 );
 
+test('a gateway HTML error keeps its status with a null body', async () => {
+  const invoke = cloudControlRequest({
+    credential,
+    fetch: async () => new Response('<html>bad gateway</html>', { status: 502 }),
+  });
+  expect(await invoke(request)).toEqual({ status: 502, body: null });
+});
+
 test('empty successful deletion body stays null', async () => {
   const invoke = cloudControlRequest({
     credential,

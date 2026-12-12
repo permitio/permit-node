@@ -77,6 +77,14 @@ jobs:
           echo "::notice::UNAVAILABLE: integration and e2e coverage run only on pushes and same-repo PRs; no backend tests execute on this run."
 
       # ---------- Backend setup ----------
+      # Pre-checkout steps run on this pinned Node, not the runner's default one.
+      - name: Setup trusted Node runtime
+        if: env.BACKEND_REQUIRED == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22.13.0'
+          package-manager-cache: false
+
       # PROJECT_API_KEY and CI_PROJECT_ID are set only in the next two steps. They
       # run before checkout, so no repository or dependency code is running while
       # those values are in a step's environment. That is ordering, not isolation:
@@ -91,23 +99,172 @@ jobs:
           PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
           PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
         run: |
-          response=$(curl -sS --max-time 30 -w '\n%{http_code}' -X POST \
-            "https://api.permit.io/v2/projects/${PROJECT_ID}/envs" \
-            -H "Authorization: Bearer ${PROJECT_API_KEY}" \
-            -H 'Content-Type: application/json' \
-            -d "{\"key\":\"${ENV_KEY}\",\"name\":\"${ENV_KEY}\"}")
-          status=${response##*$'\n'}
-          body=${response%$'\n'*}
-          if [[ "$status" != 2* ]]; then
-            echo "::error::Creating env ${ENV_KEY} failed with HTTP ${status}: ${body}" >&2
-            exit 1
-          fi
-          env_id=$(jq -r '.id // empty' <<<"$body")
-          if [[ -z "$env_id" ]]; then
-            echo "::error::Creating env ${ENV_KEY} returned HTTP ${status} without an id: ${body}" >&2
-            exit 1
-          fi
-          echo "env_id=${env_id}" >> "$GITHUB_OUTPUT"
+          # BEGIN CI_ENVIRONMENT_PROVISION
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          // scripts/ci-environment.mjs
+          import { randomBytes as randomBytes2 } from 'node:crypto';
+
+          // scripts/cloud-http.mjs
+          var CLOUD_CONTROL_ORIGIN = 'https://api.permit.io';
+          function parseReplyBody(text, status) {
+            if (!text) return null;
+            try {
+              return JSON.parse(text);
+            } catch (error) {
+              if (status >= 200 && status < 300) throw error;
+              return null;
+            }
+          }
+          function cloudControlRequest({ credential, fetch: fetchBoundary = globalThis.fetch }) {
+            if (
+              typeof credential !== 'string' ||
+              !/^[\x21-\x7e]+$/u.test(credential) ||
+              typeof fetchBoundary !== 'function'
+            )
+              throw new Error('Cloud HTTP boundary requires an explicit valid step credential.');
+            return async ({ method, path, body, credential: scoped }) => {
+              try {
+                const selected = scoped ?? credential;
+                if (
+                  !['GET', 'POST', 'DELETE'].includes(method) ||
+                  typeof path !== 'string' ||
+                  !path.startsWith('/v2/') ||
+                  path.startsWith('//') ||
+                  path.includes('#') ||
+                  path.includes('\\') ||
+                  path
+                    .split('?')[0]
+                    .split('/')
+                    .some((part) => {
+                      const decoded = decodeURIComponent(part);
+                      return ['.', '..'].includes(decoded) || /[/\\]/u.test(decoded);
+                    }) ||
+                  typeof selected !== 'string' ||
+                  !/^[\x21-\x7e]+$/u.test(selected)
+                )
+                  throw new Error('Invalid cloud HTTP inputs.');
+                const target = new URL(path, CLOUD_CONTROL_ORIGIN);
+                if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/'))
+                  throw new Error('Invalid cloud HTTP destination.');
+                const response = await fetchBoundary(target, {
+                  method,
+                  redirect: 'error',
+                  signal: AbortSignal.timeout(3e4),
+                  headers: {
+                    authorization: `Bearer ${selected}`,
+                    'content-type': 'application/json',
+                  },
+                  ...(body === void 0 ? {} : { body: JSON.stringify(body) }),
+                });
+                if (
+                  !Number.isInteger(response.status) ||
+                  response.status < 100 ||
+                  response.status > 599
+                )
+                  throw new Error('Invalid cloud HTTP response status.');
+                const chunks = [];
+                let size = 0;
+                if (response.body) {
+                  const reader = response.body.getReader();
+                  try {
+                    for (;;) {
+                      const { value, done } = await reader.read();
+                      if (done) break;
+                      size += value.byteLength;
+                      if (size > 1024 * 1024) {
+                        await reader.cancel();
+                        throw new Error('Cloud HTTP response exceeds its size limit.');
+                      }
+                      chunks.push(Buffer.from(value));
+                    }
+                  } finally {
+                    reader.releaseLock();
+                  }
+                }
+                const text = Buffer.concat(chunks).toString('utf8');
+                return { status: response.status, body: parseReplyBody(text, response.status) };
+              } catch {
+                throw new Error(
+                  'Cloud control-plane operation failed; no raw response is reported.',
+                );
+              }
+            };
+          }
+
+          // scripts/github-output.mjs
+          import { randomBytes } from 'node:crypto';
+          import { appendFileSync } from 'node:fs';
+          var namePattern = /^[A-Za-z_][A-Za-z0-9_-]*$/u;
+          function formatGithubOutput({ name, value, delimiter }) {
+            if (!namePattern.test(name)) throw new Error('Invalid GitHub output name.');
+            if (value.includes(delimiter))
+              throw new Error('GitHub output value contains its delimiter.');
+            return `${name}<<${delimiter}
+          ${value}
+          ${delimiter}
+          `;
+          }
+          function appendGithubOutput({ file, name, value }) {
+            if (!file) throw new Error('GITHUB_OUTPUT is not set; cannot record a step output.');
+            const delimiter = `ghadelimiter_${randomBytes(16).toString('hex')}`;
+            appendFileSync(file, formatGithubOutput({ name, value, delimiter }));
+          }
+
+          // scripts/ci-environment.mjs
+          var diagnosticLimit = 500;
+          function requireEnv(env, names) {
+            for (const name of names) {
+              if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
+            }
+          }
+          function isSuccess(status) {
+            return typeof status === 'number' && status >= 200 && status < 300;
+          }
+          function reportHttpFailure(operation, status, body) {
+            const token = randomBytes2(16).toString('hex');
+            console.error(`::error::${operation} failed with HTTP ${status}.`);
+            console.error(`::stop-commands::${token}`);
+            console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
+            console.error(`::${token}::`);
+          }
+          function clientFor(env, fetch) {
+            requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
+            return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+          }
+          async function provisionEnvironment({ env, fetch }) {
+            requireEnv(env, ['ENV_KEY']);
+            const request = clientFor(env, fetch);
+            const reply = await request({
+              method: 'POST',
+              path: `/v2/projects/${env.PROJECT_ID}/envs`,
+              body: { key: env.ENV_KEY, name: env.ENV_KEY },
+            });
+            if (!isSuccess(reply.status)) {
+              reportHttpFailure(`Creating env ${env.ENV_KEY}`, reply.status, reply.body);
+              return 1;
+            }
+            const envId = reply.body?.id;
+            if (typeof envId !== 'string' || envId === '') {
+              console.error(`::error::Creating env ${env.ENV_KEY} returned no id.`);
+              return 1;
+            }
+            appendGithubOutput({ file: env.GITHUB_OUTPUT, name: 'env_id', value: envId });
+            return 0;
+          }
+          async function runCiEnvironment(name, operation, env, fetch = globalThis.fetch) {
+            try {
+              return await operation({ env, fetch });
+            } catch (error) {
+              console.error(`::error::CI environment ${name} failed: ${error.message}`);
+              return 1;
+            }
+          }
+
+          // scripts/cloud-workflow-entry.mjs
+          process.exitCode = await runCiEnvironment('provision', provisionEnvironment, process.env);
+          NODE
+          # END CI_ENVIRONMENT_PROVISION
 
       # The key goes to a step output, not $GITHUB_ENV, so only the steps that
       # name it get it: the PDP, and the integration and e2e tests.
@@ -120,24 +277,194 @@ jobs:
           PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
           ENV_ID: ${{ steps.provision.outputs.env_id }}
         run: |
-          response=$(curl -sS --max-time 30 --retry 3 -w '\n%{http_code}' \
-            "https://api.permit.io/v2/api-key/${PROJECT_ID}/${ENV_ID}" \
-            -H "Authorization: Bearer ${PROJECT_API_KEY}")
-          status=${response##*$'\n'}
-          body=${response%$'\n'*}
-          # A successful body holds the key, so it is printed only on HTTP errors.
-          if [[ "$status" != 2* ]]; then
-            echo "::error::Fetching the API key of env ${ENV_KEY} failed with HTTP ${status}: ${body}" >&2
-            exit 1
-          fi
-          env_api_key=$(jq -r '.secret // empty' <<<"$body")
-          if [[ -z "$env_api_key" ]]; then
-            echo "::error::The API key response for env ${ENV_KEY} (HTTP ${status}) has no secret field." >&2
-            exit 1
-          fi
-          # Mask BEFORE writing the output so it is redacted everywhere.
-          echo "::add-mask::${env_api_key}"
-          echo "api_key=${env_api_key}" >> "$GITHUB_OUTPUT"
+          # BEGIN CI_ENVIRONMENT_FETCH_KEY
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          // scripts/ci-environment.mjs
+          import { randomBytes as randomBytes2 } from 'node:crypto';
+          import { setTimeout as sleep } from 'node:timers/promises';
+
+          // scripts/cloud-http.mjs
+          var CLOUD_CONTROL_ORIGIN = 'https://api.permit.io';
+          function parseReplyBody(text, status) {
+            if (!text) return null;
+            try {
+              return JSON.parse(text);
+            } catch (error) {
+              if (status >= 200 && status < 300) throw error;
+              return null;
+            }
+          }
+          function cloudControlRequest({ credential, fetch: fetchBoundary = globalThis.fetch }) {
+            if (
+              typeof credential !== 'string' ||
+              !/^[\x21-\x7e]+$/u.test(credential) ||
+              typeof fetchBoundary !== 'function'
+            )
+              throw new Error('Cloud HTTP boundary requires an explicit valid step credential.');
+            return async ({ method, path, body, credential: scoped }) => {
+              try {
+                const selected = scoped ?? credential;
+                if (
+                  !['GET', 'POST', 'DELETE'].includes(method) ||
+                  typeof path !== 'string' ||
+                  !path.startsWith('/v2/') ||
+                  path.startsWith('//') ||
+                  path.includes('#') ||
+                  path.includes('\\') ||
+                  path
+                    .split('?')[0]
+                    .split('/')
+                    .some((part) => {
+                      const decoded = decodeURIComponent(part);
+                      return ['.', '..'].includes(decoded) || /[/\\]/u.test(decoded);
+                    }) ||
+                  typeof selected !== 'string' ||
+                  !/^[\x21-\x7e]+$/u.test(selected)
+                )
+                  throw new Error('Invalid cloud HTTP inputs.');
+                const target = new URL(path, CLOUD_CONTROL_ORIGIN);
+                if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/'))
+                  throw new Error('Invalid cloud HTTP destination.');
+                const response = await fetchBoundary(target, {
+                  method,
+                  redirect: 'error',
+                  signal: AbortSignal.timeout(3e4),
+                  headers: {
+                    authorization: `Bearer ${selected}`,
+                    'content-type': 'application/json',
+                  },
+                  ...(body === void 0 ? {} : { body: JSON.stringify(body) }),
+                });
+                if (
+                  !Number.isInteger(response.status) ||
+                  response.status < 100 ||
+                  response.status > 599
+                )
+                  throw new Error('Invalid cloud HTTP response status.');
+                const chunks = [];
+                let size = 0;
+                if (response.body) {
+                  const reader = response.body.getReader();
+                  try {
+                    for (;;) {
+                      const { value, done } = await reader.read();
+                      if (done) break;
+                      size += value.byteLength;
+                      if (size > 1024 * 1024) {
+                        await reader.cancel();
+                        throw new Error('Cloud HTTP response exceeds its size limit.');
+                      }
+                      chunks.push(Buffer.from(value));
+                    }
+                  } finally {
+                    reader.releaseLock();
+                  }
+                }
+                const text = Buffer.concat(chunks).toString('utf8');
+                return { status: response.status, body: parseReplyBody(text, response.status) };
+              } catch {
+                throw new Error(
+                  'Cloud control-plane operation failed; no raw response is reported.',
+                );
+              }
+            };
+          }
+
+          // scripts/github-output.mjs
+          import { randomBytes } from 'node:crypto';
+          import { appendFileSync } from 'node:fs';
+          var namePattern = /^[A-Za-z_][A-Za-z0-9_-]*$/u;
+          function formatGithubOutput({ name, value, delimiter }) {
+            if (!namePattern.test(name)) throw new Error('Invalid GitHub output name.');
+            if (value.includes(delimiter))
+              throw new Error('GitHub output value contains its delimiter.');
+            return `${name}<<${delimiter}
+          ${value}
+          ${delimiter}
+          `;
+          }
+          function appendGithubOutput({ file, name, value }) {
+            if (!file) throw new Error('GITHUB_OUTPUT is not set; cannot record a step output.');
+            const delimiter = `ghadelimiter_${randomBytes(16).toString('hex')}`;
+            appendFileSync(file, formatGithubOutput({ name, value, delimiter }));
+          }
+
+          // scripts/ci-environment.mjs
+          var maxAttempts = 4;
+          var retryableStatuses = [408, 429, 500, 502, 503, 504];
+          var diagnosticLimit = 500;
+          var secretPattern = /^[\x21-\x7e]+$/u;
+          function requireEnv(env, names) {
+            for (const name of names) {
+              if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
+            }
+          }
+          function isSuccess(status) {
+            return typeof status === 'number' && status >= 200 && status < 300;
+          }
+          async function requestWithRetries(send, retryDelayMs) {
+            for (let attempt = 1; ; attempt += 1) {
+              const last = attempt === maxAttempts;
+              try {
+                const reply = await send();
+                if (last || !retryableStatuses.includes(reply.status)) return reply;
+              } catch (error) {
+                if (last) throw error;
+              }
+              await sleep(retryDelayMs * attempt);
+            }
+          }
+          function reportHttpFailure(operation, status, body) {
+            const token = randomBytes2(16).toString('hex');
+            console.error(`::error::${operation} failed with HTTP ${status}.`);
+            console.error(`::stop-commands::${token}`);
+            console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
+            console.error(`::${token}::`);
+          }
+          function clientFor(env, fetch) {
+            requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
+            return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+          }
+          async function fetchEnvironmentKey({ env, fetch, retryDelayMs = 1e3 }) {
+            requireEnv(env, ['ENV_KEY', 'ENV_ID']);
+            const request = clientFor(env, fetch);
+            const reply = await requestWithRetries(
+              () => request({ method: 'GET', path: `/v2/api-key/${env.PROJECT_ID}/${env.ENV_ID}` }),
+              retryDelayMs,
+            );
+            if (!isSuccess(reply.status)) {
+              reportHttpFailure(
+                `Fetching the API key of env ${env.ENV_KEY}`,
+                reply.status,
+                reply.body,
+              );
+              return 1;
+            }
+            const secret = reply.body?.secret;
+            if (typeof secret !== 'string' || !secretPattern.test(secret)) {
+              console.error(
+                `::error::The API key response for env ${env.ENV_KEY} has no usable secret.`,
+              );
+              return 1;
+            }
+            console.log(`::add-mask::${secret}`);
+            appendGithubOutput({ file: env.GITHUB_OUTPUT, name: 'api_key', value: secret });
+            return 0;
+          }
+          async function runCiEnvironment(name, operation, env, fetch = globalThis.fetch) {
+            try {
+              return await operation({ env, fetch });
+            } catch (error) {
+              console.error(`::error::CI environment ${name} failed: ${error.message}`);
+              return 1;
+            }
+          }
+
+          // scripts/cloud-workflow-entry.mjs
+          process.exitCode = await runCiEnvironment('fetch-key', fetchEnvironmentKey, process.env);
+          NODE
+          # END CI_ENVIRONMENT_FETCH_KEY
 
       # 7766 is the PDP API. 8181 is the PDP's OPA, which the SDK derives from
       # the PDP URL for the rbac spec's useOpa checks.
@@ -243,9 +570,10 @@ jobs:
           echo "::endgroup::"
 
   # Runs after every test leg, including failed and cancelled ones. This job has
-  # no checkout and runs only curl, so no repository or dependency code runs in
-  # the job that holds the project key. (In the test job, the provisioning steps
-  # share a job with repository code; only step order separates them there.)
+  # no checkout and runs only the bundled cleanup script, so no repository or
+  # dependency code runs in the job that holds the project key. (In the test job,
+  # the provisioning steps share a job with repository code; only step order
+  # separates them there.)
   cleanup:
     name: Delete temp Permit envs
     needs: test
@@ -256,6 +584,14 @@ jobs:
       # Keep in sync with the test job's node labels.
       NODE_LABELS: 22 24 lts
     steps:
+      # Pre-checkout step: the trusted Node runtime runs the bundled cleanup script.
+      - name: Setup trusted Node runtime
+        if: env.BACKEND_REQUIRED == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22.13.0'
+          package-manager-cache: false
+
       # A 404 means the env was never created or is already gone. Attempt every
       # owned deletion and fail the gate if any environment still needs removal.
       - name: Delete temp Permit envs
@@ -265,72 +601,23 @@ jobs:
           PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
           ENV_KEY_PREFIX: node-sdk-ci-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          # Without both secrets the test job fails before provisioning anything.
-          if [[ -z "$PROJECT_API_KEY" || -z "$PROJECT_ID" ]]; then
-            echo "::notice::Backend secrets are not set; no temp env was provisioned."
-            exit 0
-          fi
-          failures=0
-          for node_label in $NODE_LABELS; do
-            env_key="${ENV_KEY_PREFIX}-n${node_label}"
-            status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 --retry 3 -X DELETE \
-              "https://api.permit.io/v2/projects/${PROJECT_ID}/envs/${env_key}" \
-              -H "Authorization: Bearer ${PROJECT_API_KEY}") || status=000
-            case "$status" in
-              2??) echo "Deleted temp env ${env_key}." ;;
-              404) echo "Temp env ${env_key} does not exist; nothing to delete." ;;
-              *)
-                echo "::error::Temp env ${env_key} was not deleted (HTTP ${status});" \
-                  "delete it from project ${PROJECT_ID} manually." >&2
-                failures=$((failures + 1))
-                ;;
-            esac
-          done
-          if [[ "$failures" -ne 0 ]]; then
-            exit 1
-          fi
-
-  cloud-setup:
-    name: Owned cloud SDK fixture
-    needs: candidate
-    if: >-
-      github.repository == 'permitio/permit-node' &&
-      (github.event_name == 'push' ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
-    steps:
-      - name: Setup trusted Node runtime
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '22.13.0'
-          package-manager-cache: false
-      - name: Provision and verify public cloud fixture before checkout
-        env:
-          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
-        run: |
-          # BEGIN TRUSTED_CLOUD_SETUP
+          # BEGIN CI_ENVIRONMENT_CLEANUP
           set -euo pipefail
           node --input-type=module <<'NODE'
-          // scripts/cloud-lifecycle.mjs
-          import {
-            appendFileSync,
-            lstatSync,
-            mkdirSync,
-            readFileSync,
-            realpathSync,
-            renameSync,
-            writeFileSync,
-          } from 'node:fs';
-          import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
-          import { isAbsolute, join, resolve, sep } from 'node:path';
+          // scripts/ci-environment.mjs
+          import { setTimeout as sleep } from 'node:timers/promises';
 
           // scripts/cloud-http.mjs
           var CLOUD_CONTROL_ORIGIN = 'https://api.permit.io';
+          function parseReplyBody(text, status) {
+            if (!text) return null;
+            try {
+              return JSON.parse(text);
+            } catch (error) {
+              if (status >= 200 && status < 300) throw error;
+              return null;
+            }
+          }
           function cloudControlRequest({ credential, fetch: fetchBoundary = globalThis.fetch }) {
             if (
               typeof credential !== 'string' ||
@@ -398,7 +685,211 @@ jobs:
                   }
                 }
                 const text = Buffer.concat(chunks).toString('utf8');
-                return { status: response.status, body: text ? JSON.parse(text) : null };
+                return { status: response.status, body: parseReplyBody(text, response.status) };
+              } catch {
+                throw new Error(
+                  'Cloud control-plane operation failed; no raw response is reported.',
+                );
+              }
+            };
+          }
+
+          // scripts/ci-environment.mjs
+          var maxAttempts = 4;
+          var retryableStatuses = [408, 429, 500, 502, 503, 504];
+          function requireEnv(env, names) {
+            for (const name of names) {
+              if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
+            }
+          }
+          function isSuccess(status) {
+            return typeof status === 'number' && status >= 200 && status < 300;
+          }
+          async function requestWithRetries(send, retryDelayMs) {
+            for (let attempt = 1; ; attempt += 1) {
+              const last = attempt === maxAttempts;
+              try {
+                const reply = await send();
+                if (last || !retryableStatuses.includes(reply.status)) return reply;
+              } catch (error) {
+                if (last) throw error;
+              }
+              await sleep(retryDelayMs * attempt);
+            }
+          }
+          function clientFor(env, fetch) {
+            requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
+            return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+          }
+          async function cleanupEnvironments({ env, fetch, retryDelayMs = 1e3 }) {
+            if (!env.PROJECT_API_KEY || !env.PROJECT_ID) {
+              console.log('::notice::Backend secrets are not set; no temp env was provisioned.');
+              return 0;
+            }
+            requireEnv(env, ['ENV_KEY_PREFIX', 'NODE_LABELS']);
+            const request = clientFor(env, fetch);
+            let failures = 0;
+            for (const label of env.NODE_LABELS.split(/\s+/u).filter(Boolean)) {
+              const key = `${env.ENV_KEY_PREFIX}-n${label}`;
+              let reply;
+              try {
+                reply = await requestWithRetries(
+                  () =>
+                    request({
+                      method: 'DELETE',
+                      path: `/v2/projects/${env.PROJECT_ID}/envs/${key}`,
+                    }),
+                  retryDelayMs,
+                );
+              } catch {
+                reply = void 0;
+              }
+              const status = reply?.status;
+              if (isSuccess(status)) {
+                console.log(`Deleted temp env ${key}.`);
+              } else if (status === 404) {
+                console.log(`Temp env ${key} does not exist; nothing to delete.`);
+              } else {
+                const response = status === void 0 ? 'no HTTP response' : `HTTP ${status}`;
+                const action = `delete it from project ${env.PROJECT_ID} manually.`;
+                console.error(`::error::Temp env ${key} was not deleted (${response}); ${action}`);
+                failures += 1;
+              }
+            }
+            return failures === 0 ? 0 : 1;
+          }
+          async function runCiEnvironment(name, operation, env, fetch = globalThis.fetch) {
+            try {
+              return await operation({ env, fetch });
+            } catch (error) {
+              console.error(`::error::CI environment ${name} failed: ${error.message}`);
+              return 1;
+            }
+          }
+
+          // scripts/cloud-workflow-entry.mjs
+          process.exitCode = await runCiEnvironment('cleanup', cleanupEnvironments, process.env);
+          NODE
+          # END CI_ENVIRONMENT_CLEANUP
+
+  cloud-setup:
+    name: Owned cloud SDK fixture
+    needs: candidate
+    if: >-
+      github.repository == 'permitio/permit-node' &&
+      (github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+    steps:
+      - name: Setup trusted Node runtime
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22.13.0'
+          package-manager-cache: false
+      - name: Provision and verify public cloud fixture before checkout
+        env:
+          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
+          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+        run: |
+          # BEGIN TRUSTED_CLOUD_SETUP
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          // scripts/cloud-lifecycle.mjs
+          import {
+            appendFileSync,
+            lstatSync,
+            mkdirSync,
+            readFileSync,
+            realpathSync,
+            renameSync,
+            writeFileSync,
+          } from 'node:fs';
+          import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
+          import { isAbsolute, join, resolve, sep } from 'node:path';
+
+          // scripts/cloud-http.mjs
+          var CLOUD_CONTROL_ORIGIN = 'https://api.permit.io';
+          function parseReplyBody(text, status) {
+            if (!text) return null;
+            try {
+              return JSON.parse(text);
+            } catch (error) {
+              if (status >= 200 && status < 300) throw error;
+              return null;
+            }
+          }
+          function cloudControlRequest({ credential, fetch: fetchBoundary = globalThis.fetch }) {
+            if (
+              typeof credential !== 'string' ||
+              !/^[\x21-\x7e]+$/u.test(credential) ||
+              typeof fetchBoundary !== 'function'
+            )
+              throw new Error('Cloud HTTP boundary requires an explicit valid step credential.');
+            return async ({ method, path, body, credential: scoped }) => {
+              try {
+                const selected = scoped ?? credential;
+                if (
+                  !['GET', 'POST', 'DELETE'].includes(method) ||
+                  typeof path !== 'string' ||
+                  !path.startsWith('/v2/') ||
+                  path.startsWith('//') ||
+                  path.includes('#') ||
+                  path.includes('\\') ||
+                  path
+                    .split('?')[0]
+                    .split('/')
+                    .some((part) => {
+                      const decoded = decodeURIComponent(part);
+                      return ['.', '..'].includes(decoded) || /[/\\]/u.test(decoded);
+                    }) ||
+                  typeof selected !== 'string' ||
+                  !/^[\x21-\x7e]+$/u.test(selected)
+                )
+                  throw new Error('Invalid cloud HTTP inputs.');
+                const target = new URL(path, CLOUD_CONTROL_ORIGIN);
+                if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/'))
+                  throw new Error('Invalid cloud HTTP destination.');
+                const response = await fetchBoundary(target, {
+                  method,
+                  redirect: 'error',
+                  signal: AbortSignal.timeout(3e4),
+                  headers: {
+                    authorization: `Bearer ${selected}`,
+                    'content-type': 'application/json',
+                  },
+                  ...(body === void 0 ? {} : { body: JSON.stringify(body) }),
+                });
+                if (
+                  !Number.isInteger(response.status) ||
+                  response.status < 100 ||
+                  response.status > 599
+                )
+                  throw new Error('Invalid cloud HTTP response status.');
+                const chunks = [];
+                let size = 0;
+                if (response.body) {
+                  const reader = response.body.getReader();
+                  try {
+                    for (;;) {
+                      const { value, done } = await reader.read();
+                      if (done) break;
+                      size += value.byteLength;
+                      if (size > 1024 * 1024) {
+                        await reader.cancel();
+                        throw new Error('Cloud HTTP response exceeds its size limit.');
+                      }
+                      chunks.push(Buffer.from(value));
+                    }
+                  } finally {
+                    reader.releaseLock();
+                  }
+                }
+                const text = Buffer.concat(chunks).toString('utf8');
+                return { status: response.status, body: parseReplyBody(text, response.status) };
               } catch {
                 throw new Error(
                   'Cloud control-plane operation failed; no raw response is reported.',
@@ -1770,6 +2261,15 @@ jobs:
 
           // scripts/cloud-http.mjs
           var CLOUD_CONTROL_ORIGIN = 'https://api.permit.io';
+          function parseReplyBody(text, status) {
+            if (!text) return null;
+            try {
+              return JSON.parse(text);
+            } catch (error) {
+              if (status >= 200 && status < 300) throw error;
+              return null;
+            }
+          }
           function cloudControlRequest({ credential, fetch: fetchBoundary = globalThis.fetch }) {
             if (
               typeof credential !== 'string' ||
@@ -1837,7 +2337,7 @@ jobs:
                   }
                 }
                 const text = Buffer.concat(chunks).toString('utf8');
-                return { status: response.status, body: text ? JSON.parse(text) : null };
+                return { status: response.status, body: parseReplyBody(text, response.status) };
               } catch {
                 throw new Error(
                   'Cloud control-plane operation failed; no raw response is reported.',
@@ -2446,6 +2946,15 @@ jobs:
 
           // scripts/cloud-http.mjs
           var CLOUD_CONTROL_ORIGIN = 'https://api.permit.io';
+          function parseReplyBody(text, status) {
+            if (!text) return null;
+            try {
+              return JSON.parse(text);
+            } catch (error) {
+              if (status >= 200 && status < 300) throw error;
+              return null;
+            }
+          }
           function cloudControlRequest({ credential, fetch: fetchBoundary = globalThis.fetch }) {
             if (
               typeof credential !== 'string' ||
@@ -2513,7 +3022,7 @@ jobs:
                   }
                 }
                 const text = Buffer.concat(chunks).toString('utf8');
-                return { status: response.status, body: text ? JSON.parse(text) : null };
+                return { status: response.status, body: parseReplyBody(text, response.status) };
               } catch {
                 throw new Error(
                   'Cloud control-plane operation failed; no raw response is reported.',

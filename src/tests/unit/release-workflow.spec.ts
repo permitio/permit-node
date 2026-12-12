@@ -267,47 +267,6 @@ test('publish without a chosen dist-tag cannot publish', () => {
 });
 
 const ci = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
-const cleanupBlock = ci
-  .split('      - name: Delete temp Permit envs\n')[1]
-  ?.split(/\n {2}[a-z][a-z0-9-]*:/u)[0]
-  ?.split('        run: |\n')[1];
-if (!cleanupBlock) throw new Error('Cannot find owned-environment cleanup script.');
-const cleanupScript = cleanupBlock.replace(/^ {10}/gm, '');
-
-for (const [statuses, expected] of [
-  [['200', '404'], 0],
-  [['500', '204'], 1],
-  [['404', '503'], 1],
-  [['network', '404'], 1],
-] as const) {
-  test(`cleanup attempts both environments and reports ${statuses.join(', ')}`, () => {
-    const f = fixture();
-    writeFileSync(
-      join(f.cwd, 'bin/curl'),
-      `#!/bin/bash
-set -euo pipefail
-count=0
-if [[ -f calls ]]; then count=$(cat calls); fi
-count=$((count + 1))
-printf '%s' "$count" > calls
-if [[ "$count" == "1" ]]; then status='${statuses[0]}'; else status='${statuses[1]}'; fi
-if [[ "$status" == "network" ]]; then exit 42; fi
-printf '%s' "$status"
-`,
-      { mode: 0o755 },
-    );
-    const result = f.run(cleanupScript, {
-      NODE_LABELS: '22 24',
-      ENV_KEY_PREFIX: 'owned-fixture',
-      PROJECT_ID: 'fixture',
-      PROJECT_API_KEY: 'fixture',
-    });
-    expect(result.status, result.stderr).toBe(expected);
-    expect(readFileSync(join(f.cwd, 'calls'), 'utf8')).toBe('2');
-    if (expected === 1) expect(result.stderr).toContain('::error::Temp env owned-fixture-');
-  });
-}
-
 test('required aggregates always evaluate missing or failed dependencies', () => {
   const candidate = readFileSync(join(root, '.github/workflows/release-candidate.yaml'), 'utf8');
   for (const [source, job] of [

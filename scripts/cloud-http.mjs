@@ -1,5 +1,17 @@
 const CLOUD_CONTROL_ORIGIN = 'https://api.permit.io';
 
+// Gateways answer errors with HTML. The status is still meaningful, so a non-2xx body that is not
+// JSON becomes null and the caller reports the status; a 2xx body must be JSON.
+function parseReplyBody(text, status) {
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    if (status >= 200 && status < 300) throw error;
+    return null;
+  }
+}
+
 /**
  * Creates a bounded public HTTP boundary with explicit credential ownership and no raw diagnostics.
  * @param options - Trusted step-only credential and the fetch network boundary.
@@ -67,7 +79,7 @@ export function cloudControlRequest({ credential, fetch: fetchBoundary = globalT
         }
       }
       const text = Buffer.concat(chunks).toString('utf8');
-      return { status: response.status, body: text ? JSON.parse(text) : null };
+      return { status: response.status, body: parseReplyBody(text, response.status) };
     } catch {
       throw new Error('Cloud control-plane operation failed; no raw response is reported.');
     }
