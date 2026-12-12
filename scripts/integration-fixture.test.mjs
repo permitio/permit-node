@@ -215,7 +215,7 @@ test('a supplied wrong-scope key fails without writing any fixture', async () =>
   expect(fixture.projects.size).toBe(1);
 }, 20_000);
 
-test('owned projects and environments are removed and verified without deleting the supplied project', async () => {
+test('removes and verifies owned projects and environments, not the supplied project', async () => {
   const fixture = await integrationFixture();
   const run = await runIntegration(fixture, {
     ORG_PDP_API_KEY: 'org-key',

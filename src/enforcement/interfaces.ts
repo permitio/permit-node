@@ -50,7 +50,8 @@ export interface IUser {
    */
   email?: string;
   /**
-   * Custom attributes associated with the user, which can be used in ABAC (Attribute-Based Access Control).
+   * Custom attributes associated with the user, which can be used in ABAC (Attribute-Based Access
+   * Control).
    */
   attributes?: Dict;
 }
@@ -82,7 +83,8 @@ export interface IResource {
   key?: string;
   /**
    * The tenant under which the resource is defined.
-   * The permissions service is multi-tenant by default, so a resource must be associated with a tenant.
+   * The permissions service is multi-tenant by default, so a resource must be associated with a
+   * tenant.
    */
   tenant?: string;
   /**

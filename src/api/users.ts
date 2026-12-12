@@ -131,9 +131,11 @@ export interface IUsersApi extends IWaitForSync {
    * Retrieves a list of users.
    *
    * @param params Filtering and pagination options, @see {@link IUsersListParams}
-   * @returns A promise that resolves to a PaginatedResultUserRead object containing the list of users.
+   * @returns A promise that resolves to a PaginatedResultUserRead object containing the list of
+   *   users.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   list<Attributes extends object = object>(
     params?: IUsersListParams,
@@ -145,7 +147,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param userKey The key of the user.
    * @returns A promise that resolves to the user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   get<Attributes extends object = object>(userKey: string): Promise<UserRead<Attributes>>;
 
@@ -156,7 +159,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param userKey The key of the user.
    * @returns A promise that resolves to the user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getByKey<Attributes extends object = object>(userKey: string): Promise<UserRead<Attributes>>;
 
@@ -167,7 +171,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param userId The ID of the user.
    * @returns A promise that resolves to the user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getById<Attributes extends object = object>(userId: string): Promise<UserRead<Attributes>>;
 
@@ -177,7 +182,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param userData The data for the new user.
    * @returns A promise that resolves to the created user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create<Attributes extends object = object>(userData: UserCreate): Promise<UserRead<Attributes>>;
 
@@ -188,7 +194,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param userData The updated data for the user.
    * @returns A promise that resolves to the updated user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   update<Attributes extends object = object>(
     userKey: string,
@@ -205,7 +212,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param userData - The data of the user to be synchronized.
    * @returns A promise that resolves with the result of the user creation or update operation.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   sync<Attributes extends object = object>(
     userData: UserCreate,
@@ -217,7 +225,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param userKey The key of the user to delete.
    * @returns A promise that resolves when the user is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(userKey: string): Promise<void>;
 
@@ -227,7 +236,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param assignment - The role assignment details.
    * @returns A promise that resolves with the assigned role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   assignRole(assignment: RoleAssignmentCreate): Promise<RoleAssignmentRead>;
 
@@ -237,7 +247,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param unassignment - The role unassignment details.
    * @returns A promise that resolves when the role is successfully unassigned from the user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   unassignRole(unassignment: RoleAssignmentRemove): Promise<void>;
 
@@ -249,7 +260,8 @@ export interface IUsersApi extends IWaitForSync {
    * @returns Plain role assignment rows, or detailed rows when `detailed` is true; when
    * `includeTotalCount` is true, the counted page of those rows instead.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getAssignedRoles<T extends IGetUserRoles>(params: T): Promise<ReturnIGetUserRolesType<T>>;
 
@@ -259,7 +271,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param users The array of users to create.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   bulkUserCreate(users: UserCreate[]): Promise<object>;
 
@@ -269,7 +282,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param userKeys The array of user keys to delete.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   bulkUserDelete(userKeys: string[]): Promise<object>;
 
@@ -281,7 +295,8 @@ export interface IUsersApi extends IWaitForSync {
    * @param users The array of users to replace.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   bulkUserReplace(users: UserCreate[]): Promise<object>;
 }
@@ -322,9 +337,11 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * Retrieves a list of users.
    *
    * @param params Filtering and pagination options, @see {@link IUsersListParams}
-   * @returns A promise that resolves to a PaginatedResultUserRead object containing the list of users.
+   * @returns A promise that resolves to a PaginatedResultUserRead object containing the list of
+   *   users.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async list<Attributes extends object = object>(
     params?: IUsersListParams,
@@ -352,7 +369,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param userKey The key of the user.
    * @returns A promise that resolves to the user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async get<Attributes extends object = object>(
     userKey: string,
@@ -378,7 +396,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param userKey The key of the user.
    * @returns A promise that resolves to the user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getByKey<Attributes extends object = object>(
     userKey: string,
@@ -393,7 +412,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param userId The ID of the user.
    * @returns A promise that resolves to the user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getById<Attributes extends object = object>(
     userId: string,
@@ -407,7 +427,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param userData The data for the new user.
    * @returns A promise that resolves to the created user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create<Attributes extends object = object>(
     userData: UserCreate,
@@ -433,7 +454,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param userData The updated data for the user.
    * @returns A promise that resolves to the updated user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async update<Attributes extends object = object>(
     userKey: string,
@@ -464,7 +486,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param userData - The data of the user to be synchronized.
    * @returns A promise that resolves with the result of the user creation or update operation.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async sync<Attributes extends object = object>(
     userData: UserCreate,
@@ -492,7 +515,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param userKey The key of the user to delete.
    * @returns A promise that resolves when the user is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(userKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -513,7 +537,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param assignment - The role assignment details.
    * @returns A promise that resolves with the assigned role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async assignRole(assignment: RoleAssignmentCreate): Promise<RoleAssignmentRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -536,7 +561,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param unassignment - The role unassignment details.
    * @returns A promise that resolves when the role is successfully unassigned from the user.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async unassignRole(unassignment: RoleAssignmentRemove): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -557,7 +583,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param users The array of users to create.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async bulkUserCreate(users: UserCreate[]): Promise<object> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -582,7 +609,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param userKeys The array of user keys to delete.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async bulkUserDelete(userKeys: string[]): Promise<object> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -609,7 +637,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @param users The array of users to replace.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async bulkUserReplace(users: UserCreate[]): Promise<object> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -636,7 +665,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @returns Plain role assignment rows, or detailed rows when `detailed` is true; when
    * `includeTotalCount` is true, the counted page of those rows instead.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getAssignedRoles<T extends IGetUserRoles>(
     params: T,

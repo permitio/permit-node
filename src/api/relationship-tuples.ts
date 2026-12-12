@@ -70,7 +70,8 @@ export interface IRelationshipTuplesApi extends IWaitForSync {
    * @param params - The filters and pagination options for listing role createments.
    * @returns A promise that resolves with an array of role createments.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   list(params: IListRelationshipTuples): Promise<RelationshipTupleRead[]>;
 
@@ -93,7 +94,8 @@ export interface IRelationshipTuplesApi extends IWaitForSync {
    * @param tuple - The tuple to create
    * @returns A promise that resolves to the created relationship tuple.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create(tuple: RelationshipTupleCreate): Promise<RelationshipTupleRead>;
 
@@ -103,7 +105,8 @@ export interface IRelationshipTuplesApi extends IWaitForSync {
    * @param tuple - The tuple to delete
    * @returns A promise that resolves when the tuple is successfully deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(tuple: RelationshipTupleDelete): Promise<void>;
 
@@ -115,7 +118,8 @@ export interface IRelationshipTuplesApi extends IWaitForSync {
    * @param tuples - The relationship tuples to create.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   bulkRelationshipTuples(tuples: RelationshipTupleCreate[]): Promise<object>;
 
@@ -127,7 +131,8 @@ export interface IRelationshipTuplesApi extends IWaitForSync {
    * @param tuples - The relationship tuples to delete.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   bulkUnRelationshipTuples(tuples: RelationshipTupleDelete[]): Promise<object>;
 }
@@ -202,7 +207,8 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
    * @param params - The filters and pagination options for listing role createments.
    * @returns A promise that resolves with an array of role createments.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async list(params: IListRelationshipTuples): Promise<RelationshipTupleRead[]> {
     const { page = 1, perPage = 100, ...filters } = { ...params };
@@ -230,7 +236,8 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
    * @param tuple - The tuple to create
    * @returns A promise that resolves to the created relationship tuple.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create(tuple: RelationshipTupleCreate): Promise<RelationshipTupleRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -253,7 +260,8 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
    * @param tuple - The tuple to delete
    * @returns A promise that resolves when the tuple is successfully deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(tuple: RelationshipTupleDelete): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -278,7 +286,8 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
    * @param tuples - The relationship tuples to create.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async bulkRelationshipTuples(tuples: RelationshipTupleCreate[]): Promise<object> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -305,7 +314,8 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
    * @param tuples - The relationship tuples to delete.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async bulkUnRelationshipTuples(tuples: RelationshipTupleDelete[]): Promise<object> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

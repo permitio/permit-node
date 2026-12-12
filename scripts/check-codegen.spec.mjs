@@ -125,9 +125,15 @@ for (const [name, source] of Object.entries(config.types)) {
   fs.writeFileSync(path.join(types, name), source);
 }
 for (let i = Object.keys(config.types).length; i < 344; i++) {
-  fs.writeFileSync(path.join(types, 'filler-' + i + '.ts'), 'export interface Filler { value: string; }');
+  fs.writeFileSync(path.join(types, 'filler-' + i + '.ts'),
+    'export interface Filler { value: string; }');
 }
-fs.writeFileSync(path.join(out, 'common.ts'), "export const createRequestFunction = () => { return <T, R>(axios, basePath): Promise<R> => { const url = (axios.defaults.baseURL ? '' : configuration?.basePath ?? basePath) + axiosArgs.url; return axios.request<T, R>(axiosRequestArgs) as Promise<R>; }; };");
+fs.writeFileSync(path.join(out, 'common.ts'),
+  "export const createRequestFunction = () => { " +
+  "return <T, R>(axios, basePath): Promise<R> => { " +
+  "const url = (axios.defaults.baseURL ? '' : configuration?.basePath ?? basePath) + " +
+  "axiosArgs.url; " +
+  "return axios.request<T, R>(axiosRequestArgs) as Promise<R>; }; };");
 const meta = path.join(out, '.openapi-generator');
 fs.mkdirSync(meta, {recursive: true});
 if (!config.noVersion) fs.writeFileSync(path.join(meta, 'VERSION'), config.version || '7.25.0');
@@ -495,7 +501,8 @@ test('rejects changed generic return code instead of concealing its type', () =>
   writeFileSync(
     path,
     javaFixture +
-      "\nconst file = require('path').join(out, 'common.ts'); fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('as Promise<R>', 'as any'));",
+      "\nconst file = require('path').join(out, 'common.ts'); " +
+      "fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('as Promise<R>', 'as any'));",
   );
   fails(dir, /Generated Axios return type changed/);
 });

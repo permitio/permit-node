@@ -66,7 +66,8 @@ jobs:
     name: SDK lint
     needs: preinstall-security
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Each run downloads the four remote prek hooks and builds actionlint and gitleaks with Go.
+    timeout-minutes: 15
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,8 +86,9 @@ jobs:
           package-manager-cache: false
       - name: Install locked tools without lifecycle scripts
         run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Run required check
-        run: pnpm lint:oxlint && pnpm lint:format
+      - name: Run every prek hook on all tracked files
+        run: >-
+          pnpm exec prek run --config .pre-commit-config.yaml --all-files --show-diff-on-failure
 
   types:
     name: SDK strict types

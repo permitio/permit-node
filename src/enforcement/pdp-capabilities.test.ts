@@ -14,7 +14,7 @@ const assignment = { user: 'alice', tenant: 'east', resource: 'document:report',
 const authorized = { resource: 'document:report', tenant: 'east', users: { alice: [assignment] } };
 const config = { token: TEST_TOKEN, retry: false as const, log: { level: 'silent' as const } };
 
-it('queries permissions with global then request context in the existing fifth argument', async () => {
+it('queries permissions with global then request context in the fifth argument', async () => {
   const pdp = await startPdp({ status: 200, body: { document: { permissions: ['read'] } } });
   const enforcer = new Enforcer(
     ConfigFactory.build({ ...config, pdp: pdp.url }),
@@ -45,7 +45,7 @@ it('queries permissions with global then request context in the existing fifth a
   });
 });
 
-it('sends authorized-user resource attributes and preserves the complete validated result', async () => {
+it('sends authorized-user resource attributes, keeps the complete validated result', async () => {
   const result = {
     ...authorized,
     users: Object.fromEntries(
@@ -90,7 +90,7 @@ it.each(['getAuthorizedUsers', 'getUserTenants'] as const)(
   },
 );
 
-it('normalizes resource strings and the configured tenant for an empty authorized-user result', async () => {
+it('normalizes resource strings and the configured tenant for no authorized users', async () => {
   const result = { resource: 'document:*', tenant: 'custom', users: {} };
   const pdp = await startPdp({ status: 200, body: result });
   const permit = new Permit({
@@ -105,7 +105,7 @@ it('normalizes resource strings and the configured tenant for an empty authorize
   });
 });
 
-it('reads container tenants, defaults only missing attributes and preserves additive fields', async () => {
+it('reads container tenants, defaults only missing attributes, keeps additive fields', async () => {
   const tenants = [
     { key: 'east', label: 'East' },
     { key: 'west', attributes: { enabled: false, count: 0 }, future: null },
@@ -226,7 +226,7 @@ it('captures the authorized-user deny envelope before caller resource mutation',
   expect(await pending).toStrictEqual({ resource: 'document:report', tenant: 'east', users: {} });
 });
 
-it('uses the pinned wildcard/default-tenant empty envelope when automatic tenant injection is off', async () => {
+it('uses the pinned wildcard/default-tenant empty envelope without tenant injection', async () => {
   const pdp = await startPdp({ status: 503, body: {} });
   const permit = new Permit({
     ...config,
@@ -249,7 +249,7 @@ it('uses per-call timeout for both discovery queries', async () => {
   );
 });
 
-it('rejects unsupported OPA for new discovery calls regardless of error policy without HTTP', async () => {
+it('rejects OPA for new discovery calls regardless of error policy, without HTTP', async () => {
   const pdp = await startPdp({ status: 200, body: authorized });
   const permit = new Permit({ ...config, pdp: pdp.url, throwOnError: false });
   await expect(
@@ -277,7 +277,7 @@ it('retains the existing permission-query OPA deny policy', async () => {
   expect(pdp.requests).toHaveLength(0);
 });
 
-it('keeps legal context/resource dictionary keys as own data and sends the default tenant', async () => {
+it('keeps legal context/resource keys as own data and sends the default tenant', async () => {
   const context = JSON.parse('{"__proto__":{"contextValue":true},"constructor":"legal"}');
   const input = JSON.parse(
     '{"type":"document","__proto__":{"tenant":"untrusted"},"constructor":"legal"}',

@@ -41,7 +41,7 @@ test('the SDK version header carries the package version', () => {
   expect(SDK_VERSION).toBe(version);
 });
 
-test('a retry budget under one millisecond ends the request instead of disabling the timeout', async () => {
+test('a retry budget under 1 ms ends the request instead of disabling the timeout', async () => {
   const caller = axios.create({ timeout: 10 });
   const request = vi.spyOn(caller, 'request');
   caller.defaults.adapter = async (config: InternalAxiosRequestConfig) => {

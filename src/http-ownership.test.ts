@@ -54,7 +54,7 @@ function permit(caller: AxiosInstance, config: IPermitOptions) {
 }
 const retry = { maxRetries: 1, retryDelay: 0, maxDelay: 0 };
 
-test('sharing pristine REST transport preserves defaults/hooks and isolates SDK routes and tokens', async () => {
+test('sharing a pristine REST transport keeps defaults/hooks, isolates routes/tokens', async () => {
   const first = await wire();
   const second = await wire();
   const caller = axios.create({
@@ -91,7 +91,7 @@ test('sharing pristine REST transport preserves defaults/hooks and isolates SDK 
   expect(caller.defaults).toEqual(defaults);
 });
 
-test('sharing an OPA transport preserves caller destination and routes each SDK independently', async () => {
+test('sharing an OPA transport keeps the caller destination, routes SDKs separately', async () => {
   const server = await wire();
   const caller = axios.create({
     baseURL: 'https://caller.invalid/original',

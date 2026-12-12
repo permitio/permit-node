@@ -114,7 +114,9 @@ const nullRecord: sdk.APIKeyRead = {
   project_id: null, environment_id: null, object_type: null, access_level: null,
   name: null, secret: null, created_by_member: null, last_used_at: null, env: null, project: null,
 };
-const nullPage: sdk.PaginatedResultAPIKeyRead = { data: [nullRecord], total_count: 1, page_count: null };
+const nullPage: sdk.PaginatedResultAPIKeyRead = {
+  data: [nullRecord], total_count: 1, page_count: null,
+};
 // @ts-expect-error Required owner_type stays nonnullable.
 const nullOwner: sdk.APIKeyRead = { ...nullRecord, owner_type: null };
 // @ts-expect-error Required organization_id stays nonnullable.

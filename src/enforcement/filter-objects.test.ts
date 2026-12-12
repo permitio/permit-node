@@ -8,7 +8,7 @@ import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-t
 
 const config = { token: TEST_TOKEN, retry: false as const, log: { level: 'silent' as const } };
 
-it('filters through one bulk request, preserving identities/order/duplicates and known fields only', async () => {
+it('filters in one bulk request, keeping ids/order/duplicates and known fields only', async () => {
   const pdp = await startPdp({
     status: 200,
     body: { allow: [{ allow: true }, { allow: false }, { allow: true }, { allow: true }] },
@@ -82,7 +82,7 @@ it('returns the original dispatched array snapshot when the caller mutates the a
   expect(result[0]).toBe(first);
 });
 
-it('does not inject a default tenant when configured off and retains object context as request data', async () => {
+it('injects no default tenant when off and keeps object context as request data', async () => {
   const pdp = await startPdp({ status: 200, body: { allow: [{ allow: true }] } });
   const permit = new Permit({
     ...config,
@@ -130,7 +130,7 @@ it('validates unsupported OPA before empty input and regardless of the error pol
   expect(pdp.requests).toHaveLength(0);
 });
 
-it('rejects sparse and explicit undefined input before HTTP even in non-throwing mode', async () => {
+it('rejects sparse or explicit undefined input before HTTP, even when not throwing', async () => {
   const pdp = await startPdp({ status: 200, body: { allow: [{ allow: true }] } });
   const permit = new Permit({ ...config, pdp: pdp.url, throwOnError: false });
   const sparse: IFilterObject[] = [];

@@ -36,14 +36,15 @@ function fixture() {
   return { root, jar, bytes };
 }
 
-test('verifies a downloaded artifact before caching it and reuses it without a network call', async () => {
+test('verifies a downloaded artifact before caching it, then reuses it offline', async () => {
   const { root, jar, bytes } = fixture();
   const download = vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => bytes });
   vi.stubGlobal('fetch', download);
   await expect(verifyGeneratorArtifact(root)).resolves.toBe('7.25.0');
   expect(readFileSync(jar)).toEqual(bytes);
   expect(download.mock.calls[0][0]).toBe(
-    'https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/7.25.0/openapi-generator-cli-7.25.0.jar',
+    'https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/' +
+      '7.25.0/openapi-generator-cli-7.25.0.jar',
   );
   await expect(verifyGeneratorArtifact(root)).resolves.toBe('7.25.0');
   expect(download).toHaveBeenCalledTimes(1);

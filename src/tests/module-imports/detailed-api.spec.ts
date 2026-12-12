@@ -27,7 +27,10 @@ for (const sdk of [esm, cjs]) {
     assert.equal(typeof permit.api[name].listDetailed, 'function');
   }
   assert.ok(permit.api.pdps instanceof sdk.PdpsApi);
-  assert.deepEqual(Object.getOwnPropertyNames(sdk.PdpsApi.prototype).sort(), ['constructor', 'refresh']);
+  assert.deepEqual(
+    Object.getOwnPropertyNames(sdk.PdpsApi.prototype).sort(),
+    ['constructor', 'refresh'],
+  );
   assert.equal(permit.api.pdps.refreshPdp, undefined);
 }
 console.log('DETAILED_API_EXPORTS_OK');
@@ -212,7 +215,7 @@ void [
 ];
 `;
 
-test('strict ESM and CJS consumers retain precise membership, detailed-list, refresh and pagination contracts', async () => {
+test('strict ESM/CJS consumers keep membership, detailed-list, refresh, paging types', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'permit-detailed-api-types-'));
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
   await mkdir(join(directory, 'node_modules'));

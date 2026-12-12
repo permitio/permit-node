@@ -25,7 +25,8 @@ export interface IPdpsApi {
   /**
    * Requests a data refresh for all PDP configurations in the selected environment.
    * Requires an API key with write access to those configurations.
-   * @param request - An optional human-readable reason. Environment refresh does not accept a shard.
+   * @param request - An optional human-readable reason. Environment refresh does not accept a
+   *   shard.
    * @returns The update ID and targeted PDP IDs. This acknowledges the request, not completion.
    * @throws {@link PermitApiError} If no PDP configurations exist or the API rejects the request.
    * @throws {@link PermitContextError} If the environment context or API key is insufficient.
@@ -54,7 +55,8 @@ export class PdpsApi extends BasePermitApi implements IPdpsApi {
   /**
    * Requests a data refresh for all PDP configurations in the selected environment.
    * Requires an API key with write access to those configurations.
-   * @param request - An optional human-readable reason. Environment refresh does not accept a shard.
+   * @param request - An optional human-readable reason. Environment refresh does not accept a
+   *   shard.
    * @returns The update ID and targeted PDP IDs. This acknowledges the request, not completion.
    * @throws {@link PermitApiError} If no PDP configurations exist or the API rejects the request.
    * @throws {@link PermitContextError} If the environment context or API key is insufficient.

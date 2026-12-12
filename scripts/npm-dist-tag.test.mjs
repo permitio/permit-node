@@ -179,7 +179,7 @@ test.each([
   expect(existsSync(output)).toBe(false);
 });
 
-test('the CLI refuses a prerelease flag that disagrees with the version before any npm call', () => {
+test('the CLI refuses a prerelease flag disagreeing with the version before any npm call', () => {
   const { result, npmCalled } = runCli(
     { RELEASE_VERSION: '3.0.0', IS_PRERELEASE: 'true' },
     'exit 1',

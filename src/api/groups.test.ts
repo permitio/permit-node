@@ -73,7 +73,7 @@ async function wire() {
   return { permit, calls, reply };
 }
 
-test('all eight operations send the selected schema context, encoded keys and exact JSON bodies', async () => {
+test('all eight operations send selected schema context, encoded keys, exact JSON', async () => {
   const { permit, calls, reply } = await wire();
   const api = permit.api.groups;
   expect(await api.create(group)).toEqual(read);

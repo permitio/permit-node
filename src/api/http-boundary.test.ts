@@ -29,7 +29,7 @@ function pendingReply() {
   return { promise, resolve };
 }
 
-test('authored APIs discover scope once over HTTP before concurrent dependent requests', async () => {
+test('authored APIs discover scope once over HTTP before concurrent dependent calls', async () => {
   const api = await startApi();
   const pending = pendingReply();
   api.enqueue({ method: 'GET', path: SCOPE_PATH }, pending.promise);
@@ -70,7 +70,7 @@ for (const [name, body, status] of [
   });
 }
 
-test('scope cancellation stops dependent traffic and a fresh caller signal can recover', async () => {
+test('scope cancellation stops dependent traffic and a new caller signal can recover', async () => {
   const api = await startApi();
   const pending = pendingReply();
   api.enqueue({ method: 'GET', path: SCOPE_PATH }, pending.promise);
@@ -90,7 +90,7 @@ test('scope cancellation stops dependent traffic and a fresh caller signal can r
   expect(api.requests).toHaveLength(3);
 });
 
-test('CRUD preserves encoded paths, JSON null values, omitted fields and actual statuses', async () => {
+test('CRUD keeps encoded paths, JSON null values, omitted fields and actual statuses', async () => {
   const api = await startApi();
   api.enqueue({ method: 'GET', path: SCOPE_PATH }, { body: scope });
   const key = 'identity / #?';
@@ -118,7 +118,7 @@ test('CRUD preserves encoded paths, JSON null values, omitted fields and actual 
   expect(payload.attributes).toHaveProperty('omitted', undefined);
 });
 
-test('detailed pagination preserves repeated search terms and full envelopes without extra requests', async () => {
+test('detailed pagination keeps repeated search terms and envelopes in one request', async () => {
   const api = await startApi();
   api.enqueue({ method: 'GET', path: SCOPE_PATH }, { body: scope });
   const page = { data: [{ key: 'report', relationships: [] }], total_count: 5, page_count: 3 };
@@ -149,7 +149,7 @@ test('detailed pagination preserves repeated search terms and full envelopes wit
 });
 
 for (const status of [400, 401, 403, 404, 409, 500]) {
-  test(`authored API preserves HTTP ${status} errors without retrying or fabricating data`, async () => {
+  test(`authored API keeps HTTP ${status} errors, with no retry or fabricated data`, async () => {
     const api = await startApi();
     api.enqueue({ method: 'GET', path: SCOPE_PATH }, { body: scope });
     api.enqueue(
@@ -166,7 +166,7 @@ for (const status of [400, 401, 403, 404, 409, 500]) {
   });
 }
 
-test('bulk create, replace and tuple calls dispatch every operation in one request each', async () => {
+test('bulk create, replace and tuple calls send every operation in one request each', async () => {
   const api = await startApi();
   api.enqueue({ method: 'GET', path: SCOPE_PATH }, { body: scope });
   const users = [

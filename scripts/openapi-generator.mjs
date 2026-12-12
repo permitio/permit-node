@@ -5,10 +5,13 @@ import { dirname, join, relative } from 'node:path';
 
 // These generator diagnostics have specific contract tests; all other warnings fail generation.
 const KNOWN_WARNINGS = [
-  'OpenAPI 3.1 support is still in beta. To report an issue related to 3.1 spec, please kindly open an issue in the Github repo: https://github.com/openAPITools/openapi-generator.',
-  'Failed to get the schema name: null', // The checked callback tuple repair below preserves its type.
-  // The generator safely renames the inline Object model; its emitted shape is checked with all models.
-  'Object (model name matches existing language type) cannot be used as a model name. Renamed to ModelObject',
+  'OpenAPI 3.1 support is still in beta. To report an issue related to 3.1 spec, please kindly ' +
+    'open an issue in the Github repo: https://github.com/openAPITools/openapi-generator.',
+  // The checked callback tuple repair below preserves its type.
+  'Failed to get the schema name: null',
+  // The generator safely renames the inline Object model; its shape is checked with all models.
+  'Object (model name matches existing language type) cannot be used as a model name. ' +
+    'Renamed to ModelObject',
 ];
 
 /** Loads the single generator configuration shared by regeneration and both CI guards. */
@@ -174,7 +177,9 @@ export async function verifyGeneratorArtifact(root) {
     }
   }
   if (!existsSync(jar)) {
-    const url = `https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/${pin}/openapi-generator-cli-${pin}.jar`;
+    const url =
+      'https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/' +
+      `${pin}/openapi-generator-cli-${pin}.jar`;
     let response;
     try {
       response = await fetch(url, { signal: AbortSignal.timeout(120_000) });

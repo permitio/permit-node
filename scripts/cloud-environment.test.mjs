@@ -316,7 +316,7 @@ test.each([
   expect(JSON.stringify({ ...error, message: error.message })).not.toContain('canary');
   expect(f.states.at(-1).capture).toBe('verified');
 });
-test('provision classifies invalid inputs, boundaries and unexpected storage failures', async () => {
+test('provision classifies invalid inputs, boundaries and unexpected storage errors', async () => {
   const f = fixture();
   await expect(
     provisionCloudEnvironment({ ...owner, ...f, project: 'foreign' }),

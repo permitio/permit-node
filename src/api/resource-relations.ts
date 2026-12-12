@@ -28,9 +28,11 @@ export interface IResourceRelationsApi {
   /**
    * Retrieves a list of all resource relations that are defined for a given resource.
    * @param params - pagination and filtering params, @see {@link IListRelations}
-   * @returns A promise that resolves to an array of RelationRead objects representing the relations.
+   * @returns A promise that resolves to an array of RelationRead objects representing the
+   *   relations.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   list(params: IListRelations): Promise<RelationRead[]>;
 
@@ -41,7 +43,8 @@ export interface IResourceRelationsApi {
    * @param relationKey - The relation key.
    * @returns A promise that resolves to a RelationRead object representing the relation.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   get(resourceKey: string, relationKey: string): Promise<RelationRead>;
 
@@ -53,7 +56,8 @@ export interface IResourceRelationsApi {
    * @param relationKey - The relation key.
    * @returns A promise that resolves to a RelationRead object representing the relation.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getByKey(resourceKey: string, relationKey: string): Promise<RelationRead>;
 
@@ -65,7 +69,8 @@ export interface IResourceRelationsApi {
    * @param relationId - The relation ID.
    * @returns A promise that resolves to a RelationRead object representing the relation.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getById(resourceId: string, relationId: string): Promise<RelationRead>;
 
@@ -76,7 +81,8 @@ export interface IResourceRelationsApi {
    * @param RelationData - The relation data.
    * @returns A promise that resolves to a RelationRead object representing the created relation.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create(resourceKey: string, RelationData: RelationCreate): Promise<RelationRead>;
 
@@ -86,7 +92,8 @@ export interface IResourceRelationsApi {
    * @param relationKey - The relation key.
    * @returns A promise that resolves when the relation is successfully deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(resourceKey: string, relationKey: string): Promise<void>;
 }
@@ -114,9 +121,11 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
   /**
    * Retrieves a list of all resource relations that are defined for a given resource.
    * @param params - pagination and filtering params, @see {@link IListRelations}
-   * @returns A promise that resolves to an array of RelationRead objects representing the relations.
+   * @returns A promise that resolves to an array of RelationRead objects representing the
+   *   relations.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async list(params: IListRelations): Promise<RelationRead[]> {
     const { resourceKey, page = 1, perPage = 100 } = params;
@@ -145,7 +154,8 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
    * @param relationKey - The relation key.
    * @returns A promise that resolves to a RelationRead object representing the relation.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async get(resourceKey: string, relationKey: string): Promise<RelationRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -171,7 +181,8 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
    * @param relationKey - The relation key.
    * @returns A promise that resolves to a RelationRead object representing the relation.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getByKey(resourceKey: string, relationKey: string): Promise<RelationRead> {
     return await this.get(resourceKey, relationKey);
@@ -185,7 +196,8 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
    * @param relationId - The relation ID.
    * @returns A promise that resolves to a RelationRead object representing the relation.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getById(resourceId: string, relationId: string): Promise<RelationRead> {
     return await this.get(resourceId, relationId);
@@ -198,7 +210,8 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
    * @param RelationData - The relation data.
    * @returns A promise that resolves to a RelationRead object representing the created relation.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create(resourceKey: string, RelationData: RelationCreate): Promise<RelationRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -222,7 +235,8 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
    * @param relationKey - The relation key.
    * @returns A promise that resolves when the relation is successfully deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(resourceKey: string, relationKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

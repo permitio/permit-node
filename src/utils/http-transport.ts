@@ -124,7 +124,8 @@ async function dispatch(
       throwIfCancelled(forward);
       throwIfCancelled(cancellationConfig);
       // Axios applies default Basic auth after merging headers. Keep the SDK's explicit Bearer
-      // token authoritative without touching caller defaults; caller hooks may still replace transforms.
+      // token authoritative without touching caller defaults; caller hooks may still replace
+      // transforms.
       const transforms = options.caller.defaults.transformRequest;
       forward.transformRequest = [
         ...(Array.isArray(transforms) ? transforms : transforms ? [transforms] : []),

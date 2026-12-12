@@ -90,15 +90,22 @@ export function markdownReport(report) {
     '',
     report.shapeEvidence,
     '',
-    '| Source | Published operations | Primary exposed | Generated only | Supporting only | Missing |',
+    '| Source | Published operations | Primary exposed | Generated only | Supporting only | ' +
+      'Missing |',
     '| --- | ---: | ---: | ---: | ---: | ---: |',
   ];
   for (const source of report.sourceProvenance) {
     const rows = report.operations.filter((operation) => operation.source === source.name);
     const count = (status) => rows.filter((operation) => operation.coverage === status).length;
-    lines.push(
-      `| ${source.name} | ${rows.length} | ${count('exposed')} | ${count('generated-only')} | ${count('supporting-only')} | ${count('missing') + count('deprecated-only')} |`,
-    );
+    const cells = [
+      source.name,
+      rows.length,
+      count('exposed'),
+      count('generated-only'),
+      count('supporting-only'),
+      count('missing') + count('deprecated-only'),
+    ];
+    lines.push(`| ${cells.join(' | ')} |`);
   }
   lines.push('', '## Failures', '');
   if (!report.failures.length)
@@ -111,10 +118,14 @@ export function markdownReport(report) {
     '| Source and operation | Evidence | Decision / owner |',
     '| --- | --- | --- |',
   );
-  for (const operation of report.operations)
+  for (const operation of report.operations) {
+    const { decision } = operation;
     lines.push(
-      `| ${operation.source}: ${operation.method} ${operation.path} | ${operation.lifecycle}; ${operation.coverage}; backend NOT_MEASURED | ${operation.decision?.action ?? 'UNDECIDED'} / ${operation.decision?.owner ?? 'unassigned'} |`,
+      `| ${operation.source}: ${operation.method} ${operation.path} | ` +
+        `${operation.lifecycle}; ${operation.coverage}; backend NOT_MEASURED | ` +
+        `${decision?.action ?? 'UNDECIDED'} / ${decision?.owner ?? 'unassigned'} |`,
     );
+  }
   return lines.join('\n') + '\n';
 }
 

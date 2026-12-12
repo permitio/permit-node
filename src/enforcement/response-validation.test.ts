@@ -227,7 +227,7 @@ for (const operation of operations) {
       });
     }
     for (const [index, body] of operation.invalid.entries()) {
-      it(`rejects malformed response ${index} and applies the configured error policy`, async () => {
+      it(`rejects malformed response ${index}, applying the configured error policy`, async () => {
         const pdp = await startPdp({ status: 200, body });
         const options = {
           token: TEST_TOKEN,

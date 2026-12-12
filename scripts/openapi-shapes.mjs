@@ -109,7 +109,8 @@ const UNIONS = {
   'response-list-elements-configs-v2-elements-proj-id-env-id-config-get.ts':
     'Array<ElementsConfigRead>|PaginatedResultElementsConfigRead',
   'response-list-role-assignments-v2-facts-proj-id-env-id-role-assignments-get.ts':
-    'Array<RoleAssignmentDetailedRead>|Array<RoleAssignmentRead>|PaginatedResultRoleAssignmentDetailedRead|PaginatedResultRoleAssignmentRead',
+    'Array<RoleAssignmentDetailedRead>|Array<RoleAssignmentRead>|' +
+    'PaginatedResultRoleAssignmentDetailedRead|PaginatedResultRoleAssignmentRead',
   'secret.ts': 'string|{[key:string]:string}',
   'callbacks-inner.ts': 'string|[string,OPALHttpFetcherConfig]',
 };

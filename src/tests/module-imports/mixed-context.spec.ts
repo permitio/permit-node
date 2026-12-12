@@ -23,7 +23,10 @@ for (const [source, target] of [[cjs, esm], [esm, cjs]]) {
   const second = new target.Permit(options);
   assert.notEqual(first.config.apiContext, context);
   assert.notEqual(first.config.apiContext, second.config.apiContext);
-  assert.equal(first.config.apiContext.permittedAccessLevel, source.ApiKeyLevel.PROJECT_LEVEL_API_KEY);
+  assert.equal(
+    first.config.apiContext.permittedAccessLevel,
+    source.ApiKeyLevel.PROJECT_LEVEL_API_KEY,
+  );
   assert.deepEqual(first.config.apiContext.environmentContext, {
     projId: 'project', envId: 'environment',
   });
@@ -37,17 +40,23 @@ for (const [source, target] of [[cjs, esm], [esm, cjs]]) {
   restricted._saveApiKeyAccessibleScope('org', 'project', 'only-environment');
   restricted.setEnvironmentLevelContext('org', 'project', 'only-environment');
   const restrictedClient = new target.Permit({ ...options, apiContext: restricted });
-  assert.throws(() => restrictedClient.config.apiContext.setProjectLevelContext('org', 'forbidden-project'));
-  assert.throws(() => restrictedClient.config.apiContext.setEnvironmentLevelContext('org', 'project', 'forbidden-environment'));
+  assert.throws(() =>
+    restrictedClient.config.apiContext.setProjectLevelContext('org', 'forbidden-project'));
+  assert.throws(() =>
+    restrictedClient.config.apiContext.setEnvironmentLevelContext(
+      'org', 'project', 'forbidden-environment'));
   const uninitialized = new source.ApiContext();
   const emptyClient = new target.Permit({ ...options, apiContext: uninitialized });
   assert.equal(emptyClient.config.apiContext.contextLevel, 0);
-  assert.equal(emptyClient.config.apiContext.permittedAccessLevel, source.ApiKeyLevel.WAIT_FOR_INIT);
+  assert.equal(
+    emptyClient.config.apiContext.permittedAccessLevel,
+    source.ApiKeyLevel.WAIT_FOR_INIT,
+  );
 }
 console.log('MIXED_CONTEXT_OK');
 `;
 
-test('package-name CJS and ESM contexts preserve permissions and independent mutable selections', async () => {
+test('package-name CJS/ESM contexts keep permissions and separate mutable selections', async () => {
   const { stdout } = await promisify(execFile)(
     process.execPath,
     ['--input-type=module', '-e', runtimeProbe],

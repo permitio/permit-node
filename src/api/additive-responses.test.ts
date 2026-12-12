@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 
 import { createMockPermit } from '#src/tests/helpers/mock-api';
 
-test('preserves additive fields and unknown enum values on returned control-plane objects', async () => {
+test('keeps additive fields and unknown enum values on control-plane responses', async () => {
   const { permit, rest } = createMockPermit();
   const response = {
     key: 'document',
@@ -15,7 +15,7 @@ test('preserves additive fields and unknown enum values on returned control-plan
 });
 
 for (const proxyFactsViaPdp of [false, true]) {
-  test(`preserves unknown user and envelope data with proxyFactsViaPdp=${proxyFactsViaPdp}`, async () => {
+  test(`keeps unknown user and envelope data, proxyFactsViaPdp=${proxyFactsViaPdp}`, async () => {
     const { permit, rest } = createMockPermit({ proxyFactsViaPdp });
     const user = { key: 'alice', attributes: { nested: { added: true } }, future_flag: false };
     const response = { data: [user], total_count: 1, future_cursor: 'cursor' };

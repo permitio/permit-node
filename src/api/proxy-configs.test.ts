@@ -680,7 +680,7 @@ test.each(['secret', '01', '4294967295', 'accessor'] as const)(
   },
 );
 
-test('repeated projections stay bounded and incomplete prior response privacy stays conservative', () => {
+test('repeated projections stay bounded; incomplete prior response privacy stays strict', () => {
   let getterCalls = 0;
   const config = { headers: new AxiosHeaders(), url: 'https://control.example/proxy_configs' };
   const raw = new AxiosError(

@@ -59,7 +59,7 @@ function client(load: (config: InternalAxiosRequestConfig) => Promise<unknown>, 
   return { permit, requests, caller };
 }
 
-test('parallel API wrappers publish one complete scope before dispatching dependent requests', async () => {
+test('parallel API wrappers publish one complete scope before dependent requests', async () => {
   const pending = deferred<unknown>();
   const load = vi.fn(() => pending.promise);
   const { permit, requests } = client(load);
@@ -81,7 +81,7 @@ test('parallel API wrappers publish one complete scope before dispatching depend
   expect(load).toHaveBeenCalledTimes(1);
 });
 
-test('all waiters share a failed lookup and a later parallel wave recovers with one lookup', async () => {
+test('waiters share a failed lookup; a later parallel wave recovers with one lookup', async () => {
   const pending = deferred<unknown>();
   const load = vi.fn(() => pending.promise);
   const { permit, requests } = client(load);
@@ -194,7 +194,7 @@ test.each(['network failure', 'malformed scope'] as const)(
   },
 );
 
-test('shared uninitialized context never shares a lookup or permissions between SDK tokens', async () => {
+test('shared uninitialized context shares no lookup or permissions across SDK tokens', async () => {
   const supplied = new ApiContext();
   const firstScope = deferred<unknown>();
   const secondScope = deferred<unknown>();

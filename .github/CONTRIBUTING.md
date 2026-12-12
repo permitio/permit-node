@@ -14,8 +14,10 @@ actionlint workflow checks, the gitleaks scan of staged changes, the typos spell
 module builds, all local unit, module-import, and tooling tests, and the reviewed API contract
 inventory. It requires no Permit credentials or Java. prek downloads and builds the four remote
 hooks on its first run, so that run needs network access.
-CI runs these checks in separate required jobs,
-then validates generated contracts, workflows, packed consumers and dependency security.
+CI's lint job runs the same prek hooks with `--all-files`. CI stages nothing, so the gitleaks hook
+has nothing to scan there; the CI secret scan checks the pushed commits instead. Separate required
+jobs check strict types and run the tests, then validate generated contracts, workflows, packed
+consumers and dependency security.
 Use `pnpm fix` for lint fixes and formatting, then rerun `pnpm verify`.
 Hooks check files without rewriting them.
 

@@ -62,7 +62,7 @@ describe('PDP diagnostics keep useful context', () => {
   });
 
   for (const count of [100, 1000]) {
-    it(`keeps the transport code and PDP address for a ${count}-item bulkCheck that cannot connect`, async () => {
+    it(`${count}-item bulkCheck connect failure keeps transport code and PDP address`, async () => {
       const pdp = await closedPort();
       const permit = new Permit({
         token: TEST_TOKEN,
@@ -141,7 +141,7 @@ describe('PDP diagnostics keep useful context', () => {
     return rejectionOf(permit.check('user-1', 'read', 'document:one', context, { useOpa: true }));
   }
 
-  it('drops a custom error code that is not a transport constant when privacy overflows', async () => {
+  it('drops a custom non-transport error code when privacy overflows', async () => {
     const secretCode = 'OPAQUE_CALLER_CREDENTIAL';
     const error = await overflowingOpaFailure(secretCode, secretCode);
     assert(error instanceof PermitConnectionError);

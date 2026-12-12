@@ -195,7 +195,7 @@ test.each([
   expect(calls).toHaveLength(2);
 });
 
-test('snapshots nested inputs before delayed scope discovery and preserves explicit paths', async () => {
+test('snapshots nested inputs before delayed scope discovery, keeps explicit paths', async () => {
   let release: (() => void) | undefined;
   let announce: (() => void) | undefined;
   const started = new Promise<void>((resolve) => {
@@ -406,7 +406,7 @@ test('malformed organization scope fails before a result request', async () => {
   expect(calls).toHaveLength(1);
 });
 
-test('the existing synchronous copy still returns its received environment with HTTP 201', async () => {
+test('the synchronous copy still returns its received environment with HTTP 201', async () => {
   const { permit, reply, calls } = wire();
   reply.status = 201;
   reply.data = environment;

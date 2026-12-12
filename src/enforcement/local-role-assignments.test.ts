@@ -90,7 +90,7 @@ function requestQuery(request: Request | undefined): Record<string, string> {
   return Object.fromEntries(new URL(request.path, 'http://fixture.invalid').searchParams);
 }
 
-it('reads one full local page through the configured PDP prefix and never adds default tenancy', async () => {
+it('reads a full local page via the PDP prefix and never adds default tenancy', async () => {
   const rows = [
     tenantRow,
     { ...instanceRow, future: { enabled: false, count: 0, nullable: null } },
@@ -134,7 +134,7 @@ it.each(['user', 'role', 'tenant', 'resource', 'resourceInstance'] as const)(
   },
 );
 
-it('forwards all key filters and accepted empty strings without context or normalization', async () => {
+it('forwards key filters and accepted empty strings without context or normalization', async () => {
   const pdp = await startLocalPdp({ status: 200, body: [] });
   const enforcer = new Enforcer(
     ConfigFactory.build({ ...options, pdp: pdp.url }),
@@ -394,7 +394,7 @@ it('keeps concurrent query snapshots separate', async () => {
   });
 });
 
-it('preserves timeout zero and per-call overrides while exposing ordinary network failure', async () => {
+it('keeps timeout zero and per-call overrides and exposes ordinary network failure', async () => {
   const pdp = await startLocalPdp({ status: 200, body: [], delayMs: 50 });
   const permit = new Permit({ ...options, pdp: pdp.url, timeout: 10 });
   await expect(permit.getLocalRoleAssignments()).rejects.toBeInstanceOf(PermitConnectionError);
@@ -409,7 +409,7 @@ it('preserves timeout zero and per-call overrides while exposing ordinary networ
   expect(await disconnected.getLocalRoleAssignments({}, { throwOnError: false })).toStrictEqual([]);
 });
 
-it('does not expose tokens, private query values or untrusted body echoes in errors or logs', async () => {
+it('keeps tokens, private query values, untrusted body echoes out of errors and logs', async () => {
   const query = {
     user: 'private-user-8764',
     role: 'private-role-8754',

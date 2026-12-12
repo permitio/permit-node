@@ -7,7 +7,8 @@ import { BASE_PATH } from '#src/openapi/base';
 import { BasePermitApi } from '#src/api/base';
 
 /**
- * Represents the response returned by the `loginAs` method of the `ElementsClient` class, with additional content.
+ * Represents the response returned by the `loginAs` method of the `ElementsClient` class, with
+ * additional content.
  */
 export interface EmbeddedLoginRequestOutputWithContent extends EmbeddedLoginRequestOutput {
   content?: any;
@@ -22,7 +23,8 @@ export interface IPermitElementsApi {
    * @param loginData - The login data containing the user key and tenant key.
    * @returns The embedded login authentication session data.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   loginAs({ userId, tenantId }: loginAsSchema): Promise<EmbeddedLoginRequestOutputWithContent>;
 }
@@ -77,7 +79,8 @@ export class ElementsClient extends BasePermitApi implements IPermitElementsApi 
    * @param loginData - The login data containing the user key and tenant key.
    * @returns The embedded login authentication session data.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async loginAs({
     userId,

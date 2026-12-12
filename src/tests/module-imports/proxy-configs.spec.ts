@@ -46,7 +46,8 @@ const api: sdk.IProxyConfigsApi = permit.api.proxyConfigs;
 const clientApi: sdk.IProxyConfigsApi = client.api.proxyConfigs;
 const rule: sdk.MappingRule = {
   url:'^https://service.example.test/items/[0-9]+$',url_type:sdk.MappingRuleUrlTypeEnum.Regex,
-  http_method:sdk.Methods.Get,resource:'document',action:'read',priority:0,headers:{'X-Tenant':'east'},
+  http_method:sdk.Methods.Get,resource:'document',action:'read',priority:0,
+  headers:{'X-Tenant':'east'},
 };
 const removal: sdk.MappingRuleUpdate = {...rule,should_delete:false,
   url_type:sdk.MappingRuleUpdateUrlTypeEnum.Regex};
@@ -56,7 +57,8 @@ const headerSecret: sdk.Secret = {'X-Authorization':'dummy-header'};
 const patch: sdk.ProxyConfigUpdate = {secret:headerSecret,auth_mechanism:sdk.AuthMechanism.Headers,
   mapping_rules:[removal]};
 const options: sdk.IPagination = {page:2,perPage:3};
-const listed=api.list(options),defaults=api.list(),created=api.create(create),got=api.get('key-or-id');
+const listed=api.list(options),defaults=api.list(),created=api.create(create),
+  got=api.get('key-or-id');
 const updated=api.update('key-or-id',patch),deleted=api.delete('key-or-id');
 const concreteList=concrete.list(),emptyPatch=concrete.update('key-or-id',{});
 type Results=[
@@ -111,7 +113,7 @@ void results;
 
 `;
 
-test('strict TS6 and TS7 root consumers preserve proxy configuration schema contracts', async () => {
+test('strict TS6 and TS7 root consumers keep proxy configuration schema contracts', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'permit-proxy-config-types-'));
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
   await mkdir(join(directory, 'node_modules'));

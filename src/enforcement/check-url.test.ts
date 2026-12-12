@@ -48,7 +48,7 @@ it.each([undefined, ''])('uses the configured default tenant for %j', async (ten
   });
 });
 
-it('requires an explicit tenant when default tenancy is disabled, even in non-throwing mode', async () => {
+it('requires an explicit tenant without default tenancy, even in non-throwing mode', async () => {
   const pdp = await startPdp({ status: 200, body: { allow: true } });
   const permit = new Permit({
     ...options,
@@ -345,7 +345,7 @@ it('captures the per-call throwing policy before awaiting a failed URL request',
   await expect(decision).rejects.toMatchObject({ name: 'PermitPDPStatusError', statusCode: 503 });
 });
 
-it('merges literal false, zero, null and legal prototype-like context keys without mutation', async () => {
+it('merges literal false, zero, null and legal prototype-like context keys immutably', async () => {
   const pdp = await startPdp({ status: 200, body: { allow: true } });
   const permit = new Permit({ ...options, pdp: pdp.url });
   const context = Object.freeze(

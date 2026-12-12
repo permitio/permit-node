@@ -953,7 +953,7 @@ test.each([
   },
 );
 
-test('the transport refuses a forbidden readiness response the SDK misreported as transient', async () => {
+test('the transport refuses a forbidden readiness response misreported as transient', async () => {
   let first = true;
   const { options } = setup({
     async check(user, action, resource) {

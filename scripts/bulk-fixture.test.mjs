@@ -256,7 +256,7 @@ function expectClean(fixture) {
   }
 }
 
-test('the actual bulk suite proves persisted tuples, create, replace, delete and cleanup', async () => {
+test('the bulk suite proves persisted tuples, create, replace, delete and cleanup', async () => {
   const fixture = await bulkFixture();
   const run = await runBulk(fixture);
   expect(run.code, run.diagnostics).toBe(0);

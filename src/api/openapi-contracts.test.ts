@@ -99,7 +99,7 @@ test('high-level unassign methods retain their void contract despite response bo
 });
 
 for (const proxyFactsViaPdp of [false, true]) {
-  test(`configured routing overrides injected Axios baseURL with proxyFactsViaPdp=${proxyFactsViaPdp}`, async () => {
+  test(`routing overrides an Axios baseURL with proxyFactsViaPdp=${proxyFactsViaPdp}`, async () => {
     const requests: string[] = [];
     const client = axios.create({ baseURL: 'https://custom.invalid' });
     client.defaults.adapter = async (config) => {
@@ -127,7 +127,8 @@ for (const proxyFactsViaPdp of [false, true]) {
     await permit.api.users.list({ page: 1, perPage: 100 });
     expect(requests).toEqual([
       'https://permit.invalid/v2/api-key/scope',
-      `${proxyFactsViaPdp ? 'http://localhost:7766' : 'https://permit.invalid'}/v2/facts/proj/env/users?page=1&per_page=100`,
+      `${proxyFactsViaPdp ? 'http://localhost:7766' : 'https://permit.invalid'}` +
+        '/v2/facts/proj/env/users?page=1&per_page=100',
     ]);
   });
 }

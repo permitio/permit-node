@@ -15,7 +15,7 @@ function fixture() {
   return root;
 }
 
-test('published declarations resolve import, export and import-type aliases without source files', () => {
+test('published declarations resolve import, export, import-type aliases without sources', () => {
   const root = fixture();
   writeFileSync(
     join(root, 'nested/index.d.ts'),
@@ -110,7 +110,9 @@ test('every bulk API request declaration resolves its referenced generated model
     `import type { BulkOperationsApi } from ${JSON.stringify(bulk)};
 const create: Parameters<BulkOperationsApi['bulkReplaceResourceInstances']>[0] = {
   projId: 'project', envId: 'environment',
-  resourceInstanceCreateBulkOperation: { operations: [{ key: 'instance', resource: 'document', tenant: 'default' }] },
+  resourceInstanceCreateBulkOperation: {
+    operations: [{ key: 'instance', resource: 'document', tenant: 'default' }],
+  },
 };
 const remove: Parameters<BulkOperationsApi['bulkDeleteResourceInstances']>[0] = {
   projId: 'project', envId: 'environment',

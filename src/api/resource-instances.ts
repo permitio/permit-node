@@ -66,7 +66,8 @@ export interface IResourceInstancesApi extends IWaitForSync {
    * @param params Filtering and pagination options, @see {@link IListResourceInstanceParams}
    * @returns A promise that resolves to an array of resource instances.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   list<Attributes extends object = object>(
     params?: IListResourceInstanceParams,
@@ -90,7 +91,8 @@ export interface IResourceInstancesApi extends IWaitForSync {
    * @param instanceKey The key of the resource instance.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   get<Attributes extends object = object>(
     instanceKey: string,
@@ -103,7 +105,8 @@ export interface IResourceInstancesApi extends IWaitForSync {
    * @param instanceKey The key of the resource instance.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getByKey<Attributes extends object = object>(
     instanceKey: string,
@@ -116,7 +119,8 @@ export interface IResourceInstancesApi extends IWaitForSync {
    * @param instanceId The ID of the resource instance.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getById<Attributes extends object = object>(
     instanceId: string,
@@ -128,7 +132,8 @@ export interface IResourceInstancesApi extends IWaitForSync {
    * @param instanceData The data for the new resource instance.
    * @returns A promise that resolves to the created resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create<Attributes extends object = object>(
     instanceData: ResourceInstanceCreate,
@@ -141,7 +146,8 @@ export interface IResourceInstancesApi extends IWaitForSync {
    * @param instanceData The updated data for the resource instance.
    * @returns A promise that resolves to the updated resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   update<Attributes extends object = object>(
     instanceKey: string,
@@ -154,7 +160,8 @@ export interface IResourceInstancesApi extends IWaitForSync {
    * @param instanceKey The key of the resource instance to delete.
    * @returns A promise that resolves when the resource instance is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(instanceKey: string): Promise<void>;
 }
@@ -228,7 +235,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
    * @param params Filtering and pagination options, @see {@link IListResourceInstanceParams}
    * @returns A promise that resolves to an array of resource instances.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async list<Attributes extends object = object>(
     params?: IListResourceInstanceParams,
@@ -259,7 +267,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
    * @param instanceKey The key of the resource instance.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async get<Attributes extends object = object>(
     instanceKey: string,
@@ -285,7 +294,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
    * @param instanceKey The key of the resource instance.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getByKey<Attributes extends object = object>(
     instanceKey: string,
@@ -300,7 +310,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
    * @param instanceId The ID of the resource instance.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getById<Attributes extends object = object>(
     instanceId: string,
@@ -314,7 +325,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
    * @param instanceData The data for the new instance.
    * @returns A promise that resolves to the created instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create<Attributes extends object = object>(
     instanceData: ResourceInstanceCreate,
@@ -340,7 +352,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
    * @param instanceData The updated data for the resource instance.
    * @returns A promise that resolves to the updated instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async update<Attributes extends object = object>(
     instanceKey: string,
@@ -367,7 +380,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
    * @param instanceKey The key of the resource instance to delete.
    * @returns A promise that resolves when the resource instance is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(instanceKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

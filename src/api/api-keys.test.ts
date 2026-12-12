@@ -160,7 +160,7 @@ test.each([
   },
 );
 
-test('create snapshots input before generated authentication awaits and preserves absent secrets', async () => {
+test('create snapshots input before auth awaits and keeps absent secrets absent', async () => {
   const { permit, calls, reply } = await wire();
   const input = { organization_id: 'original-org', name: 'original-name' };
   const { secret: _secret, ...withoutSecret } = read;
@@ -396,7 +396,7 @@ test.each(['create', 'rotate'] as const)(
   },
 );
 
-test('record and pagination responses preserve explicit nullable output without secret recovery', async () => {
+test('record and page responses keep explicit null output without secret recovery', async () => {
   const { permit, calls, reply } = await wire();
   const record = {
     organization_id: 'org',

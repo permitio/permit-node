@@ -122,7 +122,7 @@ for (const operation of operations) {
   );
 }
 
-it('supplied OPA hooks parse/edit JSON text, preserving live caller defaults and retry ownership', async () => {
+it('OPA hooks parse/edit JSON text, keeping live caller defaults and retry ownership', async () => {
   const wire = await startPdp({ status: 200, body: { result: { allow: true } } });
   const bodies: unknown[] = [];
   const transform = vi.fn((data: unknown) => {
@@ -200,7 +200,7 @@ it('supplied OPA hooks parse/edit JSON text, preserving live caller defaults and
   expect(caller.defaults).toEqual({ ...before, adapter: ownAdapter });
 });
 
-it('redacts serialized private JSON echoed by a supplied OPA hook without retaining the body', async () => {
+it('redacts private JSON a supplied OPA hook echoes and does not retain the body', async () => {
   const secret = 'private-json-request-description';
   const caller = axios.create();
   const raw = new Error(secret);

@@ -38,8 +38,13 @@ function safe(error) {
   const lines = [];
   const logger = pino({ level: 'error' }, { write: line => lines.push(line) });
   logger.error({ err: error }, 'Application error');
-  for (const value of [String(error), inspect(error, { depth: Infinity }), JSON.stringify(error), ...lines]) {
-    for (const secret of privateValues) assert.ok(!value.includes(secret), 'Public failure leaked private data');
+  const representations = [
+    String(error), inspect(error, { depth: Infinity }), JSON.stringify(error), ...lines,
+  ];
+  for (const value of representations) {
+    for (const secret of privateValues) {
+      assert.ok(!value.includes(secret), 'Public failure leaked private data');
+    }
   }
 }
 async function rejection(promise) {
@@ -58,7 +63,8 @@ for (const [firstModule, secondModule] of [[cjs, esm], [esm, cjs]]) {
   }));
   assert.ok(firstError instanceof firstModule.PermitApiError);
   safe(firstError);
-  raw.message = 'Caller failed for FIRST_OPAQUE_TOKEN first_private SECOND_OPAQUE_TOKEN second_private';
+  raw.message = 'Caller failed for FIRST_OPAQUE_TOKEN first_private ' +
+    'SECOND_OPAQUE_TOKEN second_private';
   const second = client(secondModule, privateValues[1], caller);
   const secondError = await rejection(second.api.users.create({
     key: 'second', attributes: { note: privateValues[3] },
@@ -71,7 +77,9 @@ for (const [firstModule, secondModule] of [[cjs, esm], [esm, cjs]]) {
   assert.equal(raw.code, privateValues[0]);
   assert.ok(raw.message.includes(privateValues[2]));
   const unrelated = client(secondModule, privateValues[1], axios.create({
-    adapter: async () => { throw Object.assign(new Error('Service unavailable'), { code: 'ECONNRESET' }); },
+    adapter: async () => {
+      throw Object.assign(new Error('Service unavailable'), { code: 'ECONNRESET' });
+    },
   }));
   const otherError = await rejection(unrelated.api.users.get('unrelated'));
   assert.equal(otherError.message, 'Service unavailable');
@@ -80,7 +88,9 @@ for (const [firstModule, secondModule] of [[cjs, esm], [esm, cjs]]) {
 for (const [firstModule, secondModule] of [[cjs, esm], [esm, cjs]]) {
   const firstSecret = 'FIRST_RESPONSE_ONLY_CREDENTIAL';
   const secondSecret = 'SECOND_RESPONSE_ONLY_CREDENTIAL';
-  const config = { headers: new axios.AxiosHeaders(), url: 'https://control.example/proxy_configs' };
+  const config = {
+    headers: new axios.AxiosHeaders(), url: 'https://control.example/proxy_configs',
+  };
   const raw = new axios.AxiosError('Proxy denied', firstSecret, config, undefined, {
     config, status: 422, statusText: 'Denied', headers: {},
     data: { detail: 'Proxy configuration denied', secret: firstSecret },

@@ -36,7 +36,7 @@ function owned(caller: ReturnType<typeof axios.create>, retry: IRetryConfig = po
 }
 afterEach(() => vi.restoreAllMocks());
 
-test('explicit suppressed headers override caller defaults without changing the caller', async () => {
+test('explicit suppressed headers override caller defaults, leaving the caller as is', async () => {
   const seen: InternalAxiosRequestConfig[] = [];
   const caller = axios.create({
     headers: { common: { 'X-Disabled': 'default', 'X-Empty': 'default' } },
@@ -53,7 +53,7 @@ test('explicit suppressed headers override caller defaults without changing the 
   expect(seen[1]?.headers.get('X-Empty')).toBe('default');
 });
 
-test('preserves live caller defaults, transforms and intentional interceptors once per attempt', async () => {
+test('keeps live defaults, transforms and intentional interceptors once per attempt', async () => {
   const events: string[] = [];
   const caller = axios.create({
     timeout: 700,
@@ -217,7 +217,7 @@ test('a pre-aborted caller signal prevents even the first caller pipeline', asyn
 });
 
 for (const cancellation of ['signal', 'token']) {
-  test(`cancelling ${cancellation} during backoff releases subscriptions and stops retry`, async () => {
+  test(`cancelling ${cancellation} in backoff frees subscriptions and stops retry`, async () => {
     vi.useFakeTimers();
     try {
       const controller = new AbortController();
@@ -288,7 +288,7 @@ test('rejects a nonboolean custom retry result instead of allowing a truthy valu
   await expect(client.get('/error')).rejects.toThrow('expected a boolean');
 });
 
-test('ignores malformed Retry-After values while retaining the original exhausted error', async () => {
+test('ignores malformed Retry-After values and keeps the original exhausted error', async () => {
   const caller = axios.create();
   let calls = 0;
   let last: AxiosError | undefined;
@@ -319,7 +319,7 @@ for (const method of ['get', 'put', 'delete']) {
   });
 }
 
-test('uses the first backoff delay and honors Retry-After through the transport boundary', async () => {
+test('uses the first backoff delay and honors Retry-After at the transport boundary', async () => {
   vi.useFakeTimers();
   vi.spyOn(Math, 'random').mockReturnValue(0);
   try {
@@ -566,7 +566,7 @@ for (const retry of [
   { ...policy, retryMethods: [] },
   { ...policy, retryCondition: () => false },
 ] satisfies (IRetryConfig | false)[]) {
-  test(`disabled or excluded retry policy stays single-attempt ${JSON.stringify(retry)}`, async () => {
+  test(`disabled or excluded retry policy makes one attempt ${JSON.stringify(retry)}`, async () => {
     const caller = axios.create();
     const request = vi.spyOn(caller, 'request');
     caller.defaults.adapter = async (config) => {
@@ -584,7 +584,7 @@ for (const retry of [
 }
 
 for (const header of ['Retry-After', 'retry-after']) {
-  test(`honors case-insensitive ${header} before scheduling beyond the timeout budget`, async () => {
+  test(`honors case-insensitive ${header} before scheduling past the timeout budget`, async () => {
     const caller = axios.create({ timeout: 100 });
     const request = vi.spyOn(caller, 'request');
     const timer = vi.spyOn(globalThis, 'setTimeout');
@@ -722,7 +722,7 @@ test('a request that succeeds under a silent logger collects no request privacy'
 
 // Axios keeps default headers at the top level, under `common` and under each method. Each group is
 // read by header name, so the protocol and SDK headers are not credentials there either.
-test('a caller default header the protocol and SDK allowlist names is not a credential', async () => {
+test('a caller default header the protocol and SDK allowlist names is no credential', async () => {
   const caller = axios.create({
     headers: {
       'X-Permit-Sdk-Language': 'node',
@@ -742,7 +742,7 @@ test('a caller default header the protocol and SDK allowlist names is not a cred
 
 // The sent value is read when the request starts; the rotated one, which a retry would send, when
 // it fails. A short header value is a credential, removed inside longer words too.
-test('a caller default header rotated during a request is still redacted from its failure', async () => {
+test('a caller default header rotated mid-request is still redacted from its failure', async () => {
   const caller = axios.create({ headers: { common: { 'X-Api-Key': 'k3y-77' } } });
   caller.defaults.adapter = async () => {
     caller.defaults.headers.common['X-Api-Key'] = 'n3w-88';

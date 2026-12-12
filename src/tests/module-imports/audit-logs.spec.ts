@@ -131,7 +131,8 @@ const nullDetail: sdk.DetailedAuditLogModel = {...nullRow,raw_data:{engine:null}
 const nestedNullDetail: sdk.DetailedAuditLogModel = {...nullDetail,objects:nestedObjects,
   raw_data:{...opa,engine:null,metrics:{timer_rego_input_parse_ns:null,
     timer_rego_query_parse_ns:null,timer_rego_query_compile_ns:null,timer_rego_query_eval_ns:null,
-    timer_rego_module_parse_ns:null,timer_rego_module_compile_ns:null,timer_server_handler_ns:null}}};
+    timer_rego_module_parse_ns:null,timer_rego_module_compile_ns:null,
+    timer_server_handler_ns:null}}};
 const nullAvp: sdk.AVPEngineDecisionLog = {...avp,engine:null,process_time_ms:null};
 const nullGeneric: sdk.GenericEngineDecisionLog = {...generic,engine:null,decision_id:null,
   process_time_ms:null,query:null,user_key:null,user_email:null,user_name:null,action:null,

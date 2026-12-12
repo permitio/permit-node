@@ -54,8 +54,9 @@ test.each(urls)('diagnosticUrl(%j) is %j', (url, expected) => {
 });
 
 // PER-16565: a credential (Basic auth, URL user information, or a request or caller default header
-// other than the allowlisted protocol and SDK headers) is removed wherever it occurs, at any length. Any other request value of 8 or more characters is removed the same way; a
-// shorter one only where it stands as a whole token, so `admin` leaves `administrator` readable.
+// other than the allowlisted protocol and SDK headers) is removed wherever it occurs, at any
+// length. Any other request value of 8 or more characters is removed the same way; a shorter one
+// only where it stands as a whole token, so `admin` leaves `administrator` readable.
 test('a short request value is removed only where it stands as a whole token', () => {
   const privacy = diagnosticSecrets({ page: 1, grade: 'A', name: 'node', key: 'a-long-user-key' });
   expect(privacy).toEqual({
@@ -105,7 +106,7 @@ test('credentials are removed wherever they occur, at any length', () => {
 
 // A response's own fields, such as a FastAPI `loc` or `ctx`, and its headers are the server's
 // data: only a value of 8 or more characters there is taken as one the description may echo.
-test('a value a response holds outside its description is removed only at 8 or more characters', () => {
+test('a value a response holds outside its description is removed only at 8+ characters', () => {
   const error = new AxiosError('rejected', 'ERR_BAD_RESPONSE', { headers: new AxiosHeaders() });
   error.response = {
     status: 503,
@@ -149,7 +150,7 @@ test('a marker an earlier pass left is kept when the text holds a percent sign',
   expect(diagnosticText('busy 100% with %45 [REDACTED]', ['E'])).toBe('[REDACTED]');
 });
 
-test('privacy collection counts distinct values, so a large request with repeats stays complete', () => {
+test('privacy counts distinct values, so a large request with repeats stays complete', () => {
   // 751 nodes: more than a 512-node walk could inspect.
   const body = Array.from({ length: 150 }, (_, index) => ({
     key: `private-value-${index}`,

@@ -60,7 +60,8 @@ export interface ITenantsApi extends IWaitForSync {
    * @returns Tenant rows by default, or the complete page when includeTotalCount is true.
    * Dynamic or optional boolean flags retain the union of both result shapes.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   list<Attributes extends object = object>(
     params: IListTenantsParams & { includeTotalCount: true },
@@ -76,9 +77,11 @@ export interface ITenantsApi extends IWaitForSync {
    * Retrieves a list of users for a given tenant.
    *
    * @param params - pagination and filtering params.
-   * @returns A promise that resolves to a PaginatedResultUserRead object containing the list of tenant users.
+   * @returns A promise that resolves to a PaginatedResultUserRead object containing the list of
+   *   tenant users.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   listTenantUsers<Attributes extends object = object>(
     params: IListTenantUsers,
@@ -106,7 +109,8 @@ export interface ITenantsApi extends IWaitForSync {
    * @param tenantKey The key of the tenant.
    * @returns A promise that resolves to the tenant.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   get<Attributes extends object = object>(tenantKey: string): Promise<TenantRead<Attributes>>;
 
@@ -117,7 +121,8 @@ export interface ITenantsApi extends IWaitForSync {
    * @param tenantKey The key of the tenant.
    * @returns A promise that resolves to the tenant.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getByKey<Attributes extends object = object>(tenantKey: string): Promise<TenantRead<Attributes>>;
 
@@ -128,7 +133,8 @@ export interface ITenantsApi extends IWaitForSync {
    * @param tenantId The ID of the tenant.
    * @returns A promise that resolves to the tenant.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getById<Attributes extends object = object>(tenantId: string): Promise<TenantRead<Attributes>>;
 
@@ -138,7 +144,8 @@ export interface ITenantsApi extends IWaitForSync {
    * @param tenantData The data for the new tenant.
    * @returns A promise that resolves to the created tenant.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create<Attributes extends object = object>(
     tenantData: TenantCreate,
@@ -151,7 +158,8 @@ export interface ITenantsApi extends IWaitForSync {
    * @param tenantData The updated data for the tenant.
    * @returns A promise that resolves to the updated tenant.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   update<Attributes extends object = object>(
     tenantKey: string,
@@ -164,7 +172,8 @@ export interface ITenantsApi extends IWaitForSync {
    * @param tenantKey The key of the tenant to delete.
    * @returns A promise that resolves when the tenant is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(tenantKey: string): Promise<void>;
 
@@ -175,7 +184,8 @@ export interface ITenantsApi extends IWaitForSync {
    * @param userKey - The key of the user to be deleted.
    * @returns A promise that resolves when the user is successfully deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   deleteTenantUser(tenantKey: string, userKey: string): Promise<void>;
 }
@@ -222,7 +232,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
    * @returns Tenant rows by default, or the complete page when includeTotalCount is true.
    * Dynamic or optional boolean flags retain the union of both result shapes.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public list<Attributes extends object = object>(
     params: IListTenantsParams & { includeTotalCount: true },
@@ -291,9 +302,11 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
    * Retrieves a list of users for a given tenant.
    *
    * @param __namedParameters - Tenant key, pagination, and filtering options.
-   * @returns A promise that resolves to a PaginatedResultUserRead object containing the list of tenant users.
+   * @returns A promise that resolves to a PaginatedResultUserRead object containing the list of
+   *   tenant users.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async listTenantUsers<Attributes extends object = object>({
     tenantKey,
@@ -324,7 +337,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
    * @param tenantKey The key of the tenant.
    * @returns A promise that resolves to the tenant.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async get<Attributes extends object = object>(
     tenantKey: string,
@@ -350,7 +364,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
    * @param tenantKey The key of the tenant.
    * @returns A promise that resolves to the tenant.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getByKey<Attributes extends object = object>(
     tenantKey: string,
@@ -365,7 +380,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
    * @param tenantId The ID of the tenant.
    * @returns A promise that resolves to the tenant.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getById<Attributes extends object = object>(
     tenantId: string,
@@ -379,7 +395,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
    * @param tenantData The data for the new tenant.
    * @returns A promise that resolves to the created tenant.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create<Attributes extends object = object>(
     tenantData: TenantCreate,
@@ -405,7 +422,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
    * @param tenantData The updated data for the tenant.
    * @returns A promise that resolves to the updated tenant.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async update<Attributes extends object = object>(
     tenantKey: string,
@@ -432,7 +450,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
    * @param tenantKey The key of the tenant to delete.
    * @returns A promise that resolves when the tenant is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(tenantKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -454,7 +473,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
    * @param userKey - The key of the user to be deleted.
    * @returns A promise that resolves when the user is successfully deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async deleteTenantUser(tenantKey: string, userKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

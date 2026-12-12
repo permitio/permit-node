@@ -50,7 +50,7 @@ function replace(path, before, after) {
   writeFileSync(path, original.replace(before, after));
 }
 
-test('accounts for complete source denominators while leaving parity and backend gaps visible', () => {
+test('counts complete source denominators while leaving parity and backend gaps visible', () => {
   const report = coverageReport(evidence());
   expect(report.integrity).toBe('PASS');
   expect(report.coverage).toBe('GAPS');
@@ -204,7 +204,7 @@ test('exposes the existing typed bulk role operation without inventing result co
   expect(report.counts.generatedModels).toBe(408);
 });
 
-test('exposes reviewed PDP discovery and filter composition without changing source denominators', () => {
+test('exposes reviewed PDP discovery and filter composition, source denominators unchanged', () => {
   const report = coverageReport(evidence());
   for (const source of ['pdp-container', 'pdp-cloud']) {
     const authorized = report.operations.find(
@@ -292,7 +292,8 @@ test('exposes dedicated local role pages through GET query options without a req
   ]);
   const method = sdk.methods.find((entry) => entry.name === 'permit.getLocalRoleAssignments');
   expect(method.publicSignatures).toEqual([
-    '(query?: ILocalRoleAssignmentsQuery | undefined, config?: CheckConfig | undefined): Promise<ILocalRoleAssignment[]>',
+    '(query?: ILocalRoleAssignmentsQuery | undefined, config?: CheckConfig | undefined): ' +
+      'Promise<ILocalRoleAssignment[]>',
   ]);
   expect(method.routes).toMatchObject([
     {
@@ -333,7 +334,7 @@ test('bypassing enforcement serialization remains a measured implementation chan
   );
 }, 20_000);
 
-test('exposes eight GA core Groups operations while preserving deferred and deprecated rows', () => {
+test('exposes eight GA core Groups operations and keeps deferred and deprecated rows', () => {
   const report = coverageReport(evidence());
   const groups = report.operations.filter(
     (operation) => operation.source === 'control-plane' && operation.tags.includes('Groups'),
@@ -628,7 +629,8 @@ for (const [name, file, before, after, pathPart] of [
     'public overload hides optional context and config',
     'src/index.ts',
     '  public async check(',
-    '  public check(user: IUser | string, action: string, resource: IResource | string): Promise<boolean>;\n  public async check(',
+    '  public check(user: IUser | string, action: string, resource: IResource | string): ' +
+      'Promise<boolean>;\n  public async check(',
     '/methods/permit.check/publicSignatures',
   ],
   [
@@ -1124,7 +1126,8 @@ test('unreviewed transport factories cannot inherit a known facade classificatio
   const copy = sourceCopy();
   writeFileSync(
     join(copy, 'src/utils/unreviewed-transport.ts'),
-    "import axios from 'axios'; export function createOwnedTransport() { return axios.create(); }\n",
+    "import axios from 'axios'; " +
+      'export function createOwnedTransport() { return axios.create(); }\n',
   );
   replace(
     join(copy, 'src/enforcement/enforcer.ts'),

@@ -121,7 +121,8 @@ export function extractSdk(root) {
               const isStatic = member.modifiers?.some(
                 (m) => m.kind === ts.SyntaxKind.StaticKeyword,
               );
-              const key = `${location(member).file}:${statement.name.text}.${isStatic ? 'static:' : ''}${name}`;
+              const qualifiedName = `${isStatic ? 'static:' : ''}${name}`;
+              const key = `${location(member).file}:${statement.name.text}.${qualifiedName}`;
               initializationShapes[key] = digest(print(member));
             }
           }

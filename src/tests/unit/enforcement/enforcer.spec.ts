@@ -74,7 +74,7 @@ describe('Enforcer (unit)', () => {
       expect(pdp.last?.data).not.toHaveProperty('resource.key');
     });
 
-    it('rejects resource strings with >2 colon parts without echoing input or dispatching', async () => {
+    it('rejects resource strings with >2 colon parts, no input echo or dispatch', async () => {
       pdp.resolveWith({ allow: true });
 
       const error = await permit.check('alice', 'read', 'a:b:c').catch((err) => err);

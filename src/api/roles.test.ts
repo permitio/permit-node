@@ -162,7 +162,7 @@ test.each(['organization', 'project'])(
   },
 );
 
-test('ordinary transport failures propagate without fabricated arrays or a fallback route', async () => {
+test('ordinary transport failures propagate with no fake arrays or fallback route', async () => {
   const { permit, calls } = wire();
   permit.config.axiosInstance.defaults.adapter = async (config) => {
     calls.push({
@@ -178,7 +178,7 @@ test('ordinary transport failures propagate without fabricated arrays or a fallb
   expect(calls[0]?.url).toBe(path);
 });
 
-test('scope initialization is shared and precedes the selected-environment bulk requests', async () => {
+test('scope setup is shared and precedes the selected-environment bulk requests', async () => {
   const calls: string[] = [];
   const permit = new Permit({
     token: 'scope-fixture',

@@ -49,7 +49,7 @@ test.each(['cancelled', 'skipped', 'timed_out', 'neutral', 'action_required'])(
   },
 );
 
-test('a CI check run that reports a success conclusion before completing blocks the release', async () => {
+test('a CI check run reporting success before it completes blocks the release', async () => {
   const { fetchImpl } = stubApi([[run('CI', 'queued', 'success')]]);
   await expect(callWith(fetchImpl)).rejects.toThrow('queued/success');
 });

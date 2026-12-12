@@ -15,7 +15,7 @@ import { tmpdir } from 'os';
 import { delimiter, join } from 'path';
 
 import { expect, onTestFinished, test } from 'vitest';
-import { parse } from 'yaml';
+import { parse, stringify } from 'yaml';
 
 const root = process.cwd();
 const workflow = readFileSync(join(root, '.github/workflows/node_sdk_publish.yaml'), 'utf8');
@@ -348,6 +348,99 @@ test('zizmor, actionlint, gitleaks and typos run as prek hooks pinned to reviewe
   expect(raw).toContain('rev: 530a344fe896d73d3051f14d9985d10463c95fba # frozen: v1.53.0');
   // Hooks report without rewriting files; the typos hook would otherwise pass --write-changes.
   expect(remotes.at(-1).hooks[0].args).toEqual(['--force-exclude']);
+});
+
+type PrekRepo = { repo: string; hooks: { id: string; name: string }[] };
+
+/**
+ * Reports what prek would do with each local hook when a commit changes only the given files.
+ *
+ * The dry run happens in a throwaway repository holding the local hooks of
+ * `.pre-commit-config.yaml`, so prek fetches no remote hook and runs no hook command.
+ *
+ * @param files Top-level file names to stage and select.
+ * @returns The final status prek prints for each local hook id, such as `Dry Run` or `Skipped`.
+ * @throws {Error} When prek cannot start or prints no status for a local hook.
+ */
+function prekDryRun(files: string[]): Record<string, string> {
+  const config = parse(readFileSync(join(root, '.pre-commit-config.yaml'), 'utf8'));
+  config.repos = config.repos.filter((repo: PrekRepo) => repo.repo === 'local');
+  const hooks = (config.repos as PrekRepo[]).flatMap((repo) => repo.hooks);
+  const cwd = mkdtempSync(join(tmpdir(), 'permit-prek-'));
+  onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(join(cwd, '.pre-commit-config.yaml'), stringify(config));
+  for (const file of files) writeFileSync(join(cwd, file), '{}\n');
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  const git = (...args: string[]): void => {
+    const run = spawnSync('git', args, { cwd, env, encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+  };
+  git('init', '--quiet');
+  git('add', '--', ...files);
+  const prek = join(root, 'node_modules/.bin/prek');
+  const args = ['run', '--config', '.pre-commit-config.yaml', '--dry-run', '--color', 'never'];
+  const result = spawnSync(prek, [...args, '--files', ...files], { cwd, env, encoding: 'utf8' });
+  if (result.error) throw result.error;
+  const output = result.stdout + result.stderr;
+  return Object.fromEntries(
+    hooks.map(({ id, name }) => {
+      const line = output.split('\n').find((candidate) => candidate.startsWith(`${name}.`));
+      const status = /(Dry Run|Skipped|Passed|Failed)$/u.exec(line ?? '')?.[1];
+      if (!status) throw new Error(`prek printed no status for hook ${id}:\n${output}`);
+      return [id, status];
+    }),
+  );
+}
+
+test.each(['tsconfig.json', 'tsconfig.test.json', '.oxlintrc.json', 'package.json'])(
+  'Oxlint and strict TypeScript hooks run when a commit changes only %s',
+  (file) => {
+    const status = prekDryRun([file]);
+    expect([status['oxlint'], status['typescript']]).toEqual(['Dry Run', 'Dry Run']);
+  },
+);
+
+test('the required candidate lint job runs every prek hook on all tracked files', () => {
+  const candidate = parse(
+    readFileSync(join(root, '.github/workflows/release-candidate.yaml'), 'utf8'),
+  ) as {
+    jobs: Record<string, { needs?: string[]; steps?: { run?: string; env?: object }[] }>;
+  };
+  const prekSteps = (candidate.jobs['lint']?.steps ?? []).filter((step) =>
+    step.run?.includes('prek'),
+  );
+  expect(prekSteps).toHaveLength(1);
+  // prek's SKIP variable would drop hooks without changing the command line.
+  expect(prekSteps[0]?.env).toBeUndefined();
+  const bin = mkdtempSync(join(tmpdir(), 'permit-prek-ci-'));
+  onTestFinished(() => rmSync(bin, { recursive: true, force: true }));
+  const argsFile = join(bin, 'pnpm-args');
+  writeFileSync(join(bin, 'pnpm'), '#!/bin/bash\nprintf \'%s\\n\' "$@" > "$PNPM_ARGS"\n', {
+    mode: 0o755,
+  });
+  const result = spawnSync(
+    'bash',
+    ['--noprofile', '--norc', '-euo', 'pipefail', '-c', prekSteps[0]?.run ?? ''],
+    {
+      cwd: bin,
+      env: { ...process.env, PATH: bin + delimiter + process.env['PATH'], PNPM_ARGS: argsFile },
+      encoding: 'utf8',
+    },
+  );
+  expect(result.status, result.stderr).toBe(0);
+  // No hook ids and no --skip: every configured hook runs.
+  expect(readFileSync(argsFile, 'utf8').trimEnd().split('\n')).toEqual([
+    'exec',
+    'prek',
+    'run',
+    '--config',
+    '.pre-commit-config.yaml',
+    '--all-files',
+    '--show-diff-on-failure',
+  ]);
+  expect(candidate.jobs['candidate-ready']?.needs).toEqual(
+    expect.arrayContaining(['lint', 'types']),
+  );
 });
 
 const ci = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');

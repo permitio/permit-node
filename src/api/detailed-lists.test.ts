@@ -90,7 +90,7 @@ const cases = [
 ];
 
 for (const { name, route, call, filtered, query, item } of cases) {
-  test(`${name} use the dedicated route with defaults and preserve all nested details`, async () => {
+  test(`${name} use the dedicated route with defaults and keep all nested details`, async () => {
     const { permit, rest } = createMockPermit({
       project: 'project / east',
       environment: 'environment east',
@@ -149,7 +149,7 @@ for (const { name, route, call, filtered, query, item } of cases) {
   });
 }
 
-test('detailed resource-instance search uses repeated terms rather than a joined scalar', async () => {
+test('detailed resource-instance search repeats terms rather than joining a scalar', async () => {
   const { permit, rest } = createMockPermit({ proxyFactsViaPdp: true });
   rest.resolveWith(emptyPage);
   await permit.api.resourceInstances.listDetailed({ search: ['report & annual', 'budget/east'] });
@@ -216,7 +216,7 @@ test('detailed filters retain empty strings and explicit numeric pagination', as
   });
 });
 
-test('existing role list keeps each legacy flag combination and runtime response form', async () => {
+test('existing role list keeps every legacy flag combination and response form', async () => {
   const { permit, rest } = createMockPermit();
   for (const detailed of [false, true]) {
     for (const includeTotalCount of [false, true]) {
@@ -239,7 +239,7 @@ test('existing role list keeps each legacy flag combination and runtime response
   }
 });
 
-test('new detailed reads honor selected scope and ignore synchronization headers on cloned clients', async () => {
+test('new detailed reads honor selected scope, ignore sync headers on cloned clients', async () => {
   const { permit, rest } = createMockPermit({
     proxyFactsViaPdp: true,
     contextLevel: 'organization',

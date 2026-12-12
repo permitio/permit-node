@@ -171,11 +171,13 @@ function mergeDiagnosticSecrets(left: SecretContext, right: SecretContext): Coll
 }
 
 /**
- * Records bounded request privacy without changing the caller's thrown object or retaining requests.
+ * Records bounded request privacy without changing the caller's thrown object or retaining
+ * requests.
  *
  * @internal
  * @param error - Original adapter, interceptor or retry-hook failure.
- * @param secrets - Request-private values; reused failures merge conservatively within fixed bounds.
+ * @param secrets - Request-private values; reused failures merge conservatively within fixed
+ *   bounds.
  */
 export function recordDiagnosticSecrets(error: unknown, secrets: SecretContext): void {
   if ((typeof error === 'object' && error !== null) || typeof error === 'function') {

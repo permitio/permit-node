@@ -1265,7 +1265,7 @@ test('a census count above the closure limit is reported as invalid', async () =
     }),
   );
 });
-test('refusals before a complete inventory, and settle or cleanup refusals, carry no census', async () => {
+test('refusals before a full inventory and settle/cleanup refusals carry no census', async () => {
   const f = boundary();
   f.setFault({ kind: 'pdp_configs', reply: { status: 403 } });
   const early = await captureCloudClosure({ ...http(f), context }).catch((caught) => caught);

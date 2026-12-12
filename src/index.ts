@@ -211,7 +211,8 @@ export class Permit implements IPermitClient {
   }
 
   /**
-   * Checks if a `user` is authorized to perform an `action` on a `resource` within the specified context.
+   * Checks if a `user` is authorized to perform an `action` on a `resource` within the specified
+   * context.
    *
    * @param user     - The user object representing the user.
    * @param action   - The action to be performed on the resource.
@@ -219,8 +220,10 @@ export class Permit implements IPermitClient {
    * @param context  - The context object representing the context in which the action is performed.
    * @returns `true` if the user is authorized, `false` otherwise.
    * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
-   * @throws {@link PermitConnectionError} if an error occurs while sending the authorization request to the PDP.
-   * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response body.
+   * @throws {@link PermitConnectionError} if an error occurs while sending the authorization
+   *   request to the PDP.
+   * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response
+   *   body.
    */
   public async check(
     user: string | IUser,
@@ -262,13 +265,16 @@ export class Permit implements IPermitClient {
    * @param context  - Context applied to every check in this call. It overrides the global context,
    * and each check's own `context` overrides it. Contexts merge key by key: a nested object under
    * the same key replaces the lower-precedence one instead of merging into it.
-   * @returns array containing `true` if the user is authorized, `false` otherwise for each check request.
+   * @returns array containing `true` if the user is authorized, `false` otherwise for each check
+   *   request.
    * @throws {@link PermitError} if an array position holds no check object with a string or object
    * `user` and `resource` and a string `action` (such as a hole, `null`, a primitive or `{}`); in
    * non-throwing mode every position is denied instead.
    * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
-   * @throws {@link PermitConnectionError} if an error occurs while sending the authorization request to the PDP.
-   * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response body.
+   * @throws {@link PermitConnectionError} if an error occurs while sending the authorization
+   *   request to the PDP.
+   * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response
+   *   body.
    */
   public async bulkCheck(
     checks: Array<ICheckQuery>,
@@ -382,14 +388,19 @@ export class Permit implements IPermitClient {
    * Get all permissions for the specified user.
    *
    * @param user     - The user object representing the user.
-   * @param tenants  - The list of tenants to filter the permissions on ( given by roles ).
-   * @param resources - The list of resources to filter the permissions on ( given by resource roles ).
-   * @param resource_types - The list of resource types to filter the permissions on ( given by resource roles ).
+   * @param tenants  - The list of tenants to filter the permissions on (given by roles).
+   * @param resources - The list of resources to filter the permissions on (given by resource
+   *   roles).
+   * @param resource_types - The list of resource types to filter the permissions on (given by
+   *   resource roles).
    * @param config - Timeout/error policy and request context overriding existing global context.
-   * @returns object with key as the resource identifier and value as the resource details and permissions.
+   * @returns object with key as the resource identifier and value as the resource details and
+   *   permissions.
    * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
-   * @throws {@link PermitConnectionError} if an error occurs while sending the authorization request to the PDP.
-   * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response body.
+   * @throws {@link PermitConnectionError} if an error occurs while sending the authorization
+   *   request to the PDP.
+   * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response
+   *   body.
    */
   public async getUserPermissions(
     user: IUser | string,

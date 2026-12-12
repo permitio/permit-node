@@ -33,7 +33,8 @@ interface IMultiTenancyConfig {
 
   /**
    * whether or not the SDK should automatically associate a resource with the {@link defaultTenant}
-   * if the resource provided in permit.check() was not associated with a tenant (i.e: undefined tenant).
+   * if the resource provided in permit.check() was not associated with a tenant (i.e: undefined
+   * tenant).
    */
   useDefaultTenantIfEmpty: boolean;
 }
@@ -121,7 +122,8 @@ export interface IPermitConfig {
    */
   readonly factsSyncTimeout: number | null;
   /**
-   * Controls what happens when the facts synchronization timeout is reached during proxy requests to the PDP.
+   * Controls what happens when the facts synchronization timeout is reached during proxy requests
+   * to the PDP.
    * - 'ignore': Respond immediately when data update did not apply within the timeout period
    * - 'fail': Respond with 424 status code when data update did not apply within the timeout period
    */

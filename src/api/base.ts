@@ -51,7 +51,8 @@ export class PermitApiError extends Error {
    * Creates a named REST failure from a detached, bounded request-error snapshot.
    *
    * @param message - Description of the failure, sanitized against request credentials and data.
-   * @param originalError - Failed Axios request. Its raw response body is not retained after redaction.
+   * @param originalError - Failed Axios request. Its raw response body is not retained after
+   *   redaction.
    */
   constructor(message: string, originalError: AxiosError<unknown>) {
     const snapshot = diagnosticAxiosError(originalError);
@@ -157,7 +158,8 @@ export abstract class BasePermitApi {
           ? diagnosticAxiosError(error, [this.config.token])
           : diagnosticCause(error, [this.config.token]);
         const failure = new PermitContextError(
-          `Could not fetch the API key scope: ${cause.message} Check connectivity and API key access.`,
+          `Could not fetch the API key scope: ${cause.message} ` +
+            'Check connectivity and API key access.',
           { cause },
         );
         this.logger.error(
@@ -173,7 +175,8 @@ export abstract class BasePermitApi {
    * Ensure that the API Key has the necessary permissions to successfully call the API endpoint.
    * Note that this check is not foolproof, and the API may still throw 401.
    * @param requiredAccessLevel The required API Key Access level for the endpoint.
-   * @throws PermitContextError If the currently set API key access level does not match the required access level.
+   * @throws PermitContextError If the currently set API key access level does not match the
+   *   required access level.
    */
   public async ensureAccessLevel(requiredAccessLevel: ApiKeyLevel): Promise<void> {
     // should only happen once in the lifetime of the SDK
@@ -190,8 +193,9 @@ export abstract class BasePermitApi {
         API_ACCESS_LEVELS.indexOf(this.config.apiContext.permittedAccessLevel)
       ) {
         throw new PermitContextError(
-          `You're trying to use an SDK method that requires an API Key with access level: ${requiredAccessLevel}, ` +
-            `however the SDK is running with an API key with level ${this.config.apiContext.permittedAccessLevel}.`,
+          `You're trying to use an SDK method that requires an API Key with access level: ` +
+            `${requiredAccessLevel}, however the SDK is running with an API key with level ` +
+            `${this.config.apiContext.permittedAccessLevel}.`,
         );
       }
     }
@@ -200,7 +204,8 @@ export abstract class BasePermitApi {
   /**
    * Ensure that the API context matches the required endpoint context.
    * @param requiredContext The required API context level for the endpoint.
-   * @throws PermitContextError If the currently set API context level does not match the required context level.
+   * @throws PermitContextError If the currently set API context level does not match the required
+   *   context level.
    */
   public async ensureContext(requiredContext: ApiContextLevel): Promise<void> {
     // should only happen once in the lifetime of the SDK
@@ -216,10 +221,9 @@ export abstract class BasePermitApi {
       this.config.apiContext.contextLevel === ApiContextLevel.WAIT_FOR_INIT
     ) {
       throw new PermitContextError(
-        `You're trying to use an SDK method that requires an API context of ${ApiContextLevel[requiredContext]}, ` +
-          `however the SDK is running in a less specific context level: ${
-            ApiContextLevel[this.config.apiContext.contextLevel]
-          }.`,
+        `You're trying to use an SDK method that requires an API context of ` +
+          `${ApiContextLevel[requiredContext]}, however the SDK is running in a less specific ` +
+          `context level: ${ApiContextLevel[this.config.apiContext.contextLevel]}.`,
       );
     }
   }
@@ -239,7 +243,8 @@ export abstract class BasePermitApi {
 
 export interface IWaitForSync {
   /**
-   * Wait for the facts to be synchronized with the PDP. Available only when `proxyFactsViaPdp` is set to `true`.
+   * Wait for the facts to be synchronized with the PDP. Available only when `proxyFactsViaPdp` is
+   * set to `true`.
    * @param timeout - The maximum number of seconds to wait for the synchronization to complete.
    * Set to null to wait indefinitely.
    * @param policy - Controls what happens when the timeout is reached during synchronization.

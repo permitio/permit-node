@@ -189,11 +189,11 @@ export interface IEnforcer {
    * Get all permissions for the specified user.
    *
    * @param user     - The user object representing the user.
-   * @param tenants  - The list of tenants to filter the permissions on ( given by roles ).
-   * @param resources - The list of resources to filter the permissions on ( given by resource roles
-   * ).
-   * @param resource_types - The list of resource types to filter the permissions on ( given by
-   * resource roles ).
+   * @param tenants  - The list of tenants to filter the permissions on (given by roles).
+   * @param resources - The list of resources to filter the permissions on (given by resource
+   *   roles).
+   * @param resource_types - The list of resource types to filter the permissions on (given by
+   *   resource roles).
    * @param config - Timeout/error policy and request context overriding existing global context.
    * @returns object with key as the resource identifier and value as the resource details and
    * permissions.
@@ -1130,15 +1130,15 @@ export class Enforcer implements IEnforcer {
             'contract does not publish this endpoint.'
           : method === 'getUserTenants' && status === 404
             ? 'Permit.getUserTenants() endpoint /user-tenants is unavailable (status 404). ' +
-              'Configure a compatible Permit container PDP; the cloud PDP contract does not publish ' +
-              'this endpoint.'
+              'Configure a compatible Permit container PDP; the cloud PDP contract does not ' +
+              'publish this endpoint.'
             : malformedBody
               ? `Permit.${method}() got an unexpected response body from the PDP ` +
                 `(status ${statusLabel}), please check that the SDK's pdp URL points to a Permit ` +
                 'PDP. Read more about setting up the PDP at https://docs.permit.io'
               : `Permit.${method}() got an unexpected status code: ${statusLabel}, ` +
-                'please check your SDK init and make sure the PDP sidecar is configured correctly. ' +
-                'Read more about setting up the PDP at https://docs.permit.io';
+                'please check your SDK init and make sure the PDP sidecar is configured ' +
+                'correctly. Read more about setting up the PDP at https://docs.permit.io';
     const snapshot = diagnosticAxiosError(
       source ?? new AxiosError(message, undefined, response.config, undefined, response),
       [this.config.token],

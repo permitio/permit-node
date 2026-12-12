@@ -24,7 +24,8 @@ export async function requireCommitCi({ repository, sha, token, fetchImpl = fetc
   const runs = [];
   for (let page = 1; page <= maximumPages; page++) {
     const response = await fetchImpl(
-      `https://api.github.com/repos/${repository}/commits/${sha}/check-runs?per_page=${pageSize}&page=${page}`,
+      `https://api.github.com/repos/${repository}/commits/${sha}/check-runs` +
+        `?per_page=${pageSize}&page=${page}`,
       {
         headers: {
           accept: 'application/vnd.github+json',

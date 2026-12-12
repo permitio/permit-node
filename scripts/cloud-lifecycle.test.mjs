@@ -303,7 +303,7 @@ test('trusted lifecycle stores only identifiers, masks handoff, and verifies abs
   expect(f.lines).toEqual([]);
 });
 
-test('the uploaded state file holds no project, organization or environment identifier', async () => {
+test('the uploaded state file has no project, organization or environment identifier', async () => {
   const f = boundary();
   await setup(f);
   const bytes = readFileSync(join(f.directory, 'state.json'), 'utf8');
@@ -376,7 +376,7 @@ test('setup without the project credential refuses before any HTTP', async () =>
   expect(f.calls).toEqual([]);
 });
 
-test('a re-run cleanup at a later attempt deletes the environment an earlier setup created', async () => {
+test('a later-attempt re-run cleanup deletes the environment earlier setup created', async () => {
   const f = boundary();
   await setup(f);
   f.env.GITHUB_RUN_ATTEMPT = '2';
@@ -391,7 +391,7 @@ test('a re-run cleanup at a later attempt deletes the environment an earlier set
   ]);
 });
 
-test('a re-run after cleanup finished at attempt 1 refuses handoff and cleanup loudly', async () => {
+test('a re-run after cleanup ended at attempt 1 refuses handoff and cleanup loudly', async () => {
   const f = boundary();
   await setup(f);
   await cleanupTrustedCloud(f);
@@ -852,7 +852,7 @@ test.each([
   expect(f.calls.filter((call) => call.method === 'DELETE')).toEqual([]);
 });
 
-test('a production environment with two PDP configs completes setup, handoff and cleanup', async () => {
+test('a production environment with two PDP configs runs setup, handoff and cleanup', async () => {
   const f = boundary({ pdpConfigs: [`${canary}-other`, credential] });
   expect(await setup(f)).toEqual({ schema: 2, status: 'PASS', fixtureWriteCount: 7 });
   await handoffTrustedCloud({ ...f, mask: () => {} });

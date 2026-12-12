@@ -57,7 +57,9 @@ const decisions: Promise<boolean[]> = permit.filterObjects('alice', 'read', obje
 // @ts-expect-error Exact optional resource/context fields cannot be explicit undefined.
 permit.filterObjects('alice', 'read', [{ type: 'document', context: undefined }]);
 const urlOptions: sdk.CheckUrlConfig = { tenant: 'east', context: { enabled: false }, timeout: 0 };
-const urlDecision = permit.checkUrl({ key: 'alice' }, 'CUSTOM', 'https://example.test/document', urlOptions);
+const urlDecision = permit.checkUrl(
+  { key: 'alice' }, 'CUSTOM', 'https://example.test/document', urlOptions,
+);
 type UrlDecision = Assert<Equal<Awaited<typeof urlDecision>, boolean>>;
 void (null as unknown as UrlDecision);
 // @ts-expect-error URL checks require a method string.
@@ -88,8 +90,8 @@ import * as esm from 'permitio';
 const cjs = createRequire(import.meta.url)('permitio');
 for (const sdk of [esm, cjs]) {
   const permit = new sdk.Permit({ token: 'fixture', log: { level: 'silent' } });
-  for (const method of ['getUserPermissions', 'getAuthorizedUsers', 'getUserTenants', 'filterObjects'])
-    assert.equal(typeof permit[method], 'function');
+  const methods = ['getUserPermissions', 'getAuthorizedUsers', 'getUserTenants', 'filterObjects'];
+  for (const method of methods) assert.equal(typeof permit[method], 'function');
   assert.equal(typeof permit.checkAllTenants, 'function');
   assert.equal(sdk.ContextStore, undefined);
   assert.equal(sdk.Enforcer, undefined);
@@ -103,7 +105,7 @@ console.log('PDP_CAPABILITIES_EXPORTS_OK');
   expect(stdout.trim()).toBe('PDP_CAPABILITIES_EXPORTS_OK');
 });
 
-test('strict ESM and CJS consumers retain exact discovery results and generic readonly objects', async () => {
+test('strict ESM/CJS consumers keep exact discovery results and readonly generics', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'permit-pdp-capabilities-types-'));
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
   await mkdir(join(directory, 'node_modules'));

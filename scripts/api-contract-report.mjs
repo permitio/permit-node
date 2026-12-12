@@ -83,7 +83,8 @@ export function specInventory(spec, source) {
     if (!isMap(item)) throw new Error(`${source}: path ${path} is not an object.`);
     if (Object.hasOwn(item, '$ref'))
       throw new Error(
-        `${source}: referenced Path Item ${path} is unsupported; review and resolve its routes before adoption.`,
+        `${source}: referenced Path Item ${path} is unsupported; ` +
+          'review and resolve its routes before adoption.',
       );
     validateServers(item.servers, `${source}: path ${path}`);
     if (item.parameters !== undefined && !Array.isArray(item.parameters))
@@ -593,7 +594,8 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
       ? 'GAPS'
       : 'DECISIONS_ACCOUNTED_FOR',
     shapeEvidence:
-      'Reviewed declaration and source-contract drift only; not complete wire or backend validation.',
+      'Reviewed declaration and source-contract drift only; ' +
+      'not complete wire or backend validation.',
     realBackend: runtime,
     counts: {
       publicHttpMethods: sdk.methods.length,

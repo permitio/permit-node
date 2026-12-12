@@ -50,7 +50,8 @@ export function formatSecurityDigest({ now, pulls, lastRun }) {
   const stale = aged.filter((pull) => pull.days >= STALE_PULL_REQUEST_DAYS);
   const lines = [
     `*Weekly security digest* ${now.toISOString().slice(0, 10)}`,
-    `Dependabot queue: ${pulls.length} open, ${stale.length} stale (${STALE_PULL_REQUEST_DAYS}+ days)`,
+    `Dependabot queue: ${pulls.length} open, ` +
+      `${stale.length} stale (${STALE_PULL_REQUEST_DAYS}+ days)`,
   ];
   for (const pull of stale) {
     lines.push(`• <${pull.url}|#${pull.number}> ${escapeSlack(pull.title)} (${pull.days} days)`);

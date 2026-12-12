@@ -19,8 +19,14 @@ import { appendGithubOutput } from '#scripts/github-output.mjs';
 //   a prerelease of an older line cannot move them backwards either. A maintainer must then
 //   choose the tag in the policy code.
 const PRERELEASE_TAGS = new Set(['alpha', 'beta', 'rc']);
-const SEMVER =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u;
+const NUMBER = String.raw`0|[1-9]\d*`;
+const IDENTIFIER = String.raw`(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)`;
+const SEMVER = new RegExp(
+  String.raw`^(${NUMBER})\.(${NUMBER})\.(${NUMBER})` +
+    String.raw`(?:-(${IDENTIFIER}(?:\.${IDENTIFIER})*))?` +
+    String.raw`(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$`,
+  'u',
+);
 
 /** Parses a normalized semantic version, or returns undefined. */
 export function parseVersion(version) {

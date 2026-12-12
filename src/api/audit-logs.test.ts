@@ -96,7 +96,7 @@ test.each([true, false])('both reads use selected API scope with facts proxy %s'
   expect('delete' in permit.api.auditLogs).toBe(false);
 });
 
-test('all twelve filters preserve repeated entries, false, zero, empty and enum spelling', async () => {
+test('all twelve filters keep repeated entries, false, zero, empty and enum spelling', async () => {
   const { permit, calls } = wire();
   const params = Object.freeze({
     page: 0,
@@ -145,7 +145,7 @@ test('empty arrays omit entries and unspecified query/sort remain service defaul
   expect(calls[1]?.url).toBe(`${prefix}?page=1&per_page=100`);
 });
 
-test('snapshots filters before context discovery and excludes forged scope or unknown fields', async () => {
+test('snapshots filters before context discovery; drops forged scope, unknown fields', async () => {
   const { permit, calls } = wire();
   const users = ['before'],
     resources = ['document'];
@@ -250,7 +250,7 @@ test.each(rawBranches)(
   },
 );
 
-test('list and detail retain nullable optional audit output through nested engine and objects', async () => {
+test('list and detail keep nullable audit output through nested engine and objects', async () => {
   const { permit, reply } = wire();
   const detail: DetailedAuditLogModel = {
     ...row,

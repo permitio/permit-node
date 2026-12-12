@@ -9,7 +9,7 @@ import { onTestFinished } from 'vitest';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
-test('both published package entry points register exactly the eight core Groups methods', async () => {
+test('both published entry points register exactly the eight core Groups methods', async () => {
   const { stdout } = await promisify(execFile)(
     process.execPath,
     [

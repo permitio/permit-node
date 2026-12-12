@@ -135,7 +135,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
   });
 
   for (const code of ['OPAQUE_SECRET_CREDENTIAL', 'ECONNRESET']) {
-    it(`sanitizes non-Axios adapter metadata ${code} without changing the caller error`, async () => {
+    it(`sanitizes non-Axios adapter metadata ${code} without changing caller errors`, async () => {
       const token = 'OPAQUE_SECRET_CREDENTIAL';
       const raw = Object.assign(new Error('caller adapter failed'), { code, status: 502 });
       const apiContext = initializedContext();
@@ -166,7 +166,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     'response hook',
     'retry predicate',
   ]) {
-    it(`redacts original request values when a caller ${source} throws an ordinary Error`, async () => {
+    it(`redacts request values when a caller ${source} throws an ordinary Error`, async () => {
       const raw =
         source === 'bare Axios error'
           ? new AxiosError(`Caller failed for ${PRIVATE} ${NUMBER}`, 'ECONNRESET')
@@ -263,7 +263,8 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
       ],
     },
   ]) {
-    it(`fails closed when response privacy traversal cannot inspect ${'detail' in body ? 'an array tail' : 'deep objects'}`, () => {
+    const part = 'detail' in body ? 'an array tail' : 'deep objects';
+    it(`fails closed when response privacy traversal cannot inspect ${part}`, () => {
       const raw = new AxiosError('request failed', 'ERR_BAD_RESPONSE', {
         headers: new AxiosHeaders(),
       });
@@ -320,7 +321,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     expect(raw.message).toBe(`Scope hook failed for ${CUSTOM} ${TOKEN}`);
   });
 
-  it('scrubs OPA ordinary caller failures and PDP URL guidance using the same request privacy', async () => {
+  it('scrubs OPA caller failures and PDP URL guidance with the same request privacy', async () => {
     const raw = Object.assign(new Error(`Caller failed for ${PRIVATE} ${NUMBER}`), {
       code: 'ECONNRESET',
     });
@@ -342,7 +343,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
   });
 
   for (const primitive of [PRIVATE, NUMBER, true]) {
-    it(`fails closed with useful REST guidance for a primitive caller rejection ${typeof primitive}`, async () => {
+    it(`fails closed with REST guidance for a ${typeof primitive} caller rejection`, async () => {
       const apiContext = initializedContext();
       const caller = axios.create({
         adapter: async () => {
@@ -364,7 +365,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     });
   }
 
-  it('merges privacy for a reused caller error across SDKs without mixing distinct failures', async () => {
+  it('merges privacy for a reused caller error across SDKs, keeping failures apart', async () => {
     const firstToken = 'OPAQUE_FIRST_TOKEN';
     const secondToken = 'OPAQUE_SECOND_TOKEN';
     const raw = Object.assign(new Error(`Caller failed for ${PRIVATE} ${firstToken}`), {
@@ -411,7 +412,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     expect(unrelatedError).toMatchObject({ code: 'ECONNRESET' });
   });
 
-  it('keeps reused request privacy bounded and permanently fails closed after overflow', async () => {
+  it('keeps reused request privacy bounded and fails closed for good after overflow', async () => {
     const raw = Object.assign(new Error(`Caller failed for ${PRIVATE}`), { code: 'ECONNRESET' });
     const apiContext = initializedContext();
     const { permit, lines } = fixture({
@@ -481,7 +482,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
 
   for (const operation of ['REST', 'OPA']) {
     for (const status of [PRIVATE, NUMBER]) {
-      it(`omits a fabricated private ${typeof status} HTTP status from ${operation} diagnostics`, async () => {
+      it(`omits a fake private ${typeof status} status from ${operation} diagnostics`, async () => {
         const caller = axios.create({
           adapter: async (config) => {
             const response = {
@@ -608,7 +609,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     assertSafe([...lines, ...representations(error)]);
   });
 
-  it('bounds and sanitizes request, response, URL, custom cause and logs without mutating transport errors', async () => {
+  it('bounds/sanitizes request, response, URL, cause, logs; transport errors intact', async () => {
     const raw = new AxiosError(
       'failed',
       CODE,
@@ -670,7 +671,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     assertSafe([...lines, ...representations(error)]);
   });
 
-  it('sanitizes the exported REST error constructor against opaque header and numeric secrets', () => {
+  it('sanitizes the exported REST error constructor against opaque header, numeric secrets', () => {
     const raw = new AxiosError('Opaque failure', 'ECONNRESET', {
       headers: new AxiosHeaders({ 'X-Custom': CUSTOM }),
       data: { privateNumber: NUMBER, privateCode: CODE },
@@ -698,7 +699,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     PermitContextChangeError,
     PermitConnectionError,
   ]) {
-    it(`sanitizes the ${Constructor.name} constructor message against raw cause private values`, () => {
+    it(`sanitizes the ${Constructor.name} constructor message against raw cause secrets`, () => {
       const raw = new AxiosError('Request failed', 'ERR_BAD_RESPONSE', {
         headers: new AxiosHeaders({ 'X-Custom': CUSTOM }),
         data: { privateNumber: NUMBER },
@@ -721,7 +722,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     });
   }
 
-  it('sanitizes and bounds the PDP status constructor message and body against raw cause private values', () => {
+  it('sanitizes and bounds the PDP status error message and body against raw cause secrets', () => {
     const raw = new AxiosError('Request failed', 'ERR_BAD_RESPONSE', {
       headers: new AxiosHeaders({ 'X-Custom': CUSTOM }),
       data: { privateNumber: NUMBER },
@@ -744,7 +745,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     expect(raw.config?.headers['X-Custom']).toBe(CUSTOM);
   });
 
-  it('fails closed on oversized or deeply nested private requests and bounds response descriptions', async () => {
+  it('fails closed on huge or deep private requests and bounds response descriptions', async () => {
     let attributes: unknown = PRIVATE;
     for (let depth = 0; depth < 20; depth++) attributes = { nested: attributes };
     const raw = new AxiosError('failure', 'ERR_BAD_RESPONSE', {
@@ -790,7 +791,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     });
   });
 
-  it('redacts scalar numeric descriptions and tolerates unpaired Unicode in private attributes', async () => {
+  it('redacts scalar numeric descriptions, tolerates unpaired Unicode in attributes', async () => {
     const apiUrl = await startApi({ detail: NUMBER, message: 'Request rejected' });
     const { permit, lines } = fixture({ apiUrl });
     const error = await rejectionOf(
@@ -805,7 +806,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     expect(error.message).toBe('Request rejected');
   });
 
-  it('bounds long descriptions and validation arrays on every public error projection', async () => {
+  it('bounds long descriptions and validation arrays on all public error projections', async () => {
     const { permit, lines } = fixture({
       apiUrl: await startApi({
         message: 'x'.repeat(40_000),
@@ -822,7 +823,8 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
   });
 
   for (const json of [true, false]) {
-    it(`captures safe ${json ? 'JSON' : 'pretty'} output on a real REST failure with echoed inputs`, async () => {
+    const format = json ? 'JSON' : 'pretty';
+    it(`captures safe ${format} output on a real REST failure with echoed inputs`, async () => {
       const apiUrl = await startApi({
         message: `Invalid user ${PRIVATE} ${NUMBER} ${TOKEN}`,
         email: PRIVATE,
@@ -842,7 +844,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
       else expect(lines.join('')).toContain('ERROR');
     });
 
-    it(`omits identity and permission attributes from successful ${json ? 'JSON' : 'pretty'} PDP logs`, async () => {
+    it(`omits identity and permission attributes from successful ${format} PDP logs`, async () => {
       const pdp = await startApi(
         {
           tenant: {
@@ -867,7 +869,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     });
   }
 
-  it('redacts credentials from HTTP retry logs while preserving private transport error identity', async () => {
+  it('redacts credentials from HTTP retry logs and keeps transport error identity', async () => {
     const { logger, lines } = fixture({});
     const raw = new AxiosError('failure', 'ECONNRESET');
     const caller = axios.create({
@@ -891,7 +893,8 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
 
   for (const status of [200, 201]) {
     for (const useOpa of [true, false]) {
-      it(`redacts echoed private inputs in resolved ${status} ${useOpa ? 'OPA' : 'PDP'} responses`, async () => {
+      const server = useOpa ? 'OPA' : 'PDP';
+      it(`redacts echoed private inputs in resolved ${status} ${server} responses`, async () => {
         const transport = axios.create({
           adapter: async (config) => ({
             config,
@@ -972,7 +975,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     assertShortValuesHidden([...lines, ...representations(error)]);
   });
 
-  it('redacts a short caller-header credential an OPA 400 echoes, inside longer words too', async () => {
+  it('redacts a short caller-header credential an OPA 400 echoes, even inside words', async () => {
     const detail = `key k3y-77 (k3y-77v2) rejected: ${echo}`;
     const expected = `key [REDACTED] ([REDACTED]v2) rejected: ${redacted}`;
     const { permit, lines } = fixture({
@@ -994,7 +997,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     assertShortValuesHidden([...lines, ...representations(error)]);
   });
 
-  it('redacts a short caller-header credential and short request values a REST 400 echoes', async () => {
+  it('redacts a short caller-header credential and short values a REST 400 echoes', async () => {
     const message = `key k3y-77 (k3y-77v2) rejected: ${echo}`;
     const expected = `key [REDACTED] ([REDACTED]v2) rejected: ${redacted}`;
     const { permit, lines } = fixture({
@@ -1015,7 +1018,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     assertShortValuesHidden([...lines, ...representations(error)]);
   });
 
-  it('redacts short Basic credentials and URL user information in the exported constructors', () => {
+  it('redacts short Basic credentials and URL user info in the exported constructors', () => {
     const raw = new AxiosError('Request failed', 'ERR_BAD_REQUEST', {
       auth: { username: 'svc', password: 'hunter2' },
       headers: new AxiosHeaders({ 'X-Api-Key': 'k3y-77' }),
@@ -1023,7 +1026,8 @@ describe('PER-16565: short credentials and each redaction layer', () => {
       data: JSON.stringify({ ...subject, tenant: 'east' }),
     });
     const detail = `auth svc/hunter2 (usr:pw12) key k3y-77: ${echo}`;
-    const expected = `auth [REDACTED]/[REDACTED] ([REDACTED]:[REDACTED]) key [REDACTED]: ${redacted}`;
+    const redactedAuth = 'auth [REDACTED]/[REDACTED] ([REDACTED]:[REDACTED])';
+    const expected = `${redactedAuth} key [REDACTED]: ${redacted}`;
     raw.response = {
       status: 400,
       statusText: 'Bad Request',
@@ -1076,7 +1080,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     );
   });
 
-  it('scrubs unknown bearer, basic, permit key and credential pairs from a server message', async () => {
+  it('scrubs unknown bearer, basic, permit key and credential pairs a server sends', async () => {
     const secrets = [
       'otherBearerValue99',
       'b3RoZXI6c2VjcmV0',

@@ -383,7 +383,7 @@ const nullableKeyReadFields = [
   'env',
   'project',
 ];
-test('prepares only the published nullable key output fields and preserves input/required shapes', () => {
+test('prepares only published nullable key output fields, keeping input/required shapes', () => {
   const original = structuredClone(source);
   const prepared = prepareOpenApi(source, supplement);
   const read = prepared.components.schemas.APIKeyRead;

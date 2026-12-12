@@ -165,7 +165,7 @@ test.each(baseUrlOptions)('preserves supported %s origins and encoded prefixes',
   }
 });
 
-test('requires a nonempty effective token and preserves opaque tokens and undefined fallback', () => {
+test('requires a nonempty effective token, keeps opaque tokens and undefined fallback', () => {
   vi.stubEnv('PERMIT_API_KEY', 'environment-key');
   expect(ConfigFactory.build({ token: undefined }).token).toBe('environment-key');
   expect(ConfigFactory.build({ token: 'opaque/key+=:value' }).token).toBe('opaque/key+=:value');
@@ -330,7 +330,7 @@ test('borrowed snapshot bridges reject receivers absent from the originating cla
   expect(() => Reflect.construct(Permit, [{ token: 'test', apiContext: fake }])).toThrow(TypeError);
 });
 
-test('a fake partial context cannot become an accepted option through a snapshot-shaped function', () => {
+test('a fake partial context cannot pass as an option via a snapshot-shaped function', () => {
   const fake = { [contextBridgeKey]: () => validSnapshot };
   expect(() => Reflect.construct(Permit, [{ token: 'test', apiContext: fake }])).toThrow(TypeError);
 });

@@ -59,7 +59,8 @@ export enum ApiContextLevel {
   PROJECT = 2,
 
   /**
-   * When running in this context level, the SDK knows the current organization, project and environment.
+   * When running in this context level, the SDK knows the current organization, project and
+   * environment.
    */
   ENVIRONMENT = 3,
 }
