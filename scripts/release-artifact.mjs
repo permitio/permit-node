@@ -5,12 +5,27 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 
+const inspectionLimit = 64 * 1024 * 1024;
+// When these limits were set, the candidate packed to about 355 KiB and unpacked to about
+// 3.7 MiB (2.0 MiB of JS bundles, 1.5 MiB of declarations). Raise them in review, not silently.
+const packedByteLimit = 512 * 1024;
+const unpackedByteLimit = 6 * 1024 * 1024;
+const raiseHint =
+  'Shrink the package or raise its limit in scripts/release-artifact.mjs in a reviewed change.';
+
 function requireValid(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-function checked(command, args, cwd, maximum = 16 * 1024 * 1024) {
+function checked(
+  command,
+  args,
+  cwd,
+  maximum = 16 * 1024 * 1024,
+  overflowMessage = `${command} output exceeds its ${maximum}-byte inspection limit.`,
+) {
   const result = spawnSync(command, args, { cwd, maxBuffer: maximum, timeout: 120_000 });
+  requireValid(result.error?.code !== 'ENOBUFS', overflowMessage);
   requireValid(
     !result.error && result.status === 0 && !result.signal,
     `${command} inspection did not complete successfully.`,
@@ -26,10 +41,17 @@ function boundedBytes(path, maximum) {
   return readFileSync(path);
 }
 
-/** Reads package metadata without extracting files or executing code from the archive. */
+/**
+ * Reads package metadata without extracting files or executing code from the archive. It does
+ * not expand every member, so it also reads the 2.7.5 baseline, which unpacks to about 212 MB.
+ * @param path - Gzipped npm tarball to inspect.
+ * @returns Hashes, regular member names, the packed manifest, the resolved `path` and
+ *   `packedBytes`, the size of the hashed archive bytes.
+ * @throws When the archive exceeds 64 MiB, a member is unsafe, or it is not a permitio package.
+ */
 export function inspectReleaseArchive(path) {
   const archive = resolve(path);
-  const bytes = boundedBytes(archive, 64 * 1024 * 1024);
+  const bytes = boundedBytes(archive, inspectionLimit);
   const names = checked('tar', ['-tzf', archive]).toString('utf8').trimEnd().split('\n');
   const listing = checked('tar', ['-tvzf', archive]).toString('utf8').trimEnd().split('\n');
   requireValid(
@@ -68,12 +90,14 @@ export function inspectReleaseArchive(path) {
     'Archive is not a versioned permitio package.',
   );
   return {
+    path: archive,
     sha256: createHash('sha256').update(bytes).digest('hex'),
     fileCount: files.length,
     files,
     manifest,
     manifestBytes,
     integrity: `sha512-${createHash('sha512').update(bytes).digest('base64')}`,
+    packedBytes: bytes.length,
   };
 }
 
@@ -98,7 +122,16 @@ const requiredFiles = [
   ].map((path) => skill + path),
 ];
 
-/** Validates the documented package surface before any consumer extracts or executes it. */
+/**
+ * Validates the documented package surface before any consumer extracts or executes it.
+ * @param archive - Result of `inspectReleaseArchive` for the candidate.
+ * @param manifest - Reviewed `package.json` from the source checkout.
+ * @returns The same archive, once its metadata, files and size are approved.
+ * @throws When metadata drifts, a promised file is missing, an unapproved file ships, or the
+ *   package is over its packed (512 KiB) or unpacked (6 MiB) size limit. Unpacked size is the
+ *   sum of regular member sizes, as npm reports it, read into memory up to 64 MiB and never
+ *   written to disk.
+ */
 export function validatePackageSurface(archive, manifest) {
   for (const field of [
     'name',
@@ -150,6 +183,24 @@ export function validatePackageSurface(archive, manifest) {
       `Packed package contains an unapproved file: ${path}.`,
     );
   }
+  requireValid(
+    archive.packedBytes <= packedByteLimit,
+    `Packed package is ${archive.packedBytes} bytes, over its ${packedByteLimit}-byte limit. ` +
+      raiseHint,
+  );
+  const unpackedBytes = checked(
+    'tar',
+    ['-xOzf', archive.path],
+    undefined,
+    inspectionLimit,
+    `Unpacked package exceeds the ${inspectionLimit}-byte inspection limit, over its ` +
+      `${unpackedByteLimit}-byte limit. ${raiseHint}`,
+  ).length;
+  requireValid(
+    unpackedBytes <= unpackedByteLimit,
+    `Unpacked package is ${unpackedBytes} bytes, over its ${unpackedByteLimit}-byte limit. ` +
+      raiseHint,
+  );
   return archive;
 }
 

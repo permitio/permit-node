@@ -1,5 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createCipheriv } from 'node:crypto';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
@@ -10,9 +19,40 @@ import {
   verifyReleaseIdentity,
 } from '#scripts/release-artifact.mjs';
 
-function fixture() {
+const packedLimit = 512 * 1024;
+const unpackedLimit = 6 * 1024 * 1024;
+const raiseHint =
+  'Shrink the package or raise its limit in scripts/release-artifact.mjs in a reviewed change.';
+
+function temporaryDirectory() {
   const directory = mkdtempSync(join(tmpdir(), 'permit-package-gate-'));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
+}
+
+function fileBytes(directory) {
+  let total = 0;
+  for (const entry of readdirSync(directory, { recursive: true, withFileTypes: true })) {
+    if (entry.isFile()) total += statSync(join(entry.parentPath, entry.name)).size;
+  }
+  return total;
+}
+
+function incompressibleBytes(size) {
+  return createCipheriv('aes-256-ctr', Buffer.alloc(32), Buffer.alloc(16)).update(
+    Buffer.alloc(size),
+  );
+}
+
+function padUnpackedTo(f, total) {
+  const bundle = join(f.packed, 'build/index.js');
+  const otherFiles = fileBytes(f.packed) - statSync(bundle).size;
+  writeFileSync(bundle, Buffer.alloc(total - otherFiles, 'a'));
+  f.pack();
+}
+
+function fixture() {
+  const directory = temporaryDirectory();
   const root = join(directory, 'source');
   const packed = join(directory, 'package');
   mkdirSync(root);
@@ -128,3 +168,52 @@ test('refuses an uncommitted source change before assigning archive identity', (
   writeFileSync(join(f.root, 'unexpected.txt'), 'changed source');
   expect(() => releaseIdentity(f)).toThrow('clean committed');
 });
+
+test('accepts a package exactly at its unpacked size limit', () => {
+  const f = fixture();
+  padUnpackedTo(f, unpackedLimit);
+  expect(() => validatePackageSurface(inspectReleaseArchive(f.artifact), f.manifest)).not.toThrow();
+});
+
+test('rejects a package one byte over its unpacked size limit, naming both sizes', () => {
+  const f = fixture();
+  padUnpackedTo(f, unpackedLimit + 1);
+  expect(() => validatePackageSurface(inspectReleaseArchive(f.artifact), f.manifest)).toThrow(
+    `Unpacked package is ${unpackedLimit + 1} bytes, over its ${unpackedLimit}-byte limit. ` +
+      raiseHint,
+  );
+});
+
+test('rejects an incompressible package over its packed size limit, naming both sizes', () => {
+  const f = fixture();
+  writeFileSync(join(f.packed, 'build/index.js'), incompressibleBytes(packedLimit));
+  f.pack();
+  const packedBytes = statSync(f.artifact).size;
+  expect(packedBytes).toBeGreaterThan(packedLimit);
+  expect(() => validatePackageSurface(inspectReleaseArchive(f.artifact), f.manifest)).toThrow(
+    `Packed package is ${packedBytes} bytes, over its ${packedLimit}-byte limit. ${raiseHint}`,
+  );
+});
+
+test('inspects a baseline that expands past 64 MiB but stops reading it as a candidate', () => {
+  const f = fixture();
+  writeFileSync(join(f.packed, 'build/index.js'), Buffer.alloc(64 * 1024 * 1024 + 1));
+  f.pack();
+  const archive = inspectReleaseArchive(f.artifact);
+  expect(archive.packedBytes).toBe(statSync(f.artifact).size);
+  expect(() => validatePackageSurface(archive, f.manifest)).toThrow(
+    `Unpacked package exceeds the 67108864-byte inspection limit, over its ${unpackedLimit}-byte ` +
+      `limit. ${raiseHint}`,
+  );
+}, 60_000);
+
+test('the current package build fits its packed and unpacked size limits', () => {
+  const artifact = join(temporaryDirectory(), 'permitio.tgz');
+  execFileSync('pnpm', ['pack', '--ignore-scripts', '--out', artifact], {
+    stdio: 'pipe',
+    timeout: 120_000,
+  });
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+  const archive = validatePackageSurface(inspectReleaseArchive(artifact), manifest);
+  expect(archive.packedBytes).toBe(statSync(artifact).size);
+}, 120_000);
