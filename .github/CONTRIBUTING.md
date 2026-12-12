@@ -136,7 +136,8 @@ limitations in the PR. Check [AGENTS.md][rules] for repository development rules
 ## Dependency security
 
 Install [Trivy 0.74.0](https://github.com/aquasecurity/trivy/releases/tag/v0.74.0) for the same
-scanner used in CI. The audit runner uses Node built-ins and runs before SDK dependencies install:
+scanner used in CI. With `--locked-only` the audit runner uses Node built-ins and runs before SDK
+dependencies install; the full gate also reads registry metadata with the installed `semver`:
 
 ```sh
 node scripts/audit-dependencies.mjs --locked-only --out security-preinstall
@@ -146,11 +147,21 @@ pnpm pack --out candidate.tgz --ignore-scripts
 pnpm audit:dependencies --artifact candidate.tgz --out security-report
 ```
 
-The report covers the locked SDK runtime graph, the complete development/tooling workspace,
-and two independently resolved consumers of the actual tarball. Runtime dependencies are exact
-pins, so the minimum and newest supported direct versions are identical. Both consumer lanes
-resolve current compatible transitive versions; neither claims to test the lowest transitive
-versions. Adding dependency ranges or peer dependencies requires explicit supported-range lanes.
+The report covers the locked SDK runtime graph, the complete development/tooling workspace, the
+migration skill's install tree and two independently resolved consumers of the actual tarball.
+`--locked-only` scans the repository's skill; the full gate scans the copy inside the tarball.
+The skill lane takes its roots from the skill's `package.json`, so a pin change without a
+refreshed `compiler-lock.yaml` is INVALID.
+
+Runtime dependencies are exact pins. The newest-runtime consumer resolves current compatible
+transitive versions. The minimum-runtime consumer picks, from registry metadata, the lowest
+published version that each transitive range allows below those pins and forces it with exact
+parent-scoped overrides in that scratch consumer only; its lock must match the computed tree or the
+lane is INVALID. A fixable HIGH/CRITICAL finding there fails the gate where the SDK can raise the
+floor: the vulnerable version is an SDK pin, or a newer compatible release of a direct dependency
+requires a patched version (the report names it). Otherwise the report lists it as unresolved
+consumer risk, because an existing application lock may keep that version; MIGRATION P1 names the
+known floors. Adding dependency ranges or peer dependencies requires explicit supported-range lanes.
 
 The pinned pnpm resolver uses a 24-hour release delay and disables scripts. It resolves a consumer
 lockfile, audits it, then performs a frozen installation only after that lane passes. Trivy's
@@ -159,8 +170,9 @@ inventory, malformed output, process failures and unresolved consumer installs a
 
 Exit codes are 0 (PASS), 1 (FAIL: fixable HIGH/CRITICAL findings) and 2 (INVALID: not completed).
 All other advisories and registry severity totals remain visible in JSON and Markdown, including
-findings without available fixes. Raw scanner output and each consumer lockfile are retained.
-Do not add ignored advisory IDs, dependency overrides or scanner suppression files.
+findings without available fixes. Raw scanner output, each consumer and skill lockfile and the
+lowest tree's overrides are retained. Do not add ignored advisory IDs, dependency overrides or
+scanner suppression files to the repository.
 
 CI requires these checks on Node 22.13 and 24.0. The weekly Monday workflow and manual dispatch
 publish GitHub summaries and downloadable evidence; repository maintainers review failed runs.
@@ -172,11 +184,25 @@ the npm bundled with its Node 24 runner.
 The SDK supports Node >=22.13.0, including later major versions. Local behavior and packed
 consumer CI retain the 22.13.0 and 24.0.0 floors and test current Node 22, 24 and 26 releases.
 
-Dependabot groups runtime and tooling minor/patch updates, uses `increase`, and waits seven days
-(fourteen for majors). Its published support matrix currently lists pnpm through version 10;
-pnpm 12 lock updates are not yet verified. Maintainers must review dependency update failures and
-apply compatible pinned updates manually until the bot supports this lockfile. The scheduled
-security gate does not depend on Dependabot and continues to scan all four trees.
+Dependabot groups minor and patch updates: tooling first (TypeScript, Oxlint, Oxfmt, Vitest and
+prek), then runtime and development dependencies. Security updates form one group per entry, and
+each major update opens its own pull request. It uses `increase`, waits seven days (fourteen for
+majors), and prefixes commits with `deps` (`deps-dev` for development dependencies). Its published
+support matrix currently lists pnpm through version 10; pnpm 12 lock updates are not yet verified.
+Maintainers must review dependency update failures and apply compatible pinned updates manually
+until the bot supports this lockfile.
+
+A second npm entry updates the migration skill's `package.json`. Dependabot cannot read the
+skill's `compiler-lock.yaml`, so the packed skill's frozen install fails on those pull requests
+until a maintainer refreshes the lock on the pull request branch from the repository root:
+
+```sh
+pnpm --dir skills/permit-node-3-migration install --lockfile-only
+mv skills/permit-node-3-migration/pnpm-lock.yaml skills/permit-node-3-migration/compiler-lock.yaml
+pnpm exec oxfmt skills/permit-node-3-migration/compiler-lock.yaml
+```
+
+The scheduled security gate does not depend on Dependabot and continues to scan all five trees.
 
 ## Release gate rollout
 

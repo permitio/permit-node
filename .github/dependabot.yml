@@ -1,4 +1,6 @@
 version: 2
+# A dependency joins the first group it matches. Version-update groups take minor and patch
+# updates only, so each major update opens its own pull request.
 updates:
   # Keeps the SHA-pinned actions in .github/workflows current. The PDP image in
   # ci.yaml is started with docker run, which Dependabot does not track, so its
@@ -9,8 +11,15 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    commit-message:
+      prefix: deps
     groups:
+      github-actions-security:
+        applies-to: security-updates
+        patterns:
+          - '*'
       github-actions:
+        update-types: [minor, patch]
         patterns:
           - '*'
   - package-ecosystem: npm
@@ -21,7 +30,24 @@ updates:
     cooldown:
       default-days: 7
       semver-major-days: 14
+    commit-message:
+      prefix: deps
+      prefix-development: deps-dev
     groups:
+      # @vitest/coverage-v8 requires the exact vitest version, so they update together.
+      tooling:
+        update-types: [minor, patch]
+        patterns:
+          - typescript
+          - oxlint
+          - oxfmt
+          - vitest
+          - '@vitest/*'
+          - '@j178/prek'
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
       runtime-dependencies:
         dependency-type: production
         update-types: [minor, patch]
@@ -29,6 +55,29 @@ updates:
           - '*'
       development-dependencies:
         dependency-type: development
+        update-types: [minor, patch]
+        patterns:
+          - '*'
+  # The published migration skill installs from its own package.json and compiler-lock.yaml.
+  # Dependabot cannot read compiler-lock.yaml, so these pull requests change package.json only;
+  # refresh the lock on the branch as .github/CONTRIBUTING.md describes.
+  - package-ecosystem: npm
+    versioning-strategy: increase
+    directory: /skills/permit-node-3-migration
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    commit-message:
+      prefix: deps
+      prefix-development: deps-dev
+    groups:
+      skill-security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+      skill-dependencies:
         update-types: [minor, patch]
         patterns:
           - '*'

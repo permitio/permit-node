@@ -15,8 +15,10 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 
 export const TRIVY_VERSION = '0.74.0';
+const SKILL = 'skills/permit-node-3-migration';
 const severities = ['info', 'low', 'moderate', 'high', 'critical', 'unknown'];
-const blocked = (finding) => ['high', 'critical'].includes(finding.severity) && finding.fixable;
+const serious = (finding) => ['high', 'critical'].includes(finding.severity) && finding.fixable;
+const blocked = (finding) => serious(finding) && !finding.consumerRisk;
 const nonempty = (value) => typeof value === 'string' && value.trim().length > 0;
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -270,7 +272,168 @@ export function parseInventory(result) {
   return [...packages].sort();
 }
 
-function scanLane({ name, cwd, roots, prod, filter, out, scratch }) {
+/**
+ * Fetches registry metadata (packuments) once per package name.
+ *
+ * @param {string} registry Registry base URL, as `pnpm config get registry` prints it.
+ * @returns {(name: string) => Promise<object>} Packument lookup; rejects on HTTP or shape errors.
+ */
+export function registryPackuments(registry) {
+  const base = new URL(registry.endsWith('/') ? registry : `${registry}/`);
+  requireValid(['https:', 'http:'].includes(base.protocol), `Unsupported registry ${registry}.`);
+  const cache = new Map();
+  async function load(name) {
+    let response;
+    try {
+      response = await fetch(new URL(name.replace('/', '%2f'), base), {
+        headers: { accept: 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8' },
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (error) {
+      throw new Error(`Registry metadata for ${name} failed: ${error.cause?.message ?? error}`);
+    }
+    requireValid(response.ok, `Registry metadata for ${name} returned HTTP ${response.status}.`);
+    const data = await response.json();
+    requireValid(
+      object(data) && object(data.versions) && Object.keys(data.versions).length > 0,
+      `Registry metadata for ${name} lists no versions.`,
+    );
+    return data;
+  }
+  return (name) => {
+    if (!cache.has(name)) cache.set(name, load(name));
+    return cache.get(name);
+  };
+}
+
+function declaredDependencies(manifest, id) {
+  for (const field of ['dependencies', 'optionalDependencies']) {
+    requireValid(
+      manifest[field] === undefined || object(manifest[field]),
+      `Registry metadata for ${id} has invalid ${field}.`,
+    );
+  }
+  return { ...manifest.dependencies, ...manifest.optionalDependencies };
+}
+
+/**
+ * Resolves the lowest published version allowed by every transitive range below exact roots.
+ * Peer dependencies are excluded because the scratch consumers never auto-install peers.
+ *
+ * @param {Record<string, string>} roots Exact runtime pins of the packed SDK.
+ * @param {(name: string) => Promise<object>} packument Registry metadata lookup.
+ * @param {object} semver The `semver` package.
+ * @returns {Promise<object>} Sorted package identities, one exact override per parent edge, the
+ *   edges that set each floor, and the metadata read. Rejects when a range is not a registry
+ *   semver range, no published version satisfies it, or metadata omits a resolved version.
+ */
+export async function resolveLowestTree(roots, packument, semver) {
+  const metadata = new Map();
+  const read = async (name) => {
+    const data = await packument(name);
+    metadata.set(name, data);
+    return data;
+  };
+  const packages = new Set();
+  const edges = [];
+  const overrides = {};
+  let level = Object.entries(roots);
+  while (level.length > 0) {
+    const fresh = new Map();
+    for (const [name, version] of level) {
+      if (!packages.has(`${name}@${version}`)) fresh.set(`${name}@${version}`, [name, version]);
+    }
+    for (const id of fresh.keys()) packages.add(id);
+    const expanded = await Promise.all(
+      [...fresh].map(async ([id, [name, version]]) => {
+        const manifest = (await read(name)).versions[version];
+        requireValid(object(manifest), `Registry metadata omits ${id}.`);
+        const dependencies = Object.entries(declaredDependencies(manifest, id));
+        return Promise.all(
+          dependencies.map(async ([dependency, range]) => {
+            requireValid(
+              typeof range === 'string' && semver.validRange(range) !== null,
+              `${id} requires ${dependency}@${range}, which is not a registry semver range.`,
+            );
+            const published = Object.keys((await read(dependency)).versions);
+            const lowest = semver.minSatisfying(published, range);
+            requireValid(lowest !== null, `No published ${dependency} satisfies ${range} (${id}).`);
+            return { parent: id, name: dependency, range, version: lowest };
+          }),
+        );
+      }),
+    );
+    level = [];
+    for (const edge of expanded.flat()) {
+      edges.push(edge);
+      overrides[`${edge.parent}>${edge.name}`] = edge.version;
+      level.push([edge.name, edge.version]);
+    }
+  }
+  return { roots, packages: [...packages].sort(), overrides, edges, metadata };
+}
+
+function patchedBy(version, fixedVersions, semver) {
+  return fixedVersions
+    .split(',')
+    .map((piece) => piece.trim())
+    .filter(Boolean)
+    .some((piece) =>
+      semver.valid(piece)
+        ? semver.major(version) === semver.major(piece) && semver.gte(version, piece)
+        : semver.validRange(piece) !== null && semver.satisfies(version, piece),
+    );
+}
+
+function raisedFloor(edge, finding, tree, semver) {
+  const at = edge.parent.lastIndexOf('@');
+  const [name, version] = [edge.parent.slice(0, at), edge.parent.slice(at + 1)];
+  if (tree.roots[name] !== version) return undefined;
+  const published = Object.keys(tree.metadata.get(edge.name).versions);
+  const releases = tree.metadata.get(name).versions;
+  const newer = Object.keys(releases)
+    .filter(
+      (candidate) =>
+        semver.valid(candidate) !== null &&
+        semver.gt(candidate, version) &&
+        semver.satisfies(candidate, `^${version}`),
+    )
+    .sort(semver.compare);
+  for (const candidate of newer) {
+    const range = declaredDependencies(releases[candidate], `${name}@${candidate}`)[edge.name];
+    if (range === undefined) return `${name}@${candidate}`;
+    const lowest =
+      semver.validRange(range) === null ? null : semver.minSatisfying(published, range);
+    if (lowest !== null && patchedBy(lowest, finding.fixedVersions, semver))
+      return `${name}@${candidate}`;
+  }
+  return undefined;
+}
+
+/**
+ * Classifies fixable HIGH/CRITICAL findings of the lowest allowed tree. A finding blocks when the
+ * SDK can raise its floor: the vulnerable version is an SDK pin, or a newer compatible release of
+ * the direct dependency that allows it requires a patched version (recorded as `raiseFloor`).
+ * Otherwise it is unresolved consumer risk (`consumerRisk` names the ranges that allow it).
+ * A finding that no computed edge explains keeps blocking.
+ */
+export function classifyLowestFindings(findings, tree, semver) {
+  for (const finding of findings) {
+    if (!serious(finding) || finding.versions.includes(tree.roots[finding.package])) continue;
+    const edges = tree.edges.filter(
+      (edge) => edge.name === finding.package && finding.versions.includes(edge.version),
+    );
+    if (edges.length === 0) continue;
+    const raise = edges.map((edge) => raisedFloor(edge, finding, tree, semver)).find(Boolean);
+    if (raise) finding.raiseFloor = raise;
+    else
+      finding.consumerRisk = edges.map(
+        (edge) => `${edge.parent} allows ${edge.name}@${edge.range}`,
+      );
+  }
+}
+
+function scanLane({ name, cwd, roots, prod, filter, out, scratch, classify }) {
   const lane = { name, status: 'PASS', scans: [], errors: [], expectedPackages: [] };
   const list = command(
     'pnpm',
@@ -342,6 +505,7 @@ function scanLane({ name, cwd, roots, prod, filter, out, scratch }) {
     writeFileSync(join(out, `${name}-${scanner}.log`), result.stderr ?? '');
     try {
       const scan = { scanner, ...parse(result) };
+      classify?.(scan.findings);
       requireValid(
         scan.packageCount >= lane.expectedPackages.length,
         `${scanner} package count is below the independent inventory count.`,
@@ -356,6 +520,23 @@ function scanLane({ name, cwd, roots, prod, filter, out, scratch }) {
   return lane;
 }
 
+/** Scans the migration skill's shipped install tree: its manifest pins and compiler-lock.yaml. */
+function scanSkill({ read, out, scratch }) {
+  const name = 'migration-skill';
+  const cwd = join(scratch, `${name}-tree`);
+  try {
+    mkdirSync(cwd);
+    const manifest = JSON.parse(read('package.json'));
+    writeFileSync(join(cwd, 'package.json'), JSON.stringify(manifest));
+    writeFileSync(join(cwd, 'pnpm-workspace.yaml'), read('pnpm-workspace.yaml'));
+    writeFileSync(join(cwd, 'pnpm-lock.yaml'), read('compiler-lock.yaml'));
+    copyFileSync(join(cwd, 'pnpm-lock.yaml'), join(out, `${name}-pnpm-lock.yaml`));
+    return scanLane({ name, cwd, roots: exactDependencies(manifest), prod: true, out, scratch });
+  } catch (error) {
+    return { name, status: 'INVALID', scans: [], errors: [`${SKILL}: ${error.message}`] };
+  }
+}
+
 function markdown(report) {
   const lines = [
     `# Dependency security: ${report.status}`,
@@ -364,10 +545,15 @@ function markdown(report) {
     '',
     `Node ${report.node}; pnpm ${report.pnpm}; Trivy ${TRIVY_VERSION}.`,
     '',
-    'Minimum/newest refer to exact declared direct pins, not the lowest transitive versions.',
-    'Each fresh consumer resolves independently, without development dependencies.',
+    'minimum-runtime forces the lowest published version that every transitive range allows',
+    'below the exact pins; newest-runtime resolves current versions. Each fresh consumer resolves',
+    'independently, without development dependencies. migration-skill scans compiler-lock.yaml.',
+    'In the lowest tree a fixable HIGH/CRITICAL finding fails only where the SDK can raise the',
+    'floor; otherwise it is UNRESOLVED CONSUMER RISK that an existing application lock may keep.',
     '',
   ];
+  if (report.consumerRisk > 0)
+    lines.push(`Unresolved consumer risk: ${report.consumerRisk} findings in the lowest tree.`, '');
   if (report.artifact) lines.push(`Artifact SHA256: ${report.artifact.sha256}`, '');
   for (const lane of report.lanes) {
     lines.push(`## ${lane.name}: ${lane.status}`, '');
@@ -382,10 +568,16 @@ function markdown(report) {
             JSON.stringify(scan.severityCounts),
         );
       for (const finding of scan.findings) {
+        const floor = finding.consumerRisk
+          ? `; UNRESOLVED CONSUMER RISK: ${finding.consumerRisk.join(', ')}`
+          : finding.raiseFloor
+            ? `; raise the floor with ${finding.raiseFloor}`
+            : '';
         lines.push(
           `  - ${finding.severity.toUpperCase()} ${finding.package}@` +
             `${finding.versions.join(', ')}: ` +
-            `${finding.id}; fix: ${finding.fixedVersions || 'not available'}; ${finding.url}`,
+            `${finding.id}; fix: ${finding.fixedVersions || 'not available'}; ${finding.url}` +
+            floor,
         );
       }
     }
@@ -394,12 +586,24 @@ function markdown(report) {
   return lines.join('\n');
 }
 
-/** Runs audits before dependency installation, retaining each scanner's raw evidence. */
-export function runSecurityGate({ root = process.cwd(), out, artifact, lockedOnly = false }) {
+/**
+ * Runs the dependency security lanes, retaining each scanner's raw evidence. `lockedOnly` scans
+ * the locked SDK, tooling and repository skill trees with Node built-ins before installation.
+ * The full gate scans the packed skill and two fresh consumers of `artifact`; its lowest-tree
+ * lane needs installed dependencies (`semver`) and registry metadata.
+ */
+export async function runSecurityGate({ root = process.cwd(), out, artifact, lockedOnly = false }) {
   out = resolve(out);
   mkdirSync(out, { recursive: true });
   const scratch = mkdtempSync(join(tmpdir(), 'permit-security-'));
-  const report = { status: 'INVALID', node: process.version, pnpm: '', lanes: [], artifact: null };
+  const report = {
+    status: 'INVALID',
+    node: process.version,
+    pnpm: '',
+    lanes: [],
+    artifact: null,
+    consumerRisk: 0,
+  };
   try {
     const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
     const roots = exactDependencies(manifest);
@@ -429,7 +633,10 @@ export function runSecurityGate({ root = process.cwd(), out, artifact, lockedOnl
         }),
       );
     }
-    if (!lockedOnly) {
+    if (lockedOnly) {
+      const read = (file) => readFileSync(join(root, SKILL, file), 'utf8');
+      report.lanes.push(scanSkill({ read, out, scratch }));
+    } else {
       requireValid(nonempty(artifact), 'Pass --artifact with the exact built npm tarball.');
       artifact = resolve(artifact);
       const bytes = readFileSync(artifact);
@@ -445,9 +652,16 @@ export function runSecurityGate({ root = process.cwd(), out, artifact, lockedOnl
           isDeepStrictEqual(packedRoots, roots),
         'Packed artifact does not match the current package version/runtime dependencies.',
       );
-      for (const [name, resolution] of [
-        ['minimum-runtime', 'lowest-direct'],
-        ['newest-runtime', 'highest'],
+      report.lanes.push(
+        scanSkill({
+          read: (file) => checked('tar', ['-xOf', artifact, `package/${SKILL}/${file}`], root),
+          out,
+          scratch,
+        }),
+      );
+      for (const [name, lowest] of [
+        ['minimum-runtime', true],
+        ['newest-runtime', false],
       ]) {
         const cwd = join(scratch, `${name}-consumer`);
         mkdirSync(cwd);
@@ -461,12 +675,30 @@ export function runSecurityGate({ root = process.cwd(), out, artifact, lockedOnl
             dependencies: { [packed.name]: `file:${artifact}` },
           }),
         );
-        writeFileSync(
-          join(cwd, 'pnpm-workspace.yaml'),
-          'packages: []\nignoreScripts: true\nminimumReleaseAge: 1440\n' +
-            `autoInstallPeers: false\nresolutionMode: ${resolution}\n`,
-        );
         try {
+          let settings =
+            'packages: []\nignoreScripts: true\nminimumReleaseAge: 1440\n' +
+            'autoInstallPeers: false\nresolutionMode: highest\n';
+          let tree;
+          let classify;
+          if (lowest) {
+            // Loaded here so --locked-only still runs before dependencies are installed.
+            const { default: semver } = await import('semver');
+            const registry = checked('pnpm', ['config', 'get', 'registry'], cwd).trim();
+            tree = await resolveLowestTree(packedRoots, registryPackuments(registry), semver);
+            classify = (findings) => classifyLowestFindings(findings, tree, semver);
+            writeFileSync(
+              join(out, `${name}-tree.json`),
+              JSON.stringify({ overrides: tree.overrides, edges: tree.edges }, null, 2),
+            );
+            const forced = Object.entries(tree.overrides);
+            if (forced.length > 0) {
+              settings += 'overrides:\n';
+              for (const [selector, version] of forced)
+                settings += `  ${JSON.stringify(selector)}: ${JSON.stringify(version)}\n`;
+            }
+          }
+          writeFileSync(join(cwd, 'pnpm-workspace.yaml'), settings);
           // Resolve a lockfile without installing packages or running lifecycle scripts.
           checked(
             'pnpm',
@@ -481,8 +713,15 @@ export function runSecurityGate({ root = process.cwd(), out, artifact, lockedOnl
             prod: true,
             out,
             scratch,
+            classify,
           });
           report.lanes.push(lane);
+          const sdk = `${packed.name}@${packed.version}`;
+          const resolved = lane.expectedPackages.filter((id) => id !== sdk);
+          if (tree && !isDeepStrictEqual(resolved, tree.packages)) {
+            lane.status = 'INVALID';
+            lane.errors.push('The minimum consumer lock differs from the computed lowest tree.');
+          }
           if (lane.status === 'PASS')
             checked('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts', '--prod'], cwd);
         } catch (error) {
@@ -494,8 +733,11 @@ export function runSecurityGate({ root = process.cwd(), out, artifact, lockedOnl
         }
       }
     }
-    requireValid(report.lanes.length === (lockedOnly ? 2 : 4), 'Not every required lane ran.');
+    requireValid(report.lanes.length === (lockedOnly ? 3 : 5), 'Not every required lane ran.');
     report.status = summarize(report.lanes);
+    report.consumerRisk = report.lanes
+      .flatMap((lane) => lane.scans.flatMap((scan) => scan.findings))
+      .filter((finding) => finding.consumerRisk).length;
   } catch (error) {
     report.lanes.push({ name: 'setup', status: 'INVALID', scans: [], errors: [error.message] });
   }
@@ -518,7 +760,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         'locked-only': { type: 'boolean', default: false },
       },
     });
-    const report = runSecurityGate({
+    const report = await runSecurityGate({
       out: values.out,
       artifact: values.artifact,
       lockedOnly: values['locked-only'],
