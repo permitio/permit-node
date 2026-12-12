@@ -110,8 +110,8 @@ interface QueuedResponse {
  *
  * `handleApiError` checks `axios.isAxiosError(err)` and reads `err.response`, so
  * the error must carry `isAxiosError`, a `response` (with `status`/`data`), the
- * live request `config` and a `toJSON` method. The `data` defaults to `{}` so
- * `handleApiError`'s `err.response?.data.message` access never throws.
+ * live request `config` and a `toJSON` method. `handleApiError` accepts any body,
+ * including `null`; the `data` defaults to `{}`, a body without a description.
  *
  * @param status - The HTTP status code to report.
  * @param data - The response body (defaults to `{}`).

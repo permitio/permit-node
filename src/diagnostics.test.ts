@@ -945,3 +945,205 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     });
   }
 });
+
+describe('PER-16565: short credentials and each redaction layer', () => {
+  const echo = 'user alice in tenant east has no role admin (pin 4321); ask an administrator';
+  const redacted =
+    'user [REDACTED] in tenant [REDACTED] has no role [REDACTED] (pin [REDACTED]); ' +
+    'ask an administrator';
+  const subject = { key: 'alice', attributes: { role: 'admin', pin: '4321' } };
+  const resource = { type: 'document', key: 'one', tenant: 'east' };
+  const SHORT = /\b(?:alice|east|admin|4321|svc|hunter2|usr|pw12|k3y-77)\b/;
+
+  function assertShortValuesHidden(values: string[]): void {
+    for (const value of values) {
+      expect(value).not.toMatch(SHORT);
+      expect(value).not.toContain('k3y-77');
+    }
+  }
+
+  it('redacts short request values a PDP 400 echoes, keeping words that contain them', async () => {
+    const { permit, lines } = fixture({ pdp: await startApi({ detail: echo }, false, 400) });
+    const error = await rejectionOf(permit.check(subject, 'read', resource));
+    assert(error instanceof PermitPDPStatusError);
+    expect(error.statusCode).toBe(400);
+    expect(error.responseBody).toEqual({ detail: redacted });
+    expect(error.cause).toMatchObject({ message: redacted });
+    assertShortValuesHidden([...lines, ...representations(error)]);
+  });
+
+  it('redacts a short caller-header credential an OPA 400 echoes, inside longer words too', async () => {
+    const detail = `key k3y-77 (k3y-77v2) rejected: ${echo}`;
+    const expected = `key [REDACTED] ([REDACTED]v2) rejected: ${redacted}`;
+    const { permit, lines } = fixture({
+      opaAxiosInstance: axios.create({
+        headers: { 'X-Api-Key': 'k3y-77' },
+        adapter: async (config) => ({
+          config,
+          status: 400,
+          statusText: 'Bad Request',
+          headers: {},
+          data: { detail },
+        }),
+      }),
+    });
+    const error = await rejectionOf(permit.check(subject, 'read', resource, {}, { useOpa: true }));
+    assert(error instanceof PermitPDPStatusError);
+    expect(error.responseBody).toEqual({ detail: expected });
+    expect(error.cause).toMatchObject({ message: expected });
+    assertShortValuesHidden([...lines, ...representations(error)]);
+  });
+
+  it('redacts a short caller-header credential and short request values a REST 400 echoes', async () => {
+    const message = `key k3y-77 (k3y-77v2) rejected: ${echo}`;
+    const expected = `key [REDACTED] ([REDACTED]v2) rejected: ${redacted}`;
+    const { permit, lines } = fixture({
+      apiUrl: await startApi({ message }, false, 400),
+      axiosInstance: axios.create({ headers: { 'X-Api-Key': 'k3y-77' } }),
+    });
+    const error = await rejectionOf(
+      permit.api.users.create({
+        key: 'alice',
+        attributes: { role: 'admin', pin: '4321', t: 'east' },
+      }),
+    );
+    assert(error instanceof PermitApiError);
+    expect(error.status).toBe(400);
+    expect(error.message).toBe(expected);
+    expect(error.response?.data).toEqual({ message: expected });
+    expect(error.cause).toMatchObject({ message: expected });
+    assertShortValuesHidden([...lines, ...representations(error)]);
+  });
+
+  it('redacts short Basic credentials and URL user information in the exported constructors', () => {
+    const raw = new AxiosError('Request failed', 'ERR_BAD_REQUEST', {
+      auth: { username: 'svc', password: 'hunter2' },
+      headers: new AxiosHeaders({ 'X-Api-Key': 'k3y-77' }),
+      url: 'https://usr:pw12@example.test/users',
+      data: JSON.stringify({ ...subject, tenant: 'east' }),
+    });
+    const detail = `auth svc/hunter2 (usr:pw12) key k3y-77: ${echo}`;
+    const expected = `auth [REDACTED]/[REDACTED] ([REDACTED]:[REDACTED]) key [REDACTED]: ${redacted}`;
+    raw.response = {
+      status: 400,
+      statusText: 'Bad Request',
+      headers: {},
+      config: raw.config!,
+      data: { detail },
+    };
+    const apiError = new PermitApiError('', raw);
+    expect(apiError.message).toBe(expected);
+    expect(apiError.response?.data).toEqual({ detail: expected });
+    const pdpError = new PermitPDPStatusError(detail, 400, raw.response.data, { cause: raw });
+    expect(pdpError.message).toBe(expected);
+    expect(pdpError.responseBody).toEqual({ detail: expected });
+    assertShortValuesHidden([...representations(apiError), ...representations(pdpError)]);
+    expect(raw.config?.auth).toEqual({ username: 'svc', password: 'hunter2' });
+  });
+
+  it('keeps FastAPI validation messages readable around the loc, ctx and type fields', () => {
+    const raw = new AxiosError('Request failed', 'ERR_BAD_REQUEST', {
+      headers: new AxiosHeaders({ 'Content-Type': 'application/json' }),
+      data: JSON.stringify({ key: '', email: 'x' }),
+    });
+    raw.response = {
+      status: 422,
+      statusText: 'Unprocessable Entity',
+      config: raw.config!,
+      headers: new AxiosHeaders({ server: 'uvicorn', vary: 'Origin' }),
+      data: {
+        detail: [
+          {
+            type: 'string_too_short',
+            loc: ['body', 'key'],
+            msg: 'String should have at least 1 character',
+            input: '',
+            ctx: { min_length: 1 },
+          },
+          { type: 'value_error', loc: ['body', 'email'], msg: 'Value error, email is not valid' },
+          // Pydantic v1 shape.
+          {
+            loc: ['body', 'email'],
+            msg: 'value is not a valid email address',
+            type: 'value_error.email',
+          },
+        ],
+      },
+    };
+    expect(new PermitApiError('', raw).message).toBe(
+      'String should have at least 1 character; Value error, email is not valid; ' +
+        'value is not a valid email address',
+    );
+  });
+
+  it('scrubs unknown bearer, basic, permit key and credential pairs from a server message', async () => {
+    const secrets = [
+      'otherBearerValue99',
+      'b3RoZXI6c2VjcmV0',
+      'permit_key_otherEnvironmentKey',
+      'apiKeyValue1',
+      'tokenValue2',
+      'passwordValue3',
+      'secretValue4',
+    ];
+    const { permit, lines } = fixture({
+      apiUrl: await startApi({
+        message:
+          'Rejected Bearer otherBearerValue99, Basic b3RoZXI6c2VjcmV0 and ' +
+          'permit_key_otherEnvironmentKey; api_key=apiKeyValue1 token: tokenValue2 ' +
+          'password=passwordValue3 secret=secretValue4',
+      }),
+    });
+    const error = await rejectionOf(permit.api.users.get('user-1'));
+    expect(error.message).toBe(
+      'Rejected [REDACTED], [REDACTED] and [REDACTED]; ' +
+        '[REDACTED] [REDACTED] [REDACTED] [REDACTED]',
+    );
+    for (const value of [...lines, ...representations(error)]) {
+      for (const secret of secrets) expect(value).not.toContain(secret);
+    }
+  });
+
+  it('shows allowlisted header values and redacts each other header value as one marker', () => {
+    const raw = new AxiosError('Request failed', 'ERR_BAD_RESPONSE', {
+      headers: new AxiosHeaders({
+        'Content-Type': 'application/json',
+        // checkAllTenants() sends it; were it a credential, every "node" would be redacted.
+        'X-Permit-Sdk-Language': 'node',
+        'X-Custom': 'abc123',
+        'X-Multi': ['ab12', 'cd34'],
+      }),
+    });
+    raw.response = {
+      status: 503,
+      statusText: 'Unavailable',
+      config: raw.config!,
+      headers: new AxiosHeaders({
+        'Content-Type': 'application/json',
+        'Retry-After': '5',
+        'X-Private': 'xyz789',
+        'Set-Cookie': ['sid=a1', 'tk=b2'],
+      }),
+      data: {},
+    };
+    const error = new PermitApiError('Request failed', raw);
+    const entries = (headers: object | undefined) =>
+      Object.fromEntries(Object.entries(headers ?? {}));
+    expect(entries(error.originalError.config?.headers)).toEqual({
+      'Content-Type': 'application/json',
+      'X-Permit-Sdk-Language': 'node',
+      'X-Custom': '[REDACTED]',
+      'X-Multi': '[REDACTED]',
+    });
+    expect(entries(error.response?.headers)).toEqual({
+      'Content-Type': 'application/json',
+      'Retry-After': '5',
+      'X-Private': '[REDACTED]',
+      'Set-Cookie': '[REDACTED]',
+    });
+    for (const value of representations(error)) {
+      for (const secret of ['abc123', 'ab12', 'cd34', 'xyz789', 'sid=a1', 'tk=b2'])
+        expect(value).not.toContain(secret);
+    }
+  });
+});

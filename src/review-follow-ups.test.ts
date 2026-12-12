@@ -7,7 +7,6 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { ConfigFactory, type IPermitOptions } from '#src/config';
 import { Permit } from '#src/index';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
-import { diagnosticAxiosError, diagnosticSecrets, diagnosticText } from '#src/utils/diagnostics';
 import { createOwnedTransport } from '#src/utils/http-transport';
 import { resolveRetryConfig } from '#src/utils/retry';
 import { SDK_VERSION } from '#src/version';
@@ -42,15 +41,6 @@ test('the SDK version header carries the package version', () => {
   expect(SDK_VERSION).toBe(version);
 });
 
-test('short request values are not removed from diagnostics', () => {
-  const secrets = diagnosticSecrets({ page: 1, grade: 'A', name: 'node', key: 'a-long-user-key' });
-  expect(secrets.values).toEqual(['a-long-user-key']);
-  expect(diagnosticText('Page 1 out of range for node, grade A', secrets)).toBe(
-    'Page 1 out of range for node, grade A',
-  );
-  expect(diagnosticText('unknown user a-long-user-key', secrets)).toBe('unknown user [REDACTED]');
-});
-
 test('a retry budget under one millisecond ends the request instead of disabling the timeout', async () => {
   const caller = axios.create({ timeout: 10 });
   const request = vi.spyOn(caller, 'request');
@@ -74,12 +64,4 @@ test('resource relations list accepts a raw array as well as a paginated envelop
   const rows = [{ key: 'owner' }];
   rest.resolveWith(rows);
   expect(await permit.api.resourceRelations.list({ resourceKey: 'document' })).toEqual(rows);
-});
-
-test('an Axios error whose response has no headers still gets a safe snapshot', () => {
-  const error = new AxiosError('rejected', 'ERR_BAD_RESPONSE');
-  error.response = { status: 503, statusText: '', data: {} } as unknown as NonNullable<
-    AxiosError['response']
-  >;
-  expect(() => diagnosticAxiosError(error)).not.toThrow();
 });

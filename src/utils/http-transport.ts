@@ -10,8 +10,8 @@ import axios, {
 import { type Logger } from 'pino';
 
 import {
+  diagnosticHeaderSecrets,
   diagnosticRequestSecrets,
-  diagnosticSecrets,
   diagnosticStatus,
   diagnosticUrl,
   recordDiagnosticSecrets,
@@ -92,13 +92,12 @@ async function dispatch(
   ) {
     throw new TypeError('Invalid HTTP timeout: expected milliseconds between 0 and 2147483647.');
   }
-  // Built on first use (a debug line, a retry warning or a failure), not on every request.
+  // Read now: a caller may rotate a default header, such as a refreshed token, mid-request.
+  const callerHeaders = diagnosticHeaderSecrets(options.caller.defaults.headers);
+  // The request body is walked on first use (a debug line, a retry warning or a failure).
   let privacy: ReturnType<typeof diagnosticRequestSecrets> | undefined;
   const requestPrivacy = () =>
-    (privacy ??= diagnosticRequestSecrets(
-      { config: forward },
-      diagnosticSecrets(options.caller.defaults.headers),
-    ));
+    (privacy ??= diagnosticRequestSecrets({ config: forward }, callerHeaders));
   let safeUrl: string | undefined;
   const requestUrl = () => (safeUrl ??= diagnosticUrl(forward.url, requestPrivacy()) ?? '');
   const debug = options.logger.isLevelEnabled('debug');
@@ -196,6 +195,8 @@ async function dispatch(
     }
   } catch (error) {
     recordDiagnosticSecrets(error, requestPrivacy());
+    // A retry sends the caller's defaults as they are then, so the current ones are kept out too.
+    recordDiagnosticSecrets(error, diagnosticHeaderSecrets(options.caller.defaults.headers));
     throw error;
   }
 }

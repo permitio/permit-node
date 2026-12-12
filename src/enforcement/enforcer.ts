@@ -18,6 +18,7 @@ import {
   diagnosticErrorSecrets,
   diagnosticMetadata,
   diagnosticStatus,
+  diagnosticSummary,
   diagnosticText,
   diagnosticUrl,
 } from '#src/utils/diagnostics';
@@ -1144,15 +1145,18 @@ export class Enforcer implements IEnforcer {
       const cause = axios.isAxiosError<unknown>(error)
         ? diagnosticAxiosError(error, [this.config.token])
         : diagnosticCause(error, [this.config.token]);
-      // The PDP address is configuration, not request data. When a large request overflows
-      // privacy collection, show it with credentials, query and fragment removed rather than
-      // hiding the one value the guidance is about.
+      // The PDP address is configuration, not request data: short request values, such as 0, 1
+      // or `http`, are not removed from it. When a large request overflows privacy collection,
+      // show it with credentials, query and fragment removed rather than hiding the one value the
+      // guidance is about.
       const pdpUrl = diagnosticUrl(
         this.config.pdp,
-        privacy.complete ? privacy : [this.config.token],
+        privacy.complete ? { ...privacy, tokens: [] } : [this.config.token],
       );
+      // A withheld description reads as its transport code, not a second guidance sentence.
+      const summary = diagnosticSummary(error, privacy);
       failure = new PermitConnectionError(
-        `Permit SDK got error: ${cause.message} and cannot connect to the PDP. ` +
+        `Permit SDK got error: ${summary} and cannot connect to the PDP. ` +
           `Check your configuration and make sure the PDP is running at ${pdpUrl} ` +
           'and accepting requests. Read more about setting up the PDP at https://docs.permit.io',
         { cause },

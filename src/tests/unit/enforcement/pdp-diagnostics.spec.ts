@@ -17,18 +17,48 @@ function checks(count: number) {
 }
 
 describe('PDP diagnostics keep useful context', () => {
-  it('keeps the text around a request value a PDP 503 body echoes', async () => {
-    const pdp = await startPdp({ status: 503, body: { detail: `busy evaluating ${ECHOED} now` } });
-    const permit = new Permit({
-      token: TEST_TOKEN,
-      pdp: pdp.url,
-      retry: false,
-      log: { level: 'silent' },
+  // A later error layer sanitizes the body again; with a '%' in it, that pass decodes percent
+  // escapes, and the marker the first pass left must not read as a private value.
+  for (const [detail, expected] of [
+    [`busy evaluating ${ECHOED} now`, 'busy evaluating [REDACTED] now'],
+    [`busy 100% with ${ECHOED}`, 'busy 100% with [REDACTED]'],
+  ]) {
+    it(`keeps the text around a request value a PDP 503 body echoes: ${detail}`, async () => {
+      const pdp = await startPdp({ status: 503, body: { detail } });
+      const permit = new Permit({
+        token: TEST_TOKEN,
+        pdp: pdp.url,
+        retry: false,
+        log: { level: 'silent' },
+      });
+      const error = await rejectionOf(permit.check({ key: ECHOED }, 'read', 'document:one'));
+      assert(error instanceof PermitPDPStatusError);
+      expect(error.responseBody).toStrictEqual({ detail: expected });
+      expect(error.cause).toMatchObject({ message: expected });
+      expectRenderingsExclude(error, [ECHOED, TEST_TOKEN]);
     });
-    const error = await rejectionOf(permit.check({ key: ECHOED }, 'read', 'document:one'));
-    assert(error instanceof PermitPDPStatusError);
-    expect(error.responseBody).toStrictEqual({ detail: 'busy evaluating [REDACTED] now' });
-    expectRenderingsExclude(error, [ECHOED, TEST_TOKEN]);
+  }
+
+  // The action 'read', the numbers and '/' are short request values; Node's description and the
+  // configured address are not request data, so neither loses them.
+  it('keeps the PDP address and Node description when the request holds short values', async () => {
+    const pdp = await closedPort();
+    const permit = new Permit({ token: TEST_TOKEN, pdp, retry: false, log: { level: 'silent' } });
+    const error = await rejectionOf(
+      permit.check(
+        { key: 'user-1', attributes: { level: 1, beta: 0, root: '/', scheme: 'http' } },
+        'read',
+        'document:one',
+      ),
+    );
+    assert(error instanceof PermitConnectionError);
+    const description = `connect ECONNREFUSED ${new URL(pdp).host}`;
+    expect(error.message).toBe(
+      `Permit SDK got error: ${description} and cannot connect to the PDP. ` +
+        `Check your configuration and make sure the PDP is running at ${pdp}/ ` +
+        'and accepting requests. Read more about setting up the PDP at https://docs.permit.io/',
+    );
+    expect(error.cause).toMatchObject({ message: description, code: 'ECONNREFUSED' });
   });
 
   for (const count of [100, 1000]) {
@@ -46,6 +76,13 @@ describe('PDP diagnostics keep useful context', () => {
       expect(error.code).toBe('ECONNREFUSED');
       expect(error.message).toContain(`running at ${pdp}/pdp-prefix `);
       expect(error.message).toContain('ECONNREFUSED');
+      // 100 items fit the privacy budget, so Node's own description survives; 1000 do not.
+      if (count === 100) {
+        expect(error.message).toContain(`connect ECONNREFUSED ${new URL(pdp).hostname}`);
+        expect(error.message).not.toContain('transport code');
+      } else {
+        expect(error.message).toContain('got error: transport code ECONNREFUSED and cannot');
+      }
       expectRenderingsExclude(error, [TEST_TOKEN, 'private-note-1', 'user-1@example.test']);
     });
 
@@ -77,33 +114,55 @@ describe('PDP diagnostics keep useful context', () => {
     const error = await rejectionOf(permit.bulkCheck(checks(1000)));
     assert(error instanceof PermitConnectionError);
     expect(error.code).toBe('ECONNREFUSED');
-    expect(error.message).toContain(`running at ${pdp}/[REDACTED] `);
+    expect(error.message).toBe(
+      'Permit SDK got error: transport code ECONNREFUSED and cannot connect to the PDP. ' +
+        `Check your configuration and make sure the PDP is running at ${pdp}/[REDACTED] ` +
+        // The URL scrubber writes every address it keeps with a path.
+        'and accepting requests. Read more about setting up the PDP at https://docs.permit.io/',
+    );
     expectRenderingsExclude(error, [TEST_TOKEN]);
   });
 
-  it('drops a custom error code that is not a transport constant when privacy overflows', async () => {
-    const secretCode = 'OPAQUE_CALLER_CREDENTIAL';
+  function overflowingOpaFailure(token: string, code: string) {
     const permit = new Permit({
-      token: secretCode,
+      token,
       pdp: 'http://127.0.0.1:7766',
       retry: false,
       log: { level: 'silent' },
       opaAxiosInstance: axios.create({
         adapter: async () => {
-          throw Object.assign(new Error(`caller failed with ${secretCode}`), { code: secretCode });
+          throw Object.assign(new Error(`caller failed with ${code}`), { code });
         },
       }),
     });
     const context = Object.fromEntries(
       Array.from({ length: 1000 }, (_, index) => [`field${index}`, `private-value-${index}`]),
     );
-    const error = await rejectionOf(
-      permit.check('user-1', 'read', 'document:one', context, { useOpa: true }),
-    );
+    return rejectionOf(permit.check('user-1', 'read', 'document:one', context, { useOpa: true }));
+  }
+
+  it('drops a custom error code that is not a transport constant when privacy overflows', async () => {
+    const secretCode = 'OPAQUE_CALLER_CREDENTIAL';
+    const error = await overflowingOpaFailure(secretCode, secretCode);
     assert(error instanceof PermitConnectionError);
     expect(error.code).toBeUndefined();
     expectRenderingsExclude(error, [secretCode]);
   });
+
+  // OpenSSL reason codes, Node's TLS codes and X.509 verify errors are fixed names.
+  for (const code of [
+    'CERT_NOT_YET_VALID',
+    'ERR_SSL_WRONG_VERSION_NUMBER',
+    'ERR_TLS_HANDSHAKE_TIMEOUT',
+    'HOSTNAME_MISMATCH',
+  ]) {
+    it(`keeps the TLS code ${code} when privacy overflows`, async () => {
+      const error = await overflowingOpaFailure(TEST_TOKEN, code);
+      assert(error instanceof PermitConnectionError);
+      expect(error.code).toBe(code);
+      expect(error.message).toContain(`got error: transport code ${code} and cannot`);
+    });
+  }
 
   // The URL parser, and so the configuration, accepts `http:/` for `http://`; Axios refuses to
   // send it (ERR_INVALID_URL), and the error must still name the PDP without its credentials.

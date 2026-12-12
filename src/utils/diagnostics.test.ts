@@ -1,6 +1,13 @@
+import { AxiosError, AxiosHeaders } from 'axios';
 import { expect, test } from 'vitest';
 
-import { diagnosticUrl } from '#src/utils/diagnostics';
+import {
+  diagnosticAxiosError,
+  diagnosticRequestSecrets,
+  diagnosticSecrets,
+  diagnosticText,
+  diagnosticUrl,
+} from '#src/utils/diagnostics';
 
 // PER-16493: a URL in a log line or an error keeps its scheme, host, port and path, and loses
 // its user info, query and fragment, in every spelling Node's URL parser (which Axios uses)
@@ -45,3 +52,139 @@ const urls: Array<[string, string]> = [
 test.each(urls)('diagnosticUrl(%j) is %j', (url, expected) => {
   expect(diagnosticUrl(url)).toBe(expected);
 });
+
+// PER-16565: a credential (Basic auth, URL user information, or a request or caller default header
+// other than the allowlisted protocol and SDK headers) is removed wherever it occurs, at any length. Any other request value of 8 or more characters is removed the same way; a
+// shorter one only where it stands as a whole token, so `admin` leaves `administrator` readable.
+test('a short request value is removed only where it stands as a whole token', () => {
+  const privacy = diagnosticSecrets({ page: 1, grade: 'A', name: 'node', key: 'a-long-user-key' });
+  expect(privacy).toEqual({
+    values: ['a-long-user-key'],
+    tokens: ['1', 'A', 'node'],
+    complete: true,
+  });
+  expect(diagnosticText('Page 1 out of range for node, grade A', privacy)).toBe(
+    'Page [REDACTED] out of range for [REDACTED], grade [REDACTED]',
+  );
+  expect(diagnosticText('Page 10 of nodes, grade AB', privacy)).toBe('Page 10 of nodes, grade AB');
+  expect(diagnosticText('unknown user a-long-user-key', privacy)).toBe('unknown user [REDACTED]');
+});
+
+test('a request value spelled like part of the marker never changes the marker', () => {
+  const privacy = diagnosticSecrets({ word: 'RED', tail: 'ACTED]', whole: 'REDACTED' });
+  expect(diagnosticText('[REDACTED] RED ACTED] REDACTED', privacy)).toBe(
+    '[REDACTED] [REDACTED] [REDACTED] [REDACTED]',
+  );
+});
+
+// The body also holds the header's value: a value known both as a credential and as a short
+// request value is still removed inside longer words.
+test('credentials are removed wherever they occur, at any length', () => {
+  const privacy = diagnosticRequestSecrets({
+    config: {
+      auth: { username: 'svc', password: 'hunter2' },
+      headers: new AxiosHeaders({
+        'Content-Type': 'application/json',
+        'X-Api-Key': 'k3y-77',
+        Authorization: 'Basic c3Zj',
+      }),
+      url: 'https://usr:pw12@example.test/users',
+      data: JSON.stringify({ key: 'alice', note: 'k3y-77' }),
+    },
+  });
+  expect(
+    diagnosticText(
+      'svc/hunter2 usr:pw12 usrs pw12x k3y-77 k3y-77v2 c3Zj svcs alice alices application/json',
+      privacy,
+    ),
+  ).toBe(
+    '[REDACTED]/[REDACTED] [REDACTED]:[REDACTED] [REDACTED]s [REDACTED]x [REDACTED] ' +
+      '[REDACTED]v2 [REDACTED] [REDACTED]s [REDACTED] alices application/json',
+  );
+});
+
+// A response's own fields, such as a FastAPI `loc` or `ctx`, and its headers are the server's
+// data: only a value of 8 or more characters there is taken as one the description may echo.
+test('a value a response holds outside its description is removed only at 8 or more characters', () => {
+  const error = new AxiosError('rejected', 'ERR_BAD_RESPONSE', { headers: new AxiosHeaders() });
+  error.response = {
+    status: 503,
+    statusText: '',
+    config: error.config!,
+    headers: new AxiosHeaders({ server: 'uvicorn', vary: 'Origin', 'x-trace-id': 'trace-0001' }),
+    data: { detail: 'uvicorn refused the Origin for trace-0001 at level 1', ctx: { level: 1 } },
+  };
+  expect(diagnosticAxiosError(error).message).toBe(
+    'uvicorn refused the Origin for [REDACTED] at level 1',
+  );
+});
+
+// Without a response, the description is the transport's (Node or the adapter), naming addresses,
+// ports and system calls, and the base URL is configuration: short request values stay in both.
+test('a transport failure keeps its description and base URL around short request values', () => {
+  const error = new AxiosError(
+    'connect ECONNREFUSED 127.0.0.1:7766 (private-host-name)',
+    'ECONNREFUSED',
+    {
+      headers: new AxiosHeaders(),
+      baseURL: 'http://127.0.0.1:7766/',
+      url: 'allowed',
+      data: JSON.stringify({ level: 1, beta: 0, action: 'read', host: 'private-host-name' }),
+    },
+  );
+  const snapshot = diagnosticAxiosError(error);
+  expect(snapshot.message).toBe('connect ECONNREFUSED 127.0.0.1:7766 ([REDACTED])');
+  expect(snapshot.config?.baseURL).toBe('http://127.0.0.1:7766/');
+});
+
+test('a value re-formed next to the marker by its own removal redacts the whole text', () => {
+  expect(diagnosticText('abcdefgabcdefg[', ['abcdefg['])).toBe('[REDACTED]');
+  expect(diagnosticText('abcdefgabcdefg[ 100%', ['abcdefg['])).toBe('[REDACTED]');
+});
+
+test('a marker an earlier pass left is kept when the text holds a percent sign', () => {
+  expect(diagnosticText('busy 100% with [REDACTED]', ['[REDACTED]', 'E'])).toBe(
+    'busy 100% with [REDACTED]',
+  );
+  expect(diagnosticText('busy 100% with %45 [REDACTED]', ['E'])).toBe('[REDACTED]');
+});
+
+test('privacy collection counts distinct values, so a large request with repeats stays complete', () => {
+  // 751 nodes: more than a 512-node walk could inspect.
+  const body = Array.from({ length: 150 }, (_, index) => ({
+    key: `private-value-${index}`,
+    tenant: 'shared-tenant-key',
+    role: 'admin',
+    page: index % 3,
+  }));
+  const privacy = diagnosticSecrets(body);
+  expect(privacy.complete).toBe(true);
+  expect(privacy.values).toHaveLength(151);
+  expect(privacy.values.slice(0, 3)).toEqual([
+    'private-value-0',
+    'shared-tenant-key',
+    'private-value-1',
+  ]);
+  expect(privacy.tokens).toEqual(['admin', '0', '1', '2']);
+  const distinct = (count: number) =>
+    Array.from({ length: count }, (_, index) => `private-value-${index}`);
+  expect(diagnosticSecrets(distinct(512)).complete).toBe(true);
+  expect(diagnosticSecrets(distinct(513)).complete).toBe(false);
+});
+
+for (const headers of [undefined, null]) {
+  test(`an Axios error whose response has ${headers} headers keeps a sanitized response`, () => {
+    const error = new AxiosError('rejected', 'ERR_BAD_RESPONSE', { headers: new AxiosHeaders() });
+    error.response = {
+      status: 503,
+      statusText: '',
+      headers,
+      data: { detail: 'no route for known-secret-value', attributes: { note: 'private' } },
+    } as unknown as NonNullable<AxiosError['response']>;
+    const snapshot = diagnosticAxiosError(error, ['known-secret-value']);
+    expect(snapshot.response?.status).toBe(503);
+    expect(snapshot.response?.headers).toBeInstanceOf(AxiosHeaders);
+    expect(Object.keys(snapshot.response?.headers ?? { missing: true })).toEqual([]);
+    expect(snapshot.response?.data).toEqual({ detail: 'no route for [REDACTED]' });
+  });
+}

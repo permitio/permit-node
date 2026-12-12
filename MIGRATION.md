@@ -200,7 +200,9 @@ in throwing mode.
 not the caller's thrown object. `request` is `undefined`; response data and formatted error bodies
 are `unknown`. Narrow them before reading fields. Use `status`, `code` and safe cause metadata.
 Do not rely on sockets, hooks, raw headers/bodies, identity, stacks or private server messages.
-Non-Axios adapter/hook failures are normalized too. Scope errors expose safe status/code/cause as
+Descriptions remove credentials at any length, and request values shorter than 8 characters where
+they stand as a whole word, except in a connection failure's own description. Non-Axios
+adapter/hook failures are normalized too. Scope errors expose safe status/code/cause as
 `PermitContextError`. Update log pipelines that relied on raw error or user/resource contents.
 
 ## Wire and enforcement review

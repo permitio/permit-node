@@ -7,6 +7,8 @@ import axios, {
 import pino from 'pino';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { rejectionOf } from '#src/tests/helpers/rejection';
+import * as diagnostics from '#src/utils/diagnostics';
 import { createOwnedTransport } from '#src/utils/http-transport';
 import { resolveRetryConfig, type IRetryConfig } from '#src/utils/retry';
 
@@ -669,4 +671,45 @@ test('rewriting an originally unsafe request to GET does not enable SDK retry', 
   };
   await expect(owned(caller).post('/query', {})).rejects.toThrow('transport failed');
   expect(request).toHaveBeenCalledTimes(1);
+});
+
+test('a request that succeeds under a silent logger collects no request privacy', async () => {
+  const collect = vi.spyOn(diagnostics, 'diagnosticRequestSecrets');
+  const caller = axios.create({ adapter: async (config) => success(config) });
+  await owned(caller).post('/sdk', { key: 'private-user-key' });
+  expect(collect).not.toHaveBeenCalled();
+});
+
+// Axios keeps default headers at the top level, under `common` and under each method. Each group is
+// read by header name, so the protocol and SDK headers are not credentials there either.
+test('a caller default header the protocol and SDK allowlist names is not a credential', async () => {
+  const caller = axios.create({
+    headers: {
+      'X-Permit-Sdk-Language': 'node',
+      'Accept-Encoding': 'gzip',
+      common: { 'User-Agent': 'svc', 'X-Api-Key': 'k3y-77' },
+      post: { 'X-Tenant-Key': 'ab12' },
+    },
+  });
+  caller.defaults.adapter = async () => {
+    throw new Error('node svc sent gzip to nodes; k3y-77v2 ab12x');
+  };
+  const failure = await rejectionOf(owned(caller).post('/sdk', {}));
+  expect(diagnostics.diagnosticCause(failure).message).toBe(
+    'node svc sent gzip to nodes; [REDACTED]v2 [REDACTED]x',
+  );
+});
+
+// The sent value is read when the request starts; the rotated one, which a retry would send, when
+// it fails. A short header value is a credential, removed inside longer words too.
+test('a caller default header rotated during a request is still redacted from its failure', async () => {
+  const caller = axios.create({ headers: { common: { 'X-Api-Key': 'k3y-77' } } });
+  caller.defaults.adapter = async () => {
+    caller.defaults.headers.common['X-Api-Key'] = 'n3w-88';
+    throw new Error('upstream rejected k3y-77 (k3y-77v2); next n3w-88');
+  };
+  const failure = await rejectionOf(owned(caller).get('/sdk'));
+  expect(diagnostics.diagnosticCause(failure).message).toBe(
+    'upstream rejected [REDACTED] ([REDACTED]v2); next [REDACTED]',
+  );
 });

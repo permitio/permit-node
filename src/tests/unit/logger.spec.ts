@@ -1,3 +1,5 @@
+import { ConfigFactory } from '#src/config';
+import { LoggerFactory } from '#src/logger';
 import {
   assertLogs,
   buildLoggerChild,
@@ -16,6 +18,19 @@ describe('LoggerFactory (unit)', () => {
     child = await buildLoggerChild();
     return child.remove;
   });
+
+  for (const json of [true, false]) {
+    it(`PER-16565: the ${json ? 'JSON' : 'pretty'} logger label never shows the token`, () => {
+      const token = 'opaque-label-canary';
+      const config = ConfigFactory.build({
+        token,
+        log: { label: `orders ${token}`, level: 'info', json },
+      });
+      expect(LoggerFactory.createLogger(config).bindings()).toStrictEqual({
+        label: 'orders [REDACTED]',
+      });
+    });
+  }
 
   const modes: LogMode[] = ['default', 'json', 'env', 'pretty', 'env-pretty'];
   for (const mode of modes) {

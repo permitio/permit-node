@@ -5,15 +5,17 @@ const REDACTED = '[REDACTED]';
 const MAX_TEXT = 1024;
 const MAX_ITEMS = 8;
 // How many distinct request values, and how much of their text, privacy collection holds before
-// failing closed. Containers, duplicates and values too short to be private are not counted.
+// failing closed. Containers and duplicates are not counted.
 const MAX_PRIVATE_VALUES = 512;
 const MAX_PRIVATE_CHARACTERS = 65_536;
 // How many nodes privacy collection walks, and the longest serialized request body it parses.
 const MAX_PRIVATE_NODES = 16_384;
 const MAX_PRIVATE_INPUT = 1_048_576;
-// A request value shorter than this is not treated as private: removing "1", "node" or "A"
-// from every diagnostic would garble it, or redact it whole when the marker holds the letter.
+// A request value shorter than this, unless it is a credential, is removed only where it stands as
+// a whole token: removing "1", "node" or "A" wherever they occur would garble every diagnostic.
 const MIN_PRIVATE_VALUE_LENGTH = 8;
+// Letters, digits and underscores join a token; anything else separates tokens.
+const WORD_CHARACTER = /[\p{L}\p{N}_]/u;
 const BODY_FIELDS = new Set(['message', 'detail', 'error_code', 'code', 'msg', 'errors']);
 const REQUEST_HEADERS = new Set([
   'accept',
@@ -21,14 +23,18 @@ const REQUEST_HEADERS = new Set([
   'content-length',
   'content-type',
   'user-agent',
+  'x-permit-sdk-language',
   'x-permit-sdk-version',
   'x-timeout-policy',
   'x-wait-timeout',
 ]);
 const RESPONSE_HEADERS = new Set(['content-type', 'content-length', 'retry-after']);
 const TRANSPORT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
+// Node names OpenSSL failures ERR_SSL_<reason> and its own TLS failures ERR_TLS_<name>.
+const TLS_CODE = /^ERR_(?:SSL|TLS)_/;
 // Codes Node, its DNS/TLS layers and Axios set on transport failures. They are fixed constants,
-// so they are kept even when request privacy could not be collected completely.
+// so they are kept even when request privacy could not be collected completely. The X.509 names
+// are Node's certificate verification codes (deps/ncrypto, X509Pointer::ErrorCode).
 const TRANSPORT_CODES = new Set([
   ...Object.keys(constants.errno),
   'EAI_AGAIN',
@@ -51,19 +57,52 @@ const TRANSPORT_CODES = new Set([
   'ERR_NOT_SUPPORT',
   'ERR_SOCKET_CONNECTION_TIMEOUT',
   'ERR_STREAM_PREMATURE_CLOSE',
-  'ERR_TLS_CERT_ALTNAME_INVALID',
+  'UNABLE_TO_GET_ISSUER_CERT',
+  'UNABLE_TO_GET_CRL',
+  'UNABLE_TO_DECRYPT_CERT_SIGNATURE',
+  'UNABLE_TO_DECRYPT_CRL_SIGNATURE',
+  'UNABLE_TO_DECODE_ISSUER_PUBLIC_KEY',
+  'CERT_SIGNATURE_FAILURE',
+  'CRL_SIGNATURE_FAILURE',
+  'CERT_NOT_YET_VALID',
   'CERT_HAS_EXPIRED',
+  'CRL_NOT_YET_VALID',
+  'CRL_HAS_EXPIRED',
+  'ERROR_IN_CERT_NOT_BEFORE_FIELD',
+  'ERROR_IN_CERT_NOT_AFTER_FIELD',
+  'ERROR_IN_CRL_LAST_UPDATE_FIELD',
+  'ERROR_IN_CRL_NEXT_UPDATE_FIELD',
+  'OUT_OF_MEM',
   'DEPTH_ZERO_SELF_SIGNED_CERT',
   'SELF_SIGNED_CERT_IN_CHAIN',
   'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
   'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'CERT_CHAIN_TOO_LONG',
+  'CERT_REVOKED',
+  'INVALID_CA',
+  'PATH_LENGTH_EXCEEDED',
+  'INVALID_PURPOSE',
+  'CERT_UNTRUSTED',
+  'CERT_REJECTED',
+  'HOSTNAME_MISMATCH',
 ]);
 
+/** Values removed from diagnostics, and whether collecting them stayed within its bounds. */
 interface CollectedSecrets {
+  /** Credentials and longer request values, removed wherever they occur. */
   values: string[];
+  /** Request values shorter than 8 characters, removed only where they stand as a whole token. */
+  tokens: string[];
   complete: boolean;
 }
+/** A plain list holds credentials, such as the SDK token. */
 type SecretContext = readonly string[] | CollectedSecrets;
+/**
+ * Where a value came from. A credential is removed wherever it occurs, at any length. A response
+ * value outside the description, such as a FastAPI `loc` or `ctx`, is the server's own data, so
+ * only one of 8 or more characters is collected.
+ */
+type SecretSource = 'credential' | 'request' | 'response';
 
 const failurePrivacyKey = Symbol.for('permitio.diagnostics.failurePrivacy.v1');
 
@@ -96,19 +135,36 @@ function sharedFailurePrivacy(): WeakMap<object, CollectedSecrets> {
 
 const failurePrivacy = sharedFailurePrivacy();
 
+function incompleteSecrets(): CollectedSecrets {
+  return { values: [], tokens: [], complete: false };
+}
+
+function collectedSecrets(context: SecretContext): Readonly<CollectedSecrets> {
+  return 'complete' in context ? context : { values: [...context], tokens: [], complete: true };
+}
+
+/** Credentials and longer request values: what configuration and a transport's own text lose. */
+function withoutShortValues(context: SecretContext): SecretContext {
+  return 'complete' in context ? { ...context, tokens: [] } : context;
+}
+
 function mergeDiagnosticSecrets(left: SecretContext, right: SecretContext): CollectedSecrets {
-  const result: CollectedSecrets = { values: [], complete: true };
+  const contexts = [collectedSecrets(left), collectedSecrets(right)];
+  if (contexts.some((context) => !context.complete)) return incompleteSecrets();
+  const result: CollectedSecrets = { values: [], tokens: [], complete: true };
   const seen = new Set<string>();
   let characters = 0;
-  for (const context of [left, right]) {
-    if ('complete' in context && !context.complete) return { values: [], complete: false };
-    for (const value of 'complete' in context ? context.values : context) {
-      if (!value || value === REDACTED || seen.has(value)) continue;
-      characters += value.length;
-      if (seen.size >= MAX_PRIVATE_VALUES || characters > MAX_PRIVATE_CHARACTERS)
-        return { values: [], complete: false };
-      seen.add(value);
-      result.values.push(value);
+  // A value known both ways stays one removed wherever it occurs.
+  for (const kind of ['values', 'tokens'] as const) {
+    for (const context of contexts) {
+      for (const value of context[kind]) {
+        if (!value || seen.has(value)) continue;
+        characters += value.length;
+        if (seen.size >= MAX_PRIVATE_VALUES || characters > MAX_PRIVATE_CHARACTERS)
+          return incompleteSecrets();
+        seen.add(value);
+        result[kind].push(value);
+      }
     }
   }
   return result;
@@ -143,19 +199,69 @@ export function diagnosticErrorSecrets(
     (typeof error === 'object' && error !== null) || typeof error === 'function'
       ? (failurePrivacy.get(error) ?? [])
       : typeof error === 'string' || typeof error === 'number' || typeof error === 'boolean'
-        ? { values: [], complete: false }
+        ? incompleteSecrets()
         : [];
   const privacy = mergeDiagnosticSecrets(secrets, recorded);
   return axios.isAxiosError<unknown>(error) ? diagnosticRequestSecrets(error, privacy) : privacy;
 }
 
+function isWordCharacter(character: string | undefined): boolean {
+  return character !== undefined && WORD_CHARACTER.test(character);
+}
+
+/** Whether `text` holds `spelling` at `start` with no letter, digit or underscore beside it. */
+function isWholeToken(text: string, start: number, spelling: string): boolean {
+  return !isWordCharacter(text[start - 1]) && !isWordCharacter(text[start + spelling.length]);
+}
+
+/** Whether the `length` characters at `start` lie inside one redaction marker. */
+function isInsideMarker(text: string, start: number, length: number): boolean {
+  for (let marker = Math.max(0, start + length - REDACTED.length); marker <= start; marker++) {
+    if (text.startsWith(REDACTED, marker)) return true;
+  }
+  return false;
+}
+
+/** Replaces `spelling` between the markers already in `text`, which are never changed. */
+function replaceOutsideMarkers(text: string, spelling: string, wholeToken: boolean): string {
+  return text
+    .split(REDACTED)
+    .map((segment) => {
+      if (!wholeToken) return segment.split(spelling).join(REDACTED);
+      let result = '';
+      let from = 0;
+      let at = segment.indexOf(spelling);
+      while (at !== -1) {
+        if (isWholeToken(segment, at, spelling)) {
+          result += `${segment.slice(from, at)}${REDACTED}`;
+          from = at + spelling.length;
+          at = segment.indexOf(spelling, from);
+        } else at = segment.indexOf(spelling, at + 1);
+      }
+      return result + segment.slice(from);
+    })
+    .join(REDACTED);
+}
+
+/** Whether `spelling` occurs outside the markers, as a whole token when `wholeToken` is set. */
+function occursOutsideMarkers(text: string, spelling: string, wholeToken: boolean): boolean {
+  for (let at = text.indexOf(spelling); at !== -1; at = text.indexOf(spelling, at + 1)) {
+    if (isInsideMarker(text, at, spelling.length)) continue;
+    if (!wholeToken || isWholeToken(text, at, spelling)) return true;
+  }
+  return false;
+}
+
 function redactPrivateValues(value: string, secrets: SecretContext): string {
-  if (value.length > 65_536 || ('complete' in secrets && !secrets.complete)) return REDACTED;
-  const values = 'complete' in secrets ? secrets.values : secrets;
+  const privacy = collectedSecrets(secrets);
+  if (value.length > 65_536 || !privacy.complete) return REDACTED;
+  const removals = [
+    ...privacy.values.map((secret) => ({ secret, wholeToken: false })),
+    ...privacy.tokens.map((secret) => ({ secret, wholeToken: true })),
+  ].sort((left, right) => right.secret.length - left.secret.length);
   let text = value;
-  for (const secret of [...new Set(values)].sort((left, right) => right.length - left.length)) {
-    // An earlier sanitizing pass leaves the marker in its output; it is never a private value.
-    if (!secret || secret === REDACTED) continue;
+  for (const { secret, wholeToken } of removals) {
+    if (!secret) continue;
     const spellings = new Set([secret, JSON.stringify(secret).slice(1, -1)]);
     try {
       spellings.add(encodeURIComponent(secret));
@@ -163,13 +269,18 @@ function redactPrivateValues(value: string, secrets: SecretContext): string {
     } catch {
       // Lone surrogates have no valid URI spelling; the literal secret is still removed.
     }
-    for (const spelling of spellings) text = text.split(spelling).join(REDACTED);
-    if (!text.includes('%')) continue;
-    const decoded = text.replace(/(?:%[0-9a-f]{2})+/gi, (encoded) =>
-      Buffer.from(encoded.replaceAll('%', ''), 'hex').toString('utf8'),
-    );
-    // Mixed percent spellings are detected without changing the original diagnostic route.
-    if ([...spellings].some((spelling) => decoded.includes(spelling))) return REDACTED;
+    for (const spelling of spellings) {
+      if (text.includes(spelling)) text = replaceOutsideMarkers(text, spelling, wholeToken);
+    }
+    // A removal can re-form a value next to a marker, and mixed percent spellings survive it.
+    // Either way the value is still readable, so the whole text is withheld.
+    const readable = text.includes('%')
+      ? text.replace(/(?:%[0-9a-f]{2})+/gi, (encoded) =>
+          Buffer.from(encoded.replaceAll('%', ''), 'hex').toString('utf8'),
+        )
+      : text;
+    if ([...spellings].some((spelling) => occursOutsideMarkers(readable, spelling, wholeToken)))
+      return REDACTED;
   }
   return text;
 }
@@ -238,12 +349,21 @@ export function diagnosticText(value: string, secrets: SecretContext = []): stri
 
 /**
  * Collects string and numeric values that may be echoed in diagnostics without invoking getters.
+ * Credentials, and request values of 8 or more characters, are removed wherever they occur;
+ * shorter request values only where they stand as a whole token, so `admin` is removed from
+ * `role admin` but `administrator` stays readable.
  *
  * @param value - Request data, parameters, credentials or omitted response fields.
+ * @param source - `credential` for Basic auth, URL user information and request headers;
+ *   `response` for response headers and omitted response fields, whose values shorter than
+ *   8 characters are not collected.
  * @returns Private values and whether the bounded traversal could inspect every value safely.
  */
-export function diagnosticSecrets(value: unknown): CollectedSecrets {
-  const result: CollectedSecrets = { values: [], complete: true };
+export function diagnosticSecrets(
+  value: unknown,
+  source: SecretSource = 'request',
+): CollectedSecrets {
+  const result: CollectedSecrets = { values: [], tokens: [], complete: true };
   const seen = new Set<object>();
   const collected = new Set<string>();
   let nodes = MAX_PRIVATE_NODES;
@@ -256,14 +376,14 @@ export function diagnosticSecrets(value: unknown): CollectedSecrets {
     }
     if (typeof item === 'number' && Number.isFinite(item)) item = String(item);
     if (typeof item === 'string') {
-      // The marker is what an earlier sanitizing pass left, never a request value.
-      if (item.length < MIN_PRIVATE_VALUE_LENGTH || item === REDACTED || collected.has(item))
-        return;
+      if (!item || collected.has(item)) return;
+      if (source === 'response' && item.length < MIN_PRIVATE_VALUE_LENGTH) return;
       characters -= item.length;
       if (characters < 0 || collected.size >= MAX_PRIVATE_VALUES) result.complete = false;
       else {
         collected.add(item);
-        result.values.push(item);
+        const wholeToken = source === 'request' && item.length < MIN_PRIVATE_VALUE_LENGTH;
+        (wholeToken ? result.tokens : result.values).push(item);
       }
       return;
     }
@@ -290,7 +410,7 @@ export function diagnosticSecrets(value: unknown): CollectedSecrets {
 }
 
 function omittedResponseSecrets(value: unknown, secrets: SecretContext): CollectedSecrets {
-  const privacy: CollectedSecrets = { values: [], complete: true };
+  const privacy: CollectedSecrets = { values: [], tokens: [], complete: true };
   let fields = 64;
   function collectOmitted(item: unknown, depth: number): void {
     if (item === null || typeof item !== 'object') return;
@@ -342,7 +462,7 @@ function omittedResponseSecrets(value: unknown, secrets: SecretContext): Collect
       }
       if (BODY_FIELDS.has(key)) collectOmitted(descriptor.value, depth + 1);
       else {
-        const found = diagnosticSecrets(descriptor.value);
+        const found = diagnosticSecrets(descriptor.value, 'response');
         privacy.values.push(...found.values);
         privacy.complete &&= found.complete && privacy.values.length <= MAX_PRIVATE_VALUES;
       }
@@ -429,20 +549,20 @@ export function diagnosticMetadata(
     ...(status !== undefined ? { status } : {}),
     ...(typeof code === 'string' &&
     TRANSPORT_CODE.test(code) &&
-    (TRANSPORT_CODES.has(code) || diagnosticText(code, secrets) === code)
+    (TRANSPORT_CODES.has(code) || TLS_CODE.test(code) || diagnosticText(code, secrets) === code)
       ? { code }
       : {}),
   };
 }
 
 /**
- * Selects message/detail/text diagnostics with an actionable fallback for missing bodies.
+ * Selects the message/detail/text description of a failure, or its HTTP status.
  *
  * @param error - Axios error, other Error, string rejection or unknown failure.
  * @param secrets - Known credentials and private values to redact.
- * @returns A bounded failure description, HTTP status fallback or configuration guidance.
+ * @returns A bounded description, or undefined when the failure has none that is safe to show.
  */
-export function diagnosticMessage(error: unknown, secrets: SecretContext = []): string {
+function failureDescription(error: unknown, secrets: SecretContext): string | undefined {
   if (axios.isAxiosError<unknown>(error)) {
     const body = diagnosticBody(error.response?.data, secrets);
     function message(value: unknown): string | undefined {
@@ -460,18 +580,51 @@ export function diagnosticMessage(error: unknown, secrets: SecretContext = []): 
     if (status !== undefined) return `Permit API request failed with HTTP ${status}.`;
   }
   if (error instanceof Error && typeof error.message === 'string' && error.message.trim()) {
-    const description = diagnosticText(error.message, secrets);
+    // Without a response, the transport (Node or the adapter) describes the failure by address,
+    // port and system call, such as `connect ECONNREFUSED 127.0.0.1:7766`, not by request data.
+    const privacy =
+      axios.isAxiosError(error) && error.response === undefined
+        ? withoutShortValues(secrets)
+        : secrets;
+    const description = diagnosticText(error.message, privacy);
     if (description !== REDACTED) return description;
   }
   if (typeof error === 'string' && error.trim()) {
     const description = diagnosticText(error, secrets);
     if (description !== REDACTED) return description;
   }
+  return undefined;
+}
+
+/**
+ * Selects message/detail/text diagnostics with an actionable fallback for missing bodies.
+ *
+ * @param error - Axios error, other Error, string rejection or unknown failure.
+ * @param secrets - Known credentials and private values to redact.
+ * @returns A bounded failure description, HTTP status fallback or configuration guidance.
+ */
+export function diagnosticMessage(error: unknown, secrets: SecretContext = []): string {
+  const description = failureDescription(error, secrets);
+  if (description !== undefined) return description;
   const code = diagnosticMetadata(error, secrets).code;
-  if (code !== undefined) {
-    return `Permit request failed with transport code ${code}; check connectivity and configuration.`;
-  }
-  return 'Permit request failed without an error description; check connectivity and configuration.';
+  return code === undefined
+    ? 'Permit request failed without an error description; check connectivity and configuration.'
+    : `Permit request failed with transport code ${code}; check connectivity and configuration.`;
+}
+
+/**
+ * Describes a failure in a phrase another message embeds next to its own guidance.
+ *
+ * @param error - Axios error, other Error, string rejection or unknown failure.
+ * @param secrets - Known credentials and private values to redact.
+ * @returns The description {@link diagnosticMessage} gives; when that is withheld,
+ *   `transport code <code>` or `no error description` instead of a guidance sentence.
+ */
+export function diagnosticSummary(error: unknown, secrets: SecretContext = []): string {
+  const description = failureDescription(error, secrets);
+  if (description !== undefined) return description;
+  const code = diagnosticMetadata(error, secrets).code;
+  return code === undefined ? 'no error description' : `transport code ${code}`;
 }
 
 /**
@@ -490,7 +643,43 @@ export function diagnosticCause(error: unknown, secrets: SecretContext = []): Er
 }
 
 /**
- * Collects secrets from omitted request/response values, headers and URL credentials.
+ * Collects the credentials request headers hold: every value, with and without a Bearer or Basic
+ * scheme, except those of the allowlisted protocol and SDK headers. An object value is a group of
+ * headers read by name, as Axios keeps default headers under `common` and each method.
+ *
+ * @param headers - Request headers, or an Axios instance's default headers.
+ * @returns Credentials, and whether every header could be read without invoking a getter.
+ */
+export function diagnosticHeaderSecrets(headers: unknown): CollectedSecrets {
+  let result: CollectedSecrets = { values: [], tokens: [], complete: true };
+  function visit(group: object, nested: boolean): void {
+    for (const name of Object.keys(group)) {
+      const descriptor = Object.getOwnPropertyDescriptor(group, name);
+      if (!descriptor || !('value' in descriptor)) {
+        result = incompleteSecrets();
+        return;
+      }
+      const value: unknown = descriptor.value;
+      if (!nested && value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        visit(value, true);
+      } else if (!REQUEST_HEADERS.has(name.toLowerCase())) {
+        result = mergeDiagnosticSecrets(result, diagnosticSecrets(value, 'credential'));
+        if (typeof value === 'string') {
+          const credential = value.replace(/^(Bearer|Basic)\s+/i, '');
+          result = mergeDiagnosticSecrets(result, diagnosticSecrets(credential, 'credential'));
+        }
+      }
+      if (!result.complete) return;
+    }
+  }
+  if (headers !== null && typeof headers === 'object') visit(headers, false);
+  return result;
+}
+
+/**
+ * Collects secrets from omitted request/response values, headers and URL credentials. Basic auth,
+ * URL user information and request headers other than the allowlisted protocol and SDK headers
+ * are credentials, removed wherever they occur at any length.
  *
  * @param error - Request/response metadata to inspect without mutation.
  * @param secrets - Additional credentials, including the SDK token and caller default headers.
@@ -502,32 +691,27 @@ export function diagnosticRequestSecrets(
 ): CollectedSecrets {
   const config = error.config;
   let result = mergeDiagnosticSecrets(secrets, failurePrivacy.get(error) ?? []);
-  function collect(value: unknown): void {
-    result = mergeDiagnosticSecrets(result, diagnosticSecrets(value));
+  function collect(value: unknown, source: SecretSource = 'request'): void {
+    result = mergeDiagnosticSecrets(result, diagnosticSecrets(value, source));
   }
   collect(config?.data);
   collect(config?.params);
-  collect(config?.auth);
-  for (const [name, value] of Object.entries(config?.headers ?? {})) {
-    if (!REQUEST_HEADERS.has(name.toLowerCase())) {
-      collect(value);
-      if (typeof value === 'string') collect(value.replace(/^(Bearer|Basic)\s+/i, ''));
-    }
-  }
+  collect(config?.auth, 'credential');
+  result = mergeDiagnosticSecrets(result, diagnosticHeaderSecrets(config?.headers));
   for (const [name, value] of Object.entries(error.response?.headers ?? {})) {
-    if (!RESPONSE_HEADERS.has(name.toLowerCase())) collect(value);
+    if (!RESPONSE_HEADERS.has(name.toLowerCase())) collect(value, 'response');
   }
   for (const address of [config?.url, config?.baseURL]) {
     if (!address) continue;
     try {
       const url = parseRequestUrl(address);
-      collect(decodeURIComponent(url.username));
-      collect(decodeURIComponent(url.password));
+      collect(decodeURIComponent(url.username), 'credential');
+      collect(decodeURIComponent(url.password), 'credential');
       for (const value of url.searchParams.values()) collect(value);
       collect(url.hash.slice(1));
     } catch {
       // Malformed URLs are omitted in diagnosticUrl; keep the original value out of text too.
-      collect(address);
+      collect(address, 'credential');
     }
   }
   const privacy = omittedResponseSecrets(error.response?.data, result);
@@ -563,8 +747,9 @@ export function diagnosticAxiosError(
     ...(config?.url !== undefined && {
       url: diagnosticUrl(config.url, privateValues) ?? REDACTED,
     }),
+    // The base URL is configuration, such as the PDP address, not request data.
     ...(config?.baseURL !== undefined && {
-      baseURL: diagnosticUrl(config.baseURL, privateValues) ?? REDACTED,
+      baseURL: diagnosticUrl(config.baseURL, withoutShortValues(privateValues)) ?? REDACTED,
     }),
     ...(config?.timeout !== undefined &&
       Number.isFinite(config.timeout) && { timeout: config.timeout }),

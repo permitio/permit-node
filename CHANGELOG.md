@@ -78,10 +78,15 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   `http://gateway:8181/pdp/v1/data/permit/`; 2.x joined the prefix without a slash.
 - A PDP retry stops when less than a millisecond of the timeout budget is left, instead of sending
   its last attempt with no timeout.
-- Request values shorter than 8 characters are no longer redacted out of error and log messages.
+- Error and log messages remove a credential (Basic auth, URL user information, or a request or
+  HTTP client default header other than the protocol and SDK headers) at any length, inside longer
+  words too. Other request values shorter than 8 characters are removed only where they stand as a
+  whole word: `admin` is removed from `role admin`, and `administrator` stays. They stay in a
+  connection failure's own description and in the configured PDP and API addresses.
 - A partly redacted error body keeps its surrounding text when a later error layer sanitizes it
-  again. A large request, such as a `bulkCheck()` of many items, keeps the transport `code`, a
-  code-bearing message and the configured PDP address instead of a generic message.
+  again. A large request, such as a `bulkCheck()` of many items, keeps the transport `code`,
+  including TLS and certificate-verification codes, names it once in the PDP connection message
+  and keeps the configured PDP address instead of a generic message.
 - A per-call `timeout` that is not a finite number from 0 to 2147483647 ms rejects with
   `PermitError` before any request, regardless of `throwOnError`; it surfaced as a PDP connection
   failure, or a silent deny. A `null` or primitive `bulkCheck()` slot raises `PermitError`, not a
