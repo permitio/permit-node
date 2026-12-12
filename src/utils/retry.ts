@@ -55,7 +55,8 @@ export interface IRetryConfig {
 
   /**
    * Maximum delay between retries in milliseconds. Defaults to 30000 (30 seconds).
-   * Prevents exponential backoff from growing too large.
+   * Prevents exponential backoff from growing too large. A respected Retry-After header that asks
+   * for longer stops retrying: the SDK throws that response's error instead of retrying early.
    */
   maxDelay?: number;
 
@@ -72,7 +73,11 @@ export interface IRetryConfig {
   retryCondition?: RetryConditionFn;
 
   /**
-   * Whether to respect the Retry-After header for 429 responses. Defaults to true.
+   * Whether to respect a Retry-After header (delta-seconds or HTTP-date) on any retried response,
+   * such as 429 or 503. Defaults to true. The retry then waits exactly that long, without backoff
+   * or jitter. When the header asks for longer than `maxDelay`, or than the timeout budget has
+   * left, the SDK stops retrying and throws that response's error. When false, the header is
+   * ignored and the backoff applies.
    */
   respectRetryAfter?: boolean;
 
@@ -80,6 +85,12 @@ export interface IRetryConfig {
    * HTTP methods to retry. Defaults to ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'].
    * REST POST/PATCH are never retried by the SDK, even if listed. PDP/OPA authorization
    * POST requests are idempotent and are added to their separate retry policy.
+   *
+   * Retried REST PUT and DELETE requests are at-least-once. When the server applies an attempt
+   * but its response is lost (a connection reset, or a 502 or 504 from a gateway), the retry
+   * replays it. A replayed DELETE then throws a 404 `PermitApiError` for a delete that succeeded,
+   * and a replayed PUT reports an object an earlier attempt created as replaced, such as
+   * `created: false` from `users.sync()`.
    */
   retryMethods?: readonly string[];
 }
@@ -185,23 +196,26 @@ export function parseRetryAfter(value: unknown): number | null {
 }
 
 /**
- * Calculate delay for next retry attempt using exponential backoff with jitter
+ * Calculate delay for next retry attempt using exponential backoff with jitter.
+ *
+ * A valid Retry-After header, when respected, replaces the backoff: the retry waits exactly that
+ * long. A server that asks for longer than `maxDelay` is not retried early.
  *
  * @param attemptNumber - The current retry attempt number (0-indexed)
  * @param config - The resolved retry configuration
  * @param retryAfterHeader - Optional Retry-After header value from response
- * @returns The delay in milliseconds before the next retry
+ * @returns The delay in milliseconds before the next retry, or null when Retry-After asks for
+ *   longer than `maxDelay`, which means the request must not be retried.
  */
 export function calculateRetryDelay(
   attemptNumber: number,
   config: IResolvedRetryConfig,
   retryAfterHeader?: unknown,
-): number {
-  // Respect Retry-After header if present and configured
+): number | null {
   if (config.respectRetryAfter && retryAfterHeader) {
     const retryAfterMs = parseRetryAfter(retryAfterHeader);
     if (retryAfterMs !== null) {
-      return Math.min(retryAfterMs, config.maxDelay);
+      return retryAfterMs > config.maxDelay ? null : retryAfterMs;
     }
   }
 

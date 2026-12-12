@@ -79,6 +79,31 @@ for (const header of [null, 5, ['5'], {}, '', '-1', '1.5', 'Infinity', '9'.repea
     expect(parseRetryAfter(header)).toBeNull();
   });
 }
+test('waits exactly a Retry-After up to maxDelay, without jitter', () => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+  try {
+    const config = resolveRetryConfig({ maxDelay: 30_000 });
+    expect(calculateRetryDelay(0, config, '2')).toBe(2000);
+    expect(calculateRetryDelay(2, config, '30')).toBe(30_000);
+  } finally {
+    random.mockRestore();
+  }
+});
+
+test('stops retrying when a Retry-After date is later than maxDelay', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.UTC(2026, 0, 1));
+  try {
+    const config = resolveRetryConfig({ maxDelay: 30_000 });
+    expect(calculateRetryDelay(0, config, new Date(Date.now() + 31_000).toUTCString())).toBeNull();
+    expect(calculateRetryDelay(0, config, new Date(Date.now() + 30_000).toUTCString())).toBe(
+      30_000,
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 for (const retryDelay of [0, 100]) {
   test(`bounds backoff overflow with initial delay ${retryDelay}`, () => {
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);

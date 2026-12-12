@@ -180,6 +180,7 @@ async function dispatch(
           ([name]) => name.toLowerCase() === 'retry-after',
         )?.[1];
         const delay = calculateRetryDelay(retries, retry, retryAfter);
+        if (delay === null) throw error;
         if (timeout !== undefined && timeout > 0 && performance.now() - started + delay >= timeout)
           throw error;
         retries += 1;

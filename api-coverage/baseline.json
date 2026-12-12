@@ -2395,7 +2395,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "46a076ed2c4d69bc23c8c6841c50d95cc60027e00ecd3d69dcf183509cc07ac2",
+        "implementationSha256": "4ee6ffeab4a0b561d325d934d0a8418dc6737d9f1b4f45cc6e85a530133f59e6",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2467,7 +2467,7 @@
         }
       },
       "src/utils/retry.ts:calculateRetryDelay": {
-        "implementationSha256": "e3dd9f15b1ee3bbfdb8e330a221331bc3d02bf99cd3bbfbcadbdd6af1415125d",
+        "implementationSha256": "00109036ea81965ccea574e92cded189f3ce29c751c11af64fb659b061793f04",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2490,7 +2490,7 @@
               "type": "unknown"
             }
           ],
-          "returns": "number"
+          "returns": "number | null"
         }
       },
       "src/utils/retry.ts:defaultRetryCondition": {

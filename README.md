@@ -129,7 +129,10 @@ When enabled, the defaults are:
 - **3 retries** (up to 4 total attempts) with exponential backoff
 - Retries on recognized transient network errors and status codes: `408`, `429`, `500`, `502`,
   `503`, `504`
-- Respects `Retry-After` headers for rate limiting (429)
+- Honors a `Retry-After` header on any retried response, such as `429` or `503`: the retry waits
+  exactly that long, without backoff or jitter. When the header asks for longer than `maxDelay`
+  (default 30 seconds) or than the timeout budget has left, the SDK stops retrying and throws
+  that response's error. Set `respectRetryAfter: false` to ignore the header and use the backoff.
 
 `maxRetries` is the number of retries _after_ the initial request, so the default of `3` means
 up to 4 total requests.
@@ -142,6 +145,11 @@ up to 4 total requests.
 >   idempotent.
 > - SDK retries never repeat REST `POST` or `PATCH`, even when listed in `retryMethods`. The
 >   default idempotent methods remain `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE`.
+> - Retried REST `PUT` and `DELETE` requests are at-least-once. When the server applies an
+>   attempt but its response is lost (a connection reset, or a `502` or `504` from a gateway), the
+>   retry replays it. A replayed `DELETE` then throws a `404` `PermitApiError` for a delete that
+>   succeeded, and a replayed `PUT` reports an object an earlier attempt created as replaced.
+>   Leave `PUT` and `DELETE` out of `retry.retryMethods` when the outcome must be exact.
 > - Cancellation and invalid request configuration are never retried, even with a custom
 >   predicate. Unclassified response-less errors are not retried by the default predicate.
 
@@ -218,7 +226,8 @@ A custom `retryCondition` receives the raw Axios error. Its `config.headers` inc
 response bodies, so read only what the decision needs, such as `error.code` or
 `error.response?.status`, and do not log or retain the error. With REST retries enabled, a
 retried PUT can replay a request the server already applied, so `users.sync()`'s `created` flag
-and `roles.bulkCreateOrReplace()`'s created/updated split are reliable only with retries off.
+and `roles.bulkCreateOrReplace()`'s created/updated split are reliable only when nothing retries
+the PUT: neither the SDK `retry` option nor retry logic in a supplied `axiosInstance`.
 
 ## Logging and errors
 

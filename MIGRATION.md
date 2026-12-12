@@ -261,6 +261,9 @@ SDK timeout applies to PDP/OPA; REST/Elements use the caller transport's timeout
 ### W5 — Injected Axios ownership
 
 REST/Elements use `axiosInstance`; PDP has an internal transport; OPA uses `opaAxiosInstance`.
+npm 2.7.5 sent PDP calls through `axiosInstance`, so its proxy, agents and interceptors applied
+to them. 2.7.6 and 2.7.7 already used an internal Axios instance, so upgrades from 2.7.6 or
+later see no change there.
 The SDK no longer registers handlers or rewrites caller defaults. Direct caller requests get no
 SDK retries/logging. Current adapters, transforms, interceptors and default headers stay live on
 every SDK attempt, including both Axios module entries. Explicit SDK Bearer credentials/routes

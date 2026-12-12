@@ -53,7 +53,8 @@ export interface ICreateOrUpdateUserResult<Attributes extends object = object> {
   /**
    * Whether the API answered HTTP 201 (created) rather than 200 (replaced). With REST retries
    * enabled, a retried PUT can replay a request the server already applied, so the final attempt
-   * reports 200 for a user the first attempt created. Treat it as reliable only with retries off.
+   * reports 200 for a user an earlier attempt created. Treat it as reliable only when nothing
+   * retries the PUT: neither the SDK `retry` option nor retry logic in a supplied `axiosInstance`.
    */
   created: boolean;
 }
@@ -203,7 +204,8 @@ export interface IUsersApi extends IWaitForSync {
    * Synchronizes user data by creating or updating a user.
    *
    * `created` reports the status of the final attempt: with REST retries enabled, a replayed PUT
-   * can report `false` for a user an earlier attempt created. It is reliable only with retries off.
+   * can report `false` for a user an earlier attempt created. It is reliable only when nothing
+   * retries the PUT: neither the SDK `retry` option nor retry logic in a supplied `axiosInstance`.
    *
    * @param userData - The data of the user to be synchronized.
    * @returns A promise that resolves with the result of the user creation or update operation.
@@ -460,7 +462,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * Synchronizes user data by creating or updating a user.
    *
    * `created` reports the status of the final attempt: with REST retries enabled, a replayed PUT
-   * can report `false` for a user an earlier attempt created. It is reliable only with retries off.
+   * can report `false` for a user an earlier attempt created. It is reliable only when nothing
+   * retries the PUT: neither the SDK `retry` option nor retry logic in a supplied `axiosInstance`.
    *
    * @param userData - The data of the user to be synchronized.
    * @returns A promise that resolves with the result of the user creation or update operation.

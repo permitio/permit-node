@@ -82,6 +82,10 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   `http://gateway:8181/pdp/v1/data/permit/`; 2.x joined the prefix without a slash.
 - A PDP retry stops when less than a millisecond of the timeout budget is left, instead of sending
   its last attempt with no timeout.
+- A `Retry-After` longer than `maxDelay` stops retrying and throws the response's error (a `429`
+  or `503`, for example); 2.7.6 and 2.7.7 retried after `maxDelay`, before the server allowed it.
+  A shorter `Retry-After` on any retried response is waited exactly. Raise `maxDelay` to wait
+  longer.
 - Error and log messages remove a credential (Basic auth, URL user information, or a request or
   HTTP client default header other than the protocol and SDK headers) at any length, inside longer
   words too. Other request values shorter than 8 characters are removed only where they stand as a

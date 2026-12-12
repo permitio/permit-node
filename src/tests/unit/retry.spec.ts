@@ -199,11 +199,11 @@ it('calculateRetryDelay respects Retry-After header', () => {
   expect(delay).toBe(3000);
 });
 
-it('calculateRetryDelay caps Retry-After at maxDelay', () => {
-  const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 5000 };
+it('calculateRetryDelay stops retrying when Retry-After exceeds maxDelay', () => {
+  const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 30000 };
 
-  const delay = calculateRetryDelay(0, config, '60');
-  expect(delay).toBe(5000);
+  expect(calculateRetryDelay(0, config, '120')).toBeNull();
+  expect(calculateRetryDelay(0, config, '2')).toBe(2000);
 });
 
 it('calculateRetryDelay ignores Retry-After when disabled', () => {

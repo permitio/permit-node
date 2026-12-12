@@ -7,6 +7,7 @@ import axios, {
 import pino from 'pino';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { Permit, PermitApiError } from '#src/index';
 import { rejectionOf } from '#src/tests/helpers/rejection';
 import * as diagnostics from '#src/utils/diagnostics';
 import { createOwnedTransport } from '#src/utils/http-transport';
@@ -351,6 +352,31 @@ test('uses the first backoff delay and honors Retry-After through the transport 
   }
 });
 
+for (const status of [429, 503]) {
+  test(`a ${status} Retry-After past maxDelay throws after one attempt`, async () => {
+    vi.useFakeTimers();
+    try {
+      const caller = axios.create();
+      const request = vi.spyOn(caller, 'request');
+      let last: AxiosError | undefined;
+      caller.defaults.adapter = async (config) => {
+        last = failed(config, 'ERR_BAD_RESPONSE', status);
+        if (last.response) last.response.headers = new AxiosHeaders({ 'Retry-After': '120' });
+        throw last;
+      };
+      const promise = owned(caller, { maxRetries: 3, retryDelay: 0, maxDelay: 30_000 }).get('/rl');
+      const rejected = expect(promise).rejects.toMatchObject({ status });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(vi.getTimerCount()).toBe(0);
+      await rejected;
+      await expect(promise).rejects.toBe(last);
+      expect(request).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+}
+
 test('isolates SDK logging without intercepting the caller direct request', async () => {
   const caller = axios.create({ adapter: async (config) => success(config) });
   // Debug level: the transport skips building debug lines a logger would drop.
@@ -561,15 +587,17 @@ for (const header of ['Retry-After', 'retry-after']) {
   test(`honors case-insensitive ${header} before scheduling beyond the timeout budget`, async () => {
     const caller = axios.create({ timeout: 100 });
     const request = vi.spyOn(caller, 'request');
+    const timer = vi.spyOn(globalThis, 'setTimeout');
     caller.defaults.adapter = async (config) => {
       const error = failed(config, 'ERR_BAD_RESPONSE', 429);
       if (error.response) error.response.headers = new AxiosHeaders({ [header]: '2' });
       throw error;
     };
-    await expect(owned(caller, { ...policy, maxDelay: 200 }).get('/query')).rejects.toThrow(
+    await expect(owned(caller, { ...policy, maxDelay: 5000 }).get('/query')).rejects.toThrow(
       'transport failed',
     );
     expect(request).toHaveBeenCalledTimes(1);
+    expect(timer).not.toHaveBeenCalled();
   });
 }
 
@@ -724,4 +752,32 @@ test('a caller default header rotated during a request is still redacted from it
   expect(diagnostics.diagnosticCause(failure).message).toBe(
     'upstream rejected [REDACTED] ([REDACTED]v2); next [REDACTED]',
   );
+});
+
+// REST PUT/DELETE retries are at-least-once: a gateway lost the response to an applied DELETE.
+test('a replayed REST DELETE that was applied throws a 404 PermitApiError', async () => {
+  const users = new Set(['alice']);
+  const deletes: string[] = [];
+  const caller = axios.create({
+    adapter: async (config) => {
+      deletes.push(`${config.method} ${axios.getUri(config)}`);
+      if (!users.delete('alice')) throw failed(config, 'ERR_BAD_REQUEST', 404);
+      throw failed(config, 'ERR_BAD_RESPONSE', 502);
+    },
+  });
+  const permit = new Permit({
+    token: 'replay-fixture',
+    apiUrl: 'https://control.example',
+    axiosInstance: caller,
+    retry: { maxRetries: 1, retryDelay: 0 },
+    log: { level: 'silent' },
+  });
+  permit.config.apiContext._saveApiKeyAccessibleScope('org');
+  permit.config.apiContext.setEnvironmentLevelContext('org', 'proj', 'env');
+  const failure = await rejectionOf(permit.api.users.delete('alice'));
+  expect(failure).toBeInstanceOf(PermitApiError);
+  expect(failure).toMatchObject({ status: 404 });
+  const attempt = 'delete https://control.example/v2/facts/proj/env/users/alice';
+  expect(deletes).toEqual([attempt, attempt]);
+  expect(users.has('alice')).toBe(false);
 });
