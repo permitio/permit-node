@@ -44,11 +44,12 @@ test('the SDK version header carries the package version', () => {
 test('a retry budget under 1 ms ends the request instead of disabling the timeout', async () => {
   const caller = axios.create({ timeout: 10 });
   const request = vi.spyOn(caller, 'request');
+  let now = 0;
   caller.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+    now = 9.6;
     throw new AxiosError('transport failed', 'ERR_NETWORK', config);
   };
-  let calls = 0;
-  vi.spyOn(performance, 'now').mockImplementation(() => (calls++ === 0 ? 0 : 9.6));
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
   const client = createOwnedTransport({
     caller,
     logger: pino({ level: 'silent' }),
