@@ -124,8 +124,13 @@ register an unused transform. Two additional removed root exports are covered un
   wrappers can expose empty Axios response text for HTTP 204; do not require identical empty
   runtime values or treat them as substantive results.
 - `users.getAssignedRoles()` is typed like `roleAssignments.list()`: a runtime or optional boolean
-  `includeTotalCount` or `detailed` gives the union of both result shapes. Narrow with
-  `Array.isArray(result)`.
+  `includeTotalCount` or `detailed` gives the union of both result shapes. `Array.isArray(result)`
+  narrows only `includeTotalCount`, because both `detailed` shapes are arrays. For `detailed`,
+  pass a literal flag, or narrow each row on a field whose type differs: `typeof row.role` is
+  `'string'` (the role key) for plain rows and `'object'` for detailed rows.
+- `roles.list()` and `resources.list()` with a runtime or optional boolean `includeTotalCount`
+  return the union of the rows and the counted page; 2.x typed them as the rows. Narrow with
+  `Array.isArray(result)` before reading `total_count`.
 - Ordinary condition-set, tenant, instance, tuple and resource-relation lists keep their declared
   array result, unwrapping a server pagination envelope when required. Do not add `.data` to these
   high-level array results. Generated-only clients can have different result unions.

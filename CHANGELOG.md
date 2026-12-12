@@ -40,9 +40,9 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - **W6**: Apply per-check context precedence and snapshot caller inputs without mutation.
 - **T1**: Rename/remove generated symbols and require actual tenant fields.
 - **T2**: Type five bulk results as unspecified object; verify persisted outcomes by reads.
-- **T3**: Separate constructor/config types and accurately infer role-list envelopes, including
-  `users.getAssignedRoles()` with a runtime flag. Classes implementing `IPermitClient` or
-  `IPermitApi` must add the new members.
+- **T3**: Separate constructor/config types and accurately infer list envelopes, including
+  `roles.list()`, `resources.list()` and `users.getAssignedRoles()` with a runtime flag. Classes
+  implementing `IPermitClient` or `IPermitApi` must add the new members.
 - **N1**: Add eight GA grouped Groups operations.
 - **N2**: Add new-user tenant membership, three detailed lists, and environment refresh ack.
 - **N3**: Add permission context, authorized-user/role-tenant discovery, and object filtering.

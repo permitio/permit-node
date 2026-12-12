@@ -211,9 +211,13 @@
         "kind": "interface",
         "members": ["waitForSync(timeout: number | null, policy?: FactsSyncTimeoutPolicy): this;"]
       },
+      "src/api/base.ts:PaginationResult": {
+        "kind": "type",
+        "type": "Counts extends true ? Page : Rows"
+      },
       "src/api/base.ts:ReturnPaginationType": {
         "kind": "type",
-        "type": "T extends IPaginationForceIncludeTotal ? Y : Z"
+        "type": "T extends unknown ? PaginationResult<'includeTotalCount' extends keyof T ? T['includeTotalCount'] : false, Y, Z> : never"
       },
       "src/api/condition-set-rules.ts:IConditionSetRulesApi": {
         "extends": [],
@@ -759,15 +763,7 @@
       },
       "src/api/users.ts:IGetUserRoles": {
         "kind": "type",
-        "type": "IBaseGetUserRoles | IGetUserRolesWithTotalCount | IGetUserRolesWithDetails"
-      },
-      "src/api/users.ts:IGetUserRolesWithDetails": {
-        "kind": "type",
-        "type": "IBaseGetUserRoles & {\n    detailed: true;\n}"
-      },
-      "src/api/users.ts:IGetUserRolesWithTotalCount": {
-        "kind": "type",
-        "type": "IBaseGetUserRoles & {\n    includeTotalCount: true;\n}"
+        "type": "IBaseGetUserRoles"
       },
       "src/api/users.ts:IUsersApi": {
         "extends": [" extends IWaitForSync"],

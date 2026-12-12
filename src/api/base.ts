@@ -113,11 +113,15 @@ export interface IBasePaginationExtended {
 type IPaginationForceIncludeTotal = IBasePaginationExtended & { includeTotalCount: true };
 export type IPaginationExtended = IBasePaginationExtended | IPaginationForceIncludeTotal;
 
-export type ReturnPaginationType<
-  T extends IPaginationExtended,
-  Y,
-  Z,
-> = T extends IPaginationForceIncludeTotal ? Y : Z;
+type PaginationResult<Counts, Page, Rows> = Counts extends true ? Page : Rows;
+
+/**
+ * The list() result for its `includeTotalCount` flag: `Y` (the counted page) for a literal `true`,
+ * `Z` (the rows) when the flag is absent or `false`, and `Y | Z` for a runtime or optional boolean.
+ */
+export type ReturnPaginationType<T extends IPaginationExtended, Y, Z> = T extends unknown
+  ? PaginationResult<'includeTotalCount' extends keyof T ? T['includeTotalCount'] : false, Y, Z>
+  : never;
 
 export abstract class BasePermitApi {
   protected openapiClientConfig: Configuration;

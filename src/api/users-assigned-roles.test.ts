@@ -6,8 +6,18 @@ import {
   type RoleAssignmentDetailedRead,
   type RoleAssignmentRead,
 } from '#src/api/role-assignments';
-import { type ReturnIGetUserRolesType } from '#src/api/users';
+import {
+  type IBaseGetUserRoles,
+  type IGetUserRoles,
+  type ReturnIGetUserRolesType,
+} from '#src/api/users';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
+
+type AnyAssignedRoles =
+  | RoleAssignmentRead[]
+  | RoleAssignmentDetailedRead[]
+  | PaginatedResultRoleAssignmentRead
+  | PaginatedResultRoleAssignmentDetailedRead;
 
 it('types getAssignedRoles from runtime and literal count/detail flags', () => {
   type Plain = ReturnIGetUserRolesType<{ user: string }>;
@@ -31,6 +41,32 @@ it('types getAssignedRoles from runtime and literal count/detail flags', () => {
   expectTypeOf<Optional>().toEqualTypeOf<
     RoleAssignmentRead[] | PaginatedResultRoleAssignmentRead
   >();
+});
+
+it('types getAssignedRoles for two runtime flags and for detailed with a runtime count', () => {
+  type BothRuntime = ReturnIGetUserRolesType<{
+    user: string;
+    detailed: boolean;
+    includeTotalCount: boolean;
+  }>;
+  type DetailedRuntimeCount = ReturnIGetUserRolesType<{
+    user: string;
+    detailed: true;
+    includeTotalCount: boolean;
+  }>;
+  expectTypeOf<BothRuntime>().toEqualTypeOf<AnyAssignedRoles>();
+  expectTypeOf<DetailedRuntimeCount>().toEqualTypeOf<
+    RoleAssignmentDetailedRead[] | PaginatedResultRoleAssignmentDetailedRead
+  >();
+});
+
+it('types getAssignedRoles called with IGetUserRoles or IBaseGetUserRoles arguments', () => {
+  const { permit } = createMockPermit();
+  // These parameter types leave both flags open, so every result shape is possible.
+  const withParams = (params: IGetUserRoles) => permit.api.users.getAssignedRoles(params);
+  const withBaseParams = (params: IBaseGetUserRoles) => permit.api.users.getAssignedRoles(params);
+  expectTypeOf(withParams).returns.resolves.toEqualTypeOf<AnyAssignedRoles>();
+  expectTypeOf(withBaseParams).returns.resolves.toEqualTypeOf<AnyAssignedRoles>();
 });
 
 it('returns the counted page for a runtime includeTotalCount of true', async () => {

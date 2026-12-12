@@ -101,13 +101,8 @@ export interface IBaseGetUserRoles {
   readonly perPage?: number;
 }
 
-type IGetUserRolesWithTotalCount = IBaseGetUserRoles & { includeTotalCount: true };
-type IGetUserRolesWithDetails = IBaseGetUserRoles & { detailed: true };
-
-export type IGetUserRoles =
-  | IBaseGetUserRoles
-  | IGetUserRolesWithTotalCount
-  | IGetUserRolesWithDetails;
+/** The getAssignedRoles() filters; {@link ReturnIGetUserRolesType} maps its flags to the result. */
+export type IGetUserRoles = IBaseGetUserRoles;
 
 /**
  * The getAssignedRoles() result for its detail and count flags. A literal `true` selects the
@@ -251,7 +246,8 @@ export interface IUsersApi extends IWaitForSync {
    * or across all tenants (if the tenant filter in not provided).
    *
    * @param params - The filters for retrieving role assignments.
-   * @returns A promise that resolves with an array of role assignments for the user.
+   * @returns Plain role assignment rows, or detailed rows when `detailed` is true; when
+   * `includeTotalCount` is true, the counted page of those rows instead.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
    */
@@ -637,7 +633,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * or across all tenants (if the tenant filter in not provided).
    *
    * @param params - The filters for retrieving role assignments.
-   * @returns A promise that resolves with an array of role assignments for the user.
+   * @returns Plain role assignment rows, or detailed rows when `detailed` is true; when
+   * `includeTotalCount` is true, the counted page of those rows instead.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
    */
