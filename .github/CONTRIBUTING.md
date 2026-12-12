@@ -10,9 +10,10 @@ pnpm verify
 ```
 
 `verify` runs the frozen dependency check, Oxlint, Oxfmt, strict TypeScript, the zizmor and
-actionlint workflow checks, both module builds, all local unit, module-import, and tooling tests,
-and the reviewed API contract inventory. It requires no Permit credentials or Java. prek
-downloads the two remote workflow-check hooks on its first run, so that run needs network access.
+actionlint workflow checks, the gitleaks scan of staged changes, both module builds, all local
+unit, module-import, and tooling tests, and the reviewed API contract inventory. It requires no
+Permit credentials or Java. prek downloads and builds the three remote hooks on its first run, so
+that run needs network access.
 CI runs these checks in separate required jobs,
 then validates generated contracts, workflows, packed consumers and dependency security.
 Use `pnpm fix` for lint fixes and formatting, then rerun `pnpm verify`.
@@ -35,8 +36,13 @@ anything. Move those keys to `$GIT_COMMON_DIR/config.worktree` as described unde
 CONFIGURATION FILE in git-worktree(1), then rerun `pnpm hooks:install`. A failed shim
 installation leaves the existing hook selection intact. Repeated installation is safe.
 Tool versions are pinned in the pnpm lockfile; Dependabot groups updates with a seven-day delay.
-The remote zizmor and actionlint prek hooks use frozen commit hashes, which Dependabot does not
-update; review their updates with `pnpm exec prek update --cooldown-days 7 --freeze`.
+The remote zizmor, actionlint and gitleaks prek hooks use frozen commit hashes, which Dependabot
+does not update; review their updates with `pnpm exec prek update --cooldown-days 7 --freeze`.
+The gitleaks hook rejects a commit whose staged changes hold a secret, using gitleaks' default
+rules plus the `permit-api-key` rule in `.gitleaks.toml`. Remove the secret and rotate it if it
+was real. Add an allowlist entry only for a proven false positive, scoped as narrowly as the API
+coverage baseline entry, with a comment saying why. `.gitignore` excludes env files (except
+`.env.example`), keys, certificates, Terraform state and `credentials*` files.
 
 ## Builds and imports
 
@@ -206,15 +212,24 @@ The scheduled security gate does not depend on Dependabot and continues to scan 
 
 ## Release gate rollout
 
-The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path and cleanup
-to succeed, and the cloud legs to succeed on same-repo runs or be skipped on fork and Dependabot
-runs. Candidate gates require lint, strict types, public docs,
+The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path, cleanup
+and the secret scan to succeed, and the cloud legs to succeed on same-repo runs or be skipped on
+fork and Dependabot runs. The secret scan runs gitleaks with `.gitleaks.toml` over the commits the
+push or pull request adds, prints findings redacted, and fails when the checkout is shallow or
+lacks either end of that range. Candidate gates require lint, strict types, public docs,
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,
 the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
 local checks; same-repository backend runs fail when their required secret is missing. Failed
 cleanup attempts every owned environment deletion, then fails the aggregate rather than warning
 and reporting success.
+
+The weekly Monday secret history scan (`secret-history.yaml`, also run by manual dispatch) uploads
+a redacted gitleaks SARIF report of every branch and tag to code scanning without failing. It
+fails only when TruffleHog verifies a live secret, and then prints only each redacted value.
+TruffleHog verifies a candidate by signing in with it. Both scanners and the CI secret scan run
+release binaries pinned by version and SHA-256, which Dependabot does not update: change a version
+and its checksum together, and keep the CI gitleaks version equal to the frozen prek hook.
 
 The trusted cloud aggregate separately requires all five reviewed Node runtimes, both packed
 entries,

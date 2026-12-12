@@ -1,0 +1,516 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
+
+import { expect, onTestFinished, test } from 'vitest';
+import { parse } from 'yaml';
+
+// YAML parses unquoted scalars as numbers or booleans, so values are not known to be strings.
+type Values = Readonly<Record<string, unknown>>;
+
+interface WorkflowStep {
+  readonly name?: string;
+  readonly uses?: string;
+  readonly run?: string;
+  readonly env?: Values;
+  readonly with?: Values;
+}
+
+interface WorkflowJob {
+  readonly if?: string;
+  readonly needs?: unknown;
+  readonly permissions?: Values;
+  readonly steps?: readonly WorkflowStep[];
+}
+
+interface Workflow {
+  readonly on?: unknown;
+  readonly permissions?: unknown;
+  readonly defaults?: { readonly run?: { readonly shell?: string } };
+  readonly jobs: Readonly<Record<string, WorkflowJob>>;
+}
+
+const root = resolve(import.meta.dirname, '../../..');
+const workflowDir = join(root, '.github/workflows');
+
+function loadWorkflow(file: string): Workflow {
+  return parse(readFileSync(join(workflowDir, file), 'utf8')) as Workflow;
+}
+
+const ci = loadWorkflow('ci.yaml');
+const history = loadWorkflow('secret-history.yaml');
+const historyText = readFileSync(join(workflowDir, 'secret-history.yaml'), 'utf8');
+
+function jobOf(workflow: Workflow, id: string): WorkflowJob {
+  const job = workflow.jobs[id];
+  if (!job) throw new Error(`Cannot find workflow job: ${id}`);
+  return job;
+}
+
+function stepOf(job: WorkflowJob, name: string): WorkflowStep {
+  const step = job.steps?.find((candidate) => candidate.name === name);
+  if (!step) throw new Error(`Cannot find workflow step: ${name}`);
+  return step;
+}
+
+const checkoutAction = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1';
+const ciScan = jobOf(ci, 'secret-scan');
+const scanStep = stepOf(ciScan, 'Scan the commits this event adds for secrets');
+const historyGitleaks = jobOf(history, 'gitleaks');
+const historyTrufflehog = jobOf(history, 'trufflehog');
+const reportStep = stepOf(
+  historyTrufflehog,
+  'Fail on verified secrets and print only their redacted form',
+);
+
+// Developer settings such as format.pretty must not change what Git prints in these fixtures.
+const gitEnv = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+
+function git(cwd: string, ...args: string[]): string {
+  return execFileSync(
+    'git',
+    ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', ...args],
+    { cwd, env: gitEnv, encoding: 'utf8' },
+  ).trim();
+}
+
+function temporary(prefix: string): string {
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
+}
+
+function executable(path: string, contents: string): void {
+  mkdirSync(resolve(path, '..'), { recursive: true });
+  writeFileSync(path, `#!/bin/bash\nset -euo pipefail\n${contents}`, { mode: 0o755 });
+}
+
+function stringValues(values: Values | undefined): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(values ?? {}).map(([key, value]) => [key, String(value)]),
+  );
+}
+
+interface StepRun {
+  readonly cwd: string;
+  readonly runnerTemp: string;
+  readonly env?: Record<string, string>;
+  readonly bin?: string;
+}
+
+// Runs a step's script through its workflow's default shell, with the step's own env first.
+function runStep(workflow: Workflow, step: WorkflowStep, options: StepRun) {
+  const shell = workflow.defaults?.run?.shell;
+  if (!shell || !step.run) throw new Error(`Cannot run workflow step: ${step.name}`);
+  const script = join(options.runnerTemp, 'step.sh');
+  writeFileSync(script, step.run);
+  const [command, ...args] = shell.split(' ').map((part) => (part === '{0}' ? script : part));
+  if (!command) throw new Error(`Workflow shell is empty: ${shell}`);
+  const path = [options.bin, process.env['PATH']].filter(Boolean).join(delimiter);
+  return spawnSync(command, args, {
+    cwd: options.cwd,
+    encoding: 'utf8',
+    env: {
+      ...gitEnv,
+      PATH: path,
+      RUNNER_TEMP: options.runnerTemp,
+      ...stringValues(step.env),
+      ...options.env,
+    },
+  });
+}
+
+// A stand-in for a scanner binary: it records its arguments, prints a fixture and exits as told.
+function stubScanner(runnerTemp: string, name: string): string {
+  const args = join(runnerTemp, `${name}-args`);
+  executable(
+    join(runnerTemp, name, name),
+    [
+      `printf '%s\\n' "$@" > '${args}'`,
+      'cat "${STUB_OUTPUT:-/dev/null}"',
+      'exit "${STUB_STATUS:-0}"',
+      '',
+    ].join('\n'),
+  );
+  return args;
+}
+
+function recordedArgs(path: string): string[] {
+  return readFileSync(path, 'utf8').trimEnd().split('\n');
+}
+
+// root, base and head commits, so a depth-2 clone holds base and head but is still shallow.
+function repository() {
+  const directory = temporary('permit-secret-scan-');
+  git(directory, 'init', '--quiet');
+  git(directory, 'commit', '--quiet', '--allow-empty', '--no-gpg-sign', '-m', 'root');
+  writeFileSync(join(directory, 'base.txt'), 'base\n');
+  git(directory, 'add', 'base.txt');
+  git(directory, 'commit', '--quiet', '--no-gpg-sign', '-m', 'base');
+  const base = git(directory, 'rev-parse', 'HEAD');
+  writeFileSync(join(directory, 'head.txt'), 'head\n');
+  git(directory, 'add', 'head.txt');
+  git(directory, 'commit', '--quiet', '--no-gpg-sign', '-m', 'head');
+  return { directory, base, head: git(directory, 'rev-parse', 'HEAD') };
+}
+
+function runScan(cwd: string, base: string, head: string, status = 0) {
+  const runnerTemp = temporary('permit-secret-scan-temp-');
+  const args = stubScanner(runnerTemp, 'gitleaks');
+  const result = runStep(ci, scanStep, {
+    cwd,
+    runnerTemp,
+    env: { SCAN_BASE: base, SCAN_HEAD: head, STUB_STATUS: String(status) },
+  });
+  return { result, args };
+}
+
+test('the CI secret scan passes the event range from env to gitleaks', () => {
+  const { directory, base, head } = repository();
+  const { result, args } = runScan(directory, base, head);
+  expect(result.status, result.stderr).toBe(0);
+  expect(recordedArgs(args)).toStrictEqual([
+    'git',
+    '--config',
+    '.gitleaks.toml',
+    '--redact',
+    '--no-banner',
+    '--verbose',
+    `--log-opts=${base}..${head}`,
+    '.',
+  ]);
+});
+
+test('gitleaks findings fail the CI secret scan', () => {
+  const { directory, base, head } = repository();
+  expect(runScan(directory, base, head, 1).result.status).toBe(1);
+});
+
+test.each([
+  ['absent from the checkout', 'e'.repeat(40)],
+  ['the all-zero push base of a new branch', '0'.repeat(40)],
+  ['empty', ''],
+  ['option-shaped', '--all'],
+  ['a ref name that resolves but is not a commit SHA', 'HEAD~1'],
+])('a base commit that is %s fails before gitleaks runs', (_label, base) => {
+  const { directory, head } = repository();
+  const { result, args } = runScan(directory, base, head);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('is not a full commit SHA present in this checkout');
+  expect(existsSync(args)).toBe(false);
+});
+
+test('a head commit absent from the checkout fails before gitleaks runs', () => {
+  const { directory, base } = repository();
+  const { result, args } = runScan(directory, base, 'e'.repeat(40));
+  expect(result.status).toBe(1);
+  expect(existsSync(args)).toBe(false);
+});
+
+test('a shallow checkout fails even when it holds both commits', () => {
+  const { directory, base, head } = repository();
+  const clone = join(temporary('permit-secret-scan-clone-'), 'clone');
+  git(directory, 'clone', '--quiet', '--depth', '2', `file://${directory}`, clone);
+  expect(git(clone, 'rev-parse', '--is-shallow-repository')).toBe('true');
+  expect(git(clone, 'cat-file', '-t', base)).toBe('commit');
+  const { result, args } = runScan(clone, base, head);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('The checkout is shallow');
+  expect(existsSync(args)).toBe(false);
+});
+
+test('the CI secret scan runs on every event with full history and env-passed commits', () => {
+  expect(ciScan.if).toBeUndefined();
+  expect(ciScan.needs).toBeUndefined();
+  expect(ciScan.permissions).toBeUndefined();
+  expect(ci.permissions).toStrictEqual({ contents: 'read' });
+  const checkout = stepOf(ciScan, 'Checkout full history without credentials');
+  expect(checkout.uses).toBe(checkoutAction);
+  expect(checkout.with).toStrictEqual({ 'fetch-depth': 0, 'persist-credentials': false });
+  const collapse = (value: unknown) => String(value).replace(/\s+/gu, ' ').trim();
+  expect(collapse(scanStep.env?.['SCAN_BASE'])).toBe(
+    "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || " +
+      'github.event.before }}',
+  );
+  expect(collapse(scanStep.env?.['SCAN_HEAD'])).toBe(
+    "${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || " +
+      'github.sha }}',
+  );
+  expect(scanStep.run).not.toContain('${{');
+});
+
+const gitleaksRelease = 'https://github.com/gitleaks/gitleaks/releases/download/v8.30.1';
+const trufflehogRelease =
+  'https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1';
+const gitleaksPin = {
+  GITLEAKS_VERSION: '8.30.1',
+  GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb',
+};
+const installs = [
+  {
+    label: 'CI gitleaks',
+    workflow: ci,
+    step: stepOf(ciScan, 'Install the pinned gitleaks release after checking its checksum'),
+    binary: 'gitleaks',
+    pin: gitleaksPin,
+    url: `${gitleaksRelease}/gitleaks_8.30.1_linux_x64.tar.gz`,
+  },
+  {
+    label: 'history gitleaks',
+    workflow: history,
+    step: stepOf(
+      historyGitleaks,
+      'Install the pinned gitleaks release after checking its checksum',
+    ),
+    binary: 'gitleaks',
+    pin: gitleaksPin,
+    url: `${gitleaksRelease}/gitleaks_8.30.1_linux_x64.tar.gz`,
+  },
+  {
+    label: 'history TruffleHog',
+    workflow: history,
+    step: stepOf(
+      historyTrufflehog,
+      'Install the pinned TruffleHog release after checking its checksum',
+    ),
+    binary: 'trufflehog',
+    pin: {
+      TRUFFLEHOG_VERSION: '3.100.1',
+      TRUFFLEHOG_SHA256: 'b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69',
+    },
+    url: `${trufflehogRelease}/trufflehog_3.100.1_linux_amd64.tar.gz`,
+  },
+] as const;
+
+// Serves a fixture archive in place of the release download and records the requested URL.
+// checksumFor replaces the step's pinned checksum, given the fixture archive's real digest.
+function runInstall(
+  install: (typeof installs)[number],
+  checksumFor?: (fixtureSha256: string) => string,
+) {
+  const runnerTemp = temporary('permit-secret-scan-install-');
+  const content = join(runnerTemp, 'content');
+  mkdirSync(content);
+  writeFileSync(join(content, install.binary), 'fixture binary\n');
+  const archive = join(runnerTemp, 'fixture.tar.gz');
+  execFileSync('tar', ['-czf', archive, '-C', content, install.binary]);
+  const bin = join(runnerTemp, 'bin');
+  const curlLog = join(runnerTemp, 'curl-log');
+  executable(
+    join(bin, 'curl'),
+    [
+      'output=""',
+      'url=""',
+      'while [ "$#" -gt 0 ]; do',
+      '  case "$1" in',
+      '    --output) output="$2"; shift 2 ;;',
+      '    --proto | --retry) shift 2 ;;',
+      '    -*) shift ;;',
+      '    *) url="$1"; shift ;;',
+      '  esac',
+      'done',
+      `printf '%s\\n' "$url" >> '${curlLog}'`,
+      `cp '${archive}' "$output"`,
+      '',
+    ].join('\n'),
+  );
+  // Older macOS has only shasum; Linux runners use GNU sha256sum. Both compute the real digest.
+  if (spawnSync('bash', ['-c', 'command -v sha256sum']).status !== 0) {
+    executable(join(bin, 'sha256sum'), 'exec shasum -a 256 "$@"\n');
+  }
+  const checksumName = Object.keys(install.pin).find((name) => name.endsWith('_SHA256')) ?? '';
+  const fixtureSha256 = createHash('sha256').update(readFileSync(archive)).digest('hex');
+  const result = runStep(install.workflow, install.step, {
+    cwd: runnerTemp,
+    runnerTemp,
+    bin,
+    env: checksumFor ? { [checksumName]: checksumFor(fixtureSha256) } : {},
+  });
+  const installed = join(runnerTemp, install.binary, install.binary);
+  return {
+    result,
+    installed: existsSync(installed) ? readFileSync(installed, 'utf8') : undefined,
+    requested: existsSync(curlLog) ? readFileSync(curlLog, 'utf8').trimEnd() : undefined,
+  };
+}
+
+test.each(installs)('the $label install pins the reviewed release and checksum', (install) => {
+  expect(install.step.env).toStrictEqual(install.pin);
+});
+
+test.each(installs)('the $label install refuses bytes that miss its pinned checksum', (install) => {
+  const { result, installed, requested } = runInstall(install);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('archive checksum mismatch');
+  expect(installed).toBeUndefined();
+  expect(requested).toBe(install.url);
+});
+
+test.each(installs)('the $label install fails closed on an empty checksum', (install) => {
+  const { result, installed } = runInstall(install, () => '');
+  expect(result.status).toBe(1);
+  expect(installed).toBeUndefined();
+});
+
+test.each(installs)('the $label install extracts the binary whose checksum matches', (install) => {
+  const { result, installed, requested } = runInstall(install, (fixtureSha256) => fixtureSha256);
+  expect(result.status, result.stderr).toBe(0);
+  expect(installed).toBe('fixture binary\n');
+  expect(requested).toBe(install.url);
+});
+
+test('both workflows install gitleaks with the same script', () => {
+  const [ciInstall, historyInstall] = installs;
+  expect(historyInstall.step.run).toBe(ciInstall.step.run);
+});
+
+test('the CI gitleaks release is the version the prek hook freezes', () => {
+  const hooks = readFileSync(join(root, '.pre-commit-config.yaml'), 'utf8');
+  const frozen = /gitleaks\/gitleaks\n {4}rev: [0-9a-f]{40} # frozen: v([\d.]+)\n/u.exec(hooks);
+  expect(frozen?.[1]).toBe(gitleaksPin.GITLEAKS_VERSION);
+});
+
+test('the history scan runs weekly and on dispatch, never on code events', () => {
+  expect(history.on).toStrictEqual({
+    schedule: [{ cron: '41 6 * * 1' }],
+    workflow_dispatch: null,
+  });
+});
+
+test('only the gitleaks history job may write code scanning results', () => {
+  expect(history.permissions).toStrictEqual({});
+  expect(historyGitleaks.permissions).toStrictEqual({
+    contents: 'read',
+    'security-events': 'write',
+  });
+  expect(historyTrufflehog.permissions).toStrictEqual({ contents: 'read' });
+  const writers = readdirSync(workflowDir)
+    .filter((file) => file.endsWith('.yaml'))
+    .flatMap((file) =>
+      Object.entries(loadWorkflow(file).jobs)
+        .filter(([, job]) => job.permissions?.['security-events'] === 'write')
+        .map(([id]) => `${file}:${id}`),
+    );
+  expect(writers).toStrictEqual(['secret-history.yaml:gitleaks']);
+});
+
+test.each([
+  ['gitleaks', historyGitleaks],
+  ['trufflehog', historyTrufflehog],
+])('the %s history job checks out every commit without credentials', (_id, job) => {
+  const checkout = stepOf(job, 'Checkout every branch and tag without credentials');
+  expect(checkout.uses).toBe(checkoutAction);
+  expect(checkout.with).toStrictEqual({ 'fetch-depth': 0, 'persist-credentials': false });
+});
+
+test('gitleaks reports the full history as SARIF without failing and uploads it', () => {
+  const runnerTemp = temporary('permit-secret-history-');
+  const args = stubScanner(runnerTemp, 'gitleaks');
+  const scan = stepOf(historyGitleaks, 'Scan the full history into a redacted SARIF report');
+  const result = runStep(history, scan, { cwd: runnerTemp, runnerTemp });
+  expect(result.status, result.stderr).toBe(0);
+  const report = `${runnerTemp}/gitleaks.sarif`;
+  expect(recordedArgs(args)).toStrictEqual([
+    'git',
+    '--config',
+    '.gitleaks.toml',
+    '--redact',
+    '--no-banner',
+    '--exit-code',
+    '0',
+    '--report-format',
+    'sarif',
+    '--report-path',
+    report,
+    '.',
+  ]);
+  const upload = stepOf(historyGitleaks, 'Upload the report to code scanning');
+  expect(upload.uses).toBe(
+    'github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934',
+  );
+  expect(historyText).toContain(`${upload.uses} # v4.39.5`);
+  expect(String(upload.with?.['sarif_file']).replace('${{ runner.temp }}', runnerTemp)).toBe(
+    report,
+  );
+  expect(upload.with?.['category']).toBe('gitleaks-history');
+});
+
+// Fixture values that look nothing like keys, so no secret scanner flags this file.
+const rawValues = ['raw-canary-alpha', 'raw-canary-beta'];
+const verifiedFindings = [
+  {
+    DetectorName: 'FixtureDetector',
+    Verified: true,
+    Raw: rawValues[0],
+    RawV2: `${rawValues[0]}-v2`,
+    SecretParts: { secret: rawValues[0] },
+    Redacted: 'redacted-canary',
+  },
+  {
+    DetectorName: 'FixtureDetector',
+    Verified: true,
+    Raw: rawValues[1],
+    RawV2: `${rawValues[1]}-v2`,
+    SecretParts: { secret: rawValues[1] },
+    Redacted: '',
+  },
+];
+
+function runTrufflehog(output: string, status = 0) {
+  const runnerTemp = temporary('permit-trufflehog-');
+  const args = stubScanner(runnerTemp, 'trufflehog');
+  const findings = join(runnerTemp, 'stub-findings');
+  writeFileSync(findings, output);
+  const workspace = join(runnerTemp, 'workspace');
+  const result = runStep(history, reportStep, {
+    cwd: runnerTemp,
+    runnerTemp,
+    env: { GITHUB_WORKSPACE: workspace, STUB_OUTPUT: findings, STUB_STATUS: String(status) },
+  });
+  return { result, args, workspace };
+}
+
+test('verified TruffleHog findings fail the run and print only the Redacted field', () => {
+  const lines = verifiedFindings.map((finding) => JSON.stringify(finding)).join('\n');
+  const { result, args, workspace } = runTrufflehog(`${lines}\n`);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('TruffleHog verified 2 live secret(s)');
+  expect(result.stdout.trimEnd().split('\n')).toStrictEqual([
+    'redacted-canary',
+    '(no redacted form)',
+  ]);
+  for (const hidden of [...rawValues, 'FixtureDetector']) {
+    expect(result.stdout + result.stderr).not.toContain(hidden);
+  }
+  expect(recordedArgs(args)).toStrictEqual([
+    'git',
+    `file://${workspace}`,
+    '--results=verified',
+    '--json',
+    '--no-update',
+  ]);
+});
+
+test('a TruffleHog run without verified findings passes', () => {
+  const { result } = runTrufflehog('');
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('TruffleHog verified no secrets');
+});
+
+test.each([
+  ['a TruffleHog error', '', 2],
+  ['output that is not JSON lines', 'not json\n', 0],
+])('%s fails the run', (_label, output, status) => {
+  expect(runTrufflehog(output, status).result.status).not.toBe(0);
+});

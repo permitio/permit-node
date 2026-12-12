@@ -43,9 +43,10 @@ would apply those keys to every worktree, so the installer stops before changing
 fix is to move them to `$GIT_COMMON_DIR/config.worktree` as git-worktree(1) describes; do not
 make the installer migrate them. Never unset the common `core.hooksPath`: another worktree may
 still use it. Hook dependencies are the exact tools in the pnpm lockfile, whose updates Dependabot
-groups with a seven-day cooldown, plus the zizmor and actionlint prek hooks. Those two are pinned
-to frozen commit hashes that Dependabot does not update; review their updates with
-`pnpm exec prek update --cooldown-days 7 --freeze`.
+groups with a seven-day cooldown, plus the zizmor, actionlint and gitleaks prek hooks. Those three
+are pinned to frozen commit hashes that Dependabot does not update; review their updates with
+`pnpm exec prek update --cooldown-days 7 --freeze`. gitleaks reads `.gitleaks.toml`; allowlist only
+a proven false positive, as narrowly as the existing entry and with a comment saying why.
 
 Run tests against local fixtures on this computer. Backend integration and e2e commands require
 explicit authorization and suitable credentials; `pnpm verify` never invokes them.

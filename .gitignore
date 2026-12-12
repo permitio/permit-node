@@ -1,6 +1,14 @@
 .idea/*
 .nyc_output
-.env
+# Credentials, keys and Terraform state; the example env file stays tracked.
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.tfstate*
+credentials*
 build
 node_modules
 test

@@ -270,7 +270,7 @@ test('changing an unavailable label cannot fabricate accepted publication eviden
 });
 
 const ciWorkflow = parse(readFileSync('.github/workflows/ci.yaml', 'utf8'));
-const ciNames = ['candidate', 'test', 'cleanup'];
+const ciNames = ['candidate', 'test', 'cleanup', 'secret-scan'];
 const ciCloudLegs = ['cloud-setup', 'cloud-test', 'cloud-cleanup', 'cloud-required-checks'];
 function ciResults(cloudResult, reviewResult = 'skipped') {
   return Object.fromEntries([

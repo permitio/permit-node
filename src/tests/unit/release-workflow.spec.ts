@@ -315,7 +315,7 @@ test('always() stays only on cleanup, state preservation and aggregate jobs', ()
   );
 });
 
-test('zizmor and actionlint run as prek hooks pinned to their reviewed commits', () => {
+test('zizmor, actionlint and gitleaks run as prek hooks pinned to their reviewed commits', () => {
   const raw = readFileSync(join(root, '.pre-commit-config.yaml'), 'utf8');
   const remotes = parse(raw).repos.filter((repo: { repo: string }) => repo.repo !== 'local');
   expect(
@@ -335,9 +335,15 @@ test('zizmor and actionlint run as prek hooks pinned to their reviewed commits',
       '914e7df21a07ef503a81201c76d2b11c789d3fca',
       ['actionlint'],
     ],
+    [
+      'https://github.com/gitleaks/gitleaks',
+      '83d9cd684c87d95d656c1458ef04895a7f1cbd8e',
+      ['gitleaks'],
+    ],
   ]);
   expect(raw).toContain('rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8 # frozen: v1.33.1');
   expect(raw).toContain('rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12');
+  expect(raw).toContain('rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1');
 });
 
 const ci = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');

@@ -13,7 +13,7 @@ const stages = {
     'packed-consumers',
     'dependency-security',
   ],
-  ci: ['candidate', 'test', 'cleanup', 'dependency-review'],
+  ci: ['candidate', 'test', 'cleanup', 'dependency-review', 'secret-scan'],
   cloud: ['candidate', 'cloud-setup', 'cloud-test', 'cloud-cleanup'],
   publication: ['candidate', 'publication-acceptance'],
 };
@@ -27,9 +27,9 @@ function expectedResult(name, stage, cloudRequired, pullRequest) {
 }
 
 /**
- * Requires the CI stage's `needs` to match what the event demands. Every candidate, test and
- * cleanup job must succeed. The cloud legs must succeed when cloudRequired is true and must be
- * skipped when it is false, which is the only way forks and Dependabot PRs reach them. The
+ * Requires the CI stage's `needs` to match what the event demands. Every candidate, test, cleanup
+ * and secret scan job must succeed. The cloud legs must succeed when cloudRequired is true and
+ * must be skipped when it is false, which is the only way forks and Dependabot PRs reach them. The
  * dependency review must succeed on pull requests and be skipped on every other event. Every other
  * stage requires success from every named job.
  */

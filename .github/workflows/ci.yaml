@@ -4103,6 +4103,57 @@ jobs:
           fail-on-severity: high
           comment-summary-in-pr: on-failure
 
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # A shallow checkout leaves the base commit out, and gitleaks then scans nothing.
+      - name: Checkout full history without credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the pinned gitleaks release after checking its checksum
+        env:
+          GITLEAKS_VERSION: '8.30.1'
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          release="https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 3 \
+            --output "$archive" "$release/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          actual="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+          if [ "$actual" != "$GITLEAKS_SHA256" ]; then
+            echo "::error::gitleaks archive checksum mismatch: expected '$GITLEAKS_SHA256'," \
+              "received '$actual'." >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+      - name: Scan the commits this event adds for secrets
+        env:
+          SCAN_BASE: >-
+            ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha ||
+            github.event.before }}
+          SCAN_HEAD: >-
+            ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha ||
+            github.sha }}
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
+            echo '::error::The checkout is shallow, so the secret scan would skip commits.' >&2
+            exit 1
+          fi
+          for commit in "$SCAN_BASE" "$SCAN_HEAD"; do
+            if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$commit^{commit}"; then
+              echo "::error::'$commit' is not a full commit SHA present in this checkout, so" \
+                'the secret scan cannot cover the commits this event adds.' >&2
+              exit 1
+            fi
+          done
+          "$RUNNER_TEMP/gitleaks/gitleaks" git --config .gitleaks.toml --redact --no-banner \
+            --verbose --log-opts="$SCAN_BASE..$SCAN_HEAD" .
+
   CI:
     name: CI
     needs:
@@ -4110,6 +4161,7 @@ jobs:
       - test
       - cleanup
       - dependency-review
+      - secret-scan
       - cloud-setup
       - cloud-test
       - cloud-cleanup
