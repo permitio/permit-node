@@ -342,36 +342,33 @@ describe('UsersApi (unit)', () => {
     ];
 
     it('POSTs bulkUserCreate with an operations envelope', async () => {
-      const operation = { operations: users, status: 'completed' };
-      rest.resolveWith(operation);
+      rest.resolveWith({});
 
       const result = await permit.api.users.bulkUserCreate(users);
 
-      expect(result).toEqual(operation);
+      expect(result).toStrictEqual({});
       expect(rest.last?.method).toBe('POST');
       expect(rest.last?.path).toBe(BULK_USERS);
       expect(rest.last?.data).toEqual({ operations: users });
     });
 
     it('PUTs bulkUserReplace with an operations envelope', async () => {
-      const operation = { operations: users, status: 'completed' };
-      rest.resolveWith(operation);
+      rest.resolveWith({});
 
       const result = await permit.api.users.bulkUserReplace(users);
 
-      expect(result).toEqual(operation);
+      expect(result).toStrictEqual({});
       expect(rest.last?.method).toBe('PUT');
       expect(rest.last?.path).toBe(BULK_USERS);
       expect(rest.last?.data).toEqual({ operations: users });
     });
 
     it('DELETEs bulkUserDelete with an idents envelope', async () => {
-      const operation = { idents: ['bob', 'alice'], status: 'completed' };
-      rest.resolveWith(operation);
+      rest.resolveWith({});
 
       const result = await permit.api.users.bulkUserDelete(['bob', 'alice']);
 
-      expect(result).toEqual(operation);
+      expect(result).toStrictEqual({});
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(BULK_USERS);
       expect(rest.last?.data).toEqual({ idents: ['bob', 'alice'] });

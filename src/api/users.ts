@@ -257,7 +257,7 @@ export interface IUsersApi extends IWaitForSync {
    * Creates users in bulk.
    *
    * @param users The array of users to create.
-   * @returns A promise that resolves with the bulk create users report .
+   * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
    */
@@ -267,7 +267,7 @@ export interface IUsersApi extends IWaitForSync {
    * Deletes users in bulk.
    *
    * @param userKeys The array of user keys to delete.
-   * @returns A promise that resolves with the bulk delete users report .
+   * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
    */
@@ -279,7 +279,7 @@ export interface IUsersApi extends IWaitForSync {
    * If a user exists, it will be replaced. Otherwise, it will be created.
    *
    * @param users The array of users to replace.
-   * @returns A promise that resolves with the bulk replacement users report .
+   * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
    */

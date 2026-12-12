@@ -109,10 +109,11 @@ export interface IRelationshipTuplesApi extends IWaitForSync {
 
   /**
    * Creates multiple relationship tuples at once using the provided tuple data.
-   * Each tuple object is of type RelationshipTupleCreate and is essentially a tuple of (subject, relation, object, tenant).
+   * Each tuple object is of type RelationshipTupleCreate and is essentially a tuple of
+   * (subject, relation, object, tenant).
    *
    * @param tuples - The relationship tuples to create.
-   * @returns A promise that resolves with the bulk assignment report.
+   * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
    */
@@ -120,9 +121,10 @@ export interface IRelationshipTuplesApi extends IWaitForSync {
 
   /**
    * Deletes multiple relationship tuples at once using the provided tuple data.
-   * Each tuple object is of type RelationshipTupleDelete and is essentially a tuple of (subject, relation, object).
+   * Each tuple object is of type RelationshipTupleDelete and is essentially a tuple of
+   * (subject, relation, object).
    *
-   * @param tuples - he relationship tuples to delete.
+   * @param tuples - The relationship tuples to delete.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
@@ -269,13 +271,14 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
   }
 
   /**
-   * Creates a new relationship tuple, that states that a relationship (of type: relation)
-   * exists between two resource instances: the subject and the object.
+   * Creates multiple relationship tuples at once using the provided tuple data.
+   * Each tuple object is of type RelationshipTupleCreate and is essentially a tuple of
+   * (subject, relation, object, tenant).
    *
+   * @param tuples - The relationship tuples to create.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
-   * @param tuples
    */
   public async bulkRelationshipTuples(tuples: RelationshipTupleCreate[]): Promise<object> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -296,9 +299,10 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
 
   /**
    * Deletes multiple relationship tuples at once using the provided tuple data.
-   * Each tuple object is of type RelationshipTupleDelete and is essentially a tuple of (subject, relation, object).
+   * Each tuple object is of type RelationshipTupleDelete and is essentially a tuple of
+   * (subject, relation, object).
    *
-   * @param tuples - he relationship tuples to delete.
+   * @param tuples - The relationship tuples to delete.
    * @returns The response object. Its fields are unspecified by the current API schema.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.

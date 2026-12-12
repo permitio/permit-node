@@ -110,12 +110,11 @@ describe('RelationshipTuplesApi (unit)', () => {
         { subject: 'user:alice', relation: 'parent', object: 'folder:root', tenant: 'default' },
         { subject: 'user:bob', relation: 'member', object: 'folder:root', tenant: 'default' },
       ];
-      const operation = { operations: tuples, status: 'completed' };
-      rest.resolveWith(operation);
+      rest.resolveWith({});
 
       const result = await permit.api.relationshipTuples.bulkRelationshipTuples(tuples);
 
-      expect(result).toEqual(operation);
+      expect(result).toStrictEqual({});
       expect(rest.last?.method).toBe('POST');
       expect(rest.last?.path).toBe(BULK);
       expect(rest.last?.data).toEqual({ operations: tuples });
@@ -128,12 +127,11 @@ describe('RelationshipTuplesApi (unit)', () => {
         { subject: 'user:alice', relation: 'parent', object: 'folder:root' },
         { subject: 'user:bob', relation: 'member', object: 'folder:root' },
       ];
-      const operation = { idents: tuples, status: 'completed' };
-      rest.resolveWith(operation);
+      rest.resolveWith({});
 
       const result = await permit.api.relationshipTuples.bulkUnRelationshipTuples(tuples);
 
-      expect(result).toEqual(operation);
+      expect(result).toStrictEqual({});
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(BULK);
       expect(rest.last?.data).toEqual({ idents: tuples });
