@@ -28,7 +28,7 @@
           {
             "patterns": [
               {
-                "group": ["./*", "../*"],
+                "group": [".", "..", "./**", "../**"],
                 "message": "Use #src/ or #scripts/ absolute authored imports."
               }
             ]
