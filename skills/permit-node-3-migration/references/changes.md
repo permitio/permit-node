@@ -324,6 +324,16 @@ the flat methods (A1) and gains `apiKeys`, `auditLogs`, `proxyConfigs`, `userAtt
 `userInvites`, `groups` and `pdps`. Prefer wrapping a real `Permit` instance to reimplementing
 these interfaces.
 
+`IUsersApi`, `ITenantsApi` and `IResourceInstancesApi` methods that return user, tenant or
+resource-instance records take `<Attributes extends object = object>`: `list`, `get`, `getByKey`,
+`getById`, `create` and `update` on all three, `IUsersApi.sync`, `ITenantsApi.addUser`,
+`ITenantsApi.listTenantUsers` and `IResourceInstancesApi.listDetailed`. Implementers and typed
+mocks such as `Pick<IUsersApi, 'get'>` must declare the same type parameter; the 2.x signature
+`get(key: string): Promise<UserRead>` now fails with TS2416 or TS2322. Match the interface's
+return type, such as `Promise<UserRead<Attributes>>`. A fixture typed with the default needs
+`as UserRead<Attributes>`, because the caller chooses the shape. Callers need no change: the
+parameter defaults to `object`.
+
 ## Additions, not compulsory replacements
 
 ### N1 — Groups

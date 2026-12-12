@@ -152,6 +152,28 @@ roles.then(result => result.data[0]!.user.attributes!.access);
 // @ts-expect-error Detailed resource-instance relationships remain required.
 const noRelationships: sdk.ResourceInstanceDetailedRead<InstanceAttributes> =
   { ...instance, attributes: { public: true, tags: [] } };
+
+// Implementers and typed mocks declare the attribute type parameter (MIGRATION.md T3).
+class GenericUsers implements Pick<sdk.IUsersApi, 'get'> {
+  async get<Attributes extends object = object>(key: string): Promise<sdk.UserRead<Attributes>> {
+    return { ...defaultRead, key } as sdk.UserRead<Attributes>;
+  }
+}
+class LegacyUsers implements Pick<sdk.IUsersApi, 'get'> {
+  // @ts-expect-error A 2.x non-generic implementer no longer matches the generic method.
+  async get(key: string): Promise<sdk.UserRead> {
+    return { ...user, key };
+  }
+}
+const legacyTenants: Pick<sdk.ITenantsApi, 'get'> = {
+  // @ts-expect-error A non-generic typed mock no longer matches the generic method.
+  get: async (key: string): Promise<sdk.TenantRead> => ({ ...tenant, key }),
+};
+const legacyInstances: Pick<sdk.IResourceInstancesApi, 'list'> = {
+  // @ts-expect-error A non-generic list mock no longer matches the generic method.
+  list: async (): Promise<sdk.ResourceInstanceRead[]> => [instance],
+};
+void [GenericUsers, LegacyUsers, legacyTenants, legacyInstances];
 void [userReads, userPage, synchronized, tenantReads, tenantList, member, members,
   instanceReads, instanceList, detailedPage, publicReads, concreteTenant, clonedTenant,
   concreteInstance, clonedDetailed, defaultUser, defaultPage, defaultSync, defaultTenant,
