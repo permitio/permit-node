@@ -15,6 +15,42 @@ defaults:
     shell: bash --noprofile --norc -euo pipefail {0}
 
 jobs:
+  # Posts one line for every release outcome, including blocked and failed runs. It holds no
+  # OIDC, attestation or contents rights, and only this job reads the Slack webhook.
+  notify-slack:
+    name: Post release result to Slack
+    needs: [candidate, publication-acceptance, publish_node_sdk]
+    if: ${{ !cancelled() && github.repository == 'permitio/permit-node' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+      CANDIDATE_RESULT: ${{ needs.candidate.result }}
+      PUBLICATION_RESULT: ${{ needs.publication-acceptance.result }}
+      PUBLISH_RESULT: ${{ needs.publish_node_sdk.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Post the release result
+        run: |
+          if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
+            echo '::notice::SLACK_WEBHOOK_URL is not set, so the release result was not posted.'
+            exit 0
+          fi
+          outcome=failure
+          if [[ "$CANDIDATE_RESULT" == success && "$PUBLICATION_RESULT" == success &&
+                "$PUBLISH_RESULT" == success ]]; then
+            outcome=success
+          fi
+          text="permit-node release ${RELEASE_TAG}: ${outcome}. candidate ${CANDIDATE_RESULT},"
+          text+=" publication-acceptance ${PUBLICATION_RESULT}, publish ${PUBLISH_RESULT}."
+          text+=" ${RUN_URL}"
+          payload=$(jq -cn --arg text "$text" '{text: $text}')
+          curl --fail --silent --show-error --max-time 30 \
+            --header 'Content-Type: application/json' --data "$payload" \
+            "$SLACK_WEBHOOK_URL" > /dev/null
+
   candidate:
     permissions:
       contents: read

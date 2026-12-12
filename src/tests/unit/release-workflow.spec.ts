@@ -628,3 +628,156 @@ test('a failed attestation verification fails the publish job', () => {
   const { result } = runPublishedVerify(candidateBytes, 1);
   expect(result.status).toBe(1);
 });
+
+function workflowStep(file: string, jobId: string, stepName: string) {
+  const { jobs } = parse(readFileSync(join(root, '.github/workflows', file), 'utf8'));
+  const step = jobs[jobId].steps.find((candidate: { name: string }) => candidate.name === stepName);
+  if (!step) {
+    throw new Error(`Cannot find step "${stepName}" in job ${jobId} of ${file}`);
+  }
+  return step;
+}
+
+/**
+ * Runs a Slack post step with a stub curl that records its arguments. When `serverRejects` is set,
+ * the stub behaves like curl given a 4xx response: it exits 22 only when `--fail` is passed.
+ */
+function runSlackStep(step: { run: string }, env: Record<string, string>, serverRejects = false) {
+  const cwd = mkdtempSync(join(tmpdir(), 'permit-slack-'));
+  onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
+  const bin = join(cwd, 'bin');
+  mkdirSync(bin);
+  const argsFile = join(cwd, 'curl-args');
+  writeFileSync(
+    join(bin, 'curl'),
+    [
+      '#!/bin/bash',
+      'set -euo pipefail',
+      'printf "%s\\n" "$@" > "$CURL_ARGS_FILE"',
+      'if [[ "$CURL_SERVER_REJECTS" == 1 && " $* " == *" --fail "* ]]; then exit 22; fi',
+      '',
+    ].join('\n'),
+    { mode: 0o755 },
+  );
+  const result = spawnSync('bash', ['--noprofile', '--norc', '-euo', 'pipefail', '-c', step.run], {
+    cwd,
+    encoding: 'utf8',
+    env: {
+      PATH: bin + delimiter + process.env['PATH'],
+      CURL_ARGS_FILE: argsFile,
+      CURL_SERVER_REJECTS: serverRejects ? '1' : '0',
+      ...env,
+    },
+  });
+  const curlArgs = existsSync(argsFile) ? readFileSync(argsFile, 'utf8').split('\n') : undefined;
+  return { result, curlArgs };
+}
+
+/** Returns the Slack text from the stub curl's `--data` argument. */
+function slackText(curlArgs: string[] | undefined): string {
+  if (!curlArgs) throw new Error('curl was not called');
+  const payload = curlArgs[curlArgs.indexOf('--data') + 1];
+  if (payload === undefined) throw new Error('curl was called without --data');
+  return JSON.parse(payload).text;
+}
+
+const releaseRunUrl = 'https://github.com/permitio/permit-node/actions/runs/1';
+const releaseEnv = {
+  SLACK_WEBHOOK_URL: 'https://hooks.slack.test/services/T/B/X',
+  RELEASE_TAG: 'v3.0.0',
+  CANDIDATE_RESULT: 'success',
+  PUBLICATION_RESULT: 'failure',
+  PUBLISH_RESULT: 'skipped',
+  RUN_URL: releaseRunUrl,
+};
+
+test('a blocked release posts one line naming the failed gate and the run', () => {
+  const { result, curlArgs } = runSlackStep(
+    workflowStep('node_sdk_publish.yaml', 'notify-slack', 'Post the release result'),
+    releaseEnv,
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(slackText(curlArgs)).toBe(
+    'permit-node release v3.0.0: failure. candidate success, ' +
+      `publication-acceptance failure, publish skipped. ${releaseRunUrl}`,
+  );
+  expect(curlArgs?.at(-2)).toBe(releaseEnv.SLACK_WEBHOOK_URL);
+});
+
+test('a fully successful release posts success', () => {
+  const { result, curlArgs } = runSlackStep(
+    workflowStep('node_sdk_publish.yaml', 'notify-slack', 'Post the release result'),
+    { ...releaseEnv, PUBLICATION_RESULT: 'success', PUBLISH_RESULT: 'success' },
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(slackText(curlArgs)).toMatch(/^permit-node release v3\.0\.0: success\. /u);
+});
+
+test('a rejected Slack post fails the release notification step', () => {
+  const { result } = runSlackStep(
+    workflowStep('node_sdk_publish.yaml', 'notify-slack', 'Post the release result'),
+    releaseEnv,
+    true,
+  );
+  expect(result.status).not.toBe(0);
+});
+
+test('a release without the webhook secret skips the post with a notice', () => {
+  const { result, curlArgs } = runSlackStep(
+    workflowStep('node_sdk_publish.yaml', 'notify-slack', 'Post the release result'),
+    { ...releaseEnv, SLACK_WEBHOOK_URL: '' },
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('::notice::SLACK_WEBHOOK_URL is not set');
+  expect(curlArgs).toBeUndefined();
+});
+
+test('only the release notification job reads the Slack webhook secret', () => {
+  const workflow = readFileSync(join(root, '.github/workflows/node_sdk_publish.yaml'), 'utf8');
+  const { jobs } = parse(workflow);
+  const readers = Object.entries(jobs)
+    .filter(([, job]) => JSON.stringify(job).includes('secrets.SLACK_WEBHOOK_URL'))
+    .map(([id]) => id);
+  expect(readers).toStrictEqual(['notify-slack']);
+  expect(jobs['notify-slack'].needs).toStrictEqual([
+    'candidate',
+    'publication-acceptance',
+    'publish_node_sdk',
+  ]);
+  expect(jobs['notify-slack'].if).toBe(
+    "${{ !cancelled() && github.repository == 'permitio/permit-node' }}",
+  );
+  expect(jobs['notify-slack'].permissions).toStrictEqual({});
+});
+
+const referenceRunUrl = 'https://github.com/permitio/permit-node/actions/runs/2';
+const referenceEnv = {
+  SLACK_WEBHOOK_URL: 'https://hooks.slack.test/services/T/B/Y',
+  COMMIT: '0123456789abcdef0123456789abcdef01234567',
+  GUARD_RESULT: 'success',
+  BUILD_RESULT: 'success',
+  DEPLOY_RESULT: 'failure',
+  RUN_URL: referenceRunUrl,
+};
+
+test('a failed reference deploy posts one line with the short commit and the run', () => {
+  const { result, curlArgs } = runSlackStep(
+    workflowStep('reference-pages.yaml', 'notify-slack', 'Post the reference publication result'),
+    referenceEnv,
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(slackText(curlArgs)).toBe(
+    'permit-node reference-pages 0123456: failure. guard success, build success, ' +
+      `deploy failure. ${referenceRunUrl}`,
+  );
+});
+
+test('a reference publication without the webhook secret skips the post with a notice', () => {
+  const { result, curlArgs } = runSlackStep(
+    workflowStep('reference-pages.yaml', 'notify-slack', 'Post the reference publication result'),
+    { ...referenceEnv, SLACK_WEBHOOK_URL: '' },
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('::notice::SLACK_WEBHOOK_URL is not set');
+  expect(curlArgs).toBeUndefined();
+});

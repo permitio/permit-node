@@ -751,21 +751,73 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
   return report;
 }
 
+/**
+ * Maps a gate status to a process exit code. Findings stay green only on scheduled or dispatched
+ * runs whose report Slack delivered; every other finding fails. An incomplete scan always fails.
+ *
+ * @param options - The gate status, whether the run is scheduled, and whether Slack delivered.
+ * @returns 0 when the gate passes, 1 on findings, 2 when the scan did not complete.
+ * @throws When the status is not PASS, FAIL or INVALID.
+ */
+export function exitCodeFor({ status, scheduled, delivered }) {
+  if (status === 'INVALID') return 2;
+  if (status === 'PASS') return 0;
+  if (status !== 'FAIL') throw new Error(`Unknown dependency security status: ${status}`);
+  return scheduled && delivered ? 0 : 1;
+}
+
+/**
+ * Combines the `report.json` files that scan directories wrote into one exit code. A missing or
+ * unreadable report means that scan did not complete, so the gate throws instead of passing.
+ *
+ * @param options - Scan output directories, whether the run is scheduled, and Slack delivery.
+ * @returns The highest exit code across all reports; 2 when no directory is given.
+ * @throws When a report is missing, is not JSON, or has an unknown status.
+ */
+export function gateExitCode({ dirs, scheduled, delivered }) {
+  if (dirs.length === 0) throw new Error('Pass at least one scan output directory to --gate.');
+  let code = 0;
+  for (const dir of dirs) {
+    const reportPath = join(dir, 'report.json');
+    let report;
+    try {
+      report = JSON.parse(readFileSync(reportPath, 'utf8'));
+    } catch (error) {
+      throw new Error(`Cannot read the scan report ${reportPath}: ${error.message}`);
+    }
+    code = Math.max(code, exitCodeFor({ status: report.status, scheduled, delivered }));
+  }
+  return code;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const { values } = parseArgs({
+    const { values, positionals } = parseArgs({
+      allowPositionals: true,
       options: {
         out: { type: 'string', default: 'security-report' },
         artifact: { type: 'string' },
         'locked-only': { type: 'boolean', default: false },
+        gate: { type: 'boolean', default: false },
+        scheduled: { type: 'boolean', default: false },
+        delivered: { type: 'boolean', default: false },
       },
     });
-    const report = await runSecurityGate({
-      out: values.out,
-      artifact: values.artifact,
-      lockedOnly: values['locked-only'],
-    });
-    process.exitCode = { PASS: 0, FAIL: 1, INVALID: 2 }[report.status];
+    if (values.gate) {
+      process.exitCode = gateExitCode({
+        dirs: positionals,
+        scheduled: values.scheduled,
+        delivered: values.delivered,
+      });
+    } else {
+      if (positionals.length > 0) throw new Error(`Unexpected arguments: ${positionals.join(' ')}`);
+      const report = await runSecurityGate({
+        out: values.out,
+        artifact: values.artifact,
+        lockedOnly: values['locked-only'],
+      });
+      process.exitCode = exitCodeFor({ status: report.status, scheduled: false, delivered: false });
+    }
   } catch (error) {
     console.error(`Dependency security INVALID: ${error.message}`);
     process.exitCode = 2;

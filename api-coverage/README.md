@@ -132,10 +132,11 @@ allowlisted public schema documents with time and size limits, stores the JSON/M
 for 30 days, and fails on drift or incomplete inspection. Local checks also run in `pnpm verify`,
 so PR validation does not depend on a mutable external schema.
 
-SDK maintainers own failure triage through [PER-16561](https://linear.app/permit/issue/PER-16561).
+The owning team for failure triage is `@permitio/r-d`.
 Review a failed scheduled run before the next SDK release and link the resolved decision or source
-issue in the baseline-change PR. GitHub's workflow failure notifications, job summary and retained
-artifact are the implemented alert surfaces. No Slack destination, automated ticket creation or
+issue in the baseline-change PR. A failed run posts one line to Slack when the repository's
+`SLACK_WEBHOOK_URL` secret is set; without it, the run logs a notice and GitHub's workflow failure
+notifications, job summary and retained artifact remain. No automated ticket creation or
 cross-SDK owner service is configured by this change.
 
 ## Packed release evidence

@@ -10,6 +10,8 @@ import { expect, onTestFinished, test } from 'vitest';
 
 import {
   classifyLowestFindings,
+  exitCodeFor,
+  gateExitCode,
   parsePnpmAudit,
   parseTrivy,
   registryPackuments,
@@ -918,4 +920,62 @@ test('widened direct ranges require supported-range lanes, not silent newest', a
   const result = await f.run();
   expect(result.status).toBe(2);
   expect(result.report.lanes.at(-1).errors.join(' ')).toMatch(/exact runtime pin/);
+});
+
+for (const [status, scheduled, delivered, expected] of [
+  ['PASS', false, false, 0],
+  ['PASS', true, false, 0],
+  ['FAIL', false, false, 1],
+  ['FAIL', false, true, 1],
+  ['FAIL', true, false, 1],
+  ['FAIL', true, true, 0],
+  ['INVALID', false, false, 2],
+  ['INVALID', true, true, 2],
+]) {
+  test(`${status} scheduled=${scheduled} delivered=${delivered} exits ${expected}`, () => {
+    expect(exitCodeFor({ status, scheduled, delivered })).toBe(expected);
+  });
+}
+
+test('an unknown gate status is rejected rather than passed', () => {
+  expect(() => exitCodeFor({ status: 'WARN', scheduled: true, delivered: true })).toThrow(/WARN/);
+});
+
+/** Writes a scan directory whose report.json has the given gate status. */
+function scanDirectory(status) {
+  const dir = mkdtempSync(join(tmpdir(), 'gate-report-'));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, 'report.json'), JSON.stringify({ status }));
+  return dir;
+}
+
+test('the gate takes the worst exit code across every scan directory', () => {
+  const dirs = [scanDirectory('PASS'), scanDirectory('FAIL')];
+  expect(gateExitCode({ dirs, scheduled: true, delivered: true })).toBe(0);
+  expect(gateExitCode({ dirs, scheduled: true, delivered: false })).toBe(1);
+  expect(
+    gateExitCode({ dirs: [...dirs, scanDirectory('INVALID')], scheduled: true, delivered: true }),
+  ).toBe(2);
+});
+
+test('the gate fails closed when a scan directory has no report', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gate-missing-'));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  expect(() => gateExitCode({ dirs: [dir], scheduled: true, delivered: true })).toThrow(
+    /Cannot read the scan report/,
+  );
+});
+
+test('the gate rejects a report that is not JSON', () => {
+  const dir = scanDirectory('PASS');
+  writeFileSync(join(dir, 'report.json'), '{truncated');
+  expect(() => gateExitCode({ dirs: [dir], scheduled: false, delivered: false })).toThrow(
+    /Cannot read the scan report/,
+  );
+});
+
+test('the gate with no directories is INVALID', () => {
+  expect(() => gateExitCode({ dirs: [], scheduled: true, delivered: true })).toThrow(
+    /at least one/,
+  );
 });

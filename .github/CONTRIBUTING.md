@@ -139,6 +139,18 @@ publisher settings or bypass npm's separate publication acceptance.
 Keep changes focused, preserve supported runtime behavior, and describe validation and remaining
 limitations in the PR. Check [AGENTS.md][rules] for repository development rules.
 
+### Slack notifications
+
+`node_sdk_publish.yaml` and `reference-pages.yaml` each have a `notify-slack` job that posts one
+line to the `SLACK_WEBHOOK_URL` repository secret after every run, including blocked and failed
+runs, for example `permit-node release v3.0.0: failure. candidate success, publication-acceptance
+failure, publish skipped. <run URL>`. In those workflows only that job reads the secret. The same
+secret receives one line when the `CI` aggregate fails on a push to `main` and when the scheduled
+API contract drift check fails. The dependency security report and the weekly security digest
+(`security-digest.yaml`: open Dependabot pull requests, flagging those open 14 days or more, and
+the last scan run) go to the separate `SECURITY_SLACK_WEBHOOK_URL` secret. With a secret unset,
+the run logs a notice and posts nothing.
+
 ## Dependency security
 
 Install [Trivy 0.74.0](https://github.com/aquasecurity/trivy/releases/tag/v0.74.0) for the same
@@ -180,9 +192,11 @@ findings without available fixes. Raw scanner output, each consumer and skill lo
 lowest tree's overrides are retained. Do not add ignored advisory IDs, dependency overrides or
 scanner suppression files to the repository.
 
-CI requires these checks on Node 22.13 and 24.0. The weekly Monday workflow and manual dispatch
-publish GitHub summaries and downloadable evidence; repository maintainers review failed runs.
-Slack delivery requires a separately authorized destination and is not configured here.
+CI requires these checks on Node 22.13 and 24.0. The Monday and Thursday schedule and manual
+dispatch publish downloadable evidence and post one report to `SECURITY_SLACK_WEBHOOK_URL`;
+repository maintainers review failed runs. On those runs findings pass only after Slack accepted
+the report, so without the secret they still fail, and an INVALID scan always fails. PR and
+release runs fail on fixable HIGH/CRITICAL findings directly.
 The shared candidate security jobs scan the same versioned archive as the packed consumer jobs.
 Failed, skipped, cancelled or missing candidate gates prevent the publisher from running.
 npm Trusted Publishing requires Node >=22.14.0 and npm >=11.5.1; the release job validates

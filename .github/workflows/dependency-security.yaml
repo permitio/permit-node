@@ -11,7 +11,7 @@ on:
         default: ''
   workflow_dispatch:
   schedule:
-    - cron: '23 8 * * 1'
+    - cron: '23 8 * * 1,4'
 
 permissions:
   contents: read
@@ -51,6 +51,10 @@ jobs:
           version: v0.74.0
           cache: false
       - name: Audit before installing dependencies
+        # Scheduled and dispatched runs report findings to Slack and let the gate job decide.
+        continue-on-error: >-
+          ${{ inputs.artifact-name == ''
+          && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         run: node scripts/audit-dependencies.mjs --locked-only --out security-preinstall
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
@@ -73,6 +77,9 @@ jobs:
           node scripts/release-artifact.mjs --artifact .test-results/release-candidate/permitio.tgz
           --identity .test-results/release-candidate/identity.json --sha256 "$EXPECTED_SHA256"
       - name: Audit locked and fresh consumer trees
+        continue-on-error: >-
+          ${{ inputs.artifact-name == ''
+          && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         env:
           CANDIDATE_ARTIFACT: >-
             ${{ inputs.artifact-name != '' &&
@@ -101,3 +108,86 @@ jobs:
             security-preinstall/
             security-report/
           if-no-files-found: error
+
+  report:
+    name: Security report
+    needs: audit
+    if: >-
+      ${{ !cancelled()
+      && inputs.artifact-name == ''
+      && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      status: ${{ steps.format.outputs.status }}
+      summary: ${{ steps.format.outputs.summary }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22.13.0'
+          package-manager-cache: false
+      - name: Download the scan evidence
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: dependency-security-*
+          path: evidence
+      - name: Format the Slack summary
+        id: format
+        run: >-
+          node scripts/format-security-report.mjs
+          evidence/*/security-report evidence/*/security-preinstall
+
+  notify:
+    name: Slack security report
+    needs: report
+    if: >-
+      ${{ !cancelled()
+      && needs.report.result == 'success'
+      && inputs.artifact-name == ''
+      && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    uses: ./.github/workflows/notify-slack.yaml # zizmor: ignore[self-repository]
+    with:
+      subject: dependency security
+      status: ${{ needs.report.outputs.status }}
+      summary: ${{ needs.report.outputs.summary }}
+    secrets:
+      SLACK_WEBHOOK_URL: ${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}
+
+  gate:
+    name: Dependency security gate
+    needs: [audit, notify]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22.13.0'
+          package-manager-cache: false
+      - name: Download the scan evidence
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: dependency-security-*
+          path: evidence
+      - name: Enforce the scan outcome
+        env:
+          SCHEDULED: >-
+            ${{ inputs.artifact-name == ''
+            && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+          DELIVERED: ${{ needs.notify.outputs.delivered == 'success' }}
+        run: |
+          args=(--gate)
+          if [ "$SCHEDULED" = true ]; then args+=(--scheduled); fi
+          if [ "$DELIVERED" = true ]; then args+=(--delivered); fi
+          node scripts/audit-dependencies.mjs "${args[@]}" \
+            evidence/*/security-report evidence/*/security-preinstall

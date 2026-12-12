@@ -114,3 +114,38 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: ${{ needs.build.outputs.artifact-name }}
+
+  # Posts one line for every publication outcome, including a rejected dispatch. It holds no
+  # Pages or OIDC rights, and only this job reads the Slack webhook.
+  notify-slack:
+    name: Post reference publication result to Slack
+    needs: [guard, build, deploy]
+    if: ${{ !cancelled() && github.repository == 'permitio/permit-node' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      COMMIT: ${{ github.sha }}
+      GUARD_RESULT: ${{ needs.guard.result }}
+      BUILD_RESULT: ${{ needs.build.result }}
+      DEPLOY_RESULT: ${{ needs.deploy.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Post the reference publication result
+        run: |
+          if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
+            echo '::notice::SLACK_WEBHOOK_URL is not set, so the reference result was not posted.'
+            exit 0
+          fi
+          outcome=failure
+          if [[ "$GUARD_RESULT" == success && "$BUILD_RESULT" == success &&
+                "$DEPLOY_RESULT" == success ]]; then
+            outcome=success
+          fi
+          text="permit-node reference-pages ${COMMIT:0:7}: ${outcome}. guard ${GUARD_RESULT},"
+          text+=" build ${BUILD_RESULT}, deploy ${DEPLOY_RESULT}. ${RUN_URL}"
+          payload=$(jq -cn --arg text "$text" '{text: $text}')
+          curl --fail --silent --show-error --max-time 30 \
+            --header 'Content-Type: application/json' --data "$payload" \
+            "$SLACK_WEBHOOK_URL" > /dev/null

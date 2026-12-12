@@ -63,3 +63,14 @@ jobs:
           path: coverage/api-contracts/
           if-no-files-found: error
           retention-days: 30
+  notify-failure:
+    name: Notify Slack of contract drift
+    needs: published-contracts
+    if: ${{ !cancelled() && needs.published-contracts.result == 'failure' }}
+    uses: ./.github/workflows/notify-slack.yaml # zizmor: ignore[self-repository]
+    with:
+      subject: permit-node API contract drift
+      status: fail
+      summary: Published contracts changed or could not be inspected.
+    secrets:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
