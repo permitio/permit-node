@@ -50,9 +50,9 @@ jobs:
             node-version: '22.13.0'
           - node: '24'
             node-version: '24.0.0'
-          # The floors above, plus the current LTS consumers run.
+          # The floors above, plus the newest LTS patch that is at least 7 days old.
           - node: 'lts'
-            node-version: 'lts/*'
+            node-version: '26.14.0'
     env:
       # Known before the env is created, so the cleanup job can delete it by
       # key even when this job is cancelled while creating it.
@@ -4088,9 +4088,32 @@ jobs:
           path: .test-results/cloud-final/
           if-no-files-found: error
 
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Fail on newly introduced high severity dependency advisories
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
+
   CI:
     name: CI
-    needs: [candidate, test, cleanup, cloud-setup, cloud-test, cloud-cleanup, cloud-required-checks]
+    needs:
+      - candidate
+      - test
+      - cleanup
+      - dependency-review
+      - cloud-setup
+      - cloud-test
+      - cloud-cleanup
+      - cloud-required-checks
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -4120,5 +4143,6 @@ jobs:
               (github.event.pull_request.head.repo.full_name == github.repository &&
               github.actor != 'dependabot[bot]'))
             }}
+          GATE_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
           GATE_RESULTS: ${{ toJSON(needs) }}
         run: node scripts/check-release-gates.mjs

@@ -74,6 +74,15 @@ Its production job downloads and revalidates the tested/scanned archive, then us
 Publishing with lifecycle scripts disabled. It does not build, change the version or repack.
 Release candidates use the `rc` distribution tag.
 
+Release builds include a CycloneDX SBOM generated from the lockfile. Before npm publication, the
+publish job records two GitHub attestations for the archive: its build provenance and that SBOM.
+After publication, it downloads the npm tarball, checks its SHA-256 against the candidate, and
+verifies the provenance with `gh attestation verify`. To verify an archive yourself:
+
+```sh
+gh attestation verify permitio-<version>.tgz --repo permitio/permit-node
+```
+
 PDP requests generate a request ID for each logical call and preserve it through SDK retries.
 A usable inherited ID is kept; unusable or blank IDs receive a generated UUID. Other inherited
 headers and caller defaults remain unchanged. OPA and control-plane requests keep their existing

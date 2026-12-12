@@ -224,7 +224,7 @@ jobs:
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '17.0.21+9'
       - name: Install locked tools without lifecycle scripts
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Reproduce reviewed generated source
@@ -276,6 +276,18 @@ jobs:
           pnpm build
           mkdir -p .test-results/release-candidate
           pnpm pack --out .test-results/release-candidate/permitio.tgz --ignore-scripts
+      - name: Setup Trivy
+        if: inputs.release-tag != ''
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.74.0
+          cache: false
+      # Lockfile SBOM only: skip the vulnerability database download.
+      - name: Generate the release SBOM
+        if: inputs.release-tag != ''
+        run: |
+          trivy fs --scanners license --format cyclonedx --skip-dirs node_modules \
+            --output .test-results/release-candidate/sbom.cdx.json .
       - name: Bind archive and reviewed source identity
         id: identity
         run: |

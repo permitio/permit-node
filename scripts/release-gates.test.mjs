@@ -272,9 +272,10 @@ test('changing an unavailable label cannot fabricate accepted publication eviden
 const ciWorkflow = parse(readFileSync('.github/workflows/ci.yaml', 'utf8'));
 const ciNames = ['candidate', 'test', 'cleanup'];
 const ciCloudLegs = ['cloud-setup', 'cloud-test', 'cloud-cleanup', 'cloud-required-checks'];
-function ciResults(cloudResult) {
+function ciResults(cloudResult, reviewResult = 'skipped') {
   return Object.fromEntries([
     ...ciNames.map((name) => [name, { result: 'success' }]),
+    ['dependency-review', { result: reviewResult }],
     ...ciCloudLegs.map((name) => [name, { result: cloudResult }]),
   ]);
 }
@@ -283,13 +284,32 @@ test('the CI job is named CI and needs exactly the PR checks and cloud legs', ()
   const job = ciWorkflow.jobs.CI;
   expect(job.name).toBe('CI');
   expect(job.if).toBe('always()');
-  expect([...job.needs].sort()).toEqual([...ciNames, ...ciCloudLegs].sort());
+  expect([...job.needs].sort()).toEqual([...ciNames, 'dependency-review', ...ciCloudLegs].sort());
 });
 test('a same-repo run passes CI when every cloud leg succeeded', () => {
   expect(() => checkGateResults(ciResults('success'), 'ci', true)).not.toThrow();
 });
 test('a fork or Dependabot run passes CI when every cloud leg was skipped', () => {
   expect(() => checkGateResults(ciResults('skipped'), 'ci', false)).not.toThrow();
+});
+test('a pull request run passes CI when the dependency review succeeded', () => {
+  expect(() => checkGateResults(ciResults('success', 'success'), 'ci', true, true)).not.toThrow();
+});
+test('a fork pull request passes CI with cloud legs and dependency review as expected', () => {
+  expect(() => checkGateResults(ciResults('skipped', 'success'), 'ci', false, true)).not.toThrow();
+});
+test.each(['failure', 'cancelled', 'skipped', undefined])(
+  'a pull request run with dependency review result %s fails CI',
+  (result) => {
+    const jobs = ciResults('success', 'success');
+    jobs['dependency-review'] = { result };
+    expect(() => checkGateResults(jobs, 'ci', true, true)).toThrow('dependency-review');
+  },
+);
+test('a push run fails CI when the dependency review ran', () => {
+  expect(() => checkGateResults(ciResults('success', 'success'), 'ci', true, false)).toThrow(
+    'dependency-review',
+  );
 });
 test('a cloud leg skipped on a same-repo run fails CI', () => {
   expect(() => checkGateResults(ciResults('skipped'), 'ci', true)).toThrow('cloud-setup');
@@ -302,7 +322,7 @@ test.each(['success', 'failure', 'cancelled', undefined])(
     expect(() => checkGateResults(jobs, 'ci', false)).toThrow('cloud-test');
   },
 );
-test.each(ciNames)('the CI job cannot drop %s from its needs', (name) => {
+test.each([...ciNames, 'dependency-review'])('the CI job cannot drop %s from its needs', (name) => {
   const jobs = Object.fromEntries(
     ciWorkflow.jobs.CI.needs.map((need) => [need, { result: 'success' }]),
   );
@@ -340,12 +360,27 @@ test.each([undefined, '', 'yes'])('the CI gate CLI refuses GATE_CLOUD_REQUIRED=%
     env: {
       PATH: process.env.PATH,
       GATE_STAGE: 'ci',
+      GATE_PULL_REQUEST: 'false',
       GATE_RESULTS: JSON.stringify(ciResults('success')),
       ...(value === undefined ? {} : { GATE_CLOUD_REQUIRED: value }),
     },
   });
   expect(run.status).toBe(1);
   expect(run.stderr).toContain('GATE_CLOUD_REQUIRED must be "true" or "false"');
+});
+test.each([undefined, '', 'yes'])('the CI gate CLI refuses GATE_PULL_REQUEST=%s', (value) => {
+  const run = spawnSync(process.execPath, ['scripts/check-release-gates.mjs'], {
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      GATE_STAGE: 'ci',
+      GATE_CLOUD_REQUIRED: 'true',
+      GATE_RESULTS: JSON.stringify(ciResults('success')),
+      ...(value === undefined ? {} : { GATE_PULL_REQUEST: value }),
+    },
+  });
+  expect(run.status).toBe(1);
+  expect(run.stderr).toContain('GATE_PULL_REQUEST must be "true" or "false"');
 });
 test('the CI gate CLI passes a same-repo run with every cloud leg successful', () => {
   const run = spawnSync(process.execPath, ['scripts/check-release-gates.mjs'], {
@@ -354,11 +389,25 @@ test('the CI gate CLI passes a same-repo run with every cloud leg successful', (
       PATH: process.env.PATH,
       GATE_STAGE: 'ci',
       GATE_CLOUD_REQUIRED: 'true',
+      GATE_PULL_REQUEST: 'false',
       GATE_RESULTS: JSON.stringify(ciResults('success')),
     },
   });
   expect(run.status).toBe(0);
   expect(run.stdout).toContain('Required ci checks passed.');
+});
+test('the CI gate CLI passes a pull request whose dependency review succeeded', () => {
+  const run = spawnSync(process.execPath, ['scripts/check-release-gates.mjs'], {
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      GATE_STAGE: 'ci',
+      GATE_CLOUD_REQUIRED: 'true',
+      GATE_PULL_REQUEST: 'true',
+      GATE_RESULTS: JSON.stringify(ciResults('success', 'success')),
+    },
+  });
+  expect(run.status).toBe(0);
 });
 
 const cloudNames = ['candidate', 'cloud-setup', 'cloud-test', 'cloud-cleanup'];

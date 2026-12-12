@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { spawnSync } from 'child_process';
 import {
   copyFileSync,
@@ -365,7 +366,10 @@ type WorkflowStep = {
   env?: Record<string, string>;
   with?: Record<string, string>;
 };
-type WorkflowJobs = Record<string, { if?: string; steps?: WorkflowStep[] }>;
+type WorkflowJobs = Record<
+  string,
+  { if?: string; permissions?: Record<string, string>; steps?: WorkflowStep[] }
+>;
 
 const ciJobs: WorkflowJobs = parse(ci).jobs;
 
@@ -395,6 +399,28 @@ test('the CI gate and cloud jobs share one event condition', () => {
       .replace(" && needs.cloud-setup.result != 'skipped'", '');
   expect(withoutSetupGate(ciJobs['cloud-cleanup']?.if ?? '')).toBe(cloudEvent);
   expect(withoutSetupGate(ciJobs['cloud-required-checks']?.if ?? '')).toBe(cloudEvent);
+});
+
+test('dependency review runs on pull requests with a pinned action and job-scoped access', () => {
+  const job = ciJobs['dependency-review'];
+  expect(job?.if).toBe("github.event_name == 'pull_request'");
+  expect(job?.permissions).toEqual({ contents: 'read', 'pull-requests': 'write' });
+  expect(job?.steps).toHaveLength(1);
+  const [step] = job?.steps ?? [];
+  expect(step?.uses).toBe(
+    'actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec',
+  );
+  expect(ci).toContain(
+    'actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1',
+  );
+  expect(step?.with).toEqual({ 'fail-on-severity': 'high', 'comment-summary-in-pr': 'on-failure' });
+});
+
+test('only the dependency review job in CI requests pull-requests write', () => {
+  const writers = Object.entries(ciJobs)
+    .filter(([, job]) => job.permissions?.['pull-requests'] === 'write')
+    .map(([id]) => id);
+  expect(writers).toEqual(['dependency-review']);
 });
 
 test('the PDP diagnostics run only after the checkout that provides their script', () => {
@@ -452,4 +478,147 @@ test('GITHUB_OUTPUT is written only through appendGithubOutput', () => {
   expect(allowed.some((pattern) => pattern.test('appendFileSync(process.env.GITHUB_OUTPUT,'))).toBe(
     false,
   );
+});
+
+type ReleaseStep = {
+  name?: string;
+  uses?: string;
+  if?: string;
+  run?: string;
+  with?: Record<string, unknown>;
+  env?: Record<string, string>;
+};
+type ReleaseJob = { permissions?: Record<string, string>; steps: ReleaseStep[] };
+
+const releaseOnly = "inputs.release-tag != ''";
+const attestAction = 'actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6';
+const archivePath = '.test-results/release-candidate/permitio.tgz';
+const sbomPath = '.test-results/release-candidate/sbom.cdx.json';
+const verifyStepName = 'Verify the published archive and its attestation';
+const candidateBytes = 'candidate archive bytes';
+const candidateWorkflow = readFileSync(
+  join(root, '.github/workflows/release-candidate.yaml'),
+  'utf8',
+);
+
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
+
+function releaseJob(text: string, name: string): ReleaseJob {
+  const job = (parse(text) as { jobs: Record<string, ReleaseJob | undefined> }).jobs[name];
+  if (!job) {
+    throw new Error(`Cannot find release workflow job: ${name}`);
+  }
+  return job;
+}
+
+function releaseStep(job: ReleaseJob, name: string): ReleaseStep {
+  const step = job.steps.find((candidate) => candidate.name === name);
+  if (!step) {
+    throw new Error(`Cannot find release workflow step: ${name}`);
+  }
+  return step;
+}
+
+test('the release workflow that attests and publishes runs only on published releases', () => {
+  expect((parse(workflow) as { on: unknown }).on).toStrictEqual({
+    release: { types: ['published'] },
+  });
+});
+
+test('the publish job attests archive provenance and SBOM between recheck and publish', () => {
+  const job = releaseJob(workflow, 'publish_node_sdk');
+  const provenance = releaseStep(job, 'Attest the candidate archive provenance');
+  const sbom = releaseStep(job, 'Attest the candidate archive SBOM');
+  expect(provenance.uses).toBe(attestAction);
+  expect(provenance.with).toStrictEqual({ 'subject-path': archivePath });
+  expect(sbom.uses).toBe(attestAction);
+  expect(sbom.with).toStrictEqual({ 'subject-path': archivePath, 'sbom-path': sbomPath });
+  const recheck = job.steps.indexOf(
+    releaseStep(job, 'Recheck archive hash, metadata and source identity'),
+  );
+  const publish = job.steps.indexOf(releaseStep(job, 'Publish package to NPM'));
+  for (const attest of [provenance, sbom]) {
+    expect(recheck).toBeLessThan(job.steps.indexOf(attest));
+    expect(job.steps.indexOf(attest)).toBeLessThan(publish);
+  }
+});
+
+test('attestation permissions are granted to the publish job only', () => {
+  expect(releaseJob(workflow, 'publish_node_sdk').permissions).toStrictEqual({
+    contents: 'read',
+    checks: 'read',
+    'id-token': 'write',
+    attestations: 'write',
+    'artifact-metadata': 'write',
+  });
+  expect(releaseJob(workflow, 'candidate').permissions).toStrictEqual({ contents: 'read' });
+});
+
+test('the candidate SBOM uses the pinned Trivy and is generated only for release builds', () => {
+  const build = releaseJob(candidateWorkflow, 'build-candidate');
+  const setup = releaseStep(build, 'Setup Trivy');
+  const sbom = releaseStep(build, 'Generate the release SBOM');
+  expect(setup.if).toBe(releaseOnly);
+  expect(setup.uses).toBe('aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567');
+  expect(setup.with).toStrictEqual({ version: 'v0.74.0', cache: false });
+  expect(sbom.if).toBe(releaseOnly);
+  expect(sbom.run).toContain('--format cyclonedx');
+  expect(sbom.run).toContain(`--output ${sbomPath}`);
+  const steps = build.steps;
+  expect(steps.indexOf(setup)).toBeLessThan(steps.indexOf(sbom));
+  expect(steps.indexOf(sbom)).toBeLessThan(
+    steps.indexOf(releaseStep(build, 'Save the exact candidate archive')),
+  );
+});
+
+function runPublishedVerify(published: string, ghStatus: number) {
+  const job = releaseJob(workflow, 'publish_node_sdk');
+  const script = stepScript(verifyStepName);
+  expect(job.steps.indexOf(releaseStep(job, verifyStepName))).toBeGreaterThan(
+    job.steps.indexOf(releaseStep(job, 'Publish package to NPM')),
+  );
+  const f = fixture();
+  writeFileSync(join(f.cwd, 'published.tgz'), published);
+  f.stubNpm('cp "$PUBLISHED_FIXTURE" "$4/permitio-${RELEASE_VERSION}.tgz"\n');
+  writeFileSync(
+    join(f.cwd, 'bin', 'gh'),
+    `#!/bin/bash\nset -euo pipefail\nprintf '%s\\n' "$@" > gh-args\nexit ${ghStatus}\n`,
+    { mode: 0o755 },
+  );
+  const result = f.run(script, {
+    RELEASE_VERSION: manifest.version,
+    EXPECTED_SHA256: sha256(candidateBytes),
+    PUBLISHED_FIXTURE: join(f.cwd, 'published.tgz'),
+    GH_TOKEN: 'token',
+  });
+  return { f, result };
+}
+
+test('the published archive must hash to the candidate before attestation is verified', () => {
+  const { f, result } = runPublishedVerify('tampered archive bytes', 0);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('differs from the candidate');
+  expect(existsSync(join(f.cwd, 'gh-args'))).toBe(false);
+});
+
+test('a matching published archive is verified against this repository attestation', () => {
+  const { f, result } = runPublishedVerify(candidateBytes, 0);
+  expect(result.status, result.stderr).toBe(0);
+  expect(readFileSync(join(f.cwd, 'gh-args'), 'utf8')).toBe(
+    [
+      'attestation',
+      'verify',
+      `.test-results/published/permitio-${manifest.version}.tgz`,
+      '--repo',
+      'permitio/permit-node',
+      '',
+    ].join('\n'),
+  );
+});
+
+test('a failed attestation verification fails the publish job', () => {
+  const { result } = runPublishedVerify(candidateBytes, 1);
+  expect(result.status).toBe(1);
 });

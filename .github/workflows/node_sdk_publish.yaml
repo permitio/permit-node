@@ -50,7 +50,9 @@ jobs:
     permissions:
       contents: read
       checks: read # Reads the CI check run of the tagged commit
-      id-token: write # Required for npm Trusted Publishing (OIDC)
+      id-token: write # Required for npm Trusted Publishing (OIDC) and build attestations
+      attestations: write # Stores the provenance and SBOM attestations
+      artifact-metadata: write # Links the attestations to the release artifact
     env:
       NODE_AUTH_TOKEN: ''
     steps:
@@ -96,6 +98,16 @@ jobs:
         run: >-
           node scripts/release-artifact.mjs --artifact .test-results/release-candidate/permitio.tgz
           --identity .test-results/release-candidate/identity.json --sha256 "$EXPECTED_SHA256"
+      # actions/attest makes one attestation per step: provenance without sbom-path, SBOM with it.
+      - name: Attest the candidate archive provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: .test-results/release-candidate/permitio.tgz
+      - name: Attest the candidate archive SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: .test-results/release-candidate/permitio.tgz
+          sbom-path: .test-results/release-candidate/sbom.cdx.json
       # Stable versions get `latest` only when newer than the registry's current latest,
       # otherwise `latest-<major>`; prereleases get their identifier (alpha, beta or rc).
       # See scripts/npm-dist-tag.mjs.
@@ -119,3 +131,19 @@ jobs:
             --ignore-scripts --access public --tag "$DIST_TAG"
         # npm OIDC trust remains bound to permitio/permit-node,
         # node_sdk_publish.yaml and production. No NPM_TOKEN is used.
+      - name: Verify the published archive and its attestation
+        env:
+          RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
+          EXPECTED_SHA256: ${{ needs.candidate.outputs.sha256 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .test-results/published
+          npm pack "permitio@${RELEASE_VERSION}" --pack-destination .test-results/published
+          published=".test-results/published/permitio-${RELEASE_VERSION}.tgz"
+          actual=$(sha256sum "$published" | cut -d ' ' -f 1)
+          if [[ "$actual" != "$EXPECTED_SHA256" ]]; then
+            echo "::error::Published archive sha256 $actual differs from the candidate" \
+              "$EXPECTED_SHA256." >&2
+            exit 1
+          fi
+          gh attestation verify "$published" --repo permitio/permit-node
