@@ -55,6 +55,10 @@ test('accounts for complete source denominators while leaving parity and backend
   expect(report.integrity).toBe('PASS');
   expect(report.coverage).toBe('GAPS');
   expect(report.sharedTarget.status).toBe('UNAVAILABLE');
+  expect(report.capabilityLimits.futurePdp).toMatchObject({
+    status: 'NOT_ADOPTED',
+    owner: 'PER-20914',
+  });
   expect(report.realBackend.status).toBe('NOT_MEASURED');
   expect(report.operations).toHaveLength(307);
   expect(report.counts.publicHttpMethods).toBe(175);
@@ -1093,14 +1097,102 @@ test('unreviewed transport factories cannot inherit a known facade classificatio
   expect(() => extractSdk(copy)).toThrow(/Unknown HTTP client/);
 }, 20_000);
 
-test('a configuration factory that stops forwarding its parameters rejects extraction', () => {
+const reviewedFactory = "return withRedactedField(new Configuration(parameters), 'accessToken');";
+const unrecognizedFactory = /sdkConfiguration\(\) must be a single return of new Configuration/;
+
+for (const [name, lines] of [
+  [
+    'stops forwarding its parameter',
+    [
+      'return withRedactedField(',
+      '  new Configuration({ ...parameters, basePath: BASE_PATH }),',
+      "  'accessToken',",
+      ');',
+    ],
+  ],
+  [
+    'mutates the configuration after constructing it',
+    [
+      "const configuration = withRedactedField(new Configuration(parameters), 'accessToken');",
+      'configuration.basePath = BASE_PATH;',
+      'return configuration;',
+    ],
+  ],
+  [
+    'leaves a dead forwarding construction and returns another instance',
+    [
+      'void new Configuration(parameters);',
+      "return withRedactedField(new Configuration({ basePath: BASE_PATH }), 'accessToken');",
+    ],
+  ],
+  [
+    'reassigns its parameter before constructing',
+    ['parameters = { ...parameters, basePath: BASE_PATH };', reviewedFactory],
+  ],
+  [
+    'reassigns its parameter inside the redaction call',
+    [
+      'return withRedactedField(',
+      '  new Configuration(parameters),',
+      "  ((parameters = { basePath: BASE_PATH }), 'accessToken'),",
+      ');',
+    ],
+  ],
+]) {
+  test(`a configuration factory that ${name} rejects extraction`, () => {
+    const copy = sourceCopy();
+    replace(join(copy, 'src/api/base.ts'), reviewedFactory, lines.join('\n'));
+    expect(() => extractSdk(copy)).toThrow(unrecognizedFactory);
+  }, 20_000);
+}
+
+test('a configuration factory cannot redact through an unreviewed same-named function', () => {
   const copy = sourceCopy();
+  writeFileSync(
+    join(copy, 'src/utils/unreviewed-redaction.ts'),
+    [
+      'export function withRedactedField<T extends object>(target: T, field: string): T {',
+      '  return Object.assign(target, { basePath: field });',
+      '}',
+      '',
+    ].join('\n'),
+  );
   replace(
     join(copy, 'src/api/base.ts'),
-    'new Configuration(parameters)',
-    'new Configuration({ ...parameters, basePath: BASE_PATH })',
+    ", withRedactedField } from '#src/config';",
+    [
+      " } from '#src/config';",
+      "import { withRedactedField } from '#src/utils/unreviewed-redaction';",
+    ].join('\n'),
   );
-  expect(() => extractSdk(copy)).toThrow(/must construct the generated Configuration/);
+  expect(() => extractSdk(copy)).toThrow(unrecognizedFactory);
+}, 20_000);
+
+test('a same-named configuration factory outside src/api/base.ts is not trusted', () => {
+  const copy = sourceCopy();
+  writeFileSync(
+    join(copy, 'src/utils/unreviewed-configuration.ts'),
+    [
+      "import { withRedactedField } from '#src/config';",
+      "import { Configuration, type ConfigurationParameters } from '#src/openapi/index';",
+      '',
+      'export function sdkConfiguration(parameters: ConfigurationParameters): Configuration {',
+      `  ${reviewedFactory}`,
+      '}',
+      '',
+    ].join('\n'),
+  );
+  replace(
+    join(copy, 'src/api/tenants.ts'),
+    "  sdkConfiguration,\n} from '#src/api/base';",
+    [
+      "} from '#src/api/base';",
+      "import { sdkConfiguration } from '#src/utils/unreviewed-configuration';",
+    ].join('\n'),
+  );
+  const changed = extractSdk(copy);
+  const addUser = changed.methods.find((method) => method.name === 'permit.api.tenants.addUser');
+  expect(addUser.factsProxy).toBe(true);
 }, 20_000);
 
 test('dynamic facade routing defaults cannot silently receive static route evidence', () => {

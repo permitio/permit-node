@@ -46,7 +46,7 @@
     ],
     "unmeasuredCapabilities": {
       "futurePdp": {
-        "owner": "PER-16568",
+        "owner": "PER-20914",
         "reason": "No approved future PDP contract snapshot is published in this SDK.",
         "status": "NOT_ADOPTED"
       },

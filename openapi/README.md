@@ -38,7 +38,8 @@ tenant fields and representative request/response types.
 
 `scripts/openapi-source.mjs` applies the following changes to an in-memory copy. Each correction
 checks the original shape and fails if the upstream schema changes; unrelated duplicate tags,
-unknown primitive types and unresolved references fail validation.
+unknown primitive types and unresolved references fail validation. [PER-16342] tracks the backend
+schema fix for each row.
 
 | Source pointer                                                                    | Correction and basis                                                                                                                                                                                                                     |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -54,7 +55,7 @@ declares both as `Optional[UUID]` with a `None` default. The checked correction 
 original read-scope shape, including required nonnullable `organization_id`, so upstream changes
 fail before generation. `APIKeyCreate`, the captured snapshot and its provenance remain
 unchanged. Generated-shape guards and strict consumers check both nullable fields and
-all three fields' requiredness.
+all three fields' requiredness. [PER-16342] tracks the backend schema fix.
 
 The same pinned public Python model explicitly marks ten `APIKeyRead` fields nullable:
 `project_id`, `environment_id`, `object_type`, `access_level`, `name`, `secret`,
@@ -64,7 +65,8 @@ owner type, record ID and creation time remain required and nonnullable. Exactly
 `PaginatedResult_APIKeyRead_.page_count` also gains its published optional null branch;
 `data` and `total_count` remain required and nonnullable. Complete original model shapes
 and field requiredness are checked before correction, and generation checks every repaired
-property. No creation input or nested model fields are widened.
+property. No creation input or nested model fields are widened. [PER-16342] tracks the backend
+schema fix for these `APIKeyRead` fields and `page_count`.
 
 `elements-login.json` supplements only the existing `POST /v2/auth/elements_login_as` wrapper route
 and its two request/response models. The contract was verified against backend OpenAPI on the
@@ -83,6 +85,7 @@ These schemas are not reachable from any captured request body or parameter; pre
 rejects a new direct or transitive input use before widening an input contract. The captured
 snapshot and its provenance remain unchanged. Strict consumers cover nullable nested output
 and retain negative controls for required fields, engine payloads and request inputs.
+[PER-16342] tracks the backend schema fix for all 71 fields.
 
 ## Generator adaptations and unresolved source contracts
 
@@ -106,7 +109,8 @@ is shipped as a declaration; it is not a supported root export or high-level org
 Preparation also corrects exactly eight checked descriptions: data-generator derived-role settings,
 invite approval, GroupAssignment/GroupCreate/GroupReadSchema, detailed relationship-tuple and
 resource-instance pages, and TenantBlockRead. It checks each original string before replacing it,
-fails on upstream drift and leaves other model descriptions unchanged.
+fails on upstream drift and leaves other model descriptions unchanged. [PER-16342] tracks the
+backend fix for all eight descriptions.
 The pinned generator flattens description newlines. A checked output repair restores the five
 long corrected property comments before formatting and type checks. It requires one exact
 generated occurrence for each property and leaves other comments and schema metadata unchanged.
@@ -147,3 +151,6 @@ show null result/error for processing and null result for failure. The captured 
 provenance stay unchanged. The correction refuses source-shape drift or new direct/transitive
 request uses, including supplemental operations. Other task-result schemas are unchanged.
 Generated shape controls reject lost null branches, changed requiredness and collapsed types.
+[PER-16342] tracks the backend schema fix.
+
+[PER-16342]: https://linear.app/permit/issue/PER-16342

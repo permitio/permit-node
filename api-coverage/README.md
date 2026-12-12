@@ -18,7 +18,7 @@ The report deliberately has separate results:
 | Shared target UNAVAILABLE     | PER-16345 has not published an adopted machine-readable cross-SDK target.    |
 | Backend NOT_MEASURED          | This command performs no real-backend tests.                                 |
 | Latest container NOT_MEASURED | The retained container schema comes from the pinned image only.              |
-| Future PDP NOT_ADOPTED        | No approved future-PDP contract snapshot has been adopted.                   |
+| Future PDP NOT_ADOPTED        | No approved future-PDP contract snapshot is adopted yet; PER-20914 owns it.  |
 
 Exit **0** means local integrity, not complete coverage or parity. Exit **1** means changed
 contracts, new/unexplained operations or stale decisions. Exit **2** means incomplete or invalid
@@ -100,10 +100,12 @@ exceptions fail the gate.
 
 The cloud schema lacks container-only routes such as all-tenants and user-tenants. A method's
 presence in one source never establishes support in another. Future and moving-latest PDPs need
-separate reviewed evidence. PER-16568 adds complete authorized-user discovery to the published
-container/cloud route and role-derived tenant discovery to the container-only route. It retains
-all-tenants behavior; future deprecation communication belongs to PER-16015. Object filtering
-composes the supported bulk operation and adds no server route.
+separate reviewed evidence. [PER-20914](https://linear.app/permit/issue/PER-20914) owns adding
+an approved future-PDP contract as a reviewed source inventory. PER-16568 adds complete
+authorized-user discovery to the published container/cloud route and role-derived tenant
+discovery to the container-only route. It retains all-tenants behavior; future deprecation
+communication belongs to PER-16015. Object filtering composes the supported bulk operation and
+adds no server route.
 
 ## Reviewing a change
 

@@ -244,37 +244,63 @@ export function extractSdk(root) {
       location(declaration).file === 'src/openapi/configuration.ts',
     );
   };
+  const reviewedFunction = (expression, name, file) => {
+    const declaration = symbolDeclaration(expression);
+    return declaration &&
+      ts.isFunctionDeclaration(declaration) &&
+      declaration.name?.text === name &&
+      location(declaration).file === file
+      ? declaration
+      : undefined;
+  };
+  // The factory body must be a single return of `new Configuration(parameter)`, bare or as the
+  // first argument of withRedactedField() with a literal field name. The constructor argument is
+  // then the only expression that can use the parameter, so no statement or argument can
+  // reassign it, mutate the result or return a different instance.
+  function returnsParameterConfiguration(factory) {
+    const [parameter, ...extraParameters] = factory.parameters;
+    const [statement, ...extraStatements] = factory.body?.statements ?? [];
+    if (
+      !parameter ||
+      extraParameters.length ||
+      !ts.isIdentifier(parameter.name) ||
+      extraStatements.length ||
+      !statement ||
+      !ts.isReturnStatement(statement) ||
+      !statement.expression
+    )
+      return false;
+    let construction = statement.expression;
+    if (ts.isCallExpression(construction)) {
+      if (
+        !reviewedFunction(construction.expression, 'withRedactedField', 'src/config.ts') ||
+        construction.arguments.length !== 2 ||
+        !ts.isStringLiteralLike(construction.arguments[1])
+      )
+        return false;
+      construction = construction.arguments[0];
+    }
+    return (
+      ts.isNewExpression(construction) &&
+      generatedConfiguration(construction.expression) &&
+      construction.arguments?.length === 1 &&
+      ts.isIdentifier(construction.arguments[0]) &&
+      symbolDeclaration(construction.arguments[0]) === parameter
+    );
+  }
   // Returns the options of a generated-client Configuration built directly or through the
-  // reviewed sdkConfiguration() factory, which must pass its own parameter to that constructor.
+  // reviewed sdkConfiguration() factory in src/api/base.ts.
   function configurationOptions(expression) {
     if (!expression) return undefined;
     if (ts.isNewExpression(expression))
       return generatedConfiguration(expression.expression) ? expression.arguments?.[0] : undefined;
     if (!ts.isCallExpression(expression)) return undefined;
-    const factory = symbolDeclaration(expression.expression);
-    if (
-      !factory ||
-      !ts.isFunctionDeclaration(factory) ||
-      factory.name?.text !== 'sdkConfiguration' ||
-      location(factory).file !== 'src/api/base.ts'
-    )
-      return undefined;
-    const parameter = factory.parameters.length === 1 ? factory.parameters[0].name : undefined;
-    let constructs = false;
-    if (parameter && ts.isIdentifier(parameter) && factory.body)
-      visit(factory.body, (node) => {
-        if (
-          ts.isNewExpression(node) &&
-          generatedConfiguration(node.expression) &&
-          node.arguments?.length === 1 &&
-          ts.isIdentifier(node.arguments[0]) &&
-          symbolDeclaration(node.arguments[0]) === factory.parameters[0]
-        )
-          constructs = true;
-      });
-    if (!constructs)
+    const factory = reviewedFunction(expression.expression, 'sdkConfiguration', 'src/api/base.ts');
+    if (!factory) return undefined;
+    if (!returnsParameterConfiguration(factory))
       throw new Error(
-        'sdkConfiguration() must construct the generated Configuration from its parameter.',
+        'sdkConfiguration() must be a single return of new Configuration(parameter), bare or as ' +
+          'the first argument of withRedactedField() with a literal field name.',
       );
     return expression.arguments[0];
   }
