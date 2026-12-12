@@ -175,6 +175,19 @@ function redactPrivateValues(value: string, secrets: SecretContext): string {
 }
 
 /**
+ * Parses a request URL the way Node and Axios read an absolute one, and a request path against
+ * a placeholder origin. Resolving every value against an `http:` base would read
+ * `http:/user:pass@host` as a path that keeps its user information.
+ *
+ * @param value - Absolute URL, in any spelling the URL parser accepts, or a request path.
+ * @returns The parsed URL.
+ * @throws TypeError When neither form parses.
+ */
+function parseRequestUrl(value: string): URL {
+  return URL.canParse(value) ? new URL(value) : new URL(value, 'http://diagnostic.invalid/');
+}
+
+/**
  * Returns a bounded URL with user information, query values and fragments removed.
  *
  * @param value - Absolute HTTP(S) URL or relative request path.
@@ -189,8 +202,8 @@ export function diagnosticUrl(
   value = redactPrivateValues(value, secrets);
   if (value === REDACTED) return REDACTED;
   try {
-    const absolute = /^https?:\/\//i.test(value);
-    const url = new URL(value, 'http://diagnostic.invalid/');
+    const absolute = URL.canParse(value);
+    const url = parseRequestUrl(value);
     if (!['http:', 'https:'].includes(url.protocol)) return REDACTED;
     const path = url.pathname.replace(/permit_key_[\w-]+/gi, REDACTED);
     return (
@@ -507,7 +520,7 @@ export function diagnosticRequestSecrets(
   for (const address of [config?.url, config?.baseURL]) {
     if (!address) continue;
     try {
-      const url = new URL(address, 'http://diagnostic.invalid/');
+      const url = parseRequestUrl(address);
       collect(decodeURIComponent(url.username));
       collect(decodeURIComponent(url.password));
       for (const value of url.searchParams.values()) collect(value);

@@ -134,38 +134,42 @@ describe('PDP diagnostics keep useful context', () => {
     for (const text of representations(error)) expect(text).not.toContain(secretCode);
   });
 
-  for (const operation of [
-    'check',
-    'bulkCheck',
-    'getUserPermissions',
-    'checkAllTenants',
-  ] as const) {
-    it(`PER-16493: ${operation} connection error hides the PDP credentials`, async () => {
-      const pdp = await closedPort();
-      const permit = new Permit({
-        token: TEST_TOKEN,
-        pdp: `http://pdp-user:pdp-password@${new URL(pdp).host}/prefix`,
-        retry: false,
-        log: { level: 'silent' },
-      });
-      const calls = {
-        check: () => permit.check('user-1', 'read', 'document:one'),
-        bulkCheck: () =>
-          permit.bulkCheck([{ user: 'user-1', action: 'read', resource: 'document:one' }]),
-        getUserPermissions: () => permit.getUserPermissions('user-1'),
-        checkAllTenants: () => permit.checkAllTenants('user-1', 'read', 'document:one'),
-      };
+  // The URL parser, and so the configuration, accepts `http:/` for `http://`; Axios refuses to
+  // send it, and the error must still name the PDP without its credentials.
+  for (const scheme of ['http://', 'http:/']) {
+    for (const operation of [
+      'check',
+      'bulkCheck',
+      'getUserPermissions',
+      'checkAllTenants',
+    ] as const) {
+      it(`PER-16493: ${operation} connection error hides ${scheme} PDP credentials`, async () => {
+        const pdp = await closedPort();
+        const permit = new Permit({
+          token: TEST_TOKEN,
+          pdp: `${scheme}pdp-user:pdp-password@${new URL(pdp).host}/prefix`,
+          retry: false,
+          log: { level: 'silent' },
+        });
+        const calls = {
+          check: () => permit.check('user-1', 'read', 'document:one'),
+          bulkCheck: () =>
+            permit.bulkCheck([{ user: 'user-1', action: 'read', resource: 'document:one' }]),
+          getUserPermissions: () => permit.getUserPermissions('user-1'),
+          checkAllTenants: () => permit.checkAllTenants('user-1', 'read', 'document:one'),
+        };
 
-      const error = await rejectionOf(calls[operation]());
+        const error = await rejectionOf(calls[operation]());
 
-      assert(error instanceof PermitConnectionError);
-      expect(error).not.toBeInstanceOf(PermitPDPStatusError);
-      expect(error.message).toContain(`running at ${pdp}/prefix `);
-      for (const text of representations(error)) {
-        for (const secret of [TEST_TOKEN, 'pdp-user', 'pdp-password']) {
-          expect(text).not.toContain(secret);
+        assert(error instanceof PermitConnectionError);
+        expect(error).not.toBeInstanceOf(PermitPDPStatusError);
+        expect(error.message).toContain(`running at ${pdp}/prefix `);
+        for (const text of representations(error)) {
+          for (const secret of [TEST_TOKEN, 'pdp-user', 'pdp-password']) {
+            expect(text).not.toContain(secret);
+          }
         }
-      }
-    });
+      });
+    }
   }
 });
