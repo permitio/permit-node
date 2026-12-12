@@ -165,6 +165,8 @@ surrounding whitespace are ignored. Update log parsers, or explicitly set `log.j
 Pretty output writes synchronously on the calling thread; blocked stdout can delay the application.
 The default JSON output keeps Pino's default destination and is preferred for production collection.
 Logs omit raw configuration, credentials, full attributes, request bodies and private errors.
+The debug `Permit.io SDK initialized` line carries only the `pdp` and `apiUrl` origins; 2.7.7
+also logged their paths and the other client settings.
 
 ### F2 — Configuration and API context ownership
 

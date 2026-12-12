@@ -31,6 +31,12 @@ const invalidOptions: Array<[string, unknown]> = [
   ['null PDP URL', { pdp: null }],
   ['malformed PDP URL', { pdp: marker }],
   ['whitespace PDP URL', { pdp: ` http://${marker}.invalid` }],
+  // PER-16493: PDP values that are not absolute http(s) URLs never reach a log line.
+  ['PDP URL without a scheme', { pdp: `user:${marker}@localhost:7766` }],
+  ['PDP URL without the scheme colon', { pdp: `http//user:${marker}@pdp:7766` }],
+  ['PDP URL with an unknown scheme', { pdp: `htp:/x/user:${marker}@pdp:7766/path` }],
+  ['PDP URL with a slash in its password', { pdp: `http://user:pa/${marker}@host:7766` }],
+  ['PDP URL with a tab in its scheme', { pdp: `ht\ttp://user:${marker}@pdp:7766` }],
   ['negative timeout', { timeout: -1 }],
   ['nonfinite timeout', { timeout: Infinity }],
   ['NaN timeout', { timeout: NaN }],

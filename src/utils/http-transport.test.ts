@@ -380,6 +380,72 @@ test('isolates SDK logging without intercepting the caller direct request', asyn
   expect(secondLog).not.toHaveBeenCalled();
 });
 
+/** An owned transport over a caller that answers 200, with its debug lines captured. */
+function debugTransport(callerDefaults: Parameters<typeof axios.create>[0] = {}) {
+  const lines: string[] = [];
+  const caller = axios.create({ ...callerDefaults, adapter: async (config) => success(config) });
+  const client = createOwnedTransport({
+    caller,
+    logger: pino({ level: 'debug' }, { write: (line: string) => lines.push(line) }),
+    retry: resolveRetryConfig(false),
+    name: 'test',
+  });
+  const messages = () => lines.map((line) => (JSON.parse(line) as { msg: string }).msg);
+  return { client, lines, messages };
+}
+
+test('PER-16493: debug lines show an absolute URL without user info or query', async () => {
+  const { client, lines, messages } = debugTransport();
+  await client.get('http://user:password@pdp.example.com:7766/allowed?sig=query-secret');
+  expect(messages()).toEqual([
+    'Sending HTTP request: GET http://pdp.example.com:7766/allowed',
+    'Received HTTP response: GET http://pdp.example.com:7766/allowed, status: 200',
+  ]);
+  for (const secret of ['user:', 'password', 'query-secret']) {
+    expect(lines.join('')).not.toContain(secret);
+  }
+});
+
+test('PER-16493: debug lines keep a path @, without base URL credentials or params', async () => {
+  const { client, lines, messages } = debugTransport({
+    baseURL: 'http://user:password@pdp.example.com:7766/',
+  });
+  await client.get('/users/a@example.com/x', { params: { sig: 'query-secret' } });
+  expect(messages()).toEqual([
+    'Sending HTTP request: GET /users/a@example.com/x',
+    'Received HTTP response: GET /users/a@example.com/x, status: 200',
+  ]);
+  for (const secret of ['user:', 'password', 'query-secret']) {
+    expect(lines.join('')).not.toContain(secret);
+  }
+});
+
+test('PER-16493: debug lines do not run the params serializer', async () => {
+  const { client, messages } = debugTransport();
+  let serialized = 0;
+  await client.get('http://pdp.example.com:7766/allowed', {
+    params: { sig: 'query-secret' },
+    paramsSerializer: {
+      serialize: () => {
+        serialized += 1;
+        return 'sig=query-secret';
+      },
+    },
+  });
+  // The caller's adapter answers without building the URL, so any call is the debug lines'.
+  expect(serialized).toBe(0);
+  expect(messages()).toHaveLength(2);
+});
+
+test('PER-16493: a request with neither url nor baseURL logs an empty URL', async () => {
+  const { client, messages } = debugTransport();
+  await client.request({ method: 'get' });
+  expect(messages()).toEqual([
+    'Sending HTTP request: GET ',
+    'Received HTTP response: GET , status: 200',
+  ]);
+});
+
 for (const timeout of [-1, NaN, Infinity, 2_147_483_648]) {
   test(`rejects invalid timeout ${timeout} before caller execution`, async () => {
     const caller = axios.create();

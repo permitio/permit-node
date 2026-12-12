@@ -205,7 +205,12 @@ export class Permit implements IPermitClient {
     this.enforcer = new Enforcer(this.config, this.logger);
     this.elements = new ElementsClient(restConfig, this.logger);
 
-    this.logger.debug('Permit.io SDK initialized');
+    // Where the SDK sends requests, and nothing else: never the token or other settings. Origins
+    // only, since a base URL's path can hold a value that a later request marks private.
+    this.logger.debug(
+      { pdp: new URL(this.config.pdp).origin, apiUrl: new URL(this.config.apiUrl).origin },
+      'Permit.io SDK initialized',
+    );
   }
 
   /**

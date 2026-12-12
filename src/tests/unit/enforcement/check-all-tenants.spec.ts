@@ -1,9 +1,20 @@
+import { inspect } from 'node:util';
+
+import { type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import pino from 'pino';
 
 import { ConfigFactory } from '#src/config';
 import { Enforcer } from '#src/enforcement/enforcer';
-import { Permit } from '#src/index';
+import { Permit, PermitPDPStatusError } from '#src/index';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
+import { rejectionOf } from '#src/tests/helpers/rejection';
+
+const STRING_INPUT_BODY = {
+  user: { key: 'user-1' },
+  action: 'read',
+  resource: { type: 'document', key: 'one' },
+  context: {},
+};
 
 describe('checkAllTenants (unit)', () => {
   it('PER-15318: checkAllTenants sends string inputs and maps allowed_tenants', async () => {
@@ -28,12 +39,7 @@ describe('checkAllTenants (unit)', () => {
     assertPdpRequest(pdp.requests[0], {
       path: '/allowed/all-tenants',
       sdk: 'node',
-      body: {
-        user: { key: 'user-1' },
-        action: 'read',
-        resource: { type: 'document', key: 'one' },
-        context: {},
-      },
+      body: STRING_INPUT_BODY,
     });
   });
 
@@ -88,5 +94,59 @@ describe('checkAllTenants (unit)', () => {
     });
     expect(context).toStrictEqual({ localOnly: true, shared: 'local' });
     expect(enforcer.contextStore.getDerivedContext({})).toStrictEqual(globalContext);
+  });
+
+  it('PER-16493: checkAllTenants sends the configured timeout', async () => {
+    const permit = new Permit({
+      token: TEST_TOKEN,
+      timeout: 4321,
+      retry: false,
+      log: { level: 'silent' },
+    });
+    const { client } = (permit as unknown as { enforcer: { client: AxiosInstance } }).enforcer;
+    let seenTimeout: number | undefined;
+    client.defaults.adapter = async (
+      config: InternalAxiosRequestConfig,
+    ): Promise<AxiosResponse> => {
+      seenTimeout = config.timeout;
+      return { data: { allowed_tenants: [] }, status: 200, statusText: 'OK', headers: {}, config };
+    };
+
+    expect(await permit.checkAllTenants('user-1', 'read', 'document:one')).toStrictEqual([]);
+    expect(seenTimeout).toBe(4321);
+  });
+
+  it('PER-16493: a failed checkAllTenants hides the key and keeps sending it', async () => {
+    const pdp = await startPdp((index) =>
+      index === 0
+        ? { status: 500, body: { detail: 'test PDP failure' } }
+        : { status: 200, body: { allowed_tenants: [] } },
+    );
+    const permit = new Permit({
+      token: TEST_TOKEN,
+      pdp: pdp.url,
+      retry: false,
+      log: { level: 'silent' },
+    });
+
+    const error = await rejectionOf(permit.checkAllTenants('user-1', 'read', 'document:one'));
+    expect(error).toBeInstanceOf(PermitPDPStatusError);
+    for (const text of [
+      String(error),
+      inspect(error, { depth: Infinity, showHidden: true }),
+      JSON.stringify(error),
+    ]) {
+      expect(text).not.toContain(TEST_TOKEN);
+    }
+
+    expect(await permit.checkAllTenants('user-1', 'read', 'document:one')).toStrictEqual([]);
+    expect(pdp.requests).toHaveLength(2);
+    for (const request of pdp.requests) {
+      assertPdpRequest(request, {
+        path: '/allowed/all-tenants',
+        sdk: 'node',
+        body: STRING_INPUT_BODY,
+      });
+    }
   });
 });

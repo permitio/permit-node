@@ -1,7 +1,7 @@
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { inspect } from 'node:util';
 
-import axios from 'axios';
+import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import pino from 'pino';
 
 import { Permit, PermitApiError } from '#src/index';
@@ -154,7 +154,45 @@ describe('REST API errors (unit)', () => {
     assert(error instanceof PermitApiError);
     assertNoSecrets(error);
     expect(error.response).toBeUndefined();
+    // PER-16493: without a response there is no API message, so the transport's says why.
+    expect(error.message).not.toBe('');
+    expect(error.message).toBe(error.originalError.message);
     expect(error.originalError.config?.method).toBe('get');
     expect(pathOf(error.originalError.config?.url)).toBe(USER_PATH);
+  });
+
+  it('PER-16493: a PermitApiError without an API message keeps the Axios message', () => {
+    const error = new PermitApiError('', new AxiosError('timeout of 1ms exceeded'));
+    expect(error.message).toBe('timeout of 1ms exceeded');
+  });
+
+  it('PER-16493: a PermitApiError from a raw Axios error keeps no request or key', () => {
+    const config: InternalAxiosRequestConfig = {
+      method: 'get',
+      url: `https://api.example.com${USER_PATH}`,
+      headers: new AxiosHeaders({ Authorization: `Bearer ${TOKEN}` }),
+    };
+    // What Node's http request keeps: the raw header text, the key included.
+    const request = { _header: `GET ${USER_PATH} HTTP/1.1\r\nAuthorization: Bearer ${TOKEN}\r\n` };
+    const response = {
+      status: 500,
+      statusText: 'Error',
+      data: { message: 'boom' },
+      headers: {},
+      config,
+      request,
+    };
+
+    const error = new PermitApiError(
+      'boom',
+      new AxiosError('failed', 'ERR_BAD_RESPONSE', config, request, response),
+    );
+
+    assertNoSecrets(error);
+    expect(inspect(error, { depth: Infinity, showHidden: true })).not.toContain('HTTP/1.1');
+    expect(error.message).toBe('boom');
+    expect(error.request).toBeUndefined();
+    expect(error.response?.status).toBe(500);
+    expect(error.originalError.config?.headers.Authorization).toBe('[REDACTED]');
   });
 });
