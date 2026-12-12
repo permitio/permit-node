@@ -164,43 +164,36 @@ describe('PDP diagnostics keep useful context', () => {
     });
   }
 
-  // The URL parser, and so the configuration, accepts `http:/` for `http://`; Axios refuses to
-  // send it (ERR_INVALID_URL), and the error must still name the PDP without its credentials.
-  for (const [scheme, code] of [
-    ['http://', 'ECONNREFUSED'],
-    ['http:/', 'ERR_INVALID_URL'],
+  for (const operation of [
+    'check',
+    'bulkCheck',
+    'getUserPermissions',
+    'checkAllTenants',
   ] as const) {
-    for (const operation of [
-      'check',
-      'bulkCheck',
-      'getUserPermissions',
-      'checkAllTenants',
-    ] as const) {
-      it(`PER-16493: ${operation} connection error hides ${scheme} PDP credentials`, async () => {
-        const pdp = await closedPort();
-        const permit = new Permit({
-          token: TEST_TOKEN,
-          pdp: `${scheme}pdp-user:pdp-password@${new URL(pdp).host}/prefix`,
-          retry: false,
-          log: { level: 'silent' },
-        });
-        const calls = {
-          check: () => permit.check('user-1', 'read', 'document:one'),
-          bulkCheck: () =>
-            permit.bulkCheck([{ user: 'user-1', action: 'read', resource: 'document:one' }]),
-          getUserPermissions: () => permit.getUserPermissions('user-1'),
-          checkAllTenants: () => permit.checkAllTenants('user-1', 'read', 'document:one'),
-        };
-
-        const error = await rejectionOf(calls[operation]());
-
-        assert(error instanceof PermitConnectionError);
-        expect(error).not.toBeInstanceOf(PermitPDPStatusError);
-        expect(error.code).toBe(code);
-        expect(loggedCode(error)).toBe(code);
-        expect(error.message).toContain(`running at ${pdp}/prefix `);
-        expectRenderingsExclude(error, [TEST_TOKEN, 'pdp-user', 'pdp-password']);
+    it(`PER-16493: ${operation} connection error hides the PDP credentials`, async () => {
+      const pdp = await closedPort();
+      const permit = new Permit({
+        token: TEST_TOKEN,
+        pdp: `http://pdp-user:pdp-password@${new URL(pdp).host}/prefix`,
+        retry: false,
+        log: { level: 'silent' },
       });
-    }
+      const calls = {
+        check: () => permit.check('user-1', 'read', 'document:one'),
+        bulkCheck: () =>
+          permit.bulkCheck([{ user: 'user-1', action: 'read', resource: 'document:one' }]),
+        getUserPermissions: () => permit.getUserPermissions('user-1'),
+        checkAllTenants: () => permit.checkAllTenants('user-1', 'read', 'document:one'),
+      };
+
+      const error = await rejectionOf(calls[operation]());
+
+      assert(error instanceof PermitConnectionError);
+      expect(error).not.toBeInstanceOf(PermitPDPStatusError);
+      expect(error.code).toBe('ECONNREFUSED');
+      expect(loggedCode(error)).toBe('ECONNREFUSED');
+      expect(error.message).toContain(`running at ${pdp}/prefix `);
+      expectRenderingsExclude(error, [TEST_TOKEN, 'pdp-user', 'pdp-password']);
+    });
   }
 });

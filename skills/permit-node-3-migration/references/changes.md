@@ -150,12 +150,15 @@ Use `IPermitOptions` for constructor input. Supply a nonempty token without whit
 characters, after `PERMIT_API_KEY` fallback, and absolute HTTP(S) `pdp`/`apiUrl` URLs. Validate
 deployment variables before construction. Base URLs cannot contain literal query (`?`) or
 fragment (`#`) components, even empty trailing delimiters. Remove those components rather than
-expecting the SDK to strip them. Existing path prefixes and encoded path characters such as
-`%3F` and `%23` remain supported, including existing environment URL defaults. Logger levels,
-booleans, timeout and retry values are checked. `timeout` must be whole milliseconds from 0 to
-2147483647: Axios truncated a fraction such as `0.5` to `0`, which disabled the timeout on Node's
-native transport and timed the request out at once through follow-redirects. Invalid effective
-options throw `TypeError` before HTTP, without echoing credentials.
+expecting the SDK to strip them. Base URLs must start with `http://` or `https://` (any case) and
+contain no backslash. Write `http://host` rather than `http:/host`, `http:\\host` or `https:host`:
+the URL parser accepts those spellings, but Axios refuses to send them. Existing path prefixes and
+encoded path characters such as `%3F` and `%23` remain supported, including existing environment
+URL defaults. Logger levels, booleans, timeout and retry values are checked. `timeout` must be
+whole milliseconds from 0 to 2147483647: Axios truncated a fraction such as `0.5` to `0`, which
+disabled the timeout on Node's native transport and timed the request out at once through
+follow-redirects. Invalid effective options throw `TypeError` before HTTP, without echoing
+credentials.
 Use complete instances from `axios.create()` of axios 1.0.0 or later and a genuine
 current-version `ApiContext`, rather than partial mock objects. The instance check requires the
 form helpers and interceptor `clear()` methods, which earlier axios releases lack. Explicit

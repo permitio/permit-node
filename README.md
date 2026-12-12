@@ -101,8 +101,10 @@ The constructor accepts `IPermitOptions`. Omitted values use environment variabl
 defaults. A nonempty token is required after `PERMIT_API_KEY` fallback; tokens are opaque strings
 and cannot contain whitespace or control characters. PDP and REST URLs must be absolute HTTP(S)
 URLs without literal query (`?`) or fragment (`#`) components, including empty delimiters.
-Path prefixes and encoded path characters such as `%3F` and `%23` remain supported. Omitted
-`pdp` and `apiUrl` use the existing `PERMIT_PDP_URL` and `PERMIT_API_URL` defaults. Invalid
+They must start with `http://` or `https://` (any case) and contain no backslash: the URL parser
+reads `http:/host`, `http:\\host` and `https:host` as `http(s)://host`, but Axios refuses to
+send them. Path prefixes and encoded path characters such as `%3F` and `%23` remain supported.
+Omitted `pdp` and `apiUrl` use the existing `PERMIT_PDP_URL` and `PERMIT_API_URL` defaults. Invalid
 settings throw before the SDK creates a logger or transport, with errors that omit caller values.
 
 In 3.0, `permit.config` settings and their SDK-owned nested objects are frozen. Configure tokens,

@@ -3,6 +3,15 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
+const privateValue = 'private-url-value';
+// The URL parser accepts these. Axios refuses a scheme without `//` (`missing "//" after
+// protocol`), and the parser reads a backslash as `/`.
+const misreadUrls = [
+  `http:/user:${privateValue}@api.invalid`,
+  `http:\\\\user:${privateValue}@api.invalid`,
+  `https:user:${privateValue}@api.invalid`,
+  `http://api.invalid\\${privateValue}`,
+];
 const probe = `
 const assert = require('node:assert/strict');
 const axios = require('axios');
@@ -13,15 +22,17 @@ const client = axios.create({ adapter: async config => {
   return { data: { key: 'tenant', id: 'tenant-id' }, status: 200,
     statusText: 'OK', headers: {}, config };
 } });
-const privateValue = 'private-url-value';
+const privateValue = ${JSON.stringify(privateValue)};
 const token = 'test-token';
+const suffixes = ['?'+privateValue, '#'+privateValue, '?', '#', '/?', '/#'];
+const invalidUrls = [...suffixes.map(suffix => 'http://api.invalid'+suffix),
+  ...${JSON.stringify(misreadUrls)}];
 for (const name of ['apiUrl', 'pdp']) {
-  for (const suffix of ['?'+privateValue, '#'+privateValue, '?', '#', '/?', '/#']) {
-    assert.throws(() => new Permit({ token, [name]: 'http://api.invalid'+suffix,
-      axiosInstance: client }), error => {
+  for (const value of invalidUrls) {
+    assert.throws(() => new Permit({ token, [name]: value, axiosInstance: client }), error => {
       assert.equal(error instanceof TypeError, true);
-      assert.equal(error.message.includes('Invalid '+name+':'), true);
-      assert.equal(error.message.includes(privateValue), false);
+      assert.equal(error.message, 'Invalid '+name+': expected a valid http:// or https:// URL '+
+        'without whitespace, control characters, backslashes, query or fragment.');
       assert.equal(Object.hasOwn(error, 'cause'), false);
       return true;
     });
@@ -29,7 +40,7 @@ for (const name of ['apiUrl', 'pdp']) {
 }
 assert.equal(dispatches, 0);
 for (const proxyFactsViaPdp of [false, true]) {
-  for (const origin of ['https://api.invalid:8443', 'http://[::1]:7766']) {
+  for (const origin of ['https://api.invalid:8443', 'http://[::1]:7766', 'HTTP://Host.invalid']) {
     const prefix = '/prefix/%3Fsegment/%23segment';
     const context = new ApiContext();
     context._saveApiKeyAccessibleScope('org', 'project', 'environment');
@@ -45,8 +56,8 @@ for (const proxyFactsViaPdp of [false, true]) {
     assert.equal(permit.config.apiUrl, origin+prefix);
     assert.equal(permit.config.pdp, origin+prefix);
     assert.equal((await permit.api.tenants.get('tenant')).key, 'tenant');
-    assert.deepEqual(seen, [{ origin, path: prefix+'/v2/facts/project/environment/tenants/tenant',
-      search: '', hash: '' }]);
+    assert.deepEqual(seen, [{ origin: new URL(origin).origin,
+      path: prefix+'/v2/facts/project/environment/tenants/tenant', search: '', hash: '' }]);
   }
 }
 console.log('URL validation and routing passed');

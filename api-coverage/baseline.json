@@ -1505,7 +1505,7 @@
         }
       },
       "src/config.ts:urlOption": {
-        "implementationSha256": "97f9f431071975b07d421661b6247d200597c6b9fbf386a87849501e208b46ae",
+        "implementationSha256": "b4fe6a102af9d94fa7d7e6b2f8573b29949748f66570a53029b1655ca37896e6",
         "signature": {
           "generics": [],
           "parameters": [

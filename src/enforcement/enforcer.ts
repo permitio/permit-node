@@ -239,8 +239,8 @@ export interface IEnforcer {
  *
  * @param pdp - The configured PDP base URL (e.g. `http://localhost:7766`).
  * @returns The OPA base URL (e.g. `http://localhost:8181/v1/data/permit/`). A PDP
- *   path with no trailing slash is glued to the data path (`/prefix` ->
- *   `/prefixv1/data/permit/`), preserved from `url-parse` and locked by a test.
+ *   path prefix is a directory: `/prefix` and `/prefix/` both give
+ *   `/prefix/v1/data/permit/`.
  * @throws {PermitError} on input without a scheme (e.g. `localhost`); a `host:port`
  *   value like `localhost:7766` is misparsed, not rejected — pass a full URL. The
  *   error omits the configured value because it may carry credentials.

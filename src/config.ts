@@ -53,12 +53,14 @@ export interface IPermitConfig {
   readonly token: string;
 
   /**
-   * Configures the absolute HTTP(S) PDP base URL, without query or fragment components.
+   * Configures the absolute HTTP(S) PDP base URL. It starts with `http://` or `https://` (any
+   * case) and has no backslash and no query or fragment components.
    */
   readonly pdp: string;
 
   /**
-   * Configures the absolute HTTP(S) REST base URL, without query or fragment components.
+   * Configures the absolute HTTP(S) REST base URL. It starts with `http://` or `https://` (any
+   * case) and has no backslash and no query or fragment components.
    */
   readonly apiUrl: string;
 
@@ -372,21 +374,20 @@ function nonnegativeOption(value: unknown, name: string): void {
 }
 
 function urlOption(value: string, name: string): void {
-  try {
-    const url = new URL(value);
-    if (
-      (url.protocol === 'http:' || url.protocol === 'https:') &&
-      !/[\s\p{Cc}]/u.test(value) &&
-      !value.includes('?') &&
-      !value.includes('#')
-    ) {
-      return;
-    }
-  } catch {
-    // Report the option name without retaining an exception that may contain credentials.
+  // The URL parser also accepts `http:/host`, `http:\\host` and `https:host`, which Axios refuses
+  // to send (`missing "//" after protocol`), and reads any backslash as `/`. Require a literal
+  // `//` after the scheme and no backslash, so the URL sent is the one configured.
+  if (
+    /^https?:\/\//i.test(value) &&
+    URL.canParse(value) &&
+    !/[\s\p{Cc}]/u.test(value) &&
+    !/[\\?#]/.test(value)
+  ) {
+    return;
   }
   throw new TypeError(
-    `Invalid ${name}: expected an absolute http(s) URL without query or fragment components.`,
+    `Invalid ${name}: expected a valid http:// or https:// URL without whitespace, ` +
+      'control characters, backslashes, query or fragment.',
   );
 }
 

@@ -101,9 +101,20 @@ const invalidBaseUrls = [
   'http://api.invalid/prefix/#',
   'http://api.invalid/prefix?%23=encoded',
   'http://api.invalid/prefix#%3Fencoded',
+  // PER-16683: the URL parser accepts the rest. Axios refuses a scheme without `//` (`missing "//"
+  // after protocol`), and the parser reads a backslash as `/`.
+  `http:/user:${marker}@api.invalid:7766`,
+  `HTTP:\\\\user:${marker}@api.invalid:7766`,
+  `http:\\/user:${marker}@api.invalid:7766`,
+  `https:user:${marker}@api.invalid:7766`,
+  `https://api.invalid:7766\\${marker}`,
+  `https://api.invalid:7766/prefix\\${marker}`,
 ];
+const invalidUrlMessage = (name: string) =>
+  `Invalid ${name}: expected a valid http:// or https:// URL without whitespace, ` +
+  'control characters, backslashes, query or fragment.';
 
-test.each(baseUrlOptions)('rejects query/fragment %s before logger and transport', (name) => {
+test.each(baseUrlOptions)('rejects malformed %s before logger and transport', (name) => {
   const logger = vi.spyOn(LoggerFactory, 'createLogger');
   const transport = vi.spyOn(axios, 'create');
   for (const value of invalidBaseUrls) {
@@ -114,8 +125,7 @@ test.each(baseUrlOptions)('rejects query/fragment %s before logger and transport
       failure = error;
     }
     expect(failure).toBeInstanceOf(TypeError);
-    expect(failure).toHaveProperty('message', expect.stringContaining(`Invalid ${name}:`));
-    expect(failure).toHaveProperty('message', expect.stringContaining('query or fragment'));
+    expect(failure).toHaveProperty('message', invalidUrlMessage(name));
     expect(inspect(failure)).not.toContain(marker);
     expect(JSON.stringify(failure)).not.toContain(marker);
     expect(failure).not.toHaveProperty('cause');
@@ -131,7 +141,7 @@ test.each(baseUrlOptions)('checks effective %s defaults and explicit overrides',
   const transport = vi.spyOn(axios, 'create');
   for (const value of invalidBaseUrls) {
     vi.stubEnv(variable, value);
-    expect(() => new Permit({ [name]: undefined })).toThrow(`Invalid ${name}:`);
+    expect(() => new Permit({ [name]: undefined })).toThrow(invalidUrlMessage(name));
   }
   expect(logger).not.toHaveBeenCalled();
   expect(transport).not.toHaveBeenCalled();
@@ -143,6 +153,8 @@ test.each(baseUrlOptions)('checks effective %s defaults and explicit overrides',
 test.each(baseUrlOptions)('preserves supported %s origins and encoded prefixes', (name) => {
   for (const value of [
     'http://localhost:7766',
+    'HTTP://Host:7766',
+    'HTTPS://api.invalid/prefix/',
     'https://api.invalid:8443/prefix/',
     'http://[::1]:7766/prefix/%3Fsegment/%23segment',
     'https://api.invalid/prefix/%3fsegment/%23segment',

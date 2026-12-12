@@ -100,7 +100,7 @@ describe('Permit with a configured PDP URL', () => {
     expect(error).toBeInstanceOf(TypeError);
     expect(error).toHaveProperty(
       'message',
-      expect.stringMatching(/Invalid pdp:.*absolute http\(s\) URL/),
+      expect.stringMatching(/Invalid pdp:.*valid http:\/\/ or https:\/\/ URL/),
     );
     // Serialize the way the SDK's pino logger would, so enumerable error fields are covered too.
     expect(JSON.stringify(pino.stdSerializers.err(error as Error))).not.toContain('pdp-secret');
