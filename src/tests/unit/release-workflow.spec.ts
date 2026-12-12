@@ -41,6 +41,7 @@ function fixture(version = manifest.version) {
     'set-release-version.mjs',
     'check-release-gates.mjs',
     'check-release-tag.mjs',
+    'npm-dist-tag.mjs',
     'package.json',
   ]) {
     copyFileSync(join(root, 'scripts', file), join(cwd, 'scripts', file));
@@ -263,6 +264,7 @@ test('publish without a chosen dist-tag cannot publish', () => {
   f.stubNpm('touch published\n');
   const result = f.run(publishScript, { DIST_TAG: '' });
   expect(result.status).toBe(1);
+  expect(result.stderr).toContain('No npm dist-tag was chosen');
   expect(existsSync(join(f.cwd, 'published'))).toBe(false);
 });
 

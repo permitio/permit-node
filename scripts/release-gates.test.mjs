@@ -159,6 +159,18 @@ test('prerelease flag must match the already reviewed version', () => {
   expect(() => validateReviewedVersion({ version: 'v3.0.0' })).toThrow('normalized');
 });
 
+test.each(['3.1.0-next.1', '3.1.0-rc1', '3.1.0-1'])(
+  'refuses the prerelease identifier in %s with or without a tag',
+  (version) => {
+    expect(() => validateReviewedVersion({ version, prerelease: 'true' })).toThrow(
+      'Prerelease identifier',
+    );
+    expect(() => validateReviewedVersion({ version, tag: version, prerelease: 'true' })).toThrow(
+      'Prerelease identifier',
+    );
+  },
+);
+
 test('changing an unavailable label cannot fabricate accepted publication evidence', async () => {
   const root = mkdtempSync(join(tmpdir(), 'permit-readiness-'));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));

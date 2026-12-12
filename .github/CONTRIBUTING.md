@@ -213,6 +213,19 @@ appropriate account protection.
 No credentials belong in the archive, validation evidence or workflow logs. Website reference
 publication remains separate from npm publication.
 
+### npm dist-tags
+
+`scripts/npm-dist-tag.mjs` chooses the dist-tag from the registry's current dist-tags. A stable
+release gets `latest` only when it is newer than the registry's `latest`. Any other stable release
+gets `latest-<major>`. A prerelease gets its first identifier, which must be `alpha`, `beta` or
+`rc`. The release candidate, which CI also runs on pull requests and pushes to `main`, refuses any
+other identifier in the committed version. `rc`, `alpha` and `beta` are shared across major lines,
+so they also refuse any release that is older than the release the tag already points at. The
+publish job fails before `npm publish` when the registry cannot be read, `latest` is missing, the
+prerelease identifier is anything else, or the chosen tag, or a release in the same major line,
+already points at a newer release. Changing that choice is a maintainer decision made in the
+policy code, not a workaround in the workflow.
+
 [generation]: https://github.com/permitio/permit-node/blob/097f8e37008e/openapi/README.md
 [inventory]: https://github.com/permitio/permit-node/blob/097f8e37008e/api-coverage/README.md
 [rules]: https://github.com/permitio/permit-node/blob/097f8e37008e/AGENTS.md
