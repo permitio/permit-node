@@ -25,7 +25,6 @@ export {
   type DetailedAuditLogModel,
   type LimitedPaginatedResultAuditLogModel,
   type RawData,
-  type RawData1,
   type OPAEngineDecisionLog,
   type AVPEngineDecisionLog,
   type GenericEngineDecisionLog,
@@ -108,6 +107,12 @@ export class AuditLogsApi extends BasePermitApi implements IAuditLogsApi {
         sortBy,
         query,
       } = params;
+      // Spreading a string would send one filter entry per character.
+      for (const values of [users, resources]) {
+        if (values !== undefined && !Array.isArray(values)) {
+          throw new TypeError('The users and resources filters must be arrays.');
+        }
+      }
       filters = {
         page,
         perPage,

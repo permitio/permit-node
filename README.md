@@ -597,7 +597,7 @@ published contract. Omitted sorting/query fields retain the service's timestamp/
 
 The SDK defaults to page 1/perPage 100; the REST omission default is 1/30 and maximum page size
 is 100. Reads do not auto-paginate or promise an atomic list/detail snapshot. The exported
-`AuditLogModel`, `DetailedAuditLogModel`, `RawData`, `RawData1`, `OPAEngineDecisionLog`,
+`AuditLogModel`, `DetailedAuditLogModel`, `RawData`, `OPAEngineDecisionLog`,
 `AVPEngineDecisionLog`, `GenericEngineDecisionLog`, `DummyEngineModel` and `AuditLogObjectsModel`
 preserve the published read schemas, including optional nullable engine tags and metrics.
 Engine tags overlap the dummy branch, so guard properties

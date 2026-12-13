@@ -67,7 +67,7 @@
     "authoredClassShapes": {
       "src/api/api-client.ts:ApiClient": "df687bd8d749332a4f3b7ea096cf6d9147be47002e03c027c4a7b737dc130cd5",
       "src/api/api-keys.ts:ApiKeysApi": "cbd94ec83da3b52872cd370bae2e28cb39d11dbdb53f4bbc07114eb9d0193954",
-      "src/api/audit-logs.ts:AuditLogsApi": "b4cb11d373c4a133e5ab9873f130ac8d2a1997479e7cbf6f9af9284983dd2b6b",
+      "src/api/audit-logs.ts:AuditLogsApi": "6afc6c51e3bcf323eaa53e1f04ba90194446a98a147c2e62b10cc15f0c2a7c7b",
       "src/api/base.ts:BaseFactsPermitAPI": "0c3d20239e269bdb980e77baca9f42f56e36a47c810f38d74e133e8af2ef66b4",
       "src/api/base.ts:BasePermitApi": "11a8b09496281a696d7018fc14d6a7d0ffc5c7dedaab9483fbe392b243987d1d",
       "src/api/base.ts:PermitApiError": "6aa8dbec715101edd3fe8b7835cc023149bf80f041964aa6f18783d1daa47f9a",
@@ -21413,7 +21413,7 @@
       "src/api/api-keys.ts:ApiKeysApi.list": "f401eeef4714fed0dd05610e6c04a81c80324fcf268a73896a4f3b2bf9374408",
       "src/api/api-keys.ts:ApiKeysApi.rotate": "61ad1fce0ad7fd0cc6a3312ee97ea4a375a3fbc5d1c6182cbca0fc2c9777d81e",
       "src/api/audit-logs.ts:AuditLogsApi.get": "c1d457319bd266529ec199d1c639d267286516dc6cd6ef15d19e5a3e34ab03ed",
-      "src/api/audit-logs.ts:AuditLogsApi.list": "96029df0d060a3c38d3a4ebbd75e28cfe022776fb5e42302b5dfca228e93339d",
+      "src/api/audit-logs.ts:AuditLogsApi.list": "1a44935cc0c5dd042eca862b858c1067f4a5eae779bc0b5cfea642edea71e3ce",
       "src/api/base.ts:BaseFactsPermitAPI.clone": "3b46132f3c954b259f0d3cbabd8ae38817c138bd74aeb5d79989f741b0f5bd8b",
       "src/api/base.ts:BaseFactsPermitAPI.waitForSync": "4f08c3142f6705f377fc984d78458f5fd80c2fc4b7fb797bbe825f1e56513c40",
       "src/api/base.ts:BasePermitApi.ensureAccessLevel": "f355845de7ecf89fca59b27d82652e631c5d552c3eebc842927c7320c107d3fd",

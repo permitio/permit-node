@@ -57,7 +57,9 @@ const rows:sdk.AuditLogModel[]=page.data;
 const counts:number[]=[page.total_count,page.pagination_count];
 const pages:number|null|undefined=page.page_count;
 declare const detail:sdk.DetailedAuditLogModel;
-const raw:sdk.RawData1=detail.raw_data;
+const raw:sdk.RawData=detail.raw_data;
+// @ts-expect-error The generator-numbered duplicate of RawData is not public.
+type Numbered=sdk.RawData1;
 const listRaw:sdk.RawData|null|undefined=rows[0]?.raw_data;
 const objects:sdk.AuditLogObjectsModel|null|undefined=detail.objects;
 const opa:sdk.OPAEngineDecisionLog={decision_id:'id',labels:{id:'opa',version:'1'},

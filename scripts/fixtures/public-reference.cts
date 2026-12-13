@@ -393,7 +393,7 @@ async function auditLogs(client: SDK.IPermitApi) {
   const page: SDK.LimitedPaginatedResultAuditLogModel = await api.list(options);
   for (const row of page.data) {
     const detail: SDK.DetailedAuditLogModel = await api.get(row.id);
-    const raw: SDK.RawData1 = detail.raw_data;
+    const raw: SDK.RawData = detail.raw_data;
     if ('metrics' in raw) {
       const duration: number | null | undefined = raw.metrics.timer_rego_query_eval_ns;
       void duration;

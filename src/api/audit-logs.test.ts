@@ -12,7 +12,7 @@ import {
   AuditLogSortKey,
   Permit,
   type DetailedAuditLogModel,
-  type RawData1,
+  type RawData,
 } from '#src/index';
 
 const prefix = 'https://control.example/v2/pdps/project%2Fone/environment%20east/audit_logs';
@@ -180,18 +180,26 @@ test('snapshots filters before context discovery; drops forged scope, unknown fi
   expect(calls[0]?.url.startsWith(prefix)).toBe(true);
 });
 
-test('a filter snapshot failure rejects before scope discovery or traffic', async () => {
+test('a filter that cannot be copied rejects before scope discovery or traffic', async () => {
   const { permit, calls } = wire();
-  const params: IListAuditLogs = {
+  const unreadable: IListAuditLogs = {
     get users(): readonly string[] {
       throw new Error('Cannot read caller array');
     },
   };
-  await expect(permit.api.auditLogs.list(params)).rejects.toBeInstanceOf(PermitApiError);
+  // JavaScript callers can pass one string where the filter takes an array of strings.
+  const strings = [{ users: 'alice' }, { resources: 'document' }] as unknown as IListAuditLogs[];
+  for (const params of [unreadable, ...strings]) {
+    const error: unknown = await permit.api.auditLogs
+      .list(params)
+      .catch((caught: unknown) => caught);
+    assert(error instanceof PermitApiError);
+    expect(error.message).toContain('Cannot copy audit-log filters');
+  }
   expect(calls).toEqual([]);
 });
 
-const rawBranches: RawData1[] = [
+const rawBranches: RawData[] = [
   {
     engine: 'OPA',
     decision_id: 'decision',
@@ -221,10 +229,9 @@ const rawBranches: RawData1[] = [
   { engine: 'OPA' },
   {},
 ];
-test.each(rawBranches)(
-  'list and detail preserve complete received raw-data branch %#',
-  async (raw) => {
-    const { permit, reply } = wire();
+test('list and detail preserve every complete received raw-data branch', async () => {
+  const { permit, reply } = wire();
+  for (const raw of rawBranches) {
     const detail = {
       ...row,
       raw_data: raw,
@@ -247,8 +254,8 @@ test.each(rawBranches)(
       additional: { nested: true },
     };
     expect(await permit.api.auditLogs.list()).toEqual(reply.data);
-  },
-);
+  }
+});
 
 test('list and detail keep nullable audit output through nested engine and objects', async () => {
   const { permit, reply } = wire();
@@ -382,43 +389,37 @@ test.each(['list', 'get'] as const)(
   },
 );
 
-for (const method of ['list', 'get'] as const) {
-  test.each([400, 401, 403, 404, 422, 429, 500, 503])(
-    `${method} propagates HTTP %s without fallback`,
-    async (status) => {
-      const { permit, reply } = wire();
+test.each(['list', 'get'] as const)(
+  '%s propagates HTTP and transport failures without fallback',
+  async (method) => {
+    const { permit, calls, reply } = wire();
+    const call = () =>
+      method === 'list' ? permit.api.auditLogs.list() : permit.api.auditLogs.get('id');
+    reply.data = { detail: 'Rejected' };
+    for (const status of [400, 401, 403, 404, 422, 429, 500, 503]) {
       reply.status = status;
-      reply.data = { detail: 'Rejected' };
-      const error: unknown = await (
-        method === 'list' ? permit.api.auditLogs.list() : permit.api.auditLogs.get('id')
-      ).catch((caught: unknown) => caught);
+      const error: unknown = await call().catch((caught: unknown) => caught);
       assert(error instanceof PermitApiError);
       expect(error.status).toBe(status);
       expect(error.originalError.response?.status).toBe(status);
-    },
-  );
-  test.each(['ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET'])(
-    `${method} propagates %s`,
-    async (code) => {
-      const { permit, reply } = wire();
+    }
+    for (const code of ['ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET']) {
       reply.error = code;
-      const error: unknown = await (
-        method === 'list' ? permit.api.auditLogs.list() : permit.api.auditLogs.get('id')
-      ).catch((caught: unknown) => caught);
+      const error: unknown = await call().catch((caught: unknown) => caught);
       assert(error instanceof PermitApiError);
       expect(error.code).toBe(code);
-    },
-  );
-}
+    }
+    expect(calls).toHaveLength(11);
+  },
+);
 
-test.each(
-  (['list', 'get'] as const).flatMap((method) =>
-    (['raw_data', 'input', 'context', 'user_email'] as const).map((field) => ({ method, field })),
-  ),
-)(
-  '$method response-only $field remains private across code, cause, projections and logs',
-  async ({ method, field }) => {
-    const secret = 'AUDIT_RESPONSE_PRIVATE_CANARY',
+const privateFields = ['raw_data', 'input', 'context', 'user_email'] as const;
+test.each(['list', 'get'] as const)(
+  '%s response-only fields remain private across code, cause, projections and logs',
+  async (method) => {
+    // One canary per field, so a field whose value is not collected leaks its own canary.
+    const secrets = privateFields.map((field) => `AUDIT_${field.toUpperCase()}_PRIVATE_CANARY`),
+      secret = secrets.join(' '),
       logs: string[] = [],
       rawErrors: AxiosError[] = [];
     const logger = pino(
@@ -429,7 +430,12 @@ test.each(
         },
       },
     );
-    const data = { detail: `Rejected ${secret}`, [field]: { nested: secret } };
+    const data = {
+      detail: `Rejected ${secret}`,
+      ...Object.fromEntries(
+        privateFields.map((field, index) => [field, { nested: secrets[index] }]),
+      ),
+    };
     const permit = new Permit({
       token: 'audit-fixture',
       apiUrl: 'https://control.example',
@@ -439,7 +445,7 @@ test.each(
         adapter: async (config) => {
           const raw = new AxiosError(
             `Failed ${secret}`,
-            secret,
+            secrets[0],
             config,
             undefined,
             response(config, data, 422),
@@ -463,11 +469,17 @@ test.each(
       inspect(error, { showHidden: true, customInspect: false, depth: 12 }),
       ...logs,
     ].join(' ');
-    expect(projections).not.toContain(secret);
+    for (const value of secrets) expect(projections).not.toContain(value);
     expect(error.status).toBe(422);
     expect(error.originalError.config?.data).toBeUndefined();
-    expect(rawErrors[0]?.code).toBe(secret);
+    expect(rawErrors[0]?.code).toBe(secrets[0]);
     expect(rawErrors[0]?.response?.data).toBe(data);
-    expect(data[field]).toEqual({ nested: secret });
+    expect(data).toEqual({
+      detail: `Rejected ${secret}`,
+      raw_data: { nested: secrets[0] },
+      input: { nested: secrets[1] },
+      context: { nested: secrets[2] },
+      user_email: { nested: secrets[3] },
+    });
   },
 );
