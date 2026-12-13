@@ -5,5 +5,9 @@
   "out": "docs",
   "excludePrivate": true,
   "excludeProtected": true,
-  "disableSources": true
+  "disableSources": true,
+  "intentionallyNotExported": [
+    "src/config.ts:OptionalFields",
+    "src/openapi/types/raw-data1.ts:RawData1"
+  ]
 }
