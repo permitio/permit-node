@@ -259,22 +259,21 @@ export interface IEnforcer {
   ): Promise<T[]>;
 
   /**
-   * Lists the tenants in which the user may perform the action on the resource. The resource is
-   * not pinned to the default tenant. There are no per-call options: the SDK `throwOnError` and
-   * `timeout` settings apply.
+   * Returns the tenants in which the PDP allows `user` to perform `action` on `resource`, from one
+   * all-tenants query. The default tenant is not added to the resource. There are no per-call
+   * options: the SDK `throwOnError` and `timeout` settings apply.
    *
    * @param user - User key or attributes.
-   * @param action - Action to evaluate.
-   * @param resource - Resource type, type:key string, or resource attributes.
+   * @param action - Action to evaluate in each tenant.
+   * @param resource - Resource type, `type:key` string, or resource attributes.
    * @param context - Request context overriding the existing global context.
-   * @param sdk - `X-Permit-Sdk-Language` header value; defaults to `node`.
-   * @returns The tenants that allow the action, or [] on any failure when the SDK `throwOnError`
-   * is false.
-   * @throws {@link PermitError} for an invalid resource string or input that cannot be
-   * JSON-serialized, in throwing mode.
-   * @throws {@link PermitConnectionError} if the PDP cannot be reached, in throwing mode.
-   * @throws {@link PermitPDPStatusError} if the PDP's status code or response body is unexpected,
-   * in throwing mode.
+   * @param sdk - Value of the `X-Permit-Sdk-Language` header; defaults to `node`.
+   * @returns The permitted tenants, or `[]` on any failure when the SDK `throwOnError` setting is
+   *   false.
+   * @throws {@link PermitError} For an invalid resource string or input that cannot be
+   *   JSON-serialized, in throwing mode.
+   * @throws {@link PermitConnectionError} On a connection or timeout failure in throwing mode.
+   * @throws {@link PermitPDPStatusError} On a rejected or malformed PDP response in throwing mode.
    */
   checkAllTenants(
     user: IUser | string,
