@@ -1,5 +1,3 @@
-import { randomUUID } from 'crypto';
-
 import pino from 'pino';
 import { type TestContext } from 'vitest';
 
@@ -23,15 +21,15 @@ beforeAll(() => {
   ({ logger } = createTestClient());
 });
 
-// CI's Node legs start together on separate runners, where pid and start time can match.
-const RUN_ID = `${process.pid}-${Date.now()}-${randomUUID().slice(0, 8)}`;
-const TEST_PROJECT: ProjectCreate = {
-  key: `node-proj-${RUN_ID}`,
-  name: `Node Project ${RUN_ID}`,
-};
+// CI sets ENV_KEY to a key unique to the run, attempt and Node leg, so legs that run together
+// never share these keys, and a cleanup job can derive them after a cancelled run. A local run
+// uses fixed keys. Each test deletes its keys before creating them, so whatever an interrupted
+// run left behind is removed by the next run.
+const OWNER = process.env['ENV_KEY']?.trim() || 'node-sdk-local';
+const TEST_PROJECT: ProjectCreate = { key: `${OWNER}-proj`, name: `Node Project ${OWNER}` };
 const CREATED_ENVIRONMENTS: EnvironmentCreate[] = [
-  { key: `node-env-${RUN_ID}`, name: `Node Env ${RUN_ID}` },
-  { key: `node-env-2-${RUN_ID}`, name: `Node Env 2 ${RUN_ID}` },
+  { key: `${OWNER}-env-1`, name: `Node Env 1 ${OWNER}` },
+  { key: `${OWNER}-env-2`, name: `Node Env 2 ${OWNER}` },
 ];
 const CREATED_KEYS = CREATED_ENVIRONMENTS.map((env) => env.key);
 const orgKey = process.env['ORG_PDP_API_KEY'];
@@ -55,7 +53,16 @@ const permitWithProjectLevelApiKey = new Permit({
   },
 });
 
-/** Deletes this run's environments from the project, tolerating ones that were never created. */
+/** Deletes the org-level test's project, and with it the environments created in it. */
+function deleteTestProject(client: Permit): Promise<void> {
+  return cleanUp({
+    [`project ${TEST_PROJECT.key}`]: () => client.api.projects.delete(TEST_PROJECT.key),
+    [`verify project ${TEST_PROJECT.key} absent`]: () =>
+      expectNotFound(client.api.projects.get(TEST_PROJECT.key), `project ${TEST_PROJECT.key}`),
+  });
+}
+
+/** Deletes the test's environments from the project, tolerating ones that do not exist. */
 function deleteCreatedEnvironments(client: Permit, projectKey: string): Promise<void> {
   const steps: Record<string, () => Promise<void>> = {};
   for (const key of CREATED_KEYS) {
@@ -127,13 +134,8 @@ it('environment creation with org level api key', async (ctx) => {
   );
 
   await describeApiErrors(async () => {
-    ctx.onTestFinished(() =>
-      cleanUp({
-        [`project ${TEST_PROJECT.key}`]: () => client.api.projects.delete(TEST_PROJECT.key),
-        [`verify project ${TEST_PROJECT.key} absent`]: () =>
-          expectNotFound(client.api.projects.get(TEST_PROJECT.key), `project ${TEST_PROJECT.key}`),
-      }),
-    );
+    await deleteTestProject(client);
+    ctx.onTestFinished(() => deleteTestProject(client));
     logger.info(`creating project: ${TEST_PROJECT.key}`);
     const project = await client.api.projects.create(TEST_PROJECT);
     expect(project.key).toBe(TEST_PROJECT.key);
@@ -166,6 +168,7 @@ it('environment creation with project level api key', async (ctx) => {
     const project = await client.api.projects.get(String(projectId));
     expect(String(project.id)).toBe(String(projectId));
 
+    await deleteCreatedEnvironments(client, project.key);
     ctx.onTestFinished(() => deleteCreatedEnvironments(client, project.key));
     await createEnvironments(client, project);
     await expectCreatedEnvironmentsListed(client, project.key);
