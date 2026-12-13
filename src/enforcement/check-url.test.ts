@@ -154,10 +154,6 @@ const invalidInputs: { name: string; args: unknown[] }[] = [
     name: `invalid context ${JSON.stringify(context)}`,
     args: ['alice', 'GET', url, { context }],
   })),
-  ...[-1, Infinity, NaN, 2_147_483_648, '10'].map((timeout) => ({
-    name: `invalid timeout ${String(timeout)}`,
-    args: ['alice', 'GET', url, { timeout }],
-  })),
   { name: 'nonboolean useOpa', args: ['alice', 'GET', url, { useOpa: 'false' }] },
   { name: 'nonboolean throwOnError', args: ['alice', 'GET', url, { throwOnError: 'false' }] },
 ];

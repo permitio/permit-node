@@ -220,12 +220,6 @@ it.each([
   { useOpa: true },
   { useOpa: 'true' },
   { throwOnError: 0 },
-  { timeout: -1 },
-  { timeout: NaN },
-  { timeout: Infinity },
-  { timeout: 2_147_483_648 },
-  { timeout: '10' },
-  { timeout: null },
   { tenant: 'east' },
   { context: {} },
 ])('rejects invalid or unsupported options %j before HTTP', async (config) => {

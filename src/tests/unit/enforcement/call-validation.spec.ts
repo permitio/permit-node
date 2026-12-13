@@ -44,7 +44,16 @@ const replies: Record<string, unknown> = {
 
 describe('per-call timeout validation', () => {
   for (const [name, call] of operations) {
-    const invalid = [-1, Number.NaN, Number.POSITIVE_INFINITY, '500', 2_147_483_648, 0.5, 1.5];
+    const invalid = [
+      -1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      '500',
+      null,
+      2_147_483_648,
+      0.5,
+      1.5,
+    ];
     for (const timeout of invalid) {
       it(`${name} rejects timeout ${String(timeout)} with PermitError in both modes`, async () => {
         const pdp = await startPdp({ status: 200, body: {} });
