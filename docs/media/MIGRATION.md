@@ -151,6 +151,9 @@ register an unused transform. Two additional removed root exports are covered un
 - Ordinary condition-set, tenant, instance, tuple and resource-relation lists keep their declared
   array result, unwrapping a server pagination envelope when required. Do not add `.data` to these
   high-level array results. Generated-only clients can have different result unions.
+- `resourceRelations.list()` returned the server's pagination envelope in 2.x while its type said
+  `RelationRead[]`; it now returns the relation array. Remove any `.data` read or cast added to
+  unwrap the 2.x result: on the array it is `undefined`.
 - `users.list()`, `tenants.list()`, `tenants.listTenantUsers()`, `resourceInstances.list()` and
   `relationshipTuples.list()` now request page 1 of 100 records when pagination is omitted, as
   documented. They previously sent no pagination and received the API's default of 30 records.
@@ -158,6 +161,12 @@ register an unused transform. Two additional removed root exports are covered un
   of these calls that passes no explicit `perPage`. The A1 replacements for `listRoles()` and
   `getAssignedRoles(user, tenant)` likewise return up to 100 rows on page 1 where 2.x got 30;
   the `listTenants(page)` replacement keeps 30 through `perPage: 30`.
+- A method that puts a key in the URL path rejects a key of `.` or `..` before any request, with
+  an error named `RequiredError` (not a root export) whose `field` names the parameter, such as
+  `envId`. URL parsing drops such a segment, and `..` the one before it too, so 2.x sent
+  `environments.delete('proj', '..')` as `DELETE /v2/projects/proj/`. Facts requests proxied
+  through the PDP are checked the same way. Keys that only contain dots, such as `v1.2` or `...`,
+  are sent as before.
 
 ### A4 — Condition filters
 
@@ -582,10 +591,10 @@ individual-PDP refresh API. Do not treat acknowledgements as synchronization gua
 
 Permission context uses the fifth `getUserPermissions()` config argument. `getAuthorizedUsers()`
 returns a validated full envelope for container/cloud PDP contracts. `getUserTenants()` is container
-role-derived tenant discovery, not general membership or a cloud endpoint. An unavailable 404 always
-rejects with actionable status, including non-throwing mode. New discovery/filter `useOpa` always
-rejects. Other operational failures follow their documented error policy: normalized empty
-authorized-user envelope, or empty tenant/filter arrays in non-throwing mode.
+role-derived tenant discovery, not general membership or a cloud endpoint. An unavailable 404, 405
+or 501 always rejects with actionable status, including non-throwing mode. New discovery/filter
+`useOpa` always rejects. Other operational failures follow their documented error policy:
+normalized empty authorized-user envelope, or empty tenant/filter arrays in non-throwing mode.
 
 `filterObjects()` evaluates one dense readonly array through bulk decisions, preserving original
 identity, order and duplicates. Only known resource fields are dispatched. Object request context

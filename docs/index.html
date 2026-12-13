@@ -56,8 +56,10 @@ quality checks cover lint, strict types, local unit/tooling tests, generated con
 security, and external packed ESM/CommonJS customers on Node 22.13.0, 24.0.0, and current
 Node 22, 24 and 26 releases. The customer
 fixtures also compile with TypeScript 6 and 7 under Node16, NodeNext and Bundler resolution.
-Both runtime entry points expose named exports; the ESM declaration facade preserves shared
-class identity with CommonJS. Dependency security scans the same archive on both Node floors.</p>
+Both runtime entry points expose named exports. The ESM declarations re-export the CommonJS ones,
+so TypeScript sees one set of types, but each bundle defines its own runtime classes; see
+<a href="#logging-and-errors">Logging and errors</a> for matching errors across the two. Dependency security
+scans the same archive on both Node floors.</p>
 <p>The release workflow normalizes semantic-version tags, including an optional <code>v</code> prefix, and
 requires the resulting version to match the reviewed package version.
 Its production job downloads and revalidates the tested/scanned archive, then uses npm Trusted
@@ -210,11 +212,20 @@ configuration.</p>
 response with a body the SDK cannot read, throws <code>PermitPDPStatusError</code>, a subclass of
 <code>PermitConnectionError</code>. It carries the HTTP <code>statusCode</code> and a bounded, sanitized <code>responseBody</code>.
 Transport failures, such as refused connections or timeouts, throw <code>PermitConnectionError</code> with
-a safe <code>cause</code> and transport <code>code</code> when available. Match errors with <code>instanceof</code>,
-not their <code>name</code> or message, and check the more specific status error first:</p>
+a safe <code>cause</code> and transport <code>code</code> when available. Within one module format, match errors with
+<code>instanceof</code>, not their message, and check the more specific status error first:</p>
 <pre><code class="typescript"><span class="hl-5">import</span><span class="hl-1"> { </span><span class="hl-0">PermitConnectionError</span><span class="hl-1">, </span><span class="hl-0">PermitPDPStatusError</span><span class="hl-1"> } </span><span class="hl-5">from</span><span class="hl-1"> </span><span class="hl-3">&#39;permitio&#39;</span><span class="hl-1">;</span><br/><br/><span class="hl-5">try</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-2">check</span><span class="hl-1">(</span><span class="hl-3">&#39;user-1&#39;</span><span class="hl-1">, </span><span class="hl-3">&#39;read&#39;</span><span class="hl-1">, </span><span class="hl-3">&#39;document:one&#39;</span><span class="hl-1">);</span><br/><span class="hl-1">} </span><span class="hl-5">catch</span><span class="hl-1"> (</span><span class="hl-0">error</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-5">if</span><span class="hl-1"> (</span><span class="hl-0">error</span><span class="hl-1"> </span><span class="hl-4">instanceof</span><span class="hl-1"> </span><span class="hl-9">PermitPDPStatusError</span><span class="hl-1">) {</span><br/><span class="hl-1">    </span><span class="hl-0">console</span><span class="hl-1">.</span><span class="hl-2">error</span><span class="hl-1">(</span><span class="hl-3">&#39;PDP HTTP status:&#39;</span><span class="hl-1">, </span><span class="hl-0">error</span><span class="hl-1">.</span><span class="hl-0">statusCode</span><span class="hl-1">);</span><br/><span class="hl-1">  } </span><span class="hl-5">else</span><span class="hl-1"> </span><span class="hl-5">if</span><span class="hl-1"> (</span><span class="hl-0">error</span><span class="hl-1"> </span><span class="hl-4">instanceof</span><span class="hl-1"> </span><span class="hl-9">PermitConnectionError</span><span class="hl-1">) {</span><br/><span class="hl-1">    </span><span class="hl-0">console</span><span class="hl-1">.</span><span class="hl-2">error</span><span class="hl-1">(</span><span class="hl-3">&#39;PDP connection failed&#39;</span><span class="hl-1">);</span><br/><span class="hl-1">  } </span><span class="hl-5">else</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-5">throw</span><span class="hl-1"> </span><span class="hl-0">error</span><span class="hl-1">;</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">}</span>
 </code><button type="button">Copy</button></pre>
 
+<p>The CommonJS (<code>require</code>) and ESM (<code>import</code>) entries each define their own error classes, so
+<code>instanceof</code> matches only an error from the same entry. When an application and its dependencies
+load both, an error thrown through one fails <code>instanceof</code> against the other's class, even though
+TypeScript treats the two as one type. To match across formats, compare <code>error.name</code>: each SDK
+error class sets it to its own name (<code>PermitError</code>, <code>PermitConnectionError</code>,
+<code>PermitPDPStatusError</code>, <code>PermitApiError</code>, <code>PermitContextError</code> or <code>PermitContextChangeError</code>).
+The name is only the most specific class, so a connection-failure check must accept both
+<code>PermitConnectionError</code> and <code>PermitPDPStatusError</code>. <code>code</code> holds the Axios or transport failure
+code, not the error class.</p>
 <p>REST failures throw named <code>PermitApiError</code> errors.
 The SDK accepts <code>message</code>, <code>detail</code> (including validation-error arrays), and text error bodies;
 missing descriptions fall back to the HTTP status or transport failure. <code>status</code>, <code>code</code> and a
@@ -276,8 +287,8 @@ whole response. A resource type or <code>type:key</code> string follows the same
 <p><code>getUserTenants(user, context?, config?)</code> queries <code>/user-tenants</code> on a compatible container PDP.
 It returns role-derived tenant details; membership without a relevant role does not establish a
 positive result. Missing tenant attributes default to <code>{}</code>. The cloud PDP contract does not publish
-this endpoint, and no cloud runtime support is claimed. HTTP 404 raises an actionable capability
-error regardless of <code>throwOnError</code>; it does not guess which PDP host is configured.</p>
+this endpoint, and no cloud runtime support is claimed. HTTP 404, 405 or 501 raises an actionable
+capability error regardless of <code>throwOnError</code>; it does not guess which PDP host is configured.</p>
 <p><code>filterObjects(user, action, objects, context?, config?)</code> performs one supported bulk check and
 returns the authorized original objects in input order, preserving duplicates, extra fields and
 object identity. Pass a dense readonly array of resources. Only <code>type</code>, <code>key</code>, <code>tenant</code>, and
@@ -438,6 +449,9 @@ resource identity, environment, timestamps and <code>built_in</code>; list retur
 defaults page 1 and perPage 100. This dedicated group has no resource selector or <code>waitForSync()</code>
 method. Deleting a definition also removes its related data; policies then evaluate it as
 <code>undefined</code>. Context failures use <code>PermitContextError</code>; HTTP failures use <code>PermitApiError</code>.</p>
+<p>Known issue: until the permit-backend fix PER-16954 is deployed, <code>userAttributes.update()</code> fails
+with HTTP 500 from the backend and rejects with <code>PermitApiError</code> (<code>status</code> 500). The SDK request is
+correct; no SDK change is needed once the backend fix is deployed.</p>
 <h2 id="api-keys" class="tsd-anchor-link">API keys<a href="#api-keys" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>permit.api.apiKeys</code> exposes <code>list</code>, <code>get</code>, <code>create</code>, <code>delete</code>, <code>rotate</code> and <code>getScope</code> through
 the control-plane <code>/v2/api-key</code> routes on <code>apiUrl</code>, including with <code>proxyFactsViaPdp</code> enabled.
