@@ -4,6 +4,7 @@ import {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from 'axios';
+import { onTestFinished } from 'vitest';
 
 import { Permit } from '#src/index';
 
@@ -43,7 +44,8 @@ export interface CapturedRequest {
  * the responses those requests resolve/reject with.
  *
  * Queued responses are consumed FIFO: each request shifts the next queued entry.
- * An unqueued request rejects, so unexpected traffic cannot look like success.
+ * An unqueued request rejects, so unexpected traffic cannot look like success, and a
+ * response still queued when the test finishes fails it, so a dropped request cannot either.
  */
 export interface MockTransport {
   /** Every request captured so far, in dispatch order. */
@@ -158,6 +160,10 @@ class MockTransportImpl implements MockTransport {
     this.queue.length = 0;
   }
 
+  public get pending(): number {
+    return this.queue.length;
+  }
+
   public capture(request: CapturedRequest): void {
     this.requests.push(request);
   }
@@ -202,7 +208,7 @@ function toCaptured(instance: AxiosInstance, config: InternalAxiosRequestConfig)
  * Installs a network-free capturing adapter on one axios instance and returns
  * the {@link MockTransport} that controls it.
  */
-function installAdapter(instance: AxiosInstance): MockTransport {
+function installAdapter(instance: AxiosInstance): MockTransportImpl {
   const transport = new MockTransportImpl();
   instance.defaults.adapter = async (
     config: InternalAxiosRequestConfig,
@@ -266,8 +272,10 @@ function seedContext(
  *
  * Notes for spec authors:
  * - Responses are FIFO. Queue one `resolveWith`/`rejectWith` per request the SDK
- *   will make; an unqueued request rejects. Explicit null bodies stay null, while
+ *   will make; an unqueued request rejects, and a response left queued when the
+ *   test finishes fails that test. Explicit null bodies stay null, while
  *   omitted/undefined resolveWith bodies deliberately use the default `{}`.
+ * - Call it inside a test or `beforeEach`, where Vitest can attach that check.
  * - `path` is the exact pathname, so assert it with `toBe`. `origin` shows
  *   whether a facts request went to the REST API or to the PDP.
  * - `params` values are strings (parsed from the URL query), e.g. `page: '1'`.
@@ -311,6 +319,18 @@ export function createMockPermit(opts: MockPermitOptions = {}): MockPermit {
   const opa = installAdapter(enforcer.opaClient);
 
   seedContext(permit, contextLevel, org, project, environment);
+
+  onTestFinished(() => {
+    const unused = Object.entries({ rest, pdp, opa })
+      .filter(([, transport]) => transport.pending > 0)
+      .map(([name, transport]) => `${name}: ${transport.pending}`);
+    if (unused.length > 0) {
+      throw new Error(
+        `Unused mock responses (${unused.join(', ')}); ` +
+          'the SDK sent fewer requests than the test queued.',
+      );
+    }
+  });
 
   return { permit, rest, pdp, opa };
 }

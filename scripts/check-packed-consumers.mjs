@@ -221,7 +221,7 @@ console.log('PACKED_LOADERS_PASS');
     );
     const migration = evaluateTestReport(JSON.parse(readFileSync(native, 'utf8')), {
       root,
-      expectedFiles: ['scripts/migration-package.test.mjs'],
+      expectedFiles: { codegen: ['scripts/migration-package.test.mjs'] },
       env: process.env,
     });
     if (migration.status !== 'PASS' || migration.executed < 7)

@@ -15,7 +15,38 @@ const optionalScopes = [
   },
 ];
 
-/** Discovers the current configured suites without fixing their test counts. */
+const projectNames = ['unit', 'module-imports', 'integration', 'e2e', 'codegen'];
+
+/** Whether a test file matches a project's include globs in vitest.config.mts. */
+function runsIn(project, file) {
+  switch (project) {
+    case 'unit':
+      return (
+        (file.startsWith('src/tests/unit/') && file.endsWith('.spec.ts')) ||
+        (file.startsWith('src/') && file.endsWith('.test.ts'))
+      );
+    case 'module-imports':
+      return file.startsWith('src/tests/module-imports/') && file.endsWith('.spec.ts');
+    case 'integration':
+      return file.startsWith('src/tests/endpoints/') && file.endsWith('.spec.ts');
+    case 'e2e':
+      return file.startsWith('src/tests/e2e/') && file.endsWith('.spec.ts');
+    case 'codegen':
+      return file === 'scripts/check-codegen.spec.mjs' || /^scripts\/[^/]+\.test\.mjs$/.test(file);
+    default:
+      throw new Error(`Unknown test project: ${project}`);
+  }
+}
+
+/**
+ * Discovers the current configured suites without fixing their test counts.
+ *
+ * @param {string} root - Repository root.
+ * @param {string[]} projects - Vitest project names to list files for.
+ * @returns {Record<string, string[]>} Repository-relative test files per project.
+ * @throws {Error} For an unknown project, or a test file under `src/` or `scripts/` that no
+ *   project runs, since Vitest would skip it without a report entry.
+ */
 export function discoverTestFiles(root, projects) {
   const files = [];
   function visit(directory) {
@@ -27,31 +58,19 @@ export function discoverTestFiles(root, projects) {
   }
   visit('src');
   visit('scripts');
+  const orphans = files.filter(
+    (file) =>
+      /\.(?:spec|test)\.[cm]?[jt]s$/u.test(file) &&
+      !projectNames.some((project) => runsIn(project, file)),
+  );
+  if (orphans.length > 0) {
+    throw new Error(
+      `No Vitest project runs these test files: ${orphans.join(', ')}. ` +
+        'Rename or move them to match a project include in vitest.config.mts.',
+    );
+  }
   return Object.fromEntries(
-    projects.map((project) => [
-      project,
-      files.filter((file) => {
-        switch (project) {
-          case 'unit':
-            return (
-              (file.startsWith('src/tests/unit/') && file.endsWith('.spec.ts')) ||
-              (file.startsWith('src/') && file.endsWith('.test.ts'))
-            );
-          case 'module-imports':
-            return file.startsWith('src/tests/module-imports/') && file.endsWith('.spec.ts');
-          case 'integration':
-            return file.startsWith('src/tests/endpoints/') && file.endsWith('.spec.ts');
-          case 'e2e':
-            return file.startsWith('src/tests/e2e/') && file.endsWith('.spec.ts');
-          case 'codegen':
-            return (
-              file === 'scripts/check-codegen.spec.mjs' || /^scripts\/[^/]+\.test\.mjs$/.test(file)
-            );
-          default:
-            throw new Error(`Unknown test project: ${project}`);
-        }
-      }),
-    ]),
+    projects.map((project) => [project, files.filter((file) => runsIn(project, file))]),
   );
 }
 
@@ -95,6 +114,18 @@ function allowedSkip(file, test, env) {
  * Missing files, empty reports, unexpected skips and inconsistent counts fail the gate.
  */
 export function evaluateTestReport(report, { root, expectedFiles, env = {} }) {
+  if (
+    typeof expectedFiles !== 'object' ||
+    expectedFiles === null ||
+    Array.isArray(expectedFiles) ||
+    !Object.values(expectedFiles).every(
+      (files) => Array.isArray(files) && files.every((file) => typeof file === 'string'),
+    )
+  ) {
+    throw new TypeError(
+      'expectedFiles must map each project to its test files, as discoverTestFiles returns.',
+    );
+  }
   const errors = [];
   const limitations = [];
   const executedByProject = Object.fromEntries(Object.keys(expectedFiles).map((name) => [name, 0]));

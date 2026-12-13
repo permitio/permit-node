@@ -88,13 +88,22 @@ export async function startApi(): Promise<{
       resolve();
     });
   });
+  /*
+   * Vitest reports each error of an AggregateError, so the contract failures come first, then
+   * the unused replies they left behind, then a failure to close.
+   */
   onTestFinished(async () => {
-    await new Promise<void>((resolve, reject) => {
-      server.close((error) => (error ? reject(error) : resolve()));
+    const closed = await new Promise<Error | undefined>((resolve) => {
+      server.close(resolve);
       for (const socket of sockets) socket.destroy();
     });
-    expect(replies, 'The API fixture has unused replies').toHaveLength(0);
-    if (failures.length > 0) throw new AggregateError(failures, 'API fixture contract failed');
+    const problems = [...failures];
+    if (replies.length > 0) {
+      const expected = JSON.stringify(replies.map((reply) => reply.request));
+      problems.push(new Error(`The API fixture has unused replies: ${expected}`));
+    }
+    if (closed) problems.push(closed);
+    if (problems.length > 0) throw new AggregateError(problems, 'API fixture contract failed');
   });
   const address = server.address();
   if (address === null || typeof address === 'string') {

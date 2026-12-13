@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmdirSync,
+  rmSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
@@ -13,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, onTestFinished, test } from 'vitest';
 
-import { evaluateTestReport } from '#scripts/test-report.mjs';
+import { discoverTestFiles, evaluateTestReport } from '#scripts/test-report.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const boundary = 'src/api/http-boundary.test.ts';
@@ -22,9 +24,9 @@ const scopeTitle = 'environment creation with org level api key';
 const scopeReason =
   'PER-16569: ORG_PDP_API_KEY is not set; ORGANIZATION_LEVEL_API_KEY coverage unavailable';
 
-function result(file, assertions) {
+function result(file, assertions, base = root) {
   return {
-    name: join(root, file),
+    name: join(base, file),
     status: 'passed',
     assertionResults: assertions.map((assertion) => ({
       meta: {},
@@ -238,18 +240,137 @@ test('keeps PER-16553 blocked and OPA availability distinct from passed coverage
   expect(evaluate(raw, expected, { PERMIT_RUN_OPA_E2E: 'true' }).status).toBe('FAIL');
 });
 
+test('rejects expected files that are not grouped by project', () => {
+  const raw = report([result(boundary, [{ title: 'boundary', status: 'passed' }])]);
+  expect(() => evaluate(raw, [boundary])).toThrow(
+    'expectedFiles must map each project to its test files, as discoverTestFiles returns.',
+  );
+});
+
+/** Writes files under a directory, creating their parent directories. */
+function writeTree(directory, files) {
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(directory, path)), { recursive: true });
+    writeFileSync(join(directory, path), text);
+  }
+}
+
+function temporaryRoot(prefix) {
+  const directory = mkdtempSync(join(tmpdir(), prefix));
+  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
+}
+
+test('discovery groups the configured test files by project', () => {
+  const directory = temporaryRoot('permit-discovery-');
+  writeTree(directory, {
+    'scripts/check-codegen.spec.mjs': '',
+    'scripts/run.test.mjs': '',
+    'scripts/helper.mjs': '',
+    'src/tests/unit/a.spec.ts': '',
+    'src/api/b.test.ts': '',
+    'src/tests/helpers/c.ts': '',
+  });
+  const files = discoverTestFiles(directory, ['unit', 'codegen']);
+  expect(files['unit']?.toSorted()).toStrictEqual([
+    'src/api/b.test.ts',
+    'src/tests/unit/a.spec.ts',
+  ]);
+  expect(files['codegen']?.toSorted()).toStrictEqual([
+    'scripts/check-codegen.spec.mjs',
+    'scripts/run.test.mjs',
+  ]);
+});
+
+test.each(['src/api/users.spec.ts', 'src/a.test.mts', 'scripts/fixtures/x.test.mjs'])(
+  'discovery rejects %s, a test file that no project runs',
+  (orphan) => {
+    const directory = temporaryRoot('permit-discovery-');
+    writeTree(directory, {
+      'src/tests/unit/a.spec.ts': '',
+      'scripts/run.test.mjs': '',
+      [orphan]: '',
+    });
+    expect(() => discoverTestFiles(directory, ['unit'])).toThrow(
+      `No Vitest project runs these test files: ${orphan}.`,
+    );
+  },
+);
+
+/**
+ * Copies scripts/run-tests.mjs and its imports into a temporary root with the given Vitest config
+ * and test files, so a run there never replaces this checkout's .test-results.
+ */
+function runnerRoot(files) {
+  const directory = temporaryRoot('permit-run-tests-');
+  const modules = join(directory, 'node_modules');
+  symlinkSync(join(root, 'node_modules'), modules, 'dir');
+  onTestFinished(() => unlinkSync(modules));
+  const scripts = ['package.json', 'run-tests.mjs', 'test-report.mjs'].map((name) => [
+    `scripts/${name}`,
+    readFileSync(join(root, 'scripts', name), 'utf8'),
+  ]);
+  writeTree(directory, { ...Object.fromEntries(scripts), ...files });
+  return directory;
+}
+
+/** Runs the copied runner and returns its process result and the summary it saved. */
+function runTests(directory, selection, env = process.env) {
+  const run = spawnSync(process.execPath, [join(directory, 'scripts/run-tests.mjs'), selection], {
+    cwd: directory,
+    env,
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
+  const saved = readFileSync(join(directory, `.test-results/${selection}-summary.json`), 'utf8');
+  return { run, summary: JSON.parse(saved) };
+}
+
 test('missing primary credentials exit nonzero without starting any backend tests', () => {
   const env = { ...process.env };
   delete env['PDP_API_KEY'];
-  const run = spawnSync(process.execPath, ['scripts/run-tests.mjs', 'integration'], {
-    cwd: root,
-    env,
-    encoding: 'utf8',
-    timeout: 10_000,
-  });
+  const { run, summary } = runTests(runnerRoot({}), 'integration', env);
   expect(run.status, run.stderr).toBe(2);
-  expect(JSON.parse(run.stdout)).toMatchObject({ status: 'UNAVAILABLE', executed: 0 });
+  expect(JSON.parse(run.stdout)).toStrictEqual(summary);
+  expect(summary).toMatchObject({ status: 'UNAVAILABLE', executed: 0 });
   expect(run.stdout).not.toContain('RUN ');
+});
+
+test('a Vitest failure that the native report does not show fails the run', () => {
+  const directory = runnerRoot({
+    'vitest.config.mjs': `export default {
+  test: { projects: [{ test: { name: 'unit', include: ['src/**/*.test.ts'] } }] },
+};
+`,
+    'src/late.test.ts': `import { expect, test } from 'vitest';
+test('passes, then leaves a rejection behind', () => {
+  setTimeout(() => Promise.reject(new Error('late failure')), 0);
+  expect(1).toBe(1);
+});
+test('keeps the file running until the rejection', async () => {
+  await new Promise((resolve) => setTimeout(resolve, 50));
+});
+`,
+  });
+  const { run, summary } = runTests(directory, 'unit');
+  expect(run.status, run.stderr).toBe(1);
+  expect(summary).toMatchObject({ status: 'FAIL', executed: 2, errors: ['Vitest exited with 1'] });
+});
+
+test('a run that writes no native report fails, even over an older passing report', () => {
+  const directory = runnerRoot({
+    'vitest.config.mjs': "throw new Error('broken config');\n",
+    'src/ok.test.ts': "import { test } from 'vitest';\ntest('ok', () => {});\n",
+  });
+  const passed = report([result('src/ok.test.ts', [{ title: 'ok', status: 'passed' }], directory)]);
+  writeTree(directory, { '.test-results/unit.json': JSON.stringify(passed) });
+  const { run, summary } = runTests(directory, 'unit');
+  expect(run.status, run.stderr).toBe(1);
+  expect(summary).toStrictEqual({
+    status: 'FAIL',
+    executed: 0,
+    errors: [expect.stringMatching(/^Native report unavailable: ENOENT/u), 'Vitest exited with 1'],
+  });
 });
 
 test('uses the real pinned JSON reporter metadata and skip status', () => {
