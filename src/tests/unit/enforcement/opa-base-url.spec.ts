@@ -7,10 +7,12 @@ import { Permit, PermitError } from '#src/index';
 // The OPA client base URL is derived from the configured PDP URL by forcing the
 // OPA port (8181) and appending the OPA data path. This was previously built
 // with the `url-parse` package and is now built with the native WHATWG `URL`
-// (#106). For absolute http(s) PDP URLs in canonical form the result matches what
-// url-parse produced, and these assertions lock that string. WHATWG parsing also
-// normalizes input that url-parse kept verbatim (dot segments, percent-encoding,
-// IDN hosts); the dot-segment test below pins that intended difference.
+// (#106). For absolute http(s) PDP URLs without a path the result matches what
+// url-parse produced, and these assertions lock that string. A path prefix is now
+// joined as a directory (`/prefix` gives `/prefix/v1/data/permit/`, where url-parse
+// gave `/prefixv1/data/permit/`), and WHATWG parsing normalizes input that url-parse
+// kept verbatim (dot segments, percent-encoding, IDN hosts); the prefix and
+// dot-segment tests below pin those intended differences.
 
 // A non-default scheme, port and path, so a constructor that ignores the configured
 // PDP (or an OPA client that ignores the derived base URL) fails the tests below.
