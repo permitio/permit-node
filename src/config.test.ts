@@ -4,7 +4,7 @@ import axios, { type AxiosError } from 'axios';
 import pino from 'pino';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { ApiContext } from '#src/api/context';
+import { ApiContext, ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 import { ConfigFactory, type IPermitOptions } from '#src/config';
 import { Permit, type IPermitClient } from '#src/index';
 import { LoggerFactory } from '#src/logger';
@@ -305,6 +305,39 @@ test('owns independent snapshots of a supplied context and preserves its permiss
   expect(() => first.apiContext.setProjectLevelContext('org', 'other-project')).toThrow();
 });
 
+const suppliedSelections = [
+  {
+    name: 'organization',
+    level: ApiContextLevel.ORGANIZATION,
+    project: null,
+    select: (context: ApiContext) => context.setOrganizationLevelContext('org'),
+  },
+  {
+    name: 'project',
+    level: ApiContextLevel.PROJECT,
+    project: 'project',
+    select: (context: ApiContext) => context.setProjectLevelContext('org', 'project'),
+  },
+];
+
+test.each(suppliedSelections)(
+  'copies a supplied $name-level selection with its permissions',
+  ({ level, project, select }) => {
+    const supplied = new ApiContext();
+    supplied._saveApiKeyAccessibleScope('org', 'project');
+    select(supplied);
+    const copy = ConfigFactory.build({ token: 'test', apiContext: supplied }).apiContext;
+    expect(copy).not.toBe(supplied);
+    expect([copy.contextLevel, copy.organization, copy.project, copy.environment]).toEqual([
+      level,
+      'org',
+      project,
+      null,
+    ]);
+    expect(copy.permittedAccessLevel).toBe(ApiKeyLevel.PROJECT_LEVEL_API_KEY);
+  },
+);
+
 const contextBridgeKey = Symbol.for('permitio.ApiContext.snapshot');
 const validSnapshot = {
   scope: {
@@ -357,6 +390,36 @@ test('a fake partial context cannot pass as an option via a snapshot-shaped func
   expect(() => Reflect.construct(Permit, [{ token: 'test', apiContext: fake }])).toThrow(TypeError);
 });
 
+const contextMethods = {
+  _saveApiKeyAccessibleScope: () => undefined,
+  setOrganizationLevelContext: () => undefined,
+  setProjectLevelContext: () => undefined,
+  setEnvironmentLevelContext: () => undefined,
+};
+const incompleteContexts: Array<[string, () => object]> = [
+  [
+    'the context methods and a valid bridge without the context properties',
+    () =>
+      Object.defineProperty({ ...contextMethods }, contextBridgeKey, {
+        value: () => validSnapshot,
+      }),
+  ],
+  ['a context prototype without a snapshot bridge', () => Object.create(ApiContext.prototype)],
+  [
+    'a context prototype with a snapshot in place of the bridge function',
+    () =>
+      Object.defineProperty(Object.create(ApiContext.prototype), contextBridgeKey, {
+        value: validSnapshot,
+      }),
+  ],
+];
+
+test.each(incompleteContexts)('rejects %s', (_name, build) => {
+  expect(() => Reflect.construct(Permit, [{ token: 'test', apiContext: build() }])).toThrow(
+    'Invalid apiContext: expected an ApiContext with valid permissions and selection.',
+  );
+});
+
 const malformedSnapshots: Array<[string, unknown]> = [
   ['null', null],
   ['array', []],
@@ -388,6 +451,21 @@ const malformedSnapshots: Array<[string, unknown]> = [
   [
     'invalid selection level',
     { ...validSnapshot, selection: { ...validSnapshot.selection, level: 99 } },
+  ],
+  [
+    'uninitialized selection with an organization',
+    {
+      ...validSnapshot,
+      selection: { level: 0, organization: 'org', project: null, environment: null },
+    },
+  ],
+  [
+    'organization selection with a project',
+    { ...validSnapshot, selection: { ...validSnapshot.selection, level: 1, environment: null } },
+  ],
+  [
+    'project selection with an environment',
+    { ...validSnapshot, selection: { ...validSnapshot.selection, level: 2 } },
   ],
   [
     'environment without selected project',

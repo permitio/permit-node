@@ -195,6 +195,51 @@ describe('PDP error classification (unit)', () => {
     }
   }
 
+  // These reject HTTP 404, 405 and 501 in any error mode; other statuses follow throwOnError.
+  const capabilityOperations: {
+    name: string;
+    denied: unknown;
+    call: (permit: Permit, config: { throwOnError: boolean }) => Promise<unknown>;
+  }[] = [
+    {
+      name: 'getUserTenants',
+      denied: [],
+      call: (permit, config) => permit.getUserTenants('user-1', {}, config),
+    },
+    {
+      name: 'getLocalRoleAssignments',
+      denied: [],
+      call: (permit, config) => permit.getLocalRoleAssignments({}, config),
+    },
+    {
+      name: 'checkUrl',
+      denied: false,
+      call: (permit, config) =>
+        permit.checkUrl('user-1', 'GET', 'https://app.example.test/documents/one', config),
+    },
+  ];
+
+  it.each(capabilityOperations)(
+    '$name treats a PDP status outside 100..599 as an ordinary failure',
+    async (operation) => {
+      const pdp = await startPdp({ status: 999, body: { detail: 'nonstandard status' } });
+      const permit = new Permit({
+        token: TEST_TOKEN,
+        pdp: pdp.url,
+        retry: false as const,
+        log: { level: 'silent' },
+      });
+      const error = await rejectionOf(operation.call(permit, { throwOnError: true }));
+      assert(error instanceof PermitPDPStatusError, 'Expected a PDP status error');
+      expect(error.statusCode).toBeUndefined();
+      expect(error.message).toContain(
+        `Permit.${operation.name}() got an unexpected status code: unknown`,
+      );
+      expect(await operation.call(permit, { throwOnError: false })).toStrictEqual(operation.denied);
+      expect(pdp.requests).toHaveLength(2);
+    },
+  );
+
   const invalidResource = 'document:one:extra';
   const inputErrorOperations: {
     name: string;

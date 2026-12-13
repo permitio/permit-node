@@ -223,6 +223,27 @@ it.each([403, 503])(
   },
 );
 
+it.each([
+  { method: 'getAuthorizedUsers', body: authorized, denied: { ...authorized, users: {} } },
+  { method: 'getUserTenants', body: [{ key: 'east' }], denied: [] },
+] as const)(
+  'rejects $method HTTP 201 as an unexpected status even with a valid body',
+  async ({ method, body, denied }) => {
+    const pdp = await startPdp({ status: 201, body });
+    const permit = new Permit({ ...config, pdp: pdp.url });
+    const call = (throwOnError: boolean) =>
+      method === 'getAuthorizedUsers'
+        ? permit.getAuthorizedUsers('read', resource, {}, { throwOnError })
+        : permit.getUserTenants('alice', {}, { throwOnError });
+    await expect(call(true)).rejects.toMatchObject({
+      name: 'PermitPDPStatusError',
+      statusCode: 201,
+      message: expect.stringContaining(`Permit.${method}() got an unexpected status code: 201`),
+    });
+    expect(await call(false)).toStrictEqual(denied);
+  },
+);
+
 it('captures the authorized-user deny envelope before caller resource mutation', async () => {
   const pdp = await startPdp({ status: 503, body: {} });
   const permit = new Permit({ ...config, pdp: pdp.url });
