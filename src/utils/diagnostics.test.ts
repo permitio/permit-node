@@ -79,7 +79,9 @@ test('a request value spelled like part of the marker never changes the marker',
 });
 
 // The body also holds the header's value: a value known both as a credential and as a short
-// request value is still removed inside longer words.
+// request value is still removed inside longer words. A credential is removed as it was sent,
+// even when it reads as a JSON number (20 digits lose precision as one); a JSON header value is
+// also removed by the values it holds.
 test('credentials are removed wherever they occur, at any length', () => {
   const privacy = diagnosticRequestSecrets({
     config: {
@@ -87,20 +89,25 @@ test('credentials are removed wherever they occur, at any length', () => {
       headers: new AxiosHeaders({
         'Content-Type': 'application/json',
         'X-Api-Key': 'k3y-77',
+        'X-Account-Key': '98765432109876543210',
+        'X-Context': '{"tenant":"t9"}',
         Authorization: 'Basic c3Zj',
       }),
       url: 'https://usr:pw12@example.test/users',
+      baseURL: 'https://:1.50@example.test/',
       data: JSON.stringify({ key: 'alice', note: 'k3y-77' }),
     },
   });
   expect(
     diagnosticText(
-      'svc/hunter2 usr:pw12 usrs pw12x k3y-77 k3y-77v2 c3Zj svcs alice alices application/json',
+      'svc/hunter2 usr:pw12 usrs pw12x k3y-77 k3y-77v2 c3Zj svcs alice alices application/json ' +
+        'unknown api key 98765432109876543210 for t9, pin 1.50',
       privacy,
     ),
   ).toBe(
     '[REDACTED]/[REDACTED] [REDACTED]:[REDACTED] [REDACTED]s [REDACTED]x [REDACTED] ' +
-      '[REDACTED]v2 [REDACTED] [REDACTED]s [REDACTED] alices application/json',
+      '[REDACTED]v2 [REDACTED] [REDACTED]s [REDACTED] alices application/json ' +
+      'unknown api key [REDACTED] for [REDACTED], pin [REDACTED]',
   );
 });
 
@@ -120,21 +127,43 @@ test('a value a response holds outside its description is removed only at 8+ cha
   );
 });
 
-// Without a response, the description is the transport's (Node or the adapter), naming addresses,
-// ports and system calls, and the base URL is configuration: short request values stay in both.
-test('a transport failure keeps its description and base URL around short request values', () => {
-  const error = new AxiosError(
-    'connect ECONNREFUSED 127.0.0.1:7766 (private-host-name)',
-    'ECONNREFUSED',
-    {
-      headers: new AxiosHeaders(),
-      baseURL: 'http://127.0.0.1:7766/',
-      url: 'allowed',
-      data: JSON.stringify({ level: 1, beta: 0, action: 'read', host: 'private-host-name' }),
-    },
-  );
+function systemError(message: string): Error {
+  return Object.assign(new Error(message), { code: 'ECONNREFUSED', syscall: 'connect' });
+}
+
+// Axios keeps Node's failed system call as the cause, and its message, naming addresses, ports
+// and system calls, as the description; a dual-stack host, such as `localhost`, fails with an
+// AggregateError of them. The base URL is configuration. Short request values stay in both. A
+// caller's own AxiosError (an adapter, an interceptor or a mock) may echo request data instead.
+test.each([
+  [
+    'a failed system call',
+    systemError('connect ECONNREFUSED 127.0.0.1:7766 (private-host-name)'),
+    'connect ECONNREFUSED 127.0.0.1:7766 ([REDACTED])',
+  ],
+  [
+    'failed dual-stack system calls',
+    // oxlint-disable-next-line unicorn/error-message -- Node's has none; Axios joins its errors'.
+    new AggregateError([
+      systemError('connect ECONNREFUSED ::1:7766'),
+      systemError('connect ECONNREFUSED 127.0.0.1:7766 (private-host-name)'),
+    ]),
+    'connect ECONNREFUSED ::1:7766; connect ECONNREFUSED 127.0.0.1:7766 ([REDACTED])',
+  ],
+  [
+    "a caller's error",
+    new Error('connect ECONNREFUSED 127.0.0.1:7766 (private-host-name)'),
+    'connect ECONNREFUSED 127.[REDACTED].[REDACTED].[REDACTED]:7766 ([REDACTED])',
+  ],
+])('an Axios error without a response wrapping %s', (_, cause, message) => {
+  const error = AxiosError.from(cause, 'ECONNREFUSED', {
+    headers: new AxiosHeaders(),
+    baseURL: 'http://127.0.0.1:7766/',
+    url: 'allowed',
+    data: JSON.stringify({ level: 1, beta: 0, action: 'read', host: 'private-host-name' }),
+  });
   const snapshot = diagnosticAxiosError(error);
-  expect(snapshot.message).toBe('connect ECONNREFUSED 127.0.0.1:7766 ([REDACTED])');
+  expect(snapshot.message).toBe(message);
   expect(snapshot.config?.baseURL).toBe('http://127.0.0.1:7766/');
 });
 
@@ -171,6 +200,14 @@ test('privacy counts distinct values, so a large request with repeats stays comp
     Array.from({ length: count }, (_, index) => `private-value-${index}`);
   expect(diagnosticSecrets(distinct(512)).complete).toBe(true);
   expect(diagnosticSecrets(distinct(513)).complete).toBe(false);
+  // A serialized body longer than the character budget counts only the values it holds.
+  const data = JSON.stringify(
+    Array.from({ length: 2000 }, (_, index) => ({ tenant: 'shared-tenant-key', page: index % 3 })),
+  );
+  expect(data.length).toBeGreaterThan(65_536);
+  expect(diagnosticRequestSecrets({ config: { headers: new AxiosHeaders(), data } }).complete).toBe(
+    true,
+  );
 });
 
 for (const headers of [undefined, null]) {

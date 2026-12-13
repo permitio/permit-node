@@ -100,9 +100,9 @@ function representations(error: Error): string[] {
   ];
 }
 
-function assertSafe(values: string[]): void {
+function assertSafe(values: string[], canaries: readonly string[] = CANARIES): void {
   for (const value of values) {
-    for (const canary of CANARIES) expect(value).not.toContain(canary);
+    for (const canary of canaries) expect(value).not.toContain(canary);
   }
 }
 
@@ -167,10 +167,14 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     'retry predicate',
   ]) {
     it(`redacts request values when a caller ${source} throws an ordinary Error`, async () => {
+      // A caller's text, even in an AxiosError without a response, loses the request's short
+      // values too: `user-1`, the 6-character user key, where it stands as a whole word.
+      const description = `Caller failed for user-1 ${PRIVATE} ${NUMBER}`;
+      const canaries = [...CANARIES, 'user-1'];
       const raw =
         source === 'bare Axios error'
-          ? new AxiosError(`Caller failed for ${PRIVATE} ${NUMBER}`, 'ECONNRESET')
-          : new Error(`Caller failed for ${PRIVATE} ${NUMBER}`);
+          ? new AxiosError(description, 'ECONNRESET')
+          : new Error(description);
       const originalKeys = Object.keys(raw);
       let transient: AxiosError | undefined;
       let predicateCalls = 0;
@@ -228,13 +232,13 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
         }),
       );
       expect(error).toBeInstanceOf(PermitApiError);
-      assertSafe([...lines, ...representations(error)]);
-      expect(raw.message).toBe(`Caller failed for ${PRIVATE} ${NUMBER}`);
+      assertSafe([...lines, ...representations(error)], canaries);
+      expect(raw.message).toBe(description);
       expect(Object.keys(raw)).toEqual(originalKeys);
       expect(predicateCalls).toBe(source === 'retry predicate' ? 1 : 0);
       if (raw instanceof AxiosError) expect(raw.config).toBeUndefined();
       const direct = new PermitContextError(`Other operation ${PRIVATE} ${NUMBER}`, { cause: raw });
-      assertSafe(representations(direct));
+      assertSafe(representations(direct), canaries);
     });
   }
 

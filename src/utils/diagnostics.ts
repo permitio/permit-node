@@ -360,7 +360,9 @@ export function diagnosticText(value: string, secrets: SecretContext = []): stri
  * shorter request values only where they stand as a whole token, so `admin` is removed from
  * `role admin` but `administrator` stays readable.
  *
- * @param value - Request data, parameters, credentials or omitted response fields.
+ * @param value - Request data, parameters, credentials or omitted response fields. A string is
+ *   collected as it is spelled, so `98765432109876543210` is not read as a rounded number; one
+ *   that is JSON, such as a header or query value, also by the values it holds.
  * @param source - `credential` for Basic auth, URL user information and request headers;
  *   `response` for response headers and omitted response fields, whose values shorter than
  *   8 characters are not collected.
@@ -403,17 +405,27 @@ export function diagnosticSecrets(
       if (!result.complete) return;
     }
   }
+  visit(value, 0);
   if (typeof value === 'string') {
-    if (value.length > MAX_PRIVATE_INPUT) result.complete = false;
-    else {
-      try {
-        visit(JSON.parse(value), 0);
-      } catch {
-        visit(value, 0);
-      }
-    }
-  } else visit(value, 0);
+    const parsed = parsedJson(value);
+    if (parsed !== value) visit(parsed, 0);
+  }
   return result;
+}
+
+/**
+ * Reads a string as JSON, such as a serialized request body.
+ *
+ * @param value - Text up to 1 MiB; longer text is not parsed.
+ * @returns The parsed value, or `value` itself when it is not JSON or is too long to parse.
+ */
+function parsedJson(value: string): unknown {
+  if (value.length > MAX_PRIVATE_INPUT) return value;
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return value;
+  }
 }
 
 function omittedResponseSecrets(value: unknown, secrets: SecretContext): CollectedSecrets {
@@ -562,6 +574,23 @@ export function diagnosticMetadata(
   };
 }
 
+function isSystemError(error: unknown): boolean {
+  return error instanceof Error && typeof (error as { syscall?: unknown }).syscall === 'string';
+}
+
+/**
+ * Whether an Axios error carries Node's own description of a failed system call, such as
+ * `connect ECONNREFUSED 127.0.0.1:7766`. Axios keeps the Node error as the cause, and a host with
+ * IPv4 and IPv6 addresses, such as `localhost`, fails with an AggregateError of them. An AxiosError
+ * a caller adapter, interceptor or mock throws has no such cause, and its message is its own.
+ */
+function isSystemCallFailure(error: AxiosError<unknown>): boolean {
+  const cause: unknown = error.cause;
+  if (!(cause instanceof AggregateError)) return isSystemError(cause);
+  const errors: unknown = cause.errors;
+  return Array.isArray(errors) && errors.length > 0 && errors.every(isSystemError);
+}
+
 /**
  * Selects the message/detail/text description of a failure, or its HTTP status.
  *
@@ -587,10 +616,11 @@ function failureDescription(error: unknown, secrets: SecretContext): string | un
     if (status !== undefined) return `Permit API request failed with HTTP ${status}.`;
   }
   if (error instanceof Error && typeof error.message === 'string' && error.message.trim()) {
-    // Without a response, the transport (Node or the adapter) describes the failure by address,
-    // port and system call, such as `connect ECONNREFUSED 127.0.0.1:7766`, not by request data.
+    // Node describes a failed system call by address, port and call, not by request data.
     const privacy =
-      axios.isAxiosError(error) && error.response === undefined
+      axios.isAxiosError<unknown>(error) &&
+      error.response === undefined &&
+      isSystemCallFailure(error)
         ? withoutShortValues(secrets)
         : secrets;
     const description = diagnosticText(error.message, privacy);
@@ -701,7 +731,9 @@ export function diagnosticRequestSecrets(
   function collect(value: unknown, source: SecretSource = 'request'): void {
     result = mergeDiagnosticSecrets(result, diagnosticSecrets(value, source));
   }
-  collect(config?.data);
+  // A serialized body is collected by the values it holds, not also as one text: descriptions
+  // echo its fields, and its whole text would spend the privacy budget on a value never echoed.
+  collect(typeof config?.data === 'string' ? parsedJson(config.data) : config?.data);
   collect(config?.params);
   collect(config?.auth, 'credential');
   result = mergeDiagnosticSecrets(result, diagnosticHeaderSecrets(config?.headers));
