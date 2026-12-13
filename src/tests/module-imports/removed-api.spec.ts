@@ -127,9 +127,19 @@ const rules: Promise<sdk.ConditionSetRuleRead[]>[] = [
 const assigned: Promise<sdk.RoleAssignmentRead[]> = api.users.getAssignedRoles({
   user: 'alice', tenant: 'east',
 });
+// MIGRATION.md A1's forms for a page or tenant that may be undefined.
+function optionalArguments(page: number | undefined, user: string, tenant: string | undefined) {
+  const tenants: Promise<sdk.TenantRead[]> = api.tenants.list({
+    ...(page !== undefined && { page }), perPage: 30,
+  });
+  const roles: Promise<sdk.RoleAssignmentRead[]> = api.users.getAssignedRoles({
+    user, ...(tenant !== undefined && { tenant }),
+  });
+  return [tenants, roles];
+}
 void [
   groupedInterface, groupedClass, access, listedUsers, syncedUser, createdRule,
-  deleted, conditionSets,
+  deleted, conditionSets, optionalArguments,
   filter, rules, assigned, api.roles.list(), api.users.get('alice'), api.tenants.get('east'),
   api.roles.get('reader'), api.tenants.list({ page: 2 }), api.users.create(user),
   api.users.update('alice', userUpdate), api.resources.create(resource),

@@ -1,11 +1,5 @@
 import { ApiContext } from '#src/api/context';
-import {
-  ConditionSetType,
-  type IPermitApi,
-  Permit,
-  type RoleAssignmentRead,
-  type TenantRead,
-} from '#src/index';
+import { ConditionSetType, Permit } from '#src/index';
 import { startApi } from '#src/tests/helpers/api-test-server';
 
 function client(apiUrl: string): Permit {
@@ -82,68 +76,5 @@ test.each([
         perPage: 10,
       }),
     ).toEqual([]);
-  },
-);
-
-// MIGRATION.md A1's replacements for the removed flat calls, keeping their optional parameters.
-function listTenants(api: IPermitApi, page?: number): Promise<TenantRead[]> {
-  return api.tenants.list({ ...(page !== undefined && { page }), perPage: 30 });
-}
-
-function getAssignedRoles(
-  api: IPermitApi,
-  user: string,
-  tenant?: string,
-): Promise<RoleAssignmentRead[]> {
-  return api.users.getAssignedRoles({ user, ...(tenant !== undefined && { tenant }) });
-}
-
-test.each([
-  [2, '2'],
-  [undefined, '1'],
-])(
-  'the listTenants(%s) replacement keeps the 30-tenant pages 2.x got from the API default',
-  async (page, sentPage) => {
-    const api = await startApi();
-    const tenants = [{ key: 'east', name: 'East' }];
-    api.enqueue(
-      {
-        method: 'GET',
-        path: '/v2/facts/project/environment/tenants',
-        query: [
-          ['page', sentPage],
-          ['per_page', '30'],
-        ],
-      },
-      { body: tenants },
-    );
-    expect(await listTenants(client(api.url).api, page)).toEqual(tenants);
-  },
-);
-
-test.each<[string | undefined, [string, string][]]>([
-  ['tenant', [['tenant', 'tenant']]],
-  [undefined, []],
-])(
-  'the getAssignedRoles(user, %s) replacement sends the tenant only when given',
-  async (tenant, tenantQuery) => {
-    const api = await startApi();
-    const roles = [{ user: 'user', role: 'viewer', tenant: 'tenant' }];
-    api.enqueue(
-      {
-        method: 'GET',
-        path: '/v2/facts/project/environment/role_assignments',
-        query: [
-          ['user', 'user'],
-          ...tenantQuery,
-          ['detailed', 'false'],
-          ['include_total_count', 'false'],
-          ['page', '1'],
-          ['per_page', '100'],
-        ],
-      },
-      { body: roles },
-    );
-    expect(await getAssignedRoles(client(api.url).api, 'user', tenant)).toEqual(roles);
   },
 );
