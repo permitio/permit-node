@@ -301,11 +301,13 @@ and runs only after the publication acceptance blockers above are cleared:
    Keep the name `production`, because the npm Trusted Publisher binds it.
 2. Add a tag ruleset, "Release tags", on `refs/tags/[0-9]*` and `refs/tags/v[0-9]*` that restricts
    creation, update and deletion. Only repository administrators bypass it.
-3. Make the `CI` aggregate a required status check on the default branch, bound to the GitHub
-   Actions app (integration ID 15368). Add it only after the ruleset's admin bypass is
-   pull-request-only, never to a ruleset with an always bypass. Change only the required-check list;
-   keep every other rule and setting of the ruleset (strict checks, bypass mode, approvals, thread
-   resolution).
+3. Make the `CI` aggregate a required status check on the default branch. First see a successful
+   `CI` check run from the GitHub Actions app (integration ID 15368) on a fork pull request and on
+   a same-repository pull request. Then add `CI`, bound to that app, to the required-status-check
+   rule of the `main2` ruleset, which has no bypass actors. Never add it to a ruleset with an
+   always bypass, such as `main`. Change only the required-check list; keep every other rule and
+   setting of `main2` (strict checks, no bypass actors, approvals, thread resolution). Then confirm
+   that a pull request whose `CI` check is missing or failing cannot merge.
 
 Before an authorized release, an npm package owner must verify that the active Trusted Publisher
 binds `permitio/permit-node`, `node_sdk_publish.yaml` and `production`, with publication permission
@@ -327,6 +329,6 @@ prerelease identifier is anything else, or the chosen tag, or a release in the s
 already points at a newer release. Changing that choice is a maintainer decision made in the
 policy code, not a workaround in the workflow.
 
-[generation]: https://github.com/permitio/permit-node/blob/097f8e37008e/openapi/README.md
-[inventory]: https://github.com/permitio/permit-node/blob/097f8e37008e/api-coverage/README.md
-[rules]: https://github.com/permitio/permit-node/blob/097f8e37008e/AGENTS.md
+[generation]: https://github.com/permitio/permit-node/blob/main/openapi/README.md
+[inventory]: https://github.com/permitio/permit-node/blob/main/api-coverage/README.md
+[rules]: https://github.com/permitio/permit-node/blob/main/AGENTS.md
