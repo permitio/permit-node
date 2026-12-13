@@ -36,11 +36,10 @@ describe('ConfigFactory (unit)', () => {
   });
 
   describe('defaults', () => {
-    it('returns the documented defaults when no env vars are set', () => {
-      delete process.env['PERMIT_API_KEY'];
-      const config = ConfigFactory.defaults();
+    it('returns the documented defaults when only PERMIT_API_KEY is set', () => {
+      const config = ConfigFactory.build({});
 
-      expect(config.token).toBe('');
+      expect(config.token).toBe('unit-env-key');
       expect(config.pdp).toBe('http://localhost:7766');
       expect(config.apiUrl).toBe('https://api.permit.io');
       expect(config.log).toEqual({ level: 'warn', label: 'Permit.io', json: true });
@@ -58,15 +57,13 @@ describe('ConfigFactory (unit)', () => {
     });
 
     it('reads scalar overrides from the environment', () => {
-      process.env['PERMIT_API_KEY'] = 'env-key';
       process.env['PERMIT_PDP_URL'] = 'http://pdp.local:7000';
       process.env['PERMIT_API_URL'] = 'http://api.local:8000';
       process.env['PERMIT_LOG_LEVEL'] = 'debug';
       process.env['PERMIT_LOG_LABEL'] = 'MyLabel';
 
-      const config = ConfigFactory.defaults();
+      const config = ConfigFactory.build({});
 
-      expect(config.token).toBe('env-key');
       expect(config.pdp).toBe('http://pdp.local:7000');
       expect(config.apiUrl).toBe('http://api.local:8000');
       expect(config.log.level).toBe('debug');
@@ -75,14 +72,6 @@ describe('ConfigFactory (unit)', () => {
   });
 
   describe('build', () => {
-    it('returns the defaults when given an empty partial', () => {
-      const config = ConfigFactory.build({});
-
-      expect(config.token).toBe('unit-env-key');
-      expect(config.pdp).toBe('http://localhost:7766');
-      expect(config.log).toEqual({ level: 'warn', label: 'Permit.io', json: true });
-    });
-
     it('overrides top-level fields while leaving the rest at their defaults', () => {
       const config = ConfigFactory.build({ pdp: 'http://pdp:1234', proxyFactsViaPdp: true });
 

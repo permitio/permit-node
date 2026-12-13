@@ -96,7 +96,7 @@
       "src/api/user-attributes.ts:UserAttributesApi": "5e0081bc92454c12785e3ab3b97882b2547d257da6d078c507bd2a22511c96e8",
       "src/api/user-invites.ts:UserInvitesApi": "0f000adabfee6953fe5ce7944e11adbf952c901f86b7163755918c733b1c7e6e",
       "src/api/users.ts:UsersApi": "2bedf1f7f3601869d61360c2d368c5316f5c87722b7f866b1a721b47965380e6",
-      "src/config.ts:ConfigFactory": "a2f5a5635dc4ffdb88411118c429de730ed89d4d358432c917684e87dc10fdde",
+      "src/config.ts:ConfigFactory": "a2ef762b15a28469d482186bd404982f4c3a225c306505e0527173199a082aa5",
       "src/enforcement/enforcer.ts:Enforcer": "b6ae03ef474c2a7ad644f34d81b7a88f84633ccd663dafc3808784cd9c09a1fc",
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
       "src/enforcement/enforcer.ts:PermitError": "93daac3739a0e4feefad07b32fd3817ddfd0682880874c0783c9ffd8d528e8c9",

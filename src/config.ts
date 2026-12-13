@@ -163,23 +163,66 @@ export interface IPermitConfig {
 /** Nested constructor options: a field that is omitted or `undefined` keeps its default. */
 type OptionalFields<T> = { [K in keyof T]?: T[K] | undefined };
 
-/** Constructor options; supplied clients and callbacks retain their complete public types. */
+/**
+ * Constructor options. An omitted or `undefined` option uses its environment variable or SDK
+ * default. The constructor checks the effective values and throws `TypeError` for an invalid one,
+ * without echoing it. Supplied clients and callbacks retain their complete public types.
+ */
 export interface IPermitOptions {
+  /**
+   * API key; defaults to `PERMIT_API_KEY`. It must be nonempty, contain no whitespace or control
+   * characters, and not be the `[REDACTED]` placeholder. See {@link IPermitConfig.token}.
+   */
   token?: string | undefined;
+  /**
+   * PDP base URL; defaults to `PERMIT_PDP_URL`, then `http://localhost:7766`.
+   * {@link IPermitConfig.pdp} gives the accepted form.
+   */
   pdp?: string | undefined;
+  /**
+   * REST API base URL; defaults to `PERMIT_API_URL`, then `https://api.permit.io`.
+   * {@link IPermitConfig.apiUrl} gives the accepted form.
+   */
   apiUrl?: string | undefined;
+  /**
+   * Logger settings. `level` is fatal, error, warn, info, debug, trace or silent, and defaults to
+   * `PERMIT_LOG_LEVEL`, then `warn`. `label` defaults to `PERMIT_LOG_LABEL`, then `Permit.io`.
+   * `json` defaults to `true`; `PERMIT_LOG_JSON=false` selects pretty text.
+   */
   log?: OptionalFields<ILoggerConfig> | undefined;
+  /**
+   * Tenant settings. `defaultTenant` is a nonempty tenant key, `default` unless set;
+   * `useDefaultTenantIfEmpty` defaults to `true`.
+   */
   multiTenancy?: OptionalFields<IMultiTenancyConfig> | undefined;
+  /** PDP/OPA request timeout in whole milliseconds; see {@link IPermitConfig.timeout}. */
   timeout?: number | undefined;
+  /** Whether `permit.check()` throws on PDP errors (`true`, the default) or returns a denial. */
   throwOnError?: boolean | undefined;
   /** Initial permissions and selection are copied; edit permit.config.apiContext afterward. */
   apiContext?: ApiContext | undefined;
+  /**
+   * An instance from `axios.create()` for REST and Elements requests; see
+   * {@link IPermitConfig.axiosInstance}.
+   */
   axiosInstance?: AxiosInstance | undefined;
+  /** Whether facts writes go through the PDP; defaults to `false`. */
   proxyFactsViaPdp?: boolean | undefined;
+  /**
+   * Seconds a proxied facts write waits for the PDP cache: a finite number of at least 0, or
+   * `null` (the default) to send no timeout.
+   */
   factsSyncTimeout?: number | null | undefined;
+  /** `ignore`, `fail` or `null`; see {@link IPermitConfig.factsSyncTimeoutPolicy}. */
   factsSyncTimeoutPolicy?: FactsSyncTimeoutPolicy | null | undefined;
+  /**
+   * An instance from `axios.create()` for OPA requests; see
+   * {@link IPermitConfig.opaAxiosInstance}.
+   */
   opaAxiosInstance?: AxiosInstance | undefined;
+  /** Retry settings; retries are off unless set. See {@link IPermitConfig.retry}. */
   retry?: IRetryConfig | false | undefined;
+  /** Retry settings for PDP calls only; see {@link IPermitConfig.pdpRetry}. */
   pdpRetry?: IRetryConfig | false | undefined;
 }
 
@@ -195,17 +238,6 @@ function logJsonFromEnv(): boolean {
  * A factory class for the Permit SDK configuration
  */
 export class ConfigFactory {
-  /**
-   * @returns the default SDK configuration
-   */
-  static defaults(): IPermitConfig {
-    return {
-      ...defaultSettings(),
-      apiContext: new ApiContext(),
-      axiosInstance: globalAxios.create(),
-    };
-  }
-
   /**
    * Builds the Permit SDK configuration from the values provided by the SDK user
    * and from the default SDK configuration when no specific values are set.
