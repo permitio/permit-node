@@ -80,6 +80,17 @@ it('waitForSync leaves the headers of the client it was called on unchanged', as
   expect(write?.headers.has('X-Timeout-Policy')).toBe(false);
 });
 
+it('waitForSync refuses a timeout that factsSyncTimeout refuses, with or without the proxy', () => {
+  for (const proxyFactsViaPdp of [true, false]) {
+    const { users } = createPermit(proxyFactsViaPdp).api;
+    for (const timeout of [Number.NaN, -1, Number.POSITIVE_INFINITY]) {
+      expect(() => users.waitForSync(timeout)).toThrowError(
+        new TypeError('Invalid waitForSync timeout: expected a finite nonnegative number.'),
+      );
+    }
+  }
+});
+
 it('waitForSync does nothing without proxyFactsViaPdp', async () => {
   const permit = createPermit(false);
   const sent = captureRequests(permit);

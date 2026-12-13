@@ -407,7 +407,15 @@ function booleanOption(value: unknown, name: string): void {
   if (typeof value !== 'boolean') throw new TypeError(`Invalid ${name}: expected a boolean.`);
 }
 
-function nonnegativeOption(value: unknown, name: string): void {
+/**
+ * Checks that an option is a finite nonnegative number.
+ *
+ * @internal
+ * @param value - The value given for the option.
+ * @param name - The option name the error message uses.
+ * @throws TypeError When the value is not a finite nonnegative number.
+ */
+export function nonnegativeOption(value: unknown, name: string): void {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     throw new TypeError(`Invalid ${name}: expected a finite nonnegative number.`);
   }

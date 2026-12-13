@@ -126,11 +126,12 @@ retry callbacks remain caller-owned and live; their defaults, interceptors and m
 state can still change.
 
 A supplied `apiContext` is copied into an independent SDK-owned context, preserving its initial
-permissions and selection. It no longer retains the supplied object's identity. Make later
-context changes through `permit.config.apiContext`. Concurrent first REST calls share one scope
-lookup per SDK. A failed initial lookup rejects its waiting calls and allows a later retry. Invalid
-hierarchical scope replies are rejected atomically, and late replies preserve explicit context
-changes.
+permissions and selection. It no longer retains the supplied object's identity. Seed known
+permissions with `_saveApiKeyAccessibleScope()` to skip the scope lookup; the SDK does not check
+them against the key. Make later context changes through `permit.config.apiContext`. Concurrent
+first REST calls share one scope lookup per SDK. A failed initial lookup rejects its waiting calls
+and allows a later retry. Invalid hierarchical scope replies are rejected atomically, and late
+replies preserve explicit context changes.
 
 ## Retry Configuration
 

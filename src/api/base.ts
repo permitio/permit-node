@@ -1,7 +1,12 @@
 import axios, { type AxiosError, type AxiosResponse } from 'axios';
 import { type Logger } from 'pino';
 
-import { type FactsSyncTimeoutPolicy, type IPermitConfig, withRedactedField } from '#src/config';
+import {
+  type FactsSyncTimeoutPolicy,
+  type IPermitConfig,
+  nonnegativeOption,
+  withRedactedField,
+} from '#src/config';
 import { APIKeysApi, Configuration, type ConfigurationParameters } from '#src/openapi/index';
 import { BASE_PATH, RequiredError } from '#src/openapi/base';
 import { SDK_VERSION } from '#src/version';
@@ -107,7 +112,8 @@ export interface IBasePaginationExtended {
    */
   perPage?: number;
   /**
-   * the total number of items
+   * whether to return the counted page, with the total item and page counts, instead of the rows
+   * (default: false)
    */
   includeTotalCount?: boolean;
 }
@@ -266,6 +272,7 @@ export interface IWaitForSync {
    * @param policy - Controls what happens when the timeout is reached during synchronization.
    * - 'ignore': Respond immediately when data update did not apply within the timeout period
    * - 'fail': Respond with 424 status code when data update did not apply within the timeout period
+   * @throws TypeError When `timeout` is neither null nor a finite nonnegative number.
    */
   waitForSync(timeout: number | null, policy?: FactsSyncTimeoutPolicy): this;
 }
@@ -300,6 +307,7 @@ export abstract class BaseFactsPermitAPI extends BasePermitApi implements IWaitF
   }
 
   public waitForSync(timeout: number | null, policy?: FactsSyncTimeoutPolicy): this {
+    if (timeout !== null) nonnegativeOption(timeout, 'waitForSync timeout');
     if (this.config.proxyFactsViaPdp) {
       const clone = this.clone();
       clone.openapiClientConfig.baseOptions.headers['X-Wait-Timeout'] =

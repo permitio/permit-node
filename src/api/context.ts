@@ -325,7 +325,10 @@ export class ApiContext {
   }
 
   /**
-   * Records validated API-key permissions for internal SDK use.
+   * Seeds the API key's known permissions, so a client given this context as `apiContext` skips
+   * the scope lookup, and so a context can be selected before it is passed. The SDK trusts these
+   * permissions without checking them against the key; the API refuses requests outside the key's
+   * real scope.
    *
    * @param org - Accessible organization key or ID.
    * @param project - Accessible project key or ID, if restricted to a project.

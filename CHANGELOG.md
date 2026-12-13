@@ -35,7 +35,8 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   Breaking: `log.json: false` now selects pretty text rather than the old JSON output.
   Update log parsers or use `log.json: true`. Pretty output writes synchronously; blocked stdout
   can delay the application. The default JSON destination is unchanged. A supplied
-  `axiosInstance` or `opaAxiosInstance` must come from axios 1.0.0 or later.
+  `axiosInstance` or `opaAxiosInstance` must come from axios 1.0.0 or later. `waitForSync()`
+  throws `TypeError` for a timeout that `factsSyncTimeout` refuses: `NaN`, negative or infinite.
 - **F2**: Freeze SDK settings and copy initial context while keeping caller transports live.
 - **E1**: Normalize PDP errors and preserve denial cardinality in non-throwing bulk results.
 - **E2**: Detach and bound REST/scope error data; remove raw request and error identity access.
