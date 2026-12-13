@@ -53,7 +53,8 @@ jobs:
           if [[ -f coverage/api-contracts/report.md ]]; then
             cat coverage/api-contracts/report.md >> "$GITHUB_STEP_SUMMARY"
           else
-            printf '%s\n' 'API contract inspection did not complete. Inspect the failed setup step.' >> "$GITHUB_STEP_SUMMARY"
+            msg='API contract inspection did not complete. Inspect the failed setup step.'
+            printf '%s\n' "$msg" >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Retain drift evidence
         if: ${{ !cancelled() }}

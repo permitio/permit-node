@@ -2153,11 +2153,11 @@
     }
   },
   "helpers": {
-    "permit.api.relationshipTuples.waitForSync": "Waits locally for requested propagation delay; performs no HTTP request.",
-    "permit.api.resourceInstances.waitForSync": "Waits locally for requested propagation delay; performs no HTTP request.",
-    "permit.api.roleAssignments.waitForSync": "Waits locally for requested propagation delay; performs no HTTP request.",
-    "permit.api.tenants.waitForSync": "Waits locally for requested propagation delay; performs no HTTP request.",
-    "permit.api.users.waitForSync": "Waits locally for requested propagation delay; performs no HTTP request."
+    "permit.api.relationshipTuples.waitForSync": "With proxyFactsViaPdp, returns a client copy whose later facts requests send X-Wait-Timeout, and X-Timeout-Policy when a policy is set, so the PDP waits; otherwise logs a warning and returns itself. Performs no HTTP request.",
+    "permit.api.resourceInstances.waitForSync": "With proxyFactsViaPdp, returns a client copy whose later facts requests send X-Wait-Timeout, and X-Timeout-Policy when a policy is set, so the PDP waits; otherwise logs a warning and returns itself. Performs no HTTP request.",
+    "permit.api.roleAssignments.waitForSync": "With proxyFactsViaPdp, returns a client copy whose later facts requests send X-Wait-Timeout, and X-Timeout-Policy when a policy is set, so the PDP waits; otherwise logs a warning and returns itself. Performs no HTTP request.",
+    "permit.api.tenants.waitForSync": "With proxyFactsViaPdp, returns a client copy whose later facts requests send X-Wait-Timeout, and X-Timeout-Policy when a policy is set, so the PDP waits; otherwise logs a warning and returns itself. Performs no HTTP request.",
+    "permit.api.users.waitForSync": "With proxyFactsViaPdp, returns a client copy whose later facts requests send X-Wait-Timeout, and X-Timeout-Policy when a policy is set, so the PDP waits; otherwise logs a warning and returns itself. Performs no HTTP request."
   },
   "sdkOnly": {
     "pdp-forwarding POST /v2/facts/{proj_id}/{env_id}/relationship_tuples/bulk": {

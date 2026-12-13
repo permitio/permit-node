@@ -70,6 +70,8 @@ test('counts complete source denominators while leaving parity and backend gaps 
   expect(report.realBackend.status).toBe('NOT_MEASURED');
   expect(report.operations).toHaveLength(307);
   expect(report.counts.publicHttpMethods).toBe(175);
+  expect(report.counts.generatedMethods).toBe(266);
+  expect(report.counts.generatedModels).toBe(408);
   expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(263);
   expect(report.operations.filter((op) => op.source === 'pdp-container')).toHaveLength(34);
   expect(report.operations.filter((op) => op.source === 'pdp-cloud')).toHaveLength(10);
@@ -128,12 +130,9 @@ test('exposes six API-key contracts directly while preserving supporting scope d
     expect(operation.coverage).toBe('exposed');
     expect(operation.decision).toMatchObject({ action: 'add', owner: 'PER-16949' });
   }
-  expect(report.operations).toHaveLength(307);
-  expect(report.counts.generatedMethods).toBe(266);
-  expect(report.counts.generatedModels).toBe(408);
 });
 
-test('exposes six direct invite operations without changing the source denominator', () => {
+test('exposes six direct invite operations, one method each', () => {
   const report = coverageReport(evidence());
   const names = ['approve', 'create', 'delete', 'get', 'list', 'update'];
   const methods = sdk.methods.filter((method) => method.name.startsWith('permit.api.userInvites.'));
@@ -150,9 +149,6 @@ test('exposes six direct invite operations without changing the source denominat
     expect(operation.methods).toHaveLength(1);
     expect(operation.decision).toMatchObject({ action: 'add', owner: 'PER-12882' });
   }
-  expect(report.operations).toHaveLength(307);
-  expect(report.counts.generatedMethods).toBe(266);
-  expect(report.counts.generatedModels).toBe(408);
 });
 
 test('exposes five dedicated user attribute schema operations with explicit ownership', () => {
@@ -176,9 +172,6 @@ test('exposes five dedicated user attribute schema operations with explicit owne
     expect(operation.methods[0].name).toContain('permit.api.userAttributes.');
     expect(operation.decision).toMatchObject({ action: 'add', owner: 'PER-16942' });
   }
-  expect(report.operations).toHaveLength(307);
-  expect(report.counts.generatedMethods).toBe(266);
-  expect(report.counts.generatedModels).toBe(408);
 });
 
 test('exposes the existing typed bulk role operation without inventing result counts', () => {
@@ -207,12 +200,9 @@ test('exposes the existing typed bulk role operation without inventing result co
       path: '/v2/schema/{proj_id}/{env_id}/bulk/roles',
     }),
   ]);
-  expect(report.operations).toHaveLength(307);
-  expect(report.counts.generatedMethods).toBe(266);
-  expect(report.counts.generatedModels).toBe(408);
 });
 
-test('exposes reviewed PDP discovery and filter composition, source denominators unchanged', () => {
+test('exposes reviewed PDP discovery and filter composition', () => {
   const report = coverageReport(evidence());
   for (const source of ['pdp-container', 'pdp-cloud']) {
     const authorized = report.operations.find(
@@ -232,9 +222,6 @@ test('exposes reviewed PDP discovery and filter composition, source denominators
   expect(sdk.methods.find((method) => method.name === 'permit.filterObjects').routes).toMatchObject(
     [{ method: 'POST', path: '/allowed/bulk', target: 'pdp', body: 'inputs' }],
   );
-  expect(report.operations).toHaveLength(307);
-  expect(report.counts.generatedMethods).toBe(266);
-  expect(report.counts.generatedModels).toBe(408);
 });
 
 test('exposes the adopted URL check only on its published container operation', () => {
@@ -251,7 +238,6 @@ test('exposes the adopted URL check only on its published container operation', 
   expect(sdk.methods.find((method) => method.name === 'permit.checkUrl').routes).toMatchObject([
     { method: 'POST', path: '/allowed_url', target: 'pdp', body: 'input' },
   ]);
-  expect(report.operations).toHaveLength(307);
 });
 
 test('extracts structural enforcement bodies through the compiler-verified JSON serializer', () => {
@@ -322,7 +308,6 @@ test('exposes dedicated local role pages through GET query options without a req
       '[id: string]: unknown;',
     ]),
   );
-  expect(report.operations).toHaveLength(307);
 });
 
 test('bypassing enforcement serialization remains a measured implementation change', () => {
@@ -849,6 +834,41 @@ test('fetches only allowlisted public documentation and supplies a deadline', as
   });
   expect(inventory.counts.operations).toBe(1);
 });
+
+/** Serves each committed source snapshot at its public URL after an optional edit. */
+function publishedSources(edit = () => {}) {
+  const requested = [];
+  const fetcher = async (url) => {
+    requested.push(url);
+    const record = provenance.sources.find((entry) => entry.url === url);
+    const document = readJson(join(root, record.file));
+    edit(record.name, document);
+    return new Response(JSON.stringify(document));
+  };
+  return { fetcher, requested };
+}
+
+test('live drift fetches both public sources and passes when they match', async () => {
+  const { fetcher, requested } = publishedSources();
+  const report = await inspectContracts({ root, live: true, fetcher });
+  expect(report).toMatchObject({ integrity: 'PASS', mode: 'public-source-drift' });
+  expect(requested.sort()).toEqual([
+    'https://api.permit.io/v2/openapi.json',
+    'https://cloudpdp.api.permit.io/openapi.json',
+  ]);
+}, 20_000);
+
+test('live drift fails on a removed published operation, not the pinned container', async () => {
+  const { fetcher } = publishedSources((name, document) => {
+    if (name === 'control-plane') delete document.paths['/v2/api-key/scope'].get;
+  });
+  const report = await inspectContracts({ root, live: true, fetcher });
+  expect(report.integrity).toBe('FAIL');
+  expect(report.failures).toContainEqual(
+    expect.objectContaining({ kind: 'denominator-drift', path: 'control-plane' }),
+  );
+  expect(report.failures.filter((entry) => entry.path.includes('pdp-container'))).toEqual([]);
+}, 20_000);
 
 test('invalid command input emits a report and exit code 2', async () => {
   const output = temporaryRoot();
