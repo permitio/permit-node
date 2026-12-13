@@ -276,6 +276,21 @@ test('does not schedule a retry whose delay exhausts the total timeout budget', 
   expect(timer).not.toHaveBeenCalled();
 });
 
+test('a retry budget under 1 ms ends the request instead of disabling the timeout', async () => {
+  const caller = axios.create({ timeout: 10 });
+  const request = vi.spyOn(caller, 'request');
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  caller.defaults.adapter = async (config) => {
+    now = 9.6;
+    throw failed(config, 'ERR_NETWORK');
+  };
+  await expect(owned(caller, { ...policy, maxRetries: 2 }).get('/slow')).rejects.toMatchObject({
+    code: 'ERR_NETWORK',
+  });
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
 test('rejects a nonboolean custom retry result instead of allowing a truthy value', async () => {
   const caller = axios.create();
   caller.defaults.adapter = async (config) => {

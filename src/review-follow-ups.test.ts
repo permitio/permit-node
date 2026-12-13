@@ -1,14 +1,10 @@
 import { readFileSync } from 'node:fs';
 
-import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import pino from 'pino';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { ConfigFactory } from '#src/config';
 import { Permit } from '#src/index';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
-import { createOwnedTransport } from '#src/utils/http-transport';
-import { resolveRetryConfig } from '#src/utils/retry';
 import { SDK_VERSION } from '#src/version';
 
 afterEach(() => {
@@ -39,25 +35,6 @@ test('a client can be created from the environment alone, without an options obj
 test('the SDK version header carries the package version', () => {
   const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   expect(SDK_VERSION).toBe(version);
-});
-
-test('a retry budget under 1 ms ends the request instead of disabling the timeout', async () => {
-  const caller = axios.create({ timeout: 10 });
-  const request = vi.spyOn(caller, 'request');
-  let now = 0;
-  caller.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
-    now = 9.6;
-    throw new AxiosError('transport failed', 'ERR_NETWORK', config);
-  };
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
-  const client = createOwnedTransport({
-    caller,
-    logger: pino({ level: 'silent' }),
-    retry: resolveRetryConfig({ maxRetries: 2, retryDelay: 0, maxDelay: 0 }),
-    name: 'test',
-  });
-  await expect(client.get('/slow')).rejects.toMatchObject({ code: 'ERR_NETWORK' });
-  expect(request).toHaveBeenCalledTimes(1);
 });
 
 test('resource relations list accepts a raw array as well as a paginated envelope', async () => {
