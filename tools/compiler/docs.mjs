@@ -1,14 +1,27 @@
 import { Application } from 'typedoc';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
-const args = process.argv.slice(2).filter((arg) => arg !== '--');
-const watch = args.includes('--watch');
-const outputIndex = args.indexOf('--out');
-const output = outputIndex === -1 ? 'docs' : args[outputIndex + 1];
-if (!output || output.startsWith('--')) throw new Error('--out requires an output directory.');
+const usage = 'Usage: node tools/compiler/docs.mjs [--watch] [--out DIR]';
+function options(args) {
+  try {
+    return parseArgs({
+      args,
+      options: {
+        watch: { type: 'boolean', default: false },
+        out: { type: 'string', default: 'docs' },
+      },
+    }).values;
+  } catch (error) {
+    throw new Error(`${error.message}\n${usage}`, { cause: error });
+  }
+}
+const { watch, out: output } = options(process.argv.slice(2).filter((arg) => arg !== '--'));
+if (!output) throw new Error(`--out requires an output directory.\n${usage}`);
 const app = await Application.bootstrapWithPlugins({ options: 'typedoc.json', watch });
 async function generate(project) {
+  app.validate(project);
   await app.generateDocs(project, output);
   const { auditPublicExports, checkReferenceLinks } = await import(
     pathToFileURL(resolve('scripts/public-reference.mjs')).href

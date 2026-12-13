@@ -75,7 +75,7 @@ export type IListRoleAssignmentsDetailed = Omit<
   resource?: string;
 };
 
-type RoleAssignmentListResult<Details, Counts> = Details extends true
+export type RoleAssignmentListResult<Details, Counts> = Details extends true
   ? Counts extends true
     ? PaginatedResultRoleAssignmentDetailedRead
     : RoleAssignmentDetailedRead[]

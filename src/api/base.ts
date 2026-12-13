@@ -118,10 +118,10 @@ export interface IBasePaginationExtended {
   includeTotalCount?: boolean;
 }
 
-type IPaginationForceIncludeTotal = IBasePaginationExtended & { includeTotalCount: true };
+export type IPaginationForceIncludeTotal = IBasePaginationExtended & { includeTotalCount: true };
 export type IPaginationExtended = IBasePaginationExtended | IPaginationForceIncludeTotal;
 
-type PaginationResult<Counts, Page, Rows> = Counts extends true ? Page : Rows;
+export type PaginationResult<Counts, Page, Rows> = Counts extends true ? Page : Rows;
 
 /**
  * The list() result for its `includeTotalCount` flag: `Y` (the counted page) for a literal `true`,

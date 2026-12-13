@@ -151,7 +151,7 @@ export interface TenantDetails {
   };
 }
 
-interface TenantPermissions {
+export interface TenantPermissions {
   permissions: string[];
   roles?: string[];
   tenant?: {
@@ -162,7 +162,7 @@ interface TenantPermissions {
   };
 }
 
-interface ResourcePermissions {
+export interface ResourcePermissions {
   permissions: string[];
   roles?: string[];
   resource?: {

@@ -8,7 +8,7 @@ export type FactsSyncTimeoutPolicy = 'ignore' | 'fail';
 
 const REDACTED = '[REDACTED]';
 
-interface ILoggerConfig {
+export interface ILoggerConfig {
   /**
    * Sets the log level configured for the Permit SDK Logger.
    */
@@ -25,7 +25,7 @@ interface ILoggerConfig {
   json: boolean;
 }
 
-interface IMultiTenancyConfig {
+export interface IMultiTenancyConfig {
   /**
    * the key of the default tenant to be used if {@link useDefaultTenantIfEmpty} is set.
    */

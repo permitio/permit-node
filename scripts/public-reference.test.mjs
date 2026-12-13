@@ -272,3 +272,54 @@ test('check:docs:fresh accepts docs/ built anywhere and rejects a TSDoc edit wit
     readFileSync(join(checkout, '.test-results/reference/interfaces/IRetryConfig.html'), 'utf8'),
   ).toContain('Retry settings edited without regenerating docs/.');
 }, 120_000);
+
+/** Runs the docs generator from a checkout copy with the given arguments. */
+function generateDocs(checkout, ...args) {
+  return spawnSync(process.execPath, [join(checkout, 'tools/compiler/docs.mjs'), ...args], {
+    cwd: checkout,
+    encoding: 'utf8',
+  });
+}
+
+test('docs generation fails when a documented type references a type missing from the root', () => {
+  const checkout = checkoutCopy();
+  const index = join(checkout, 'src/index.ts');
+  writeFileSync(
+    index,
+    readFileSync(index, 'utf8') +
+      '\ninterface UnlistedShape {\n  value: string;\n}\n' +
+      'export interface IListedShape {\n  shape: UnlistedShape;\n}\n',
+  );
+  const result = generateDocs(checkout, '--out', join(checkout, '.test-results/reference'));
+  expect(result.status).toBe(1);
+  expect(result.stdout + result.stderr).toMatch(
+    /UnlistedShape, defined in \S+, is referenced by IListedShape\.shape but not included/,
+  );
+}, 60_000);
+
+test('docs generation writes --out=DIR there and leaves docs/ untouched', () => {
+  const checkout = checkoutCopy();
+  const preview = join(checkout, '.test-results/reference');
+  const result = generateDocs(checkout, `--out=${preview}`);
+  expect(result.status, result.stderr).toBe(0);
+  expect(existsSync(join(preview, 'index.html'))).toBe(true);
+  expect(existsSync(join(checkout, 'docs'))).toBe(false);
+}, 60_000);
+
+test('docs generation rejects arguments other than --watch and --out DIR', () => {
+  const checkout = checkoutCopy();
+  for (const args of [
+    ['--outt', 'preview'],
+    ['preview'],
+    ['--out'],
+    ['--out='],
+    ['--out', '--watch'],
+  ]) {
+    const result = generateDocs(checkout, ...args);
+    expect(result.status, args.join(' ')).toBe(1);
+    expect(result.stderr, args.join(' ')).toContain(
+      'Usage: node tools/compiler/docs.mjs [--watch] [--out DIR]',
+    );
+    expect(existsSync(join(checkout, 'docs')), args.join(' ')).toBe(false);
+  }
+}, 60_000);

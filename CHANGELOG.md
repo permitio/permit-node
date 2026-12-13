@@ -92,6 +92,11 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   method input/result types. `ApiContextLevel` and `PermitContextChangeError` are also named root
   exports. Generate linked group reference pages and validate local reference targets; building
   documentation does not publish the candidate.
+- Export the types that exported types reference, so each has a reference page: `ILoggerConfig`,
+  `IMultiTenancyConfig`, `TenantPermissions`, `ResourcePermissions`, `Dict`, the pagination and
+  role-assignment list helpers, and 45 generated models, including the `Engine`, `ErrorCode`,
+  `InviteStatus`, `OnboardingStep`, `SearchOperator` and `UserStatus` values. Documentation
+  generation now fails when an exported type references one that is not exported.
 - `new Permit()` works without an options object, reading every setting from the environment, and
   a nested `log` or `multiTenancy` field left `undefined` keeps its default, as in 2.x. The
   `IPermitOptions` type accepts that `undefined` under `exactOptionalPropertyTypes`.

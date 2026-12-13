@@ -118,7 +118,8 @@ Markdown edit it reflects: the reference copies README and the files it links in
 Keep generated documentation out of unrelated changes. The reference leaves out source file
 locations, so every checkout builds the same files and moving code needs no regeneration.
 Use `pnpm run docs -- --out /absolute/output/path` to inspect output without replacing tracked docs.
-Generation fails on missing root method contracts, API group navigation/member links and broken
+Generation fails on TypeDoc warnings, including an exported type that references one the root does
+not export, and on missing root method contracts, API group navigation/member links and broken
 local files, fragments or media assets. `pnpm run check:docs` checks an existing output tree;
 pass an absolute output directory to check a preview. These checks do not fetch external links
 or publish the reference. Root API exports determine the grouped interface inventory.

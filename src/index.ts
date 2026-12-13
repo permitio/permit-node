@@ -33,7 +33,13 @@ import { resolveRetryConfig } from '#src/utils/retry';
 
 // exported interfaces
 export * from '#src/api/index';
-export { type IPermitConfig, type IPermitOptions, type FactsSyncTimeoutPolicy } from '#src/config';
+export {
+  type IPermitConfig,
+  type IPermitOptions,
+  type FactsSyncTimeoutPolicy,
+  type ILoggerConfig,
+  type IMultiTenancyConfig,
+} from '#src/config';
 export {
   type IUser,
   type ICheckQuery,
@@ -46,6 +52,8 @@ export {
   type ILocalRoleAssignment,
   type ILocalRoleAssignmentsQuery,
   type TenantDetails,
+  type TenantPermissions,
+  type ResourcePermissions,
 } from '#src/enforcement/interfaces';
 export {
   PermitConnectionError,
@@ -67,6 +75,7 @@ export {
 } from '#src/api/context';
 export { PermitApiError, type FormattedAxiosError } from '#src/api/base';
 export { type IRetryConfig, type RetryConditionFn, RETRYABLE_STATUS_CODES } from '#src/utils/retry';
+export { type Dict } from '#src/utils/dict';
 
 export interface IPermitClient extends IEnforcer {
   /**
