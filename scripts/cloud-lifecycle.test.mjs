@@ -449,14 +449,23 @@ test.each([
   expect(f.calls).toEqual([]);
 });
 
-test.each(['commit', 'runAttempt', 'repository'])(
-  'a %s mismatch in copied state refuses broad-key use',
-  async (field) => {
+test.each([
+  ['commit', 'b'.repeat(40), '1'],
+  ['repository', 'foreign/repo', '1'],
+  ['workflowRef', 'permitio/permit-node/.github/workflows/ci.yaml@refs/heads/foreign', '1'],
+  ['runId', '124', '1'],
+  ['runAttempt', '0', '1'],
+  ['runAttempt', '01', '1'],
+  ['runAttempt', '1000000000', '9999999999'],
+])(
+  'copied state whose %s is %j refuses broad-key use at attempt %s',
+  async (field, value, attempt) => {
     const f = boundary();
     await setup(f);
     const state = f.read('state.json');
-    state.ci[field] = 'foreign-value';
+    state.ci[field] = value;
     f.writeState(state);
+    f.env.GITHUB_RUN_ATTEMPT = attempt;
     const before = f.calls.length;
     await expect(handoffTrustedCloud({ ...f, mask: () => {} })).rejects.toThrow('handoff failed');
     expect(f.lines).toEqual([]);
