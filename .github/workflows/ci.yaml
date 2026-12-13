@@ -89,7 +89,7 @@ jobs:
       # job, so later steps can read them (passwordless sudo). Step order only keeps
       # PROJECT_API_KEY and CI_PROJECT_ID out of the environment of later steps: they
       # are mapped only in the next two steps, which run before checkout. The residual
-      # risk is tracked in PER-20903.
+      # risk is accepted for the job.
       - name: Provision temp Permit env
         id: provision
         if: env.BACKEND_REQUIRED == 'true'
@@ -447,7 +447,7 @@ jobs:
               );
               return 1;
             }
-            console.log(`::add-mask::${secret}`);
+            console.log(`::add-mask::${secret.replaceAll('%', '%25')}`);
             appendGithubOutput({ file: env.GITHUB_OUTPUT, name: 'api_key', value: secret });
             return 0;
           }
@@ -529,10 +529,12 @@ jobs:
           API_TIER: prod
           # The project-level environment test needs a project-scoped key. It
           # is skipped, with the reason in the report, while this secret is
-          # unset, because the env key above is scoped to one environment. On
-          # same-repo runs this step hands the project-level key to PR and dependency
-          # code, which runs in this job. Tracked in PER-16569.
-          PROJECT_PDP_API_KEY: ${{ secrets.PROJECT_PDP_API_KEY }}
+          # unset, because the env key above is scoped to one environment. The
+          # key is mapped only on push runs: pull request code runs in this step,
+          # so a PR or a dependency it adds could read a key that can create and
+          # delete environments.
+          PROJECT_PDP_API_KEY: >-
+            ${{ github.event_name == 'push' && secrets.PROJECT_PDP_API_KEY || '' }}
         run: pnpm test:integration
 
       - name: Run e2e tests

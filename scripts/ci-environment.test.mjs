@@ -137,6 +137,15 @@ test('fetch-key masks the secret before recording it as api_key', async () => {
   expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`\n${canary}\n`);
 });
 
+test('fetch-key escapes percent signs in the mask so the runner matches the raw key', async () => {
+  const output = captureConsole();
+  const env = environment({ ENV_ID: 'env-uuid' });
+  const { fetch } = fakeFetch(() => json({ secret: 'key%25value' }, 200));
+  expect(await fetchEnvironmentKey({ env, fetch })).toBe(0);
+  expect(output.logs()).toEqual(['::add-mask::key%2525value']);
+  expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain('\nkey%25value\n');
+});
+
 test('fetch-key retries a transient 503 and then succeeds', async () => {
   const output = captureConsole();
   const env = environment({ ENV_ID: 'env-uuid' });

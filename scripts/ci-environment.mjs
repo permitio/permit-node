@@ -93,7 +93,7 @@ export async function fetchEnvironmentKey({ env, fetch, retryDelayMs = 1000 }) {
     console.error(`::error::The API key response for env ${env.ENV_KEY} has no usable secret.`);
     return 1;
   }
-  console.log(`::add-mask::${secret}`);
+  console.log(`::add-mask::${secret.replaceAll('%', '%25')}`);
   appendGithubOutput({ file: env.GITHUB_OUTPUT, name: 'api_key', value: secret });
   return 0;
 }

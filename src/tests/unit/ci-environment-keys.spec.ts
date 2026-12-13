@@ -37,6 +37,13 @@ const jobSteps = Object.entries(workflow.jobs).flatMap(([job, value]) =>
   (value.steps ?? []).map((step) => ({ job, step })),
 );
 
+// Names of the steps whose env passes the repository secret behind `name` straight through.
+function stepsReceiving(name: string): (string | undefined)[] {
+  return jobSteps
+    .filter(({ step }) => step.env?.[name] === `\${{ secrets.${secretFor.get(name)} }}`)
+    .map(({ step }) => step.name);
+}
+
 // Names the project key variables a run block reads: a shell or JavaScript read, not a mention.
 function projectKeysRead(run: string): string[] {
   return [...run.matchAll(/(?:\$\{?|\benv\.)(PROJECT_ID|PROJECT_API_KEY)\b/gu)].flatMap(
@@ -68,6 +75,25 @@ describe('CI environment secrets', () => {
         .map((name) => `${job} / ${step.name ?? '(unnamed)'} reads ${name} without mapping it`),
     );
     expect(unmapped).toStrictEqual([]);
+  });
+
+  it('map each project key only in the steps that pass it to the cloud scripts', () => {
+    expect(stepsReceiving('PROJECT_API_KEY')).toStrictEqual([
+      'Provision temp Permit env',
+      'Fetch env API key',
+      'Delete temp Permit envs',
+      'Provision and verify public cloud fixture before checkout',
+      'Verify owned scope and mask environment key before checkout',
+      'Verify every owned child and physical parent before cascade deletion',
+    ]);
+    expect(stepsReceiving('PROJECT_ID')).toStrictEqual(stepsReceiving('PROJECT_API_KEY'));
+  });
+
+  it('map the project-level PDP key only on push runs, never on pull requests', () => {
+    const integration = jobSteps.find(({ step }) => step.name === 'Run integration tests');
+    expect(integration?.step.env?.['PROJECT_PDP_API_KEY']).toBe(
+      `\${{ github.event_name == 'push' && secrets.PROJECT_PDP_API_KEY || '' }}`,
+    );
   });
 
   it('give the project-level PDP key to the integration test step alone', () => {
