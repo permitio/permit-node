@@ -19,9 +19,11 @@ pnpm verify
 fixture guard. `openapitools.json` pins generator 7.25.0. Both commands verify its recorded JAR
 SHA-256 before invoking the generator. If the archive is missing, they download that exact version
 from Maven Central and verify its bytes before caching or execution. The verified archive is cached at
-`node_modules/.cache/openapi-generator/7.25.0.jar` and invoked directly with Java 17, using
-`JAVA_HOME/bin/java` when `JAVA_HOME` is set or `java` from `PATH` otherwise. Both commands
-validate the prepared schema; neither skips validation.
+`node_modules/.cache/openapi-generator/7.25.0.jar` and invoked directly with
+`JAVA_HOME/bin/java` when `JAVA_HOME` is set or `java` from `PATH` otherwise. The scripts do
+not check the Java version; CI pins Java 17 and its `check:openapi` run rejects committed output
+that differs from its own generation. Both commands validate the prepared schema; neither skips
+validation.
 The normalizer applies strict compiler-compatible imports and annotations before Oxfmt. Generation
 checks all model shapes and the TypeScript 7 SDK build before replacing the previous generated tree.
 A failure leaves the previous tree intact. Only generated TypeScript files are installed, so stale
@@ -87,13 +89,25 @@ snapshot and its provenance remain unchanged. Strict consumers cover nullable ne
 and retain negative controls for required fields, engine payloads and request inputs.
 [PER-16342] tracks the backend schema fix for all 71 fields.
 
+The environment copy task has a separate checked read correction. Exactly
+`TaskResult_EnvironmentRead_.result` and `.error` gain a null branch, preserving their original
+metadata, optionality, referenced models and required `task_id`/`status`. The official
+[background-task examples at permitio/docs 6ec47cd3f04da6fa1bc9d48226ccbe781b304f77](https://github.com/permitio/docs/blob/6ec47cd3f04da6fa1bc9d48226ccbe781b304f77/docs/api/background-tasks.mdx)
+show null result/error for processing and null result for failure. The captured snapshot and its
+provenance stay unchanged. The correction refuses source-shape drift or new direct/transitive
+request uses, including supplemental operations. Other task-result schemas are unchanged.
+Generated shape controls reject lost null branches, changed requiredness and collapsed types.
+[PER-16342] tracks the backend schema fix.
+
 ## Generator adaptations and unresolved source contracts
 
 The small `model.mustache` override adds dispatch to `modelAnyOf.mustache`, which emits TypeScript
 unions. The rest of the template comes from generator 7.25.0. Without this change, array-or-page
-responses lose their array branch and the proxy secret becomes an empty interface. A checked
-post-generation repair restores `CallbacksInner` to `string | [string, OPALHttpFetcherConfig]`;
-the generator otherwise widens the tuple to `Array<any>`. Both defects have negative regressions.
+responses lose their array branch and the proxy secret becomes an empty interface. The shape guard
+compares every multi-branch union this template emits, including the public `RawData` audit
+payloads, with its reviewed branches. A checked post-generation repair restores `CallbacksInner`
+to `string | [string, OPALHttpFetcherConfig]`; the generator otherwise widens the tuple to
+`Array<any>`. Both defects have negative regressions.
 A second checked repair preserves the SDK's explicit API/PDP base-path precedence over an injected
 Axios instance's default `baseURL`. The new upstream helper would otherwise send requests to the
 instance default. Actual-request tests cover scope discovery, REST facts and proxied facts routing.
@@ -142,15 +156,5 @@ contracts before replacing `permit-api.json`. Update the capture date, hash and 
 needed. Run regeneration, the two-generation comparison, the historical fixture guard and
 `pnpm verify`. Review generated additions/removals and update the migration inventory. Do not
 update expectations merely to accept a degraded type.
-
-The environment copy task has a separate checked read correction. Exactly
-`TaskResult_EnvironmentRead_.result` and `.error` gain a null branch, preserving their original
-metadata, optionality, referenced models and required `task_id`/`status`. The official
-[background-task examples at permitio/docs 6ec47cd3f04da6fa1bc9d48226ccbe781b304f77](https://github.com/permitio/docs/blob/6ec47cd3f04da6fa1bc9d48226ccbe781b304f77/docs/api/background-tasks.mdx)
-show null result/error for processing and null result for failure. The captured snapshot and its
-provenance stay unchanged. The correction refuses source-shape drift or new direct/transitive
-request uses, including supplemental operations. Other task-result schemas are unchanged.
-Generated shape controls reject lost null branches, changed requiredness and collapsed types.
-[PER-16342] tracks the backend schema fix.
 
 [PER-16342]: https://linear.app/permit/issue/PER-16342

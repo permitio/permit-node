@@ -58,7 +58,6 @@ test.each([false, true])(
       `/* eslint-disable */
 // @ts-ignore
 import { Model, Unused } from './model';
-import { AxiosInstance, AxiosResponse } from 'axios';
 /**
  * Stored API configuration.${'  '}
  * @export
@@ -70,12 +69,7 @@ export class Configuration {
 }
 export class RequiredError extends Error { name: 'RequiredError' = 'RequiredError'; }
 export function read(model: Model): Model { return model; }
-export function header(headers?: Record<string, string>) { return headers?.contentType; }
-export const createRequestFunction = function (globalAxios: AxiosInstance) {
-  return <T = unknown, R = AxiosResponse<T>>(axios: AxiosInstance = globalAxios) => {
-    return axios.request<T, R>({ url: '/fixture' });
-  };
-};`,
+export function header(headers?: Record<string, string>) { return headers?.contentType; }`,
     );
     normalizeOpenApi(root);
     const normalized = readFileSync(file, 'utf8');
@@ -93,7 +87,6 @@ export const createRequestFunction = function (globalAxios: AxiosInstance) {
     expect(result.status, result.stdout + result.stderr).toBe(0);
     const declaration = readFileSync(join(root, 'build/api.d.ts'), 'utf8');
     expect(declaration).toContain('read(model: Model): Model');
-    expect(declaration).toContain('ReturnType<typeof globalAxios.request<T, R>>');
     normalizeOpenApi(root);
     expect(readFileSync(file, 'utf8')).toBe(normalized);
   },

@@ -219,6 +219,7 @@ test('uses the repository pin from another directory and relative paths with spa
   const result = run(dir, { TMPDIR: dir });
   expect(result.status, result.output).toBe(0);
   expect(result.output).toMatch(/7\.25\.0/);
+  expect(result.output).toMatch(/36 property shapes and 24 field requiredness checks verified/);
   const invocation = JSON.parse(readFileSync(join(dir, 'invocation.json'), 'utf8'));
   expect(invocation.pwd).toBe(dir);
   expect(invocation.initCwd).toBe(dir);
@@ -334,6 +335,17 @@ test('rejects lost OpenAPI 3.1 nullability', () => {
     'codegen-probe.ts': cleanTypes['codegen-probe.ts'].replace('string | null', 'string'),
   };
   fails(setup({ types }), /nullable_string/);
+});
+
+test('checks corrected production read models in fixture mode', () => {
+  const types = {
+    ...cleanTypes,
+    'apikey-scope-read.ts': cleanTypes['apikey-scope-read.ts'].replace(
+      'project_id?: string | null',
+      'project_id?: string',
+    ),
+  };
+  fails(setup({ types }), /apikey-scope-read\.ts:project_id: expected string\|null/);
 });
 
 test('rejects Set output for the monthly tenants JSON array', () => {
@@ -461,6 +473,21 @@ test('rejects an unexpected successful generator warning', () => {
   );
 });
 
+test('accepts each reviewed generator warning in its logged form', () => {
+  const warning = [
+    'OpenAPI 3.1 support is still in beta. To report an issue related to 3.1 spec, please kindly ' +
+      'open an issue in the Github repo: https://github.com/openAPITools/openapi-generator.',
+    'Failed to get the schema name: null',
+    'Object (model name matches existing language type) cannot be used as a model name. ' +
+      'Renamed to ModelObject',
+  ]
+    .map((message) => `[main] WARN  o.o.codegen.DefaultCodegen - ${message}`)
+    .join('\n');
+  const result = run(setup({ warning }));
+  expect(result.status, result.output).toBe(0);
+  expect(result.output).toMatch(/codegen guard OK/);
+});
+
 test('does not accept a known diagnostic promoted to an error', () => {
   fails(
     setup({ warning: '[main] ERROR Failed to get the schema name: null' }),
@@ -506,77 +533,3 @@ test('rejects changed generic return code instead of concealing its type', () =>
   );
   fails(dir, /Generated Axios return type changed/);
 });
-
-test.each(['project_id', 'environment_id'])(
-  'rejects lost API-key scope %s nullability in generated output',
-  (field) => {
-    const types = {
-      ...cleanTypes,
-      'apikey-scope-read.ts': cleanTypes['apikey-scope-read.ts'].replace(
-        `${field}?: string | null`,
-        `${field}?: string`,
-      ),
-    };
-    fails(setup({ types }), new RegExp(`apikey-scope-read\\.ts:${field}: expected string\\|null`));
-  },
-);
-test.each(['organization_id', 'project_id', 'environment_id'])(
-  'rejects changed API-key scope %s requiredness in generated output',
-  (field) => {
-    const original = cleanTypes['apikey-scope-read.ts'];
-    const types = {
-      ...cleanTypes,
-      'apikey-scope-read.ts':
-        field === 'organization_id'
-          ? original.replace('organization_id:', 'organization_id?:')
-          : original.replace(`${field}?:`, `${field}:`),
-    };
-    fails(setup({ types }), new RegExp(`apikey-scope-read\\.ts:${field}: expected .* field`));
-  },
-);
-
-test.each([
-  ...[
-    'project_id',
-    'environment_id',
-    'object_type',
-    'access_level',
-    'name',
-    'secret',
-    'created_by_member',
-    'last_used_at',
-    'env',
-    'project',
-  ].map((field) => ['apikey-read.ts', field]),
-  ['paginated-result-apikey-read.ts', 'page_count'],
-])('rejects lost %s:%s readonly nullability in generated output', (file, field) => {
-  const types = {
-    ...cleanTypes,
-    [file]: cleanTypes[file].replace(new RegExp(`(${field}\\?: [^;]+) \\| null;`), '$1;'),
-  };
-  fails(setup({ types }), new RegExp(`${file}:${field}: expected`));
-});
-
-for (const field of ['result', 'error']) {
-  test(`rejects lost environment task ${field} nullability at the generator boundary`, () => {
-    const file = 'task-result-environment-read.ts';
-    const types = {
-      ...cleanTypes,
-      [file]: cleanTypes[file].replace(new RegExp(`(${field}\\?: [^;]+) \\| null;`), '$1;'),
-    };
-    fails(setup({ types }), new RegExp(`${file}:${field}: expected`));
-  });
-}
-for (const field of ['task_id', 'status', 'result', 'error']) {
-  test(`rejects changed environment task ${field} requiredness at the generator boundary`, () => {
-    const file = 'task-result-environment-read.ts';
-    const original = cleanTypes[file];
-    const types = {
-      ...cleanTypes,
-      [file]: ['result', 'error'].includes(field)
-        ? original.replace(`${field}?:`, `${field}:`)
-        : original.replace(`${field}:`, `${field}?:`),
-    };
-    fails(setup({ types }), new RegExp(`${file}:${field}: expected .* field`));
-  });
-}

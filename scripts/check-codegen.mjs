@@ -24,10 +24,10 @@ try {
   await generateOpenApi({ root, input, output: generated });
   const types = join(generated, generatorOptions(root).additionalProperties.modelPackage);
   const files = readdirSync(types).filter((file) => file.endsWith('.ts'));
-  await assertModelShapes(types, files, { fixture: true });
+  const { shapes, requiredness } = await assertModelShapes(types, files, { fixture: true });
   console.log(
     `codegen guard OK - generator ${pin}; ${files.length} models checked for unexpected any; ` +
-      '32 property shapes and 20 field requiredness checks verified',
+      `${shapes} property shapes and ${requiredness} field requiredness checks verified`,
   );
 } catch (error) {
   console.error(`codegen guard FAILED (generator ${pin}):\n${error.message}`);

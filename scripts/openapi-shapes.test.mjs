@@ -17,7 +17,10 @@ function temporaryModels() {
 }
 
 test('accepts every current model including exact unconstrained source fields', async () => {
-  await expect(assertModelShapes(types, readdirSync(types))).resolves.toBeUndefined();
+  await expect(assertModelShapes(types, readdirSync(types))).resolves.toEqual({
+    shapes: 32,
+    requiredness: 24,
+  });
 });
 
 for (const [file, source, pattern] of [
@@ -38,6 +41,11 @@ for (const [file, source, pattern] of [
     /monthly-usage.ts:monthly_tenants: expected Array<string>, got Set<string>/,
   ],
   ['data.ts', 'export type Data = any;', /data.ts.*any/],
+  [
+    'raw-data.ts',
+    'export interface RawData { decision_id: string; input?: any; result?: any; context?: any; }',
+    /raw-data\.ts:input: unexpected any[\s\S]*raw-data\.ts: expected union AVPEngineDecisionLog\|/,
+  ],
 ]) {
   test(`rejects the previous generator degradation in ${file}`, async () => {
     const path = temporaryModels();

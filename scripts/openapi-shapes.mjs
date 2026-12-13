@@ -18,12 +18,6 @@ const FREE_FORM = new Set([
   'opaengine-decision-log.ts:input',
   'opaengine-decision-log.ts:result',
   'opalhttp-fetcher-config.ts:data',
-  'raw-data.ts:input',
-  'raw-data.ts:result',
-  'raw-data.ts:context',
-  'raw-data1.ts:input',
-  'raw-data1.ts:result',
-  'raw-data1.ts:context',
 ]);
 const EXPECTED = {
   'task-result-environment-read.ts:task_id': 'string',
@@ -93,7 +87,25 @@ const OPTIONAL = {
   'apikey-scope-read.ts:environment_id': true,
 };
 
+// Every multi-branch alias that openapi/templates/modelAnyOf.mustache emits, compared exactly.
 const UNIONS = {
+  'raw-data.ts':
+    'AVPEngineDecisionLog|DummyEngineModel|GenericEngineDecisionLog|OPAEngineDecisionLog',
+  'raw-data1.ts':
+    'AVPEngineDecisionLog|DummyEngineModel|GenericEngineDecisionLog|OPAEngineDecisionLog',
+  'roles.ts': 'Array<ResourceRoleRead>|PaginatedResultResourceRoleRead',
+  'roles1.ts': 'Array<RoleRead>|PaginatedResultRoleRead',
+  'environment-object.ts': 'EnvironmentObj|object',
+  'organization-object.ts': 'OrganizationObj|object',
+  'pdp-config-object.ts': 'PdpConfigObj|object',
+  'project-object.ts': 'ProjectObj|object',
+  'data.ts': 'Array<JSONPatchAction>|Array<any>|object',
+  'location-inner.ts': 'number|string',
+  'settings-value.ts': 'boolean|number|string',
+  'response-get-all-data-v2-internal-opal-data-org-id-proj-id-env-id-get.ts':
+    'DataGeneratorLibSchemasSchemaOpalDataFullData|PermitBackendSchemasSchemaOpalDataFullData',
+  ['response-elements-create-user-v2-elements-proj-id-env-id-config-' +
+  'elements-config-id-data-users-post.ts']: 'ElementsUserInviteRead|UserRead',
   'response-list-condition-sets-v2-schema-proj-id-env-id-condition-sets-get.ts':
     'Array<ConditionSetRead>|PaginatedResultConditionSetRead',
   'response-list-tenants-v2-facts-proj-id-env-id-tenants-get.ts':
@@ -115,6 +127,15 @@ const UNIONS = {
   'callbacks-inner.ts': 'string|[string,OPALHttpFetcherConfig]',
 };
 
+/**
+ * Checks generated models for lost names, nullability, requiredness and union branches.
+ *
+ * @param typesDir - Directory containing the generated model files.
+ * @param files - Model file names to parse.
+ * @param options - Set fixture for the historical fixture, which adds probes and skips unions.
+ * @returns The number of property shape and requiredness checks performed.
+ * @throws If a model is invalid TypeScript or any shape differs from its reviewed form.
+ */
 export async function assertModelShapes(typesDir, files, { fixture = false } = {}) {
   let ts;
   try {
@@ -152,7 +173,7 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
       if (
         ts.isTypeAliasDeclaration(declaration) &&
         containsAny(declaration.type) &&
-        !(file === 'data.ts' && aliases.get(file) === 'Array<JSONPatchAction>|Array<any>|object')
+        !(file === 'data.ts' && aliases.get(file) === UNIONS['data.ts'])
       ) {
         problems.push(`${file}: unexpected any in type alias ${declaration.name.text}`);
       }
@@ -173,8 +194,10 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
       }
     }
   }
+  let shapes = 0;
   for (const [key, expected] of Object.entries(EXPECTED)) {
     if (key.startsWith('codegen-probe.ts:') && !fixture) continue;
+    shapes += 1;
     if (properties.get(key) !== expected) {
       problems.push(`${key}: expected ${expected}, got ${properties.get(key) ?? 'missing'}`);
     }
@@ -197,4 +220,5 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
         'Inspect the fixture and models before changing the generator pin or expectations.',
     );
   }
+  return { shapes, requiredness: Object.keys(OPTIONAL).length };
 }

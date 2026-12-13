@@ -9,7 +9,6 @@
   },
   "generator": "7.25.0",
   "generatorSha256": "41ce4f6b07f196676439d710759fa1ced7a08066d06ff1bf314681470289efae",
-  "javaMajor": 17,
   "elementsLogin": {
     "capturedAt": "2026-09-30",
     "source": "Existing Elements login route and schemas verified against backend OpenAPI",

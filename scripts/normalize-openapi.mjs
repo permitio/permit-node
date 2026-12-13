@@ -112,7 +112,7 @@ export function normalizeOpenApi(root = process.cwd()) {
         });
       }
     }
-    const annotateRequest = (node) => {
+    const annotateLiteral = (node) => {
       if (
         ts.isPropertyDeclaration(node) &&
         node.type &&
@@ -125,23 +125,9 @@ export function normalizeOpenApi(root = process.cwd()) {
         edits.push({ start: node.name.end, length: node.type.end - node.name.end, newText: '' });
         edits.push({ start: node.initializer.end, length: 0, newText: ' as const' });
       }
-      if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'createRequestFunction') {
-        const visit = (child) => {
-          if (ts.isArrowFunction(child) && !child.type) {
-            edits.push({
-              start: child.equalsGreaterThanToken.getStart(source),
-              length: 0,
-              newText: ': ReturnType<typeof globalAxios.request<T, R>> ',
-            });
-          } else {
-            ts.forEachChild(child, visit);
-          }
-        };
-        ts.forEachChild(node, visit);
-      }
-      ts.forEachChild(node, annotateRequest);
+      ts.forEachChild(node, annotateLiteral);
     };
-    annotateRequest(source);
+    annotateLiteral(source);
     let text = readFileSync(file, 'utf8');
     for (const edit of edits.sort((a, b) => b.start - a.start)) {
       text = text.slice(0, edit.start) + edit.newText + text.slice(edit.start + edit.length);
