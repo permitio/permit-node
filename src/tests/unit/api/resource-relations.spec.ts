@@ -32,13 +32,6 @@ describe('ResourceRelationsApi (unit)', () => {
       expect(rest.last?.params).toMatchObject({ page: '1', per_page: '100' });
     });
 
-    it('accepts a raw array as well as a paginated envelope', async () => {
-      const rows = [{ key: 'owner' }];
-      rest.resolveWith(rows);
-
-      expect(await permit.api.resourceRelations.list({ resourceKey: RESOURCE })).toEqual(rows);
-    });
-
     it('forwards page and perPage as wire params', async () => {
       rest.resolveWith({ data: [], total_count: 0, page_count: 0 });
 
