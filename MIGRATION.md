@@ -274,7 +274,8 @@ try {
 ```
 
 With `throwOnError: false`, check failure returns `false`, bulk failure returns one `false` per
-input rather than `[]`, permissions return `{}`, and all-tenants return `[]`. These are denial
+input rather than `[]`, permissions return `{}`, and `checkAllTenants()` returns `[]` where 2.x
+always rejected; it has no per-call options and follows the SDK setting. These are denial
 fallbacks, not proof a policy denied a healthy request. New discovery exceptions are covered in N3.
 A per-call `timeout` that is not whole milliseconds from 0 to 2147483647, such as `0.5`, rejects
 with `PermitError` before any request in either mode. A `bulkCheck()` slot without a string

@@ -376,8 +376,22 @@ export class Permit implements IPermitClient {
   }
 
   /**
-   * Get all tenants available in the system.
-   * @returns An array of TenantDetails representing all tenants.
+   * Lists the tenants in which the user may perform the action on the resource. The resource is
+   * not pinned to the default tenant. There are no per-call options: the SDK `throwOnError` and
+   * `timeout` settings apply.
+   *
+   * @param user - User key or attributes.
+   * @param action - Action to evaluate.
+   * @param resource - Resource type, type:key string, or resource attributes.
+   * @param context - Request context overriding existing global context.
+   * @param sdk - `X-Permit-Sdk-Language` header value; defaults to `node`.
+   * @returns The tenants that allow the action, or [] on any failure when the SDK `throwOnError`
+   *   is false.
+   * @throws {@link PermitError} for an invalid resource string or input that cannot be
+   *   JSON-serialized, in throwing mode.
+   * @throws {@link PermitConnectionError} if the PDP cannot be reached, in throwing mode.
+   * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response
+   *   body, in throwing mode.
    */
   public async checkAllTenants(
     user: IUser | string,

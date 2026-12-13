@@ -133,6 +133,8 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   reached the PDP as a check without its user, action or resource. A `checks` value that is not an
   array raises `PermitError` in either mode; in 2.x `null` threw a raw `TypeError`, or returned
   `[]` with `throwOnError: false`.
+- **E1**: `checkAllTenants()` follows the SDK `throwOnError` setting: with `false` it logs a failure
+  and returns `[]`. It has no per-call options. In 2.x it always rejected.
 - **F2**: `util.inspect()` and `JSON.stringify()` show the configured token, and the generated
   clients' access token, as `[REDACTED]`; `permit.config.token` still reads it. Only these two
   redact: a spread copy of `permit.config`, `Object.entries()`, `console.table()`,
