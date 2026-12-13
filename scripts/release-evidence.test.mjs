@@ -773,6 +773,7 @@ test('extracts all actual SDK/source entries with case-independent hashing', asy
     'commonjs.mock-pdp.local-role-assignments-invalid',
     'mock-pdp.local-role-assignments-errors',
     'mock-pdp.local-role-assignments-invalid',
+    'mock-pdp.whole-ms-timeouts',
     'pdp.local-role-assignments-filters-pagination',
     'pdp.local-role-assignments-removal',
     'wire.permit.getLocalRoleAssignments.commonjs',
@@ -783,13 +784,17 @@ test('extracts all actual SDK/source entries with case-independent hashing', asy
     'mock-pdp',
     'mock-pdp',
     'mock-pdp',
+    'mock-pdp',
     'pdp',
     'pdp',
     'wire',
     'wire',
   ]);
+  const localOperation = ['pdp-container GET /local/role_assignments'];
   for (const entry of localCases)
-    expect(entry.operationKeys).toEqual(['pdp-container GET /local/role_assignments']);
+    expect(entry.operationKeys).toEqual(
+      entry.id === 'mock-pdp.whole-ms-timeouts' ? [] : localOperation,
+    );
   expect(result.inventory.operations).toHaveLength(308);
   expect(result.inventorySha256).toBe(digest(canonicalReleaseInventory(result.inventory)));
   const changed = structuredClone(result.inventory);
@@ -969,7 +974,7 @@ test('the committed plan preserves missing source-addition proof', async () => {
   const root = resolve(import.meta.dirname, '..');
   const actual = await expectedReleaseInventory(root);
   const plan = JSON.parse(readFileSync(resolve(root, 'api-coverage/release-matrix.json'), 'utf8'));
-  const { evidence, expected } = fixture();
+  const { evidence, expected } = fixture(plan.nodes);
   expected.inventory = actual.inventory;
   expected.methodLevels = actual.methodLevels;
   expected.requirements = plan;
@@ -993,7 +998,7 @@ test('the committed plan preserves missing source-addition proof', async () => {
   expect(report.incomplete).toContain(
     'Missing case api.async-copy.new-target: Node 22.13.0/pinned.',
   );
-  expect(report.incomplete).toContain('Missing local candidate cell: Node 24.21.0/current.');
+  expect(report.incomplete).toContain('Missing local candidate cell: Node 24.24.0/current.');
   expect(report.incomplete.some((message) => message.startsWith('Missing case '))).toBe(true);
   expect(evidence.inventory.methods).toHaveLength(180);
   expect(evidence.inventory.operations).toHaveLength(308);
@@ -1059,6 +1064,7 @@ test('reviewed capability phases grant no fixture setup case credit', async () =
     [
       'wire.checkUrl.esm',
       'wire.checkUrl.commonjs',
+      'mock-pdp.whole-ms-timeouts',
       ...urlPhases.filter(([, kind]) => kind !== 'api').map(([id]) => id),
     ].sort(),
   );
@@ -1082,6 +1088,7 @@ test('reviewed capability phases grant no fixture setup case credit', async () =
     [
       'wire.permit.getLocalRoleAssignments.esm',
       'wire.permit.getLocalRoleAssignments.commonjs',
+      'mock-pdp.whole-ms-timeouts',
       ...localRolePhases
         .filter(([, kind]) => kind === 'mock-pdp' || kind === 'pdp')
         .map(([id]) => id),
@@ -1138,7 +1145,7 @@ test('reviewed capability phases grant no fixture setup case credit', async () =
     api: 'api.core-roundtrip',
     pdp: 'pdp.rbac-grant-and-tenant-boundary',
   };
-  const { evidence, expected } = fixture();
+  const { evidence, expected } = fixture(plan.nodes);
   expected.inventory = actual.inventory;
   expected.methodLevels = actual.methodLevels;
   expected.requirements = plan;
@@ -1198,7 +1205,7 @@ test('reviewed capability phases grant no fixture setup case credit', async () =
           kind: 'container',
           digest: plan.pdps[0].digest,
           resolvedAt: plan.pdps[0].resolvedAt,
-          roles: ['pinned', 'current'],
+          roles: [plan.pdps[0].role],
         },
         phaseResults: phaseIds.map((id) => ({
           id,
@@ -1213,7 +1220,9 @@ test('reviewed capability phases grant no fixture setup case credit', async () =
       };
     }),
   );
-  evidence.runs.push(...fixture().evidence.runs.filter((run) => run.target === 'hosted-ci'));
+  evidence.runs.push(
+    ...fixture(plan.nodes).evidence.runs.filter((run) => run.target === 'hosted-ci'),
+  );
   evidence.ab.cases = plan.nodes.flatMap((node) =>
     plan.abCaseIds.map((id) => ({
       id,

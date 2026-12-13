@@ -1,5 +1,5 @@
 {
-  "nodes": ["22.13.0", "22.23.3", "24.0.0", "24.21.0", "26.11.0"],
+  "nodes": ["22.13.0", "22.24.0", "24.0.0", "24.24.0", "26.15.0"],
   "pdps": [
     {
       "role": "pinned",
@@ -8,8 +8,8 @@
     },
     {
       "role": "current",
-      "digest": "sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c606e214e0bf8669a",
-      "resolvedAt": "2026-10-10"
+      "digest": "sha256:8ff1c2ce4d568ece7d9651d3909106b853ffb02d1a2f09d3c9e48fef76dbe848",
+      "resolvedAt": "2026-12-13"
     }
   ],
   "cases": [
@@ -2968,6 +2968,587 @@
         "control-plane POST /v2/projects/{proj_id}/envs/{env_id}/copy/async",
         "control-plane GET /v2/projects/{proj_id}/envs/{env_id}/copy/async/{task_id}/result"
       ]
+    },
+    {
+      "id": "wire.env-default-options",
+      "level": "wire",
+      "methodNames": [],
+      "operationKeys": []
+    },
+    {
+      "id": "wire.sdk-version-header",
+      "level": "wire",
+      "methodNames": [],
+      "operationKeys": []
+    },
+    {
+      "id": "mock-pdp.opa-path-prefix",
+      "level": "mock-pdp",
+      "methodNames": ["permit.check"],
+      "operationKeys": []
+    },
+    {
+      "id": "package.config-token-rendering",
+      "level": "package",
+      "methodNames": [],
+      "operationKeys": []
+    },
+    {
+      "id": "package.log-output",
+      "level": "package",
+      "methodNames": [],
+      "operationKeys": []
+    },
+    {
+      "id": "mock-pdp.call-timeout-rejections",
+      "level": "mock-pdp",
+      "methodNames": [
+        "permit.check",
+        "permit.bulkCheck",
+        "permit.getUserPermissions",
+        "permit.getAuthorizedUsers",
+        "permit.getUserTenants",
+        "permit.filterObjects"
+      ],
+      "operationKeys": []
+    },
+    {
+      "id": "mock-pdp.bulk-slot-rejections",
+      "level": "mock-pdp",
+      "methodNames": ["permit.bulkCheck"],
+      "operationKeys": []
+    },
+    {
+      "id": "mock-pdp.large-bulk-failure-diagnostics",
+      "level": "mock-pdp",
+      "methodNames": ["permit.bulkCheck"],
+      "operationKeys": ["pdp-container POST /allowed/bulk"]
+    },
+    {
+      "id": "api.facts-default-pagination",
+      "level": "api",
+      "methodNames": [
+        "permit.api.users.list",
+        "permit.api.tenants.list",
+        "permit.api.tenants.listTenantUsers",
+        "permit.api.resourceInstances.list",
+        "permit.api.relationshipTuples.list"
+      ],
+      "operationKeys": [
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/users",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/tenants",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}/users",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/resource_instances",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/relationship_tuples"
+      ]
+    },
+    {
+      "id": "wire.short-credential-privacy",
+      "level": "wire",
+      "methodNames": [],
+      "operationKeys": []
+    },
+    {
+      "id": "mock-pdp.short-value-privacy",
+      "level": "mock-pdp",
+      "methodNames": ["permit.check"],
+      "operationKeys": []
+    },
+    {
+      "id": "mock-pdp.log-privacy",
+      "level": "mock-pdp",
+      "methodNames": [],
+      "operationKeys": []
+    },
+    {
+      "id": "mock-pdp.whole-ms-timeouts",
+      "level": "mock-pdp",
+      "methodNames": [
+        "permit.check",
+        "permit.bulkCheck",
+        "permit.getUserPermissions",
+        "permit.getAuthorizedUsers",
+        "permit.getUserTenants",
+        "permit.filterObjects",
+        "permit.checkUrl",
+        "permit.getLocalRoleAssignments"
+      ],
+      "operationKeys": []
+    },
+    {
+      "id": "package.redacted-token-rejection",
+      "level": "package",
+      "methodNames": [],
+      "operationKeys": []
+    },
+    {
+      "id": "wire.url-scheme-validation",
+      "level": "wire",
+      "methodNames": [],
+      "operationKeys": []
+    },
+    {
+      "id": "mock-pdp.bulk-shapeless-slots",
+      "level": "mock-pdp",
+      "methodNames": ["permit.bulkCheck"],
+      "operationKeys": []
+    },
+    {
+      "id": "wire.retry-after-stop",
+      "level": "wire",
+      "methodNames": [],
+      "operationKeys": []
+    },
+    {
+      "id": "mock-pdp.retry-after-budget",
+      "level": "mock-pdp",
+      "methodNames": ["permit.check"],
+      "operationKeys": []
+    },
+    {
+      "id": "wire.replayed-delete-not-found",
+      "level": "wire",
+      "methodNames": ["permit.api.users.delete"],
+      "operationKeys": []
+    },
+    {
+      "id": "api.resources.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.resources.create",
+        "permit.api.resources.get",
+        "permit.api.resources.getByKey",
+        "permit.api.resources.getById",
+        "permit.api.resources.list",
+        "permit.api.resources.update",
+        "permit.api.resources.replace",
+        "permit.api.resources.delete"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/resources",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources",
+        "control-plane PATCH /v2/schema/{proj_id}/{env_id}/resources/{resource_id}",
+        "control-plane PUT /v2/schema/{proj_id}/{env_id}/resources/{resource_id}",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/resources/{resource_id}"
+      ]
+    },
+    {
+      "id": "api.resource-actions.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.resourceActions.create",
+        "permit.api.resourceActions.get",
+        "permit.api.resourceActions.getByKey",
+        "permit.api.resourceActions.getById",
+        "permit.api.resourceActions.list",
+        "permit.api.resourceActions.update",
+        "permit.api.resourceActions.delete"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/actions",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/actions/{action_id}",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/actions",
+        "control-plane PATCH /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/actions/{action_id}",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/actions/{action_id}"
+      ]
+    },
+    {
+      "id": "api.resource-attributes.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.resourceAttributes.create",
+        "permit.api.resourceAttributes.get",
+        "permit.api.resourceAttributes.getByKey",
+        "permit.api.resourceAttributes.getById",
+        "permit.api.resourceAttributes.list",
+        "permit.api.resourceAttributes.update",
+        "permit.api.resourceAttributes.delete"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/attributes",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/attributes/{attribute_id}",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/attributes",
+        "control-plane PATCH /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/attributes/{attribute_id}",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/attributes/{attribute_id}"
+      ]
+    },
+    {
+      "id": "api.action-groups.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.actionGroups.create",
+        "permit.api.actionGroups.get",
+        "permit.api.actionGroups.getByKey",
+        "permit.api.actionGroups.getById",
+        "permit.api.actionGroups.list",
+        "permit.api.actionGroups.update",
+        "permit.api.actionGroups.delete"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/action_groups",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/action_groups/{action_group_id}",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/action_groups",
+        "control-plane PATCH /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/action_groups/{action_group_id}",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/action_groups/{action_group_id}"
+      ]
+    },
+    {
+      "id": "api.resource-relations.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.resourceRelations.create",
+        "permit.api.resourceRelations.get",
+        "permit.api.resourceRelations.getByKey",
+        "permit.api.resourceRelations.getById",
+        "permit.api.resourceRelations.list",
+        "permit.api.resourceRelations.delete"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/relations",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/relations/{relation_id}",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/relations",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/relations/{relation_id}"
+      ]
+    },
+    {
+      "id": "api.resource-roles.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.resourceRoles.create",
+        "permit.api.resourceRoles.get",
+        "permit.api.resourceRoles.getByKey",
+        "permit.api.resourceRoles.getById",
+        "permit.api.resourceRoles.list",
+        "permit.api.resourceRoles.update",
+        "permit.api.resourceRoles.delete",
+        "permit.api.resourceRoles.assignPermissions",
+        "permit.api.resourceRoles.removePermissions",
+        "permit.api.resourceRoles.createRoleDerivation",
+        "permit.api.resourceRoles.deleteRoleDerivation",
+        "permit.api.resourceRoles.updateRoleDerivationConditions"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles",
+        "control-plane PATCH /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}",
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/permissions",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/permissions",
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/implicit_grants",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/implicit_grants",
+        "control-plane PUT /v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/implicit_grants/conditions"
+      ]
+    },
+    {
+      "id": "api.roles.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.roles.create",
+        "permit.api.roles.get",
+        "permit.api.roles.getByKey",
+        "permit.api.roles.getById",
+        "permit.api.roles.list",
+        "permit.api.roles.update",
+        "permit.api.roles.delete",
+        "permit.api.roles.assignPermissions",
+        "permit.api.roles.removePermissions"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/roles",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/roles/{role_id}",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/roles",
+        "control-plane PATCH /v2/schema/{proj_id}/{env_id}/roles/{role_id}",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/roles/{role_id}",
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/roles/{role_id}/permissions",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/roles/{role_id}/permissions"
+      ]
+    },
+    {
+      "id": "api.condition-sets.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.conditionSets.create",
+        "permit.api.conditionSets.get",
+        "permit.api.conditionSets.getByKey",
+        "permit.api.conditionSets.getById",
+        "permit.api.conditionSets.list",
+        "permit.api.conditionSets.update",
+        "permit.api.conditionSets.delete"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/condition_sets",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/condition_sets/{condition_set_id}",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/condition_sets",
+        "control-plane PATCH /v2/schema/{proj_id}/{env_id}/condition_sets/{condition_set_id}",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/condition_sets/{condition_set_id}"
+      ]
+    },
+    {
+      "id": "api.condition-set-rules.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.conditionSetRules.create",
+        "permit.api.conditionSetRules.list",
+        "permit.api.conditionSetRules.delete"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/facts/{proj_id}/{env_id}/set_rules",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/set_rules",
+        "control-plane DELETE /v2/facts/{proj_id}/{env_id}/set_rules"
+      ]
+    },
+    {
+      "id": "api.projects.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.projects.create",
+        "permit.api.projects.get",
+        "permit.api.projects.getByKey",
+        "permit.api.projects.getById",
+        "permit.api.projects.list",
+        "permit.api.projects.update",
+        "permit.api.projects.delete"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/projects",
+        "control-plane GET /v2/projects/{proj_id}",
+        "control-plane GET /v2/projects",
+        "control-plane PATCH /v2/projects/{proj_id}",
+        "control-plane DELETE /v2/projects/{proj_id}"
+      ]
+    },
+    {
+      "id": "api.environments.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.environments.create",
+        "permit.api.environments.get",
+        "permit.api.environments.getByKey",
+        "permit.api.environments.getById",
+        "permit.api.environments.list",
+        "permit.api.environments.update",
+        "permit.api.environments.delete",
+        "permit.api.environments.copy",
+        "permit.api.environments.getStats",
+        "permit.api.environments.getApiKey"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/projects/{proj_id}/envs",
+        "control-plane GET /v2/projects/{proj_id}/envs/{env_id}",
+        "control-plane GET /v2/projects/{proj_id}/envs",
+        "control-plane PATCH /v2/projects/{proj_id}/envs/{env_id}",
+        "control-plane DELETE /v2/projects/{proj_id}/envs/{env_id}",
+        "control-plane POST /v2/projects/{proj_id}/envs/{env_id}/copy",
+        "control-plane GET /v2/projects/{proj_id}/envs/{env_id}/stats",
+        "control-plane GET /v2/api-key/{proj_id}/{env_id}"
+      ]
+    },
+    {
+      "id": "api.pdps.refresh",
+      "level": "api",
+      "methodNames": ["permit.api.pdps.refresh"],
+      "operationKeys": ["control-plane POST /v2/pdps/{proj_id}/{env_id}/configs/refresh"]
+    },
+    {
+      "id": "api.context-levels",
+      "level": "api",
+      "methodNames": ["permit.api.ensureContext", "permit.api.ensureAccessLevel"],
+      "operationKeys": []
+    },
+    {
+      "id": "api.tenants.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.tenants.create",
+        "permit.api.tenants.get",
+        "permit.api.tenants.getByKey",
+        "permit.api.tenants.getById",
+        "permit.api.tenants.list",
+        "permit.api.tenants.update",
+        "permit.api.tenants.delete",
+        "permit.api.tenants.addUser",
+        "permit.api.tenants.listTenantUsers",
+        "permit.api.tenants.deleteTenantUser",
+        "permit.api.tenants.waitForSync"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/facts/{proj_id}/{env_id}/tenants",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/tenants",
+        "control-plane PATCH /v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}",
+        "control-plane DELETE /v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}",
+        "control-plane POST /v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}/users",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}/users",
+        "control-plane DELETE /v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}/users/{user_id}"
+      ]
+    },
+    {
+      "id": "api.users.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.users.delete",
+        "permit.api.users.getByKey",
+        "permit.api.users.getById",
+        "permit.api.users.assignRole",
+        "permit.api.users.unassignRole",
+        "permit.api.users.getAssignedRoles",
+        "permit.api.users.bulkUserCreate",
+        "permit.api.users.bulkUserReplace",
+        "permit.api.users.bulkUserDelete",
+        "permit.api.users.waitForSync"
+      ],
+      "operationKeys": [
+        "control-plane DELETE /v2/facts/{proj_id}/{env_id}/users/{user_id}",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/users/{user_id}",
+        "control-plane POST /v2/facts/{proj_id}/{env_id}/role_assignments",
+        "control-plane DELETE /v2/facts/{proj_id}/{env_id}/role_assignments",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/role_assignments",
+        "control-plane POST /v2/facts/{proj_id}/{env_id}/bulk/users",
+        "control-plane PUT /v2/facts/{proj_id}/{env_id}/bulk/users",
+        "control-plane DELETE /v2/facts/{proj_id}/{env_id}/bulk/users"
+      ]
+    },
+    {
+      "id": "api.resource-instances.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.resourceInstances.getByKey",
+        "permit.api.resourceInstances.getById",
+        "permit.api.resourceInstances.list",
+        "permit.api.resourceInstances.listDetailed",
+        "permit.api.resourceInstances.update",
+        "permit.api.resourceInstances.waitForSync"
+      ],
+      "operationKeys": [
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/resource_instances/{instance_id}",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/resource_instances",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/resource_instances/detailed",
+        "control-plane PATCH /v2/facts/{proj_id}/{env_id}/resource_instances/{instance_id}"
+      ]
+    },
+    {
+      "id": "api.relationship-tuples.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.relationshipTuples.create",
+        "permit.api.relationshipTuples.delete",
+        "permit.api.relationshipTuples.list",
+        "permit.api.relationshipTuples.listDetailed",
+        "permit.api.relationshipTuples.bulkRelationshipTuples",
+        "permit.api.relationshipTuples.bulkUnRelationshipTuples",
+        "permit.api.relationshipTuples.waitForSync"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/facts/{proj_id}/{env_id}/relationship_tuples",
+        "control-plane DELETE /v2/facts/{proj_id}/{env_id}/relationship_tuples",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/relationship_tuples",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/relationship_tuples/detailed",
+        "control-plane POST /v2/facts/{proj_id}/{env_id}/relationship_tuples/bulk",
+        "control-plane DELETE /v2/facts/{proj_id}/{env_id}/relationship_tuples/bulk"
+      ]
+    },
+    {
+      "id": "api.role-assignments.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.roleAssignments.assign",
+        "permit.api.roleAssignments.unassign",
+        "permit.api.roleAssignments.list",
+        "permit.api.roleAssignments.listDetailed",
+        "permit.api.roleAssignments.bulkAssign",
+        "permit.api.roleAssignments.bulkUnassign",
+        "permit.api.roleAssignments.waitForSync"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/facts/{proj_id}/{env_id}/role_assignments",
+        "control-plane DELETE /v2/facts/{proj_id}/{env_id}/role_assignments",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/role_assignments",
+        "control-plane GET /v2/facts/{proj_id}/{env_id}/role_assignments/detailed",
+        "control-plane POST /v2/facts/{proj_id}/{env_id}/role_assignments/bulk",
+        "control-plane DELETE /v2/facts/{proj_id}/{env_id}/role_assignments/bulk"
+      ]
+    },
+    {
+      "id": "api.groups.lifecycle",
+      "level": "api",
+      "methodNames": [
+        "permit.api.groups.create",
+        "permit.api.groups.get",
+        "permit.api.groups.list",
+        "permit.api.groups.delete",
+        "permit.api.groups.assignUser",
+        "permit.api.groups.removeUser",
+        "permit.api.groups.assignRole",
+        "permit.api.groups.removeRole"
+      ],
+      "operationKeys": [
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/groups",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/groups/direct/{group_instance_key}",
+        "control-plane GET /v2/schema/{proj_id}/{env_id}/groups/direct",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}",
+        "control-plane PUT /v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/users/{user_id}",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/users/{user_id}",
+        "control-plane POST /v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/roles",
+        "control-plane DELETE /v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/roles"
+      ]
+    },
+    {
+      "id": "pdp.facts-proxy-writes",
+      "level": "pdp",
+      "methodNames": [
+        "permit.api.users.create",
+        "permit.api.users.sync",
+        "permit.api.users.update",
+        "permit.api.tenants.create",
+        "permit.api.resourceInstances.create",
+        "permit.api.resourceInstances.update",
+        "permit.api.roleAssignments.assign",
+        "permit.api.roleAssignments.unassign",
+        "permit.api.relationshipTuples.create"
+      ],
+      "operationKeys": [
+        "pdp-container POST /facts/users",
+        "pdp-container PUT /facts/users/{user_id}",
+        "pdp-container PATCH /facts/users/{user_id}",
+        "pdp-container POST /facts/tenants",
+        "pdp-container POST /facts/resource_instances",
+        "pdp-container PATCH /facts/resource_instances/{instance_id}",
+        "pdp-container POST /facts/role_assignments",
+        "pdp-container DELETE /facts/role_assignments",
+        "pdp-container POST /facts/relationship_tuples"
+      ]
+    },
+    {
+      "id": "pdp.all-tenants-grants",
+      "level": "pdp",
+      "methodNames": ["permit.checkAllTenants"],
+      "operationKeys": ["pdp-container POST /allowed/all-tenants"]
+    },
+    {
+      "id": "pdp.authorized-users",
+      "level": "pdp",
+      "methodNames": ["permit.getAuthorizedUsers"],
+      "operationKeys": ["pdp-container POST /authorized_users"]
+    },
+    {
+      "id": "pdp.user-permissions",
+      "level": "pdp",
+      "methodNames": ["permit.getUserPermissions"],
+      "operationKeys": ["pdp-container POST /user-permissions"]
+    },
+    {
+      "id": "pdp.user-tenants",
+      "level": "pdp",
+      "methodNames": ["permit.getUserTenants"],
+      "operationKeys": ["pdp-container POST /user-tenants"]
+    },
+    {
+      "id": "pdp.filter-objects",
+      "level": "pdp",
+      "methodNames": ["permit.filterObjects"],
+      "operationKeys": ["pdp-container POST /allowed/bulk"]
     }
   ],
   "abCaseIds": [
@@ -3191,29 +3772,68 @@
     "wire.async-copy.commonjs",
     "api.async-copy-owned-fixtures",
     "api.async-copy.new-target",
-    "api.async-copy.existing-target"
+    "api.async-copy.existing-target",
+    "wire.env-default-options",
+    "wire.sdk-version-header",
+    "mock-pdp.opa-path-prefix",
+    "package.config-token-rendering",
+    "package.log-output",
+    "mock-pdp.call-timeout-rejections",
+    "mock-pdp.bulk-slot-rejections",
+    "mock-pdp.large-bulk-failure-diagnostics",
+    "api.facts-default-pagination",
+    "wire.short-credential-privacy",
+    "mock-pdp.short-value-privacy",
+    "mock-pdp.log-privacy",
+    "mock-pdp.whole-ms-timeouts",
+    "package.redacted-token-rejection",
+    "wire.url-scheme-validation",
+    "mock-pdp.bulk-shapeless-slots",
+    "wire.retry-after-stop",
+    "mock-pdp.retry-after-budget",
+    "wire.replayed-delete-not-found",
+    "api.resources.lifecycle",
+    "api.resource-actions.lifecycle",
+    "api.resource-attributes.lifecycle",
+    "api.action-groups.lifecycle",
+    "api.resource-relations.lifecycle",
+    "api.resource-roles.lifecycle",
+    "api.roles.lifecycle",
+    "api.condition-sets.lifecycle",
+    "api.condition-set-rules.lifecycle",
+    "api.projects.lifecycle",
+    "api.environments.lifecycle",
+    "api.pdps.refresh",
+    "api.context-levels",
+    "api.tenants.lifecycle",
+    "api.users.lifecycle",
+    "api.resource-instances.lifecycle",
+    "api.relationship-tuples.lifecycle",
+    "api.role-assignments.lifecycle",
+    "api.groups.lifecycle",
+    "pdp.facts-proxy-writes"
   ],
   "runIds": [
     "candidate.local.node22.13.0",
     "candidate.offline.node22.13.0",
     "baseline.local.node22.13.0",
     "baseline.offline.node22.13.0",
-    "candidate.local.node22.23.3",
-    "candidate.offline.node22.23.3",
-    "baseline.local.node22.23.3",
-    "baseline.offline.node22.23.3",
+    "candidate.local.node22.24.0",
+    "candidate.offline.node22.24.0",
+    "baseline.local.node22.24.0",
+    "baseline.offline.node22.24.0",
     "candidate.local.node24.0.0",
     "candidate.offline.node24.0.0",
     "baseline.local.node24.0.0",
     "baseline.offline.node24.0.0",
-    "candidate.local.node24.21.0",
-    "candidate.offline.node24.21.0",
-    "baseline.local.node24.21.0",
-    "baseline.offline.node24.21.0",
-    "candidate.local.node26.11.0",
-    "candidate.offline.node26.11.0",
-    "baseline.local.node26.11.0",
-    "baseline.offline.node26.11.0"
+    "candidate.local.node24.24.0",
+    "candidate.offline.node24.24.0",
+    "baseline.local.node24.24.0",
+    "baseline.offline.node24.24.0",
+    "candidate.local.node26.15.0",
+    "candidate.offline.node26.15.0",
+    "baseline.local.node26.15.0",
+    "baseline.offline.node26.15.0"
   ],
   "cloud": {
     "origin": "https://cloudpdp.api.permit.io",
@@ -3232,10 +3852,10 @@
     ],
     "runIds": [
       "candidate.cloud.node22.13.0",
-      "candidate.cloud.node22.23.3",
+      "candidate.cloud.node22.24.0",
       "candidate.cloud.node24.0.0",
-      "candidate.cloud.node24.21.0",
-      "candidate.cloud.node26.11.0"
+      "candidate.cloud.node24.24.0",
+      "candidate.cloud.node26.15.0"
     ]
   }
 }

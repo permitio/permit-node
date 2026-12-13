@@ -2218,7 +2218,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['22.13.0', '22.23.3', '24.0.0', '24.21.0', '26.11.0']
+        node: ['22.13.0', '22.24.0', '24.0.0', '24.24.0', '26.15.0']
     env:
       PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
       CLOUD_SETUP_RESULT: ${{ needs.cloud-setup.result }}
