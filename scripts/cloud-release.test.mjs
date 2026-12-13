@@ -894,7 +894,11 @@ test.each([
     '2:other',
     ownDetails({ roles: [fixture.role, qualifiedRole, qualifiedAssociation] }),
   ],
-  ['user-permissions', '2:dup', ownDetails({ roles: [qualifiedRole, qualifiedRole] })],
+  [
+    'user-permissions',
+    '2:plusmany',
+    ownDetails({ roles: [qualifiedRole, qualifiedAssociation, qualifiedAssociation] }),
+  ],
   [
     'user-permissions',
     '2:plusone-qother',
