@@ -68,6 +68,7 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
         packageManager: manifest.packageManager,
       }),
     );
+    // 24 hours, not 7 days, imitates a customer install, as .github/CONTRIBUTING.md explains.
     writeFileSync(
       join(consumer, 'pnpm-workspace.yaml'),
       'packages: []\nignoreScripts: true\nminimumReleaseAge: 1440\nautoInstallPeers: false\n',
