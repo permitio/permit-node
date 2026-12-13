@@ -242,8 +242,8 @@ test('check:docs:fresh accepts docs/ built anywhere and rejects a TSDoc edit wit
     spawnSync(process.execPath, [join(checkout, script)], { cwd: checkout, encoding: 'utf8' });
   const generated = run('tools/compiler/docs.mjs');
   expect(generated.status, generated.stderr).toBe(0);
-  // In CI the checkout is a Git repository with the GitHub origin, so TypeDoc can link sources.
-  // Docs generated outside a repository, as in a linked worktree, must match that build.
+  // The reference above was built outside a Git repository. The check below rebuilds it inside a
+  // Git repository with the GitHub origin, so it fails if the output depends on Git state.
   const git = (...args) => execFileSync('git', args, { cwd: checkout, env: gitEnv, stdio: 'pipe' });
   git('init', '--quiet');
   git('config', 'user.email', 'test@example.invalid');

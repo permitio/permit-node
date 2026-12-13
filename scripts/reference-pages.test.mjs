@@ -12,6 +12,7 @@ import {
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterAll, beforeAll, expect, onTestFinished, test } from 'vitest';
+import { parse } from 'yaml';
 
 import { bindReference } from '#scripts/reference-pages.mjs';
 
@@ -105,6 +106,30 @@ test('the guard holds checks read only and gates on CI after checking out the sc
   expect(gate).toBeGreaterThan(checkout);
   const gateStep = guardJob.indexOf('Require a successful CI check run');
   expect(guardJob.slice(gateStep)).toMatch(/GITHUB_TOKEN: \$\{\{ github\.token \}\}/u);
+});
+
+test('only the isolated deploy job holds Pages and OIDC rights for this run artifact', () => {
+  const { permissions, jobs } = parse(workflow);
+  expect(permissions).toStrictEqual({});
+  expect(jobs.build.permissions).toStrictEqual({ contents: 'read' });
+  expect(jobs.deploy.permissions).toStrictEqual({ pages: 'write', 'id-token': 'write' });
+  expect(jobs['notify-slack'].permissions).toStrictEqual({});
+  const writers = Object.entries(jobs)
+    .filter(([, job]) => Object.values(job.permissions ?? {}).includes('write'))
+    .map(([id]) => id);
+  expect(writers).toStrictEqual(['deploy']);
+  expect(jobs.deploy.needs).toStrictEqual(['guard', 'build']);
+  expect(jobs.deploy.steps).toHaveLength(1);
+  const [deploy] = jobs.deploy.steps;
+  expect(deploy.uses).toMatch(/^actions\/deploy-pages@[\da-f]{40}$/u);
+  expect(deploy.run).toBeUndefined();
+  expect(Object.keys(deploy.with)).toStrictEqual(['artifact_name']);
+  expect(deploy.with.artifact_name).toMatch(/^\$\{\{ needs\.build\.outputs\.artifact-name \}\}$/u);
+  const upload = jobs.build.steps.find((step) =>
+    step.uses?.startsWith('actions/upload-pages-artifact@'),
+  );
+  expect(upload.with.name).toBe(jobs.build.outputs['artifact-name']);
+  expect(upload.with.name).toMatch(/-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}$/u);
 });
 
 test('actual pre-checkout dispatch guard accepts only the intended trusted main source', () => {
