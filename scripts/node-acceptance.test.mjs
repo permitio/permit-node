@@ -3,7 +3,9 @@ import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import { digest } from '#scripts/api-contracts.mjs';
 import {
+  NODE_DEFERRALS,
   readNodeAcceptance,
+  ReleaseInputError,
   trustedCloudIdentity,
   validateNodeAcceptance,
 } from '#scripts/node-acceptance.mjs';
@@ -118,28 +120,21 @@ test.each([
       v.dependencies[0].owner = 'PER-1';
     },
   ],
-  [
-    'label-only shared completion',
-    (v) => {
-      v.deferrals.sharedTarget.status = 'COMPLETE';
-    },
-  ],
-  [
-    'deferred implementation claim',
-    (v) => {
-      v.deferrals.bulkCounts.status = 'COMPLETE';
-    },
-  ],
-  [
-    'curtainCall relabeled',
-    (v) => {
-      v.deferrals.curtainCall.status = 'UNAVAILABLE';
-    },
-  ],
 ])('rejects %s in the adopted Node contract', (_name, change) => {
   const plan = fixture();
   change(plan);
   expect(() => validateNodeAcceptance(plan)).toThrow();
+});
+
+test('rejects a relabeled status for every Node deferral', () => {
+  for (const key of Object.keys(NODE_DEFERRALS)) {
+    const plan = fixture();
+    const { status } = plan.deferrals[key];
+    plan.deferrals[key].status = status === 'UNAVAILABLE' ? 'OWNER_DEFERRED' : 'UNAVAILABLE';
+    expect(() => validateNodeAcceptance(plan), key).toThrow(
+      'Invalid reviewed Node acceptance contract.',
+    );
+  }
 });
 
 const source = { commit: 'a'.repeat(40), tree: 'b'.repeat(40) };
@@ -217,7 +212,7 @@ test.each([
 ])('refuses %s as a cloud acceptance context', (_name, change) => {
   const env = ci();
   change(env);
-  expect(() => trustedCloudIdentity(env, source)).toThrow();
+  expect(() => trustedCloudIdentity(env, source)).toThrow(ReleaseInputError);
 });
 
 test('ordinary users.create case IDs cannot adopt inline-role acceptance', () => {

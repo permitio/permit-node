@@ -111,10 +111,11 @@ test('the readiness validator fails closed without release evidence', () => {
       },
     },
   );
+  const usage =
+    'Use --evidence FILE --artifact TGZ --baseline TGZ ' +
+    '--candidate-lock FILE --baseline-lock FILE --cloud DIRECTORY.';
   expect(run.status, run.stderr).toBe(2);
-  expect(run.stderr).toContain(
-    'Release evidence inspection failed. Check the reviewed inputs and CI identity.',
-  );
+  expect(run.stderr).toContain(`Release evidence inspection failed: ${usage}`);
   expect(JSON.parse(readFileSync(join(output, 'report.json'), 'utf8'))).toMatchObject({
     schema: 2,
     scope: 'permit-node',
@@ -122,7 +123,7 @@ test('the readiness validator fails closed without release evidence', () => {
     exitCode: 2,
     nodeReleaseReady: false,
     releaseReady: false,
-    incomplete: ['Independent input inspection failed; consult local diagnostics.'],
+    incomplete: [usage],
   });
 });
 

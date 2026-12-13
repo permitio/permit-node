@@ -3,6 +3,11 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { digest } from '#scripts/api-contracts.mjs';
 
+/** A failed release input check whose fixed message names no path, value or secret. */
+export class ReleaseInputError extends Error {
+  name = 'ReleaseInputError';
+}
+
 const workflowRefPattern =
   /^permitio\/permit-node\/\.github\/workflows\/(?:ci\.yaml|node_sdk_publish\.yaml)@refs\//u;
 
@@ -123,42 +128,26 @@ export function validateNodeAcceptance(plan) {
     !plan.features.length ||
     !Array.isArray(plan.dependencies)
   )
-    throw new Error('Invalid reviewed Node acceptance contract.');
+    throw new ReleaseInputError('Invalid reviewed Node acceptance contract.');
   const ids = new Set();
   for (const feature of plan.features) {
-    if (
-      !isDeepStrictEqual(Object.keys(feature).sort(), [
-        'caseIds',
-        'id',
-        'operationKeys',
-        'owner',
-      ]) ||
-      !/^[a-z][a-z0-9.-]+$/u.test(feature.id) ||
-      !/^PER-[1-9]\d*$/u.test(feature.owner) ||
-      !Array.isArray(feature.caseIds) ||
-      feature.caseIds.some((id) => typeof id !== 'string' || !/^[a-z][A-Za-z0-9.-]+$/u.test(id)) ||
-      new Set(feature.caseIds).size !== feature.caseIds.length ||
-      ids.has(feature.id)
-    )
-      throw new Error('Invalid required Node feature observations.');
-    const required = NODE_FEATURES.find((row) => row.id === feature.id);
-    if (
-      !required ||
-      feature.owner !== required.owner ||
-      (required.caseIds && !isDeepStrictEqual(feature.caseIds, required.caseIds)) ||
-      !isDeepStrictEqual(feature.operationKeys, required.operationKeys)
-    )
-      throw new Error('Required Node feature routes or owners differ from the adopted contract.');
-    ids.add(feature.id);
+    const required = NODE_FEATURES.find((row) => row.id === feature?.id);
+    if (!required || ids.has(required.id) || !isDeepStrictEqual(feature, required))
+      throw new ReleaseInputError(
+        'Required Node feature routes or owners differ from the adopted contract.',
+      );
+    ids.add(required.id);
   }
-  if (ids.size !== NODE_FEATURES.length || NODE_FEATURES.some((feature) => !ids.has(feature.id)))
-    throw new Error('Adopted async-copy and inline-role proof cannot be removed.');
+  if (ids.size !== NODE_FEATURES.length)
+    throw new ReleaseInputError('Adopted async-copy and inline-role proof cannot be removed.');
   if (
     plan.dependencies.length !== 1 ||
     plan.dependencies[0]?.id !== 'user-attribute-backend-rollout' ||
     plan.dependencies[0]?.owner !== 'PER-16954'
   )
-    throw new Error('Required backend rollout dependency cannot be removed or reassigned.');
+    throw new ReleaseInputError(
+      'Required backend rollout dependency cannot be removed or reassigned.',
+    );
   for (const dependency of plan.dependencies)
     if (
       !isDeepStrictEqual(Object.keys(dependency).sort(), ['id', 'owner', 'status']) ||
@@ -166,7 +155,7 @@ export function validateNodeAcceptance(plan) {
       !/^PER-[1-9]\d*$/u.test(dependency.owner) ||
       !['UNAVAILABLE', 'VERIFIED'].includes(dependency.status)
     )
-      throw new Error('Invalid Node acceptance dependency.');
+      throw new ReleaseInputError('Invalid Node acceptance dependency.');
 }
 
 /** Reads trusted CI identity independently of the supplied producer payload. */
@@ -185,7 +174,9 @@ export function trustedCloudIdentity(env, { commit, tree }) {
     !/^[1-9]\d*$/u.test(env['GITHUB_RUN_ID'] ?? '') ||
     !/^[1-9]\d*$/u.test(env['GITHUB_RUN_ATTEMPT'] ?? '')
   )
-    throw new Error('Cloud acceptance requires an authorized trusted CI source and run.');
+    throw new ReleaseInputError(
+      'Cloud acceptance requires an authorized trusted CI source and run.',
+    );
   return {
     repository: env['GITHUB_REPOSITORY'],
     workflowRef: env['GITHUB_WORKFLOW_REF'],

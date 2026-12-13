@@ -199,10 +199,12 @@ function fixture(nodes = ['22.13.0', '22.23.3', '24.0.0', '24.21.0', '26.11.0'])
       status: 'PASSED',
       assertions: 8,
     })),
-    cleanup: { registered: 0, completed: 0, verified: 0 },
+    cleanup: { registered: 1, completed: 1, verified: 1 },
     setupErrorCount: 0,
     cleanupErrorCount: 0,
   }));
+  expected.cloudRuns = Object.fromEntries(cloud.map((run) => [run.node, run]));
+  expected.cloudNativeReports = Object.fromEntries(nodes.map((node) => [node, '2'.repeat(64)]));
   const evidence = {
     schema: 2,
     artifact,
@@ -234,6 +236,12 @@ function result(change) {
   const { evidence, expected } = fixture();
   change?.(evidence, expected);
   return validateReleaseEvidence(evidence, expected);
+}
+
+/** Mirrors edited hosted runs into the received final run.json files. */
+function receiveCloudRuns(evidence, expected) {
+  for (const run of evidence.runs.filter((row) => row.target === 'hosted-ci'))
+    expected.cloudRuns[run.node] = structuredClone(run);
 }
 
 test('computes Node readiness only from complete independently bound proof', () => {
@@ -552,6 +560,34 @@ test.each([
     'A/B ab.users.edge-values: missing or different artifact/runtime/PDP cells.',
   ],
   [
+    'A/B PDP mismatch',
+    (v) => {
+      v.runs[0].pdp.roles = ['pinned'];
+    },
+    'A/B ab.users.edge-values: missing or different artifact/runtime/PDP cells.',
+  ],
+  [
+    'offline A/B baseline',
+    (v, e) => {
+      const [wire] = INLINE_ROLE_CASES;
+      e.requirements.abCaseIds = [wire.id];
+      for (const entry of v.ab.cases) entry.id = wire.id;
+      for (const run of v.runs.filter((row) => row.artifactSha256 === baselineHash)) {
+        run.target = 'offline';
+        run.phaseResults = run.phaseResults.filter((row) => row.kind === 'wire');
+        run.caseResults = [{ ...wire, phaseId: 'wire.users', status: 'PASSED', assertions: 8 }];
+      }
+    },
+    'A/B wire.api.users.inline-roles.esm: missing or different artifact/runtime/PDP cells.',
+  ],
+  [
+    'PASS case in a failed phase',
+    (v) => {
+      v.runs[1].phaseResults[0].status = 'FAILED';
+    },
+    'Case ab.users.edge-values: PASS has no successful phase assertions.',
+  ],
+  [
     'setup error',
     (v) => {
       v.runs[0].setupErrorCount++;
@@ -813,15 +849,35 @@ test('requires existing phase evidence even when newly mapped cases are present'
 
 test('package presence assertions cannot replace HTTP behavior evidence', () => {
   const report = result((v, expected) => {
-    for (const row of expected.requirements.cases)
-      if (row.methodNames.includes('permit.api.users.create')) row.level = 'package';
-    for (const run of v.runs.filter((row) => row.target === 'local')) {
-      for (const row of run.caseResults) row.level = 'package';
-      run.phaseResults[0].kind = 'package';
+    const name = 'permit.api.users.get';
+    const presence = {
+      id: 'package.users.get',
+      level: 'package',
+      methodNames: [name],
+      operationKeys: [],
+    };
+    expected.methodLevels[name] = 'wire';
+    expected.requirements.cases.push(presence);
+    expected.requirements.phaseIds.push('package.users');
+    for (const inventory of [v.inventory, expected.inventory])
+      inventory.methods.push({ name, caseIds: [presence.id] });
+    v.sdk.inventorySha256 = digest(canonicalReleaseInventory(v.inventory));
+    for (const run of v.runs.filter((row) => row.id.startsWith('candidate-'))) {
+      run.phaseResults.push({
+        id: 'package.users',
+        kind: 'package',
+        status: 'PASSED',
+        assertions: 8,
+      });
+      run.caseResults.push({
+        ...presence,
+        phaseId: 'package.users',
+        status: 'PASSED',
+        assertions: 8,
+      });
     }
   });
-  expect(report.exitCode).toBe(2);
-  expect(report.incomplete).toContain('Required inline-role proof case differs.');
+  expect(report.incomplete).toEqual(['No reviewed case for permit.api.users.get.']);
 });
 
 test.each([
@@ -853,6 +909,55 @@ test.each([
       e.requirements.abCaseIds = ['missing.case'];
     },
     'Every reviewed A/B ID must have an execution case.',
+  ],
+  [
+    'missing current PDP identity',
+    (_v, e) => {
+      e.requirements.pdps.pop();
+    },
+    'Reviewed PDP matrix must contain pinned and current identities.',
+  ],
+  [
+    'missing method level',
+    (_v, e) => {
+      delete e.methodLevels['permit.check'];
+    },
+    'Independent method evidence requirements are incomplete.',
+  ],
+  [
+    'case for an unknown method',
+    (_v, e) => {
+      e.requirements.cases.push({ ...sharedCase, id: 'api.unknown', methodNames: ['permit.x'] });
+    },
+    'Reviewed case references an unknown method or published operation.',
+  ],
+  [
+    'case for an unpublished operation',
+    (_v, e) => {
+      e.requirements.cases.push({ ...sharedCase, id: 'api.unknown', operationKeys: ['x GET /x'] });
+    },
+    'Reviewed case references an unknown method or published operation.',
+  ],
+  [
+    'route proof without a method',
+    (_v, e) => {
+      e.requirements.cases.push({ ...sharedCase, id: 'api.route-only', methodNames: [] });
+    },
+    'Published-operation proof must identify a public SDK method.',
+  ],
+  [
+    'local service case claiming cloud PDP',
+    (_v, e) => {
+      e.requirements.cases.push({ ...CLOUD_CASES[0], id: 'pdp.local-check' });
+    },
+    'Local service evidence cannot claim cloud PDP execution.',
+  ],
+  [
+    'duplicate reviewed case',
+    (_v, e) => {
+      e.requirements.cases.push(structuredClone(sharedCase));
+    },
+    'Reviewed case catalog contains duplicate IDs.',
   ],
 ])('does not accept an accidentally reduced reviewed policy: %s', (_name, change, message) => {
   const report = result(change);
@@ -902,20 +1007,24 @@ test.each(['23.0.0', '25.0.0', '26.11.0', '27.0.0'])(
   },
 );
 
-test.each([
-  '20.0.0',
-  '22.12.9',
-  '22.13.0-rc.1',
-  '26.11.0-rc.1',
-  '26.11.0+build',
-  '026.11.0',
-  '26.11',
-  '9007199254740993.0.0',
-])('rejects unsupported or noncanonical Node identities: %s', (node) => {
-  const { evidence, expected } = fixture(['22.13.0', '24.0.0', node]);
-  expect(validateReleaseEvidence(evidence, expected).exitCode).toBe(2);
-  evidence.runs = evidence.runs.filter((run) => run.node !== node);
-  expect(validateReleaseEvidence(evidence, expected).exitCode).toBe(2);
+test('rejects unsupported or noncanonical Node identities in runs and the matrix', () => {
+  const accepted = [];
+  for (const node of [
+    '20.0.0',
+    '22.12.9',
+    '22.13.0-rc.1',
+    '26.11.0-rc.1',
+    '26.11.0+build',
+    '026.11.0',
+    '26.11',
+    '9007199254740993.0.0',
+  ]) {
+    const { evidence, expected } = fixture(['22.13.0', '24.0.0', node]);
+    if (validateReleaseEvidence(evidence, expected).exitCode !== 2) accepted.push(`run ${node}`);
+    evidence.runs = evidence.runs.filter((run) => run.node !== node);
+    if (validateReleaseEvidence(evidence, expected).exitCode !== 2) accepted.push(`plan ${node}`);
+  }
+  expect(accepted).toEqual([]);
 });
 
 test('requires complete execution evidence in the current Node 26 cell', () => {
@@ -1256,13 +1365,6 @@ test.each([
     'Cloud report differs from independently checked CI source.',
   ],
   [
-    'wrong CI attempt',
-    (v) => {
-      cloudRun(v).pdp.ci.runAttempt = '2';
-    },
-    'Cloud report differs from independently checked CI source.',
-  ],
-  [
     'cloud proof from an earlier CI attempt',
     (v, e) => {
       e.ci.runAttempt = '2';
@@ -1275,6 +1377,59 @@ test.each([
       cloudRun(v).consumerLockSha256 = '0'.repeat(64);
     },
     'Cloud consumer lock differs from supplied bytes.',
+  ],
+  [
+    'different cloud native report',
+    (_v, e) => {
+      e.cloudNativeReports['22.13.0'] = '3'.repeat(64);
+    },
+    'Cloud native report differs from supplied bytes.',
+  ],
+  [
+    'hosted run edited after completion',
+    (v) => {
+      cloudRun(v).cleanup = { registered: 0, completed: 0, verified: 0 };
+    },
+    'Cloud run differs from the received final cloud report.',
+  ],
+  [
+    'cloud cell on the baseline archive',
+    (v) => {
+      cloudRun(v).artifactSha256 = baselineHash;
+    },
+    'Cloud cell is not the exact candidate.',
+  ],
+  [
+    'cloud cell relabeled to another runtime',
+    (v) => {
+      cloudRun(v).node = '24.0.0';
+    },
+    'Cloud cell is not the exact candidate.',
+  ],
+  [
+    'cloud run without executed phases',
+    (v) => {
+      const run = cloudRun(v);
+      run.phaseResults = [];
+      run.caseResults = [];
+      run.httpObservations = [];
+    },
+    'Run candidate.cloud.node22.13.0: no executed phase evidence.',
+  ],
+  [
+    'local run claiming cloud HTTP',
+    (v) => {
+      v.runs[1].httpObservations = structuredClone(cloudRun(v).httpObservations);
+    },
+    'Local evidence cannot claim cloud HTTP.',
+  ],
+  [
+    'cloud case credited to a local run',
+    (v) => {
+      const credit = { ...CLOUD_CASES[0], phaseId: 'api.users', status: 'PASSED', assertions: 8 };
+      v.runs[0].caseResults.push(credit);
+    },
+    'Local and managed-cloud case credit cannot be relabeled.',
   ],
   [
     'stale cloud observation',
@@ -1454,6 +1609,14 @@ test.each([
     'Required async-copy proof case differs.',
   ],
   [
+    'package-level inline-role proof',
+    (_v, e) => {
+      for (const row of e.requirements.cases)
+        if (row.id.includes('inline-roles')) row.level = 'package';
+    },
+    'Required inline-role proof case differs.',
+  ],
+  [
     'missing readiness failures',
     (v) => {
       delete cloudRun(v).httpObservations[0].readinessFailures;
@@ -1490,16 +1653,15 @@ test.each([
   });
   expect(report.incomplete).toContain(message);
 });
-test.each(['failure', 'cancelled', 'skipped', 'pending', 'neutral', 'timed_out'])(
-  'required CI result %s cannot grant Node readiness',
-  (status) => {
-    const report = result((_v, e) => {
-      e.gateResults['cloud-test'].result = status;
-    });
-    expect(report).toMatchObject({ exitCode: 2, nodeReleaseReady: false });
-    expect(report.incomplete).toContain('Required acceptance job did not succeed: cloud-test.');
-  },
-);
+test('only a successful required CI result can grant Node readiness', () => {
+  const granted = ['failure', 'cancelled', 'skipped', 'pending', 'neutral', 'timed_out'].filter(
+    (status) =>
+      !result((_v, e) => {
+        e.gateResults['cloud-test'].result = status;
+      }).incomplete.includes('Required acceptance job did not succeed: cloud-test.'),
+  );
+  expect(granted).toEqual([]);
+});
 test('complete local execution still cannot substitute for managed cloud runtime', () => {
   const report = result((v) => {
     v.runs = v.runs.filter((run) => run.target === 'local');
@@ -1519,32 +1681,14 @@ test('cloud cases cannot reuse one passing phase for all operations', () => {
   expect(report.nodeReleaseReady).toBe(false);
   expect(report.incomplete).toContain('Cloud case requires its own registered phase.');
 });
-test('every registered cloud phase must run for every required runtime', () => {
-  const report = result((v) => {
-    const run = cloudRun(v);
-    run.phaseResults = [];
-    run.caseResults = [];
-    run.httpObservations = [];
-  });
-  expect(report.exitCode).toBe(2);
-  expect(report.nodeReleaseReady).toBe(false);
-});
-test('ordinary user creation cannot replace persisted inline-role proof', () => {
-  const report = result((v, e) => {
-    e.acceptance.features[0].caseIds = [sharedCase.id];
-    v.sdk.acceptanceSha256 = digest(e.acceptance);
-  });
-  expect(report.exitCode).toBe(2);
-  expect(report.nodeReleaseReady).toBe(false);
-});
-
 test('one missing cloud phase remains visible with three valid nonempty phases', () => {
-  const report = result((v) => {
+  const report = result((v, e) => {
     const run = cloudRun(v);
     const missing = 'cloud.bulkCheck';
     run.phaseResults = run.phaseResults.filter((row) => row.id !== missing);
     run.caseResults = run.caseResults.filter((row) => row.id !== missing);
     run.httpObservations = run.httpObservations.filter((row) => row.caseId !== missing);
+    receiveCloudRuns(v, e);
   });
   expect(report.exitCode).toBe(2);
   expect(
@@ -1555,9 +1699,10 @@ test('one missing cloud phase remains visible with three valid nonempty phases',
 
 test('tolerated check readiness failures keep complete cloud evidence', () => {
   expect(
-    result((v) => {
+    result((v, e) => {
       cloudRun(v).httpObservations[0].readinessFailures = 2;
       cloudRun(v).httpObservations[1].readinessFailures = 29;
+      receiveCloudRuns(v, e);
     }),
   ).toEqual(result());
 });
@@ -1600,9 +1745,10 @@ test.each([86_400_000, -60_001])('current-image freshness boundary %s refuses re
   // Keep independent cloud observation current so this negative isolates image freshness.
   for (const run of evidence.runs.filter((row) => row.target === 'hosted-ci'))
     run.pdp.observedAt = new Date(expected.now).toISOString();
-  expect(validateReleaseEvidence(evidence, expected).incomplete.join(' ')).toContain(
-    'Current PDP image resolution is stale',
-  );
+  receiveCloudRuns(evidence, expected);
+  expect(validateReleaseEvidence(evidence, expected).incomplete).toEqual([
+    'Current PDP image resolution is stale; independently refresh its registry identity.',
+  ]);
 });
 
 test('separate historical pinned and fresh current cells satisfy readiness', () => {

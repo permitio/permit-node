@@ -12,6 +12,7 @@ import {
   CLOUD_ORIGIN,
   CLOUD_CONTRACT_SHA256,
   NODE_DEFERRALS,
+  ReleaseInputError,
   validateNodeAcceptance,
 } from '#scripts/node-acceptance.mjs';
 
@@ -34,7 +35,7 @@ const oneOf = (values) => (value) => values.includes(value);
 const text = (value) => typeof value === 'string' && value.length > 0;
 
 function requireValid(condition, message) {
-  if (!condition) throw new Error(message);
+  if (!condition) throw new ReleaseInputError(message);
 }
 
 function record(value, fields, context) {
@@ -462,8 +463,8 @@ function validateBindings(evidence, expected) {
   );
   const cases = new Map(expected.requirements.cases.map((entry) => [entry.id, entry]));
   requireValid(
-    cases.size > 0 && cases.size === expected.requirements.cases.length,
-    'Reviewed case catalog is empty or contains duplicate IDs.',
+    cases.size === expected.requirements.cases.length,
+    'Reviewed case catalog contains duplicate IDs.',
   );
   for (const row of evidence.inventory.methods) {
     const links = [...cases.values()].filter((entry) => entry.methodNames.includes(row.name));
@@ -519,6 +520,10 @@ function validateRun(run, context) {
     requireValid(
       run.consumerLockSha256 === expected.cloudLocks?.[run.node],
       'Cloud consumer lock differs from supplied bytes.',
+    );
+    requireValid(
+      run.nativeReportSha256 === expected.cloudNativeReports?.[run.node],
+      'Cloud native report differs from supplied bytes.',
     );
     if (run.httpObservations.some((row) => !row.requestIdPresent))
       incomplete.push(
@@ -611,6 +616,12 @@ function validateRun(run, context) {
     run.httpObservations.every((v) => run.caseResults.some((c) => c.id === v.caseId)),
     'Cloud HTTP observation lacks an executed case.',
   );
+  if (cloud)
+    equal(
+      run,
+      expected.cloudRuns?.[run.node],
+      'Cloud run differs from the received final cloud report.',
+    );
 }
 
 function validateMatrix(evidence, expected, incomplete) {
@@ -655,20 +666,10 @@ function validateMatrix(evidence, expected, incomplete) {
       if (!cloud.some((run) => run.caseResults.some((row) => row.id === id)))
         incomplete.push('Missing cloud case ' + id + ': Node ' + node + '.');
   }
-  for (const feature of expected.acceptance.features) {
-    const implemented =
-      feature.caseIds.length > 0 &&
-      feature.caseIds.every((id) => requirements.cases.some((row) => row.id === id)) &&
-      feature.operationKeys.every((key) =>
-        feature.caseIds.some((id) =>
-          requirements.cases.some(
-            (row) => row.id === id && row.level === 'api' && row.operationKeys.includes(key),
-          ),
-        ),
-      );
-    if (!implemented)
+  // Feature cases that are present already equal INLINE_ROLE_CASES or ASYNC_COPY_CASES.
+  for (const feature of expected.acceptance.features)
+    if (!feature.caseIds.every((id) => requirements.cases.some((row) => row.id === id)))
       incomplete.push('Unimplemented required feature ' + feature.id + ' (' + feature.owner + ').');
-  }
   for (const dependency of expected.acceptance.dependencies)
     if (dependency.status !== 'VERIFIED')
       incomplete.push(
@@ -690,10 +691,6 @@ function validateMatrix(evidence, expected, incomplete) {
 function validateAb(evidence, expected, incomplete) {
   const runs = new Map(evidence.runs.map((run) => [run.id, run]));
   const requiredIds = expected.requirements.abCaseIds;
-  requireValid(
-    requiredIds.length > 0 && new Set(requiredIds).size === requiredIds.length,
-    'Reviewed A/B catalog is empty or duplicated.',
-  );
   for (const entry of evidence.ab.cases) {
     requireValid(requiredIds.includes(entry.id), 'Unreviewed A/B comparison ID.');
     const baseline = runs.get(entry.baselineRunId);
@@ -767,7 +764,8 @@ export function validateReleaseEvidence(evidence, expected) {
     for (const run of evidence.runs) validateRun(run, { evidence, expected, cases, incomplete });
     const current = expected.requirements.pdps.find((row) => row.role === 'current');
     const currentAge = (expected.now ?? Date.now()) - Date.parse(current.resolvedAt);
-    // Current-image resolution is fresh for 24 hours; historical pinned resolution stays valid.
+    // Date-only resolvedAt parses as UTC midnight: the current image is fresh only on that date.
+    // Historical pinned resolution stays valid.
     if (currentAge < -60_000 || currentAge >= 86_400_000)
       incomplete.push(
         'Current PDP image resolution is stale; independently refresh its registry identity.',

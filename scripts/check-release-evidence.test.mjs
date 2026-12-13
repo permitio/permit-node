@@ -130,9 +130,31 @@ test('invalid CLI inputs exit 2 and redact filesystem diagnostics', async () => 
   onTestFinished(() => vi.restoreAllMocks());
   expect(await main(['--output', output], root)).toBe(2);
   const report = readFileSync(join(output, 'report.json'), 'utf8');
-  expect(JSON.parse(report)).toMatchObject({ nodeEvidence: 'INVALID', releaseReady: false });
+  expect(JSON.parse(report)).toMatchObject({
+    nodeEvidence: 'INVALID',
+    releaseReady: false,
+    incomplete: [expect.stringMatching(/^Use --evidence FILE .* --cloud DIRECTORY\.$/)],
+  });
   expect(report).not.toContain(root);
   expect(await main(['--unrecognized'], root)).toBe(2);
+});
+
+test('reports which independent input check failed', async () => {
+  const root = directory();
+  const output = join(root, 'report-output');
+  const evidence = join(root, 'evidence.json');
+  writeFileSync(evidence, '{}');
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  onTestFinished(() => vi.restoreAllMocks());
+  const args = ['artifact', 'baseline', 'candidate-lock', 'baseline-lock', 'cloud'].flatMap(
+    (flag) => ['--' + flag, join(root, flag)],
+  );
+  expect(await main(['--output', output, '--evidence', evidence, ...args], root)).toBe(2);
+  const message = 'git inspection did not complete successfully.';
+  const report = JSON.parse(readFileSync(join(output, 'report.json'), 'utf8'));
+  expect(report.incomplete).toEqual([message]);
+  expect(JSON.stringify(errors.mock.calls)).toContain(message);
 });
 
 test('reference packaging rebuilds from source and disables package lifecycle scripts', () => {
@@ -182,7 +204,7 @@ test.each(['argument', 'inspection'])(
               'baseline',
               'candidate-lock',
               'baseline-lock',
-              'cloud-locks',
+              'cloud',
             ].flatMap((flag) => ['--' + flag, join(root, canary)]),
           ];
     expect(await main(args, root)).toBe(2);
@@ -199,6 +221,7 @@ test.each(['argument', 'inspection'])(
         nodeReleaseReady: false,
         releaseReady: false,
         curtainCall: { status: 'OWNER_DEFERRED', owner: 'PER-16574' },
+        incomplete: ['Cannot read the release evidence.'],
       });
     }
   },
