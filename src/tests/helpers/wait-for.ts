@@ -96,11 +96,13 @@ function timeoutError<T>(
 /**
  * Calls `probe` until `accept` returns true for its result, and resolves with that result.
  *
- * A new attempt starts every `intervalMs` until `timeoutMs` has passed, and one more starts at the
- * deadline. An attempt that has not settled after `attemptTimeoutMs` counts as failed, so the
- * wait always settles within `timeoutMs + attemptTimeoutMs`. An attempt that throws a transient
- * error (see {@link isTransient}) is retried; any other error rejects the wait at once. The
- * timeout error reports the last result, or the last error, which it keeps as its `cause`.
+ * After each attempt settles, the wait pauses `intervalMs`, cut short at the deadline `timeoutMs`
+ * after the start, and tries again. When a pause ends at the deadline, one last attempt runs
+ * there; an attempt that settles past the deadline ends the wait. An attempt that has not settled
+ * after `attemptTimeoutMs` counts as failed, so the wait always settles within
+ * `timeoutMs + attemptTimeoutMs`. An attempt that throws a transient error (see
+ * {@link isTransient}) is retried; any other error rejects the wait at once. The timeout error
+ * reports the last result, or the last error, which it keeps as its `cause`.
  *
  * @param probe - Reads the state being waited for.
  * @param accept - Returns true once the state read by `probe` is the expected one.
