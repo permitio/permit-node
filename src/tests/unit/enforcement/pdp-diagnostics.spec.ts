@@ -85,23 +85,24 @@ describe('PDP diagnostics keep useful context', () => {
       }
       expectRenderingsExclude(error, [TEST_TOKEN, 'private-note-1', 'user-1@example.test']);
     });
-
-    it(`keeps the transport code for a ${count}-item bulkCheck that times out`, async () => {
-      const pdp = await startPdp();
-      const permit = new Permit({
-        token: TEST_TOKEN,
-        pdp: pdp.url,
-        timeout: 200,
-        retry: false,
-        log: { level: 'silent' },
-      });
-      const error = await rejectionOf(permit.bulkCheck(checks(count)));
-      assert(error instanceof PermitConnectionError);
-      expect(error.code).toBe('ECONNABORTED');
-      expect(error.message).toContain(`running at ${pdp.url}/ `);
-      expectRenderingsExclude(error, [TEST_TOKEN, 'private-note-1']);
-    });
   }
+
+  it('falls back to the transport code for a 1000-item bulkCheck that times out', async () => {
+    const pdp = await startPdp();
+    const permit = new Permit({
+      token: TEST_TOKEN,
+      pdp: pdp.url,
+      timeout: 200,
+      retry: false,
+      log: { level: 'silent' },
+    });
+    const error = await rejectionOf(permit.bulkCheck(checks(1000)));
+    assert(error instanceof PermitConnectionError);
+    expect(error.code).toBe('ECONNABORTED');
+    expect(error.message).toContain('got error: transport code ECONNABORTED and cannot');
+    expect(error.message).toContain(`running at ${pdp.url}/ `);
+    expectRenderingsExclude(error, [TEST_TOKEN, 'private-note-1']);
+  });
 
   it('never shows the token in a PDP address when request privacy overflows', async () => {
     const pdp = await closedPort();
