@@ -93,7 +93,7 @@ test('raw role filters repeat array keys and omit missing filters', async () => 
   expect(url.searchParams.has('role')).toBe(false);
 });
 
-test('generated paths refuse a . or .. argument before HTTP and keep other dotted keys', async () => {
+test('generated paths refuse . or .. before HTTP and keep other dotted keys', async () => {
   const sent: (string | undefined)[] = [];
   const caller = axios.create({
     adapter: async (config) => {
