@@ -113,6 +113,23 @@ test('credentials are removed wherever they occur, at any length', () => {
   );
 });
 
+// Axios sends proxy auth as a Basic Proxy-Authorization header: a credential like Basic auth.
+test('proxy credentials are removed wherever they occur, at any length', () => {
+  const privacy = diagnosticRequestSecrets({
+    config: {
+      headers: new AxiosHeaders(),
+      proxy: { host: 'proxy.example', port: 3128, auth: { username: 'pxu', password: 'pw9' } },
+    },
+  });
+  expect(diagnosticText('proxy pxu:pw9 refused pxus pw9x', privacy)).toBe(
+    'proxy [REDACTED]:[REDACTED] refused [REDACTED]s [REDACTED]x',
+  );
+  const unproxied = diagnosticRequestSecrets({
+    config: { headers: new AxiosHeaders(), proxy: false },
+  });
+  expect(diagnosticText('proxy pxu:pw9', unproxied)).toBe('proxy pxu:pw9');
+});
+
 // A response's own fields, such as a FastAPI `loc` or `ctx`, and its headers are the server's
 // data: only a value of 8 or more characters there is taken as one the description may echo.
 test('a value a response holds outside its description is removed only at 8+ characters', () => {

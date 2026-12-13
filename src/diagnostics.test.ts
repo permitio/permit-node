@@ -960,7 +960,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     'ask an administrator';
   const subject = { key: 'alice', attributes: { role: 'admin', pin: '4321' } };
   const resource = { type: 'document', key: 'one', tenant: 'east' };
-  const SHORT = /\b(?:alice|east|admin|4321|svc|hunter2|usr|pw12|k3y-77)\b/;
+  const SHORT = /\b(?:alice|east|admin|4321|svc|hunter2|pxu|pw9|usr|pw12|k3y-77)\b/;
 
   function assertShortValuesHidden(values: string[]): void {
     for (const value of values) {
@@ -1019,6 +1019,56 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     expect(error.message).toBe(expected);
     expect(error.response?.data).toEqual({ message: expected });
     expect(error.cause).toMatchObject({ message: expected });
+    assertShortValuesHidden([...lines, ...representations(error)]);
+  });
+
+  // A supplied instance's default Basic and proxy auth, which a server or proxy may echo.
+  const callerAuth = {
+    auth: { username: 'svc', password: 'hunter2' },
+    proxy: { host: 'proxy.example', port: 3128, auth: { username: 'pxu', password: 'pw9' } },
+  };
+  const authEcho = `auth svc/hunter2 (svcs) via pxu:pw9 rejected: ${echo}`;
+  const hiddenAuth = 'auth [REDACTED]/[REDACTED] ([REDACTED]s) via [REDACTED]:[REDACTED]';
+  const authRedacted = `${hiddenAuth} rejected: ${redacted}`;
+  function rejectingCaller(data: unknown) {
+    return axios.create({
+      ...callerAuth,
+      adapter: async (config) => {
+        const response = { config, status: 400, statusText: 'Bad Request', headers: {}, data };
+        throw new AxiosError('Bad Request', 'ERR_BAD_REQUEST', config, undefined, response);
+      },
+    });
+  }
+
+  it('redacts a REST caller default Basic and proxy auth from errors and logs', async () => {
+    const { permit, lines } = fixture({
+      apiContext: initializedContext(),
+      axiosInstance: rejectingCaller({ message: authEcho }),
+    });
+    const error = await rejectionOf(
+      permit.api.users.create({
+        key: 'alice',
+        attributes: { role: 'admin', pin: '4321', t: 'east' },
+      }),
+    );
+    assert(error instanceof PermitApiError);
+    expect(error.status).toBe(400);
+    expect(error.message).toBe(authRedacted);
+    expect(error.response?.data).toEqual({ message: authRedacted });
+    expect(error.originalError.message).toBe(authRedacted);
+    expect(error.cause).toMatchObject({ message: authRedacted });
+    expect(lines.join('')).toContain(authRedacted);
+    assertShortValuesHidden([...lines, ...representations(error)]);
+  });
+
+  it('redacts an OPA caller default Basic and proxy auth from errors and logs', async () => {
+    const { permit, lines } = fixture({ opaAxiosInstance: rejectingCaller({ detail: authEcho }) });
+    const error = await rejectionOf(permit.check(subject, 'read', resource, {}, { useOpa: true }));
+    assert(error instanceof PermitPDPStatusError);
+    expect(error.statusCode).toBe(400);
+    expect(error.responseBody).toEqual({ detail: authRedacted });
+    expect(error.cause).toMatchObject({ message: authRedacted });
+    expect(lines.join('')).toContain(authRedacted);
     assertShortValuesHidden([...lines, ...representations(error)]);
   });
 

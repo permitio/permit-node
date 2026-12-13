@@ -10,7 +10,7 @@ import axios, {
 import { type Logger } from 'pino';
 
 import {
-  diagnosticHeaderSecrets,
+  diagnosticCredentialSecrets,
   diagnosticRequestSecrets,
   diagnosticStatus,
   diagnosticUrl,
@@ -129,12 +129,13 @@ async function dispatch(
   if (timeout !== undefined && !isWholeMilliseconds(timeout)) {
     throw new TypeError('Invalid HTTP timeout: expected whole milliseconds from 0 to 2147483647.');
   }
-  // Read now: a caller may rotate a default header, such as a refreshed token, mid-request.
-  const callerHeaders = diagnosticHeaderSecrets(options.caller.defaults.headers);
+  // Read now: a caller may rotate a default credential, such as a refreshed token, mid-request.
+  // Its default Basic auth is cleared from each attempt below, so no failure's config holds it.
+  const callerCredentials = diagnosticCredentialSecrets(options.caller.defaults);
   // The request body is walked on first use (a debug line, a retry warning or a failure).
   let privacy: ReturnType<typeof diagnosticRequestSecrets> | undefined;
   const requestPrivacy = () =>
-    (privacy ??= diagnosticRequestSecrets({ config: forward }, callerHeaders));
+    (privacy ??= diagnosticRequestSecrets({ config: forward }, callerCredentials));
   let safeUrl: string | undefined;
   // An SDK base URL, such as the PDP's, prevails over the caller's default one.
   const requestUrl = () =>
@@ -241,7 +242,7 @@ async function dispatch(
   } catch (error) {
     recordDiagnosticSecrets(error, requestPrivacy());
     // A retry sends the caller's defaults as they are then, so the current ones are kept out too.
-    recordDiagnosticSecrets(error, diagnosticHeaderSecrets(options.caller.defaults.headers));
+    recordDiagnosticSecrets(error, diagnosticCredentialSecrets(options.caller.defaults));
     throw error;
   }
 }

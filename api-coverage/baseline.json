@@ -2216,6 +2216,21 @@
           "returns": "Error"
         }
       },
+      "src/utils/diagnostics.ts:diagnosticCredentialSecrets": {
+        "implementationSha256": "90dc50833d139b59a5061a44f96a604b84d9d9399a91009f7de66c028718b322",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "config",
+              "optional": false,
+              "type": "(Pick<AxiosRequestConfig, 'auth' | 'proxy'> & {\n    headers?: unknown;\n}) | undefined"
+            }
+          ],
+          "returns": "CollectedSecrets"
+        }
+      },
       "src/utils/diagnostics.ts:diagnosticErrorSecrets": {
         "implementationSha256": "e2bf3da44d74c2a13816603a2252eb416d003f8c37a98b07dfbacc8d5dfbceb8",
         "signature": {
@@ -2295,7 +2310,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticRequestSecrets": {
-        "implementationSha256": "1cdf73c1d57cd4b952fca1f6d2762949854e63887f7e3ce13c969007f83625c2",
+        "implementationSha256": "1e851c920ebdbdcc1108458d4aa1d6b0c8a171ef6b0ead63ba17a7aa4de4a3c1",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2749,7 +2764,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "572538c02c1d247a9286b3bc6142cd6dd21c7857e431e78dddd145f2b361c591",
+        "implementationSha256": "fd245d2a3eda58078d3beac0b40abbdc589bb1b3a789d1fcbcdb9e6e22b0d3a5",
         "signature": {
           "generics": [],
           "parameters": [
@@ -22008,11 +22023,12 @@
       "src/utils/diagnostics.ts:.diagnosticAxiosError": "86969b555515e9a70c831a4ec4a56d82e8946cf052ae2b8cd390af3a8e291f0a",
       "src/utils/diagnostics.ts:.diagnosticBody": "8ef8c820bac67ec0d3cdd751167f1130ccd04b216b9a612741d0a94fbf815bf0",
       "src/utils/diagnostics.ts:.diagnosticCause": "bb5795dc71ec4a4b6901868286cf502e4daeae04f3f5a3af93b1934c174b7770",
+      "src/utils/diagnostics.ts:.diagnosticCredentialSecrets": "7524ba7ba26fb3d0c400fa0f1dbeba7d75a2e7d41159e8a4c3544b7ba02e8f36",
       "src/utils/diagnostics.ts:.diagnosticErrorSecrets": "19b2f29b81ca0122fe836e4da90a346238f96d9cb5196f0a05a287c4949d0ec4",
       "src/utils/diagnostics.ts:.diagnosticHeaderSecrets": "aa7e5f2d0754ed023a487f9f32ceed2b839c8d1ab8e80251a6af8154005b468a",
       "src/utils/diagnostics.ts:.diagnosticMessage": "e219a5aa91ce6d079c077eb869c4fcacd2a0ab2c951581b320c11672b8886142",
       "src/utils/diagnostics.ts:.diagnosticMetadata": "824f469022ee3722b962daaf73791acab6ca145f07e3dad7a3a1c04fa8435d10",
-      "src/utils/diagnostics.ts:.diagnosticRequestSecrets": "81d4e894496b167796cc971b09144ded76bc5df43409ed6c3488c1786ae83cdb",
+      "src/utils/diagnostics.ts:.diagnosticRequestSecrets": "5cb7e3d0c8ec34c68e0c198c984b94d917c8e554b95559da393f0164672ef88b",
       "src/utils/diagnostics.ts:.diagnosticSecrets": "5f4d282d7290088fa9de288141358435e9611efd588ffe5817794018c81011bc",
       "src/utils/diagnostics.ts:.diagnosticStatus": "97b6f29383823549b819c45a4e304ec8f082d191f13c695f2cb489333c680122",
       "src/utils/diagnostics.ts:.diagnosticSummary": "c882356664ef05a34ff22e0ea7f499680194c3261373a652fa276a9511119807",

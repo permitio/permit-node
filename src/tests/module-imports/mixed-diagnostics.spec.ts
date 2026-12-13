@@ -129,6 +129,74 @@ test('CJS and ESM preserve prior caller and response privacy in both directions'
   for (const secret of PRIVATE_VALUES) expect(stdout).not.toContain(secret);
 });
 
+// The SDK clears a caller's default Basic auth before sending, so the failure's config loses it.
+const SHORT_CALLER_CREDENTIAL = /\b(?:svc|hunter2|pxu|pw9)\b/u;
+const callerCredentialProbe = `
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { inspect } from 'node:util';
+import * as esm from 'permitio';
+const require = createRequire(import.meta.url);
+const cjs = require('permitio');
+const axios = require('axios');
+const pino = require('pino');
+const short = ${SHORT_CALLER_CREDENTIAL.toString()};
+const echo = 'auth svc/hunter2 via pxu:pw9 rejected';
+const redacted = 'auth [REDACTED]/[REDACTED] via [REDACTED]:[REDACTED] rejected';
+function context(sdk) {
+  const result = new sdk.ApiContext();
+  result._saveApiKeyAccessibleScope('org', 'project', 'environment');
+  result.setEnvironmentLevelContext('org', 'project', 'environment');
+  return result;
+}
+async function rejection(promise) {
+  try { await promise; } catch (error) { return error; }
+  assert.fail('Expected the caller adapter to reject');
+}
+for (const sdk of [cjs, esm]) {
+  const caller = axios.create({
+    auth: { username: 'svc', password: 'hunter2' },
+    proxy: { host: 'proxy.example', port: 3128, auth: { username: 'pxu', password: 'pw9' } },
+    adapter: async (config) => {
+      throw new axios.AxiosError('Bad Request', 'ERR_BAD_REQUEST', config, undefined, {
+        config, status: 400, statusText: 'Bad Request', headers: {}, data: { message: echo },
+      });
+    },
+  });
+  const permit = new sdk.Permit({
+    token: 'ordinary-token', apiContext: context(sdk), axiosInstance: caller, retry: false,
+    log: { level: 'debug', json: true },
+  });
+  const error = await rejection(permit.api.users.get('someone'));
+  assert.ok(error instanceof sdk.PermitApiError);
+  assert.equal(error.message, redacted);
+  assert.equal(error.cause.message, redacted);
+  assert.equal(error.originalError.message, redacted);
+  const lines = [];
+  const logger = pino({ level: 'error' }, { write: line => lines.push(line) });
+  logger.error({ err: error }, 'Application error');
+  for (const value of [
+    error.message, String(error), inspect(error, { depth: Infinity, showHidden: true }),
+    JSON.stringify(error), ...lines,
+  ]) {
+    assert.ok(!short.test(value), 'Public failure leaked a caller default credential');
+  }
+}
+console.log('CALLER_CREDENTIALS_OK');
+`;
+
+test('CJS and ESM redact a caller instance default Basic and proxy auth', async () => {
+  const { stdout, stderr } = await promisify(execFile)(
+    process.execPath,
+    ['--input-type=module', '-e', callerCredentialProbe],
+    { cwd: root, encoding: 'utf8', timeout: 30_000 },
+  );
+  expect(stdout).toContain('CALLER_CREDENTIALS_OK');
+  expect(stdout).toContain('[REDACTED]/[REDACTED] via [REDACTED]:[REDACTED]');
+  expect(stderr).toBe('');
+  expect(stdout).not.toMatch(SHORT_CALLER_CREDENTIAL);
+});
+
 for (const [name, value, enumerable] of [
   ['wrong value', '{ private: "collision-private-canary" }', 'false'],
   ['enumerable map', 'new WeakMap()', 'true'],

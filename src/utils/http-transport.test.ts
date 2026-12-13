@@ -804,6 +804,44 @@ test('a caller default header rotated mid-request is still redacted from its fai
   );
 });
 
+// The SDK clears the merged Basic auth before sending, so the failure's config no longer holds it;
+// the caller's default Basic and proxy credentials are still credentials, at any length.
+test('caller default Basic and proxy credentials are redacted from a failure', async () => {
+  const caller = axios.create({
+    auth: { username: 'svc', password: 'hunter2' },
+    proxy: { host: 'proxy.example', port: 3128, auth: { username: 'pxu', password: 'pw9' } },
+  });
+  caller.defaults.adapter = async () => {
+    throw new Error('auth svc/hunter2 (svcs hunter2x) via pxu:pw9');
+  };
+  const failure = await rejectionOf(owned(caller).get('/sdk'));
+  expect(diagnostics.diagnosticCause(failure).message).toBe(
+    'auth [REDACTED]/[REDACTED] ([REDACTED]s [REDACTED]x) via [REDACTED]:[REDACTED]',
+  );
+});
+
+test('caller default Basic auth rotated mid-request is redacted from its failure', async () => {
+  const caller = axios.create({ auth: { username: 'svc', password: 'hunter2' } });
+  caller.defaults.adapter = async () => {
+    caller.defaults.auth = { username: 'svc2', password: 'n3w-88' };
+    throw new Error('upstream rejected svc/hunter2; next svc2/n3w-88');
+  };
+  const failure = await rejectionOf(owned(caller).get('/sdk'));
+  expect(diagnostics.diagnosticCause(failure).message).toBe(
+    'upstream rejected [REDACTED]/[REDACTED]; next [REDACTED]/[REDACTED]',
+  );
+});
+
+// Debug and retry lines name the request URL; a caller credential in its path is removed there too.
+test('a debug line removes a caller default Basic credential from the URL', async () => {
+  const { client, messages } = debugTransport({ auth: { username: 'svc', password: 'hunter2' } });
+  await client.get('http://pdp.example.com/users/svc/hunter2');
+  expect(messages()).toEqual([
+    'Sending HTTP request: GET http://pdp.example.com/users/[REDACTED]/[REDACTED]',
+    'Received HTTP response: GET http://pdp.example.com/users/[REDACTED]/[REDACTED], status: 200',
+  ]);
+});
+
 // REST PUT/DELETE retries are at-least-once: a gateway lost the response to an applied DELETE.
 test('a replayed REST DELETE that was applied throws a 404 PermitApiError', async () => {
   const users = new Set(['alice']);

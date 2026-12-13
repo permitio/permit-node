@@ -118,11 +118,12 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   `429` or `503`, for example); 2.7.6 and 2.7.7 retried after `maxDelay`, before the server allowed
   it. A shorter `Retry-After` on any retried response is waited exactly. Raise `maxDelay` to wait
   longer.
-- **E2**: Error and log messages remove a credential (Basic auth, URL user information, or a request
-  or HTTP client default header other than the protocol and SDK headers) at any length, inside
-  longer words too. Other request values shorter than 8 characters are removed only where they stand
-  as a whole word: `admin` is removed from `role admin`, and `administrator` stays. They stay in a
-  connection failure's own description and in the configured PDP and API addresses.
+- **E2**: Error and log messages remove a credential (Basic or proxy auth, including a supplied
+  Axios instance's defaults, URL user information, or a request or HTTP client default header other
+  than the protocol and SDK headers) at any length, inside longer words too. Other request values
+  shorter than 8 characters are removed only where they stand as a whole word: `admin` is removed
+  from `role admin`, and `administrator` stays. They stay in a connection failure's own description
+  and in the configured PDP and API addresses.
 - A partly redacted error body keeps its surrounding text when a later error layer sanitizes it
   again. A large request, such as a `bulkCheck()` of many items, keeps the transport `code`,
   including TLS and certificate-verification codes, names it once in the PDP connection message

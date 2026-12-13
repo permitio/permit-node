@@ -1,4 +1,9 @@
-import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
+import axios, {
+  AxiosError,
+  AxiosHeaders,
+  type AxiosRequestConfig,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 import { constants } from 'node:os';
 
 const REDACTED = '[REDACTED]';
@@ -714,12 +719,31 @@ export function diagnosticHeaderSecrets(headers: unknown): CollectedSecrets {
 }
 
 /**
- * Collects secrets from omitted request/response values, headers and URL credentials. Basic auth,
- * URL user information and request headers other than the allowlisted protocol and SDK headers
- * are credentials, removed wherever they occur at any length.
+ * Collects the credentials a request config or an Axios instance's defaults carry: header values,
+ * as {@link diagnosticHeaderSecrets} reads them, Basic auth and proxy auth. Each is removed
+ * wherever it occurs, at any length. Proxy host and port are addresses, not credentials.
+ *
+ * @param config - A request config, or an Axios instance's defaults.
+ * @returns Credentials, and whether every value could be read without invoking a getter.
+ */
+export function diagnosticCredentialSecrets(
+  config: (Pick<AxiosRequestConfig, 'auth' | 'proxy'> & { headers?: unknown }) | undefined,
+): CollectedSecrets {
+  const proxyAuth = config?.proxy ? config.proxy.auth : undefined;
+  return mergeDiagnosticSecrets(
+    diagnosticHeaderSecrets(config?.headers),
+    diagnosticSecrets([config?.auth, proxyAuth], 'credential'),
+  );
+}
+
+/**
+ * Collects secrets from omitted request/response values, headers and URL credentials. Basic and
+ * proxy auth, URL user information and request headers other than the allowlisted protocol and SDK
+ * headers are credentials, removed wherever they occur at any length.
  *
  * @param error - Request/response metadata to inspect without mutation.
- * @param secrets - Additional credentials, including the SDK token and caller default headers.
+ * @param secrets - Additional credentials, including the SDK token and caller default
+ *   credentials.
  * @returns Private values and a flag that causes redaction when collection exceeds its limits.
  */
 export function diagnosticRequestSecrets(
@@ -735,8 +759,7 @@ export function diagnosticRequestSecrets(
   // echo its fields, and its whole text would spend the privacy budget on a value never echoed.
   collect(typeof config?.data === 'string' ? parsedJson(config.data) : config?.data);
   collect(config?.params);
-  collect(config?.auth, 'credential');
-  result = mergeDiagnosticSecrets(result, diagnosticHeaderSecrets(config?.headers));
+  result = mergeDiagnosticSecrets(result, diagnosticCredentialSecrets(config));
   for (const [name, value] of Object.entries(error.response?.headers ?? {})) {
     if (!RESPONSE_HEADERS.has(name.toLowerCase())) collect(value, 'response');
   }
