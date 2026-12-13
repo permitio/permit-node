@@ -8,7 +8,8 @@
 *.p12
 *.pfx
 *.tfstate*
-credentials*
+credentials
+credentials.json
 build
 node_modules
 test

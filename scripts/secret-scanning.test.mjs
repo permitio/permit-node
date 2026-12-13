@@ -89,8 +89,8 @@ test('the gitignore covers env files, keys, certificates, Terraform state and cr
     'client.pfx': '*.pfx',
     'terraform.tfstate': '*.tfstate*',
     'infra/terraform.tfstate.backup': '*.tfstate*',
-    'credentials.json': 'credentials*',
-    'aws/credentials': 'credentials*',
+    'credentials.json': 'credentials.json',
+    'aws/credentials': 'credentials',
   };
   const directory = repository(['.gitignore']);
 
@@ -114,6 +114,17 @@ test('the gitignore covers env files, keys, certificates, Terraform state and cr
       Object.entries(expected).map(([path, pattern]) => [path, `.gitignore ${pattern}`]),
     ),
   );
+});
+
+test('the gitignore leaves credential-named source files tracked', () => {
+  const directory = repository(['.gitignore']);
+  const result = spawnSync(
+    'git',
+    ['check-ignore', '--no-index', 'src/credentials.ts', 'src/auth/credentials-store.ts'],
+    { cwd: directory, env: gitEnv, encoding: 'utf8' },
+  );
+  expect(result.status).toBe(1);
+  expect(result.stdout).toBe('');
 });
 
 test('the gitignore keeps example env files tracked', () => {
