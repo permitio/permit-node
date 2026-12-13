@@ -2154,7 +2154,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticAxiosError": {
-        "implementationSha256": "38b73b2f7f07a3940c4ae5c7dcf06b1abc6f4042b05e11eeac11e496cea1194c",
+        "implementationSha256": "04b85959d3e710bbbbd0a74db48d8ddf6b7e5c4fb274eb8d2d81b003fce9c860",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2388,7 +2388,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticText": {
-        "implementationSha256": "4e96845c31c905a092ce1b4d421cb1fc94b96a9bc53d9e794539293c9d5be87a",
+        "implementationSha256": "c223b82d74f814eb5d19c3db2a59cee4f5d3fe2187338af02d6f437ed0479311",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2409,7 +2409,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticUrl": {
-        "implementationSha256": "52a5f6be5c93ec467b7ca2efa8ab149d86da89a05b4c84fd4e88f6bfd1ea3783",
+        "implementationSha256": "4824b4a4ec6f467cc4b16e41f1809608cbebc5eac6f559ac8567c54cb103897b",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2417,7 +2417,7 @@
               "initializer": null,
               "name": "value",
               "optional": false,
-              "type": "string | undefined"
+              "type": "string"
             },
             {
               "initializer": "[]",
@@ -2426,11 +2426,11 @@
               "type": "SecretContext"
             }
           ],
-          "returns": "string | undefined"
+          "returns": "string"
         }
       },
       "src/utils/diagnostics.ts:failureDescription": {
-        "implementationSha256": "d44ff3e2b0d1d901bdd12e07c332ac28761f43e281e1c345fe710730601ecc3c",
+        "implementationSha256": "be9fd1bf1b8b29e6050cc7ae8f821ba86d6506e025a4157d525af942b57dc5ac",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2726,15 +2726,22 @@
         }
       },
       "src/utils/diagnostics.ts:sharedFailurePrivacy": {
-        "implementationSha256": "a47039cbbf747ed6dd8acb66e246a8877a85745293cca54216a6bb55096a96ee",
+        "implementationSha256": "32b639511b109ba90d81759ea7df444a3d7c01764d2d47ed9f9b742337092abb",
         "signature": {
           "generics": [],
-          "parameters": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "host",
+              "optional": false,
+              "type": "object"
+            }
+          ],
           "returns": "WeakMap<object, CollectedSecrets>"
         }
       },
       "src/utils/diagnostics.ts:withoutShortValues": {
-        "implementationSha256": "1ae94af85c08a8548d967053e10580831a7495ff6198507afc39529af0c2aee3",
+        "implementationSha256": "e7d50ac0146174482f5c762e5f662097dae50e957f8078c0bbd3c09f3b5e6f1b",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2745,7 +2752,7 @@
               "type": "SecretContext"
             }
           ],
-          "returns": "SecretContext"
+          "returns": "CollectedSecrets"
         }
       },
       "src/utils/http-transport.ts:createOwnedTransport": {
@@ -2800,7 +2807,7 @@
         }
       },
       "src/utils/http-transport.ts:loggedUrl": {
-        "implementationSha256": "c86fb34d07b3cbed36029cbfd4f5a1ea62d22f15e0a69b9d4113d2153a2a028f",
+        "implementationSha256": "70dd8d7ef829d71ea045f5358be4f665dc1b210a5d9238358ef4cb026acc3582",
         "signature": {
           "generics": [],
           "parameters": [
@@ -22020,7 +22027,7 @@
       "src/utils/diagnostics.ts:.collect": "29924f777239b70c942902660970020f1537bc750e236de756863b2c2612f962",
       "src/utils/diagnostics.ts:.collectOmitted": "714faa8661d824a3d354e57965b113b2f3d2eeda9fea2df957e02284da3b1a75",
       "src/utils/diagnostics.ts:.collectedSecrets": "a29fb142c9c27451513092c44d657581c3a26d1afc6a5c4be027b6dcdb57509a",
-      "src/utils/diagnostics.ts:.diagnosticAxiosError": "86969b555515e9a70c831a4ec4a56d82e8946cf052ae2b8cd390af3a8e291f0a",
+      "src/utils/diagnostics.ts:.diagnosticAxiosError": "2d19cf528c6615e0215209c8b9af20fc1ab927071fc5d17e16992cebc05b6c14",
       "src/utils/diagnostics.ts:.diagnosticBody": "8ef8c820bac67ec0d3cdd751167f1130ccd04b216b9a612741d0a94fbf815bf0",
       "src/utils/diagnostics.ts:.diagnosticCause": "bb5795dc71ec4a4b6901868286cf502e4daeae04f3f5a3af93b1934c174b7770",
       "src/utils/diagnostics.ts:.diagnosticCredentialSecrets": "7524ba7ba26fb3d0c400fa0f1dbeba7d75a2e7d41159e8a4c3544b7ba02e8f36",
@@ -22032,9 +22039,9 @@
       "src/utils/diagnostics.ts:.diagnosticSecrets": "5f4d282d7290088fa9de288141358435e9611efd588ffe5817794018c81011bc",
       "src/utils/diagnostics.ts:.diagnosticStatus": "97b6f29383823549b819c45a4e304ec8f082d191f13c695f2cb489333c680122",
       "src/utils/diagnostics.ts:.diagnosticSummary": "c882356664ef05a34ff22e0ea7f499680194c3261373a652fa276a9511119807",
-      "src/utils/diagnostics.ts:.diagnosticText": "1a57977142ac798fda682db0f80a55c6c95adafbab651491abea4669f3a16092",
-      "src/utils/diagnostics.ts:.diagnosticUrl": "2940451fb3535cdf07751e0baf8cc8f44d6e6153e95991d2c54532db9727f74a",
-      "src/utils/diagnostics.ts:.failureDescription": "e45716d8f7b581b1fe769d426a988d38b3237faddf0ab6c8e4a5f77b0b4085f3",
+      "src/utils/diagnostics.ts:.diagnosticText": "a74d153ea3379a193d96103a2f6935b1df96d38099024639f29d99ad72bd1fbd",
+      "src/utils/diagnostics.ts:.diagnosticUrl": "9e8abfb1bf7f5a45a612c7806fdf7896fd9692503c786a6b9838d581a5c16ad1",
+      "src/utils/diagnostics.ts:.failureDescription": "58c2ba3dc093863a54f35377f39f599bf549bca0d8e7635b69a2b69c52978acd",
       "src/utils/diagnostics.ts:.incompleteSecrets": "3260baf6019df3a6a91d500b8cfe90d27923c937aa3aaf0b88e0cacbd9044b6a",
       "src/utils/diagnostics.ts:.isInsideMarker": "ac6ce1d60ea99890a51f2b3adcae8da7265ddf70d742bc3736e020638178521a",
       "src/utils/diagnostics.ts:.isSystemCallFailure": "975969fa2d4ebe24ba9c4385ea8aba3f35d8d82c82b378a89c8d913a4d894098",
@@ -22050,7 +22057,7 @@
       "src/utils/diagnostics.ts:.redactPrivateValues": "7f1860a9be29f22a5437adcd7191689a1994982f88ccd00d62608b7d44ec20d6",
       "src/utils/diagnostics.ts:.replaceOutsideMarkers": "3b81bd5566d71425075039b41c4494268e745892d3cfb0c2133d6b561518636c",
       "src/utils/diagnostics.ts:.visit": "df37b433c55e9eb2529dae6ffbcedc3329fdf8e01a379c33030fcb81f63d0873",
-      "src/utils/diagnostics.ts:.withoutShortValues": "3f1acf3b6ee729f5d34fe402b8ce4128f282c6727eaa641feb0d23a97e9df372",
+      "src/utils/diagnostics.ts:.withoutShortValues": "7f50905307987dcddc698336745bfe561a038c7a84ffe9d5a87ab41ce3e24276",
       "src/utils/http-transport.ts:.isWholeMilliseconds": "5f9a3c5ea32484198e7490f7982380cb7e8fae3fa8ca417e4f014fbb93126ef1"
     },
     "initializationShapes": {
@@ -22111,7 +22118,7 @@
       "src/utils/diagnostics.ts:TRANSPORT_CODE": "7d759d71fdb566611d14c0bac7231b96be3c44656743eae446f8fac66b96982a",
       "src/utils/diagnostics.ts:TRANSPORT_CODES": "5e83eab71ff43285dae45d2b1559f12a60f9c40386e02f98e61694e541ee3969",
       "src/utils/diagnostics.ts:WORD_CHARACTER": "ba6027b24b4173c3f5dd2984feb580ff7616ce14a8b570f61b52d9a663d88e73",
-      "src/utils/diagnostics.ts:failurePrivacy": "68f72d0f4506fc0e6571c58e563f506403dd27896e8f9a8963f90d4abc4f1464",
+      "src/utils/diagnostics.ts:failurePrivacy": "0085e1c40c7341e799546798bf79b1c88343a69d0d904fced65a6dc70cb7f8a5",
       "src/utils/diagnostics.ts:failurePrivacyKey": "98c132a2ec6bf02f3b491cbc63f995da0b4783423b00c31b883e3886c24cdc0c",
       "src/utils/http-transport.ts:absoluteUrl": "ed3ede4a8962cc553ffe168a75e1b5ca973b059589abe13fe408a12ed859a238",
       "src/utils/retry.ts:DEFAULT_RETRY_CONFIG": "a124e39640a8af9b5972e0913062592cd4e8c5b4d370c343476c0f43fef9e4ac",

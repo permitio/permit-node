@@ -65,9 +65,9 @@ function loggedUrl(
   baseURL: string | undefined,
   privacy: ReturnType<typeof diagnosticRequestSecrets>,
 ): string {
-  const path = diagnosticUrl(url, privacy);
+  const path = url === undefined ? undefined : diagnosticUrl(url, privacy);
   if (!baseURL || (url !== undefined && absoluteUrl.test(url))) return path ?? '';
-  const base = diagnosticUrl(baseURL, withoutShortValues(privacy)) ?? '';
+  const base = diagnosticUrl(baseURL, withoutShortValues(privacy));
   return path ? `${base.replace(/\/+$/u, '')}/${path.replace(/^\/+/u, '')}` : base;
 }
 

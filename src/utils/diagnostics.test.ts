@@ -5,10 +5,14 @@ import { expect, test } from 'vitest';
 
 import {
   diagnosticAxiosError,
+  diagnosticCause,
+  diagnosticCredentialSecrets,
   diagnosticRequestSecrets,
   diagnosticSecrets,
   diagnosticText,
   diagnosticUrl,
+  recordDiagnosticSecrets,
+  sharedFailurePrivacy,
 } from '#src/utils/diagnostics';
 
 // PER-16493: a URL in a log line or an error keeps its scheme, host, port and path, and loses
@@ -271,7 +275,7 @@ function projections(snapshot: AxiosError<unknown>): string[] {
 
 // A response the bounded walk cannot read completely may echo anything, so its description and
 // transport code are withheld; the HTTP status remains.
-test.each(['accessor', 'field limit', 'array limit', 'depth limit'] as const)(
+test.each(['accessor', 'field limit', 'array limit', 'array key limit', 'depth limit'] as const)(
   'a response past the %s withholds its description and code without running getters',
   (boundary) => {
     let getterCalls = 0;
@@ -290,6 +294,11 @@ test.each(['accessor', 'field limit', 'array limit', 'depth limit'] as const)(
     }
     if (boundary === 'array limit') {
       data['errors'] = Array.from({ length: 9 }, () => ({ secret: CANARY }));
+    }
+    if (boundary === 'array key limit') {
+      // One item, but nine keys: a caller transform added eight more to the array.
+      const keys = Array.from({ length: 8 }, (_, index) => [`private${index}`, CANARY]);
+      data['errors'] = Object.assign([{ msg: 'Invalid input' }], Object.fromEntries(keys));
     }
     if (boundary === 'depth limit') data['errors'] = [{ errors: [{ secret: CANARY }] }];
     const snapshot = diagnosticAxiosError(rejected(data));
@@ -397,3 +406,163 @@ test('repeated snapshots stay bounded and keep an earlier incomplete privacy res
   expect(response.data).toEqual({ detail: 'Small safe response' });
   expect(getterCalls).toBe(0);
 });
+
+const PRIVACY_REGISTRY = Symbol.for('permitio.diagnostics.failurePrivacy.v1');
+
+// Every loaded SDK copy, such as its CommonJS and ES module entry points, keeps request privacy
+// in one registry on the global object, so a failure one copy recorded is redacted by the others.
+test('a loaded SDK copy reuses the request privacy registry on the global object', () => {
+  const failure = new Error('lookup failed');
+  recordDiagnosticSecrets(failure, ['registry-shared-secret']);
+  expect(sharedFailurePrivacy(globalThis).get(failure)?.values).toEqual(['registry-shared-secret']);
+  const host = {};
+  const registry = sharedFailurePrivacy(host);
+  expect(sharedFailurePrivacy(host)).toBe(registry);
+  expect(Object.getOwnPropertyDescriptor(host, PRIVACY_REGISTRY)).toEqual({
+    value: registry,
+    enumerable: false,
+    writable: false,
+    configurable: false,
+  });
+});
+
+const lockedRegistry = { enumerable: false, writable: false, configurable: false };
+
+test.each([
+  [
+    'an accessor',
+    {
+      enumerable: false,
+      configurable: false,
+      get() {
+        throw new Error('The registry getter ran.');
+      },
+    },
+  ],
+  ['a value other than a WeakMap', { ...lockedRegistry, value: new Map() }],
+  ['an enumerable WeakMap', { ...lockedRegistry, value: new WeakMap(), enumerable: true }],
+  ['a writable WeakMap', { ...lockedRegistry, value: new WeakMap(), writable: true }],
+  ['a configurable WeakMap', { ...lockedRegistry, value: new WeakMap(), configurable: true }],
+])('a privacy registry held as %s stops the SDK from loading', (_, descriptor) => {
+  const host = Object.defineProperty({}, PRIVACY_REGISTRY, descriptor);
+  expect(() => sharedFailurePrivacy(host)).toThrow(
+    new TypeError(
+      'Permit diagnostic privacy state is incompatible; load compatible SDK entry points.',
+    ),
+  );
+});
+
+// An empty entry in a list of credentials removes nothing; the other entries are still removed.
+test.each([
+  [
+    'a description',
+    () => diagnosticText('login hunter2 refused for alice', ['', 'hunter2']),
+    'login [REDACTED] refused for alice',
+  ],
+  [
+    'a URL',
+    () => diagnosticUrl('http://pdp.example:7766/v2/', ['']),
+    'http://pdp.example:7766/v2/',
+  ],
+])('an empty credential leaves %s readable', (_, sanitize, expected) => {
+  expect(sanitize()).toBe(expected);
+});
+
+test.each([
+  [1024, 'a'.repeat(1024)],
+  [1025, `${'a'.repeat(1024)} [truncated]`],
+])('a description of %i characters keeps at most 1024 of them', (length, expected) => {
+  expect(diagnosticText('a'.repeat(length))).toBe(expected);
+});
+
+// A value is collected as it is spelled before it is read as JSON. One past the 65,536-character
+// budget leaves privacy incomplete, and none of the values its JSON holds is collected.
+test('a JSON request value past the character budget withholds the description', () => {
+  const value = JSON.stringify({ note: 'n'.repeat(65_536), key: 'json-held-secret' });
+  const privacy = diagnosticSecrets(value);
+  expect(privacy).toEqual({ values: [], tokens: [], complete: false });
+  expect(diagnosticText('denied for json-held-secret', privacy)).toBe('[REDACTED]');
+});
+
+// A value behind a getter could be anything when the getter runs, so privacy collection fails
+// closed instead of running it, and the whole description is withheld.
+test.each([
+  ['request data', (value: object) => diagnosticSecrets({ user: value })],
+  ['a request header', (value: object) => diagnosticCredentialSecrets({ headers: value })],
+  [
+    'a header group',
+    (value: object) => diagnosticCredentialSecrets({ headers: { common: value } }),
+  ],
+])('a getter in %s withholds the description without running it', (_, collect) => {
+  let getterCalls = 0;
+  const value = Object.defineProperty({ 'X-Tenant': 'visible-tenant' }, 'X-Api-Key', {
+    enumerable: true,
+    get() {
+      getterCalls++;
+      return 'getter-secret-value';
+    },
+  });
+  const privacy = collect(value);
+  expect(privacy.complete).toBe(false);
+  expect(getterCalls).toBe(0);
+  expect(diagnosticText('tenant visible-tenant denied', privacy)).toBe('[REDACTED]');
+});
+
+// A serialized body is read by the values it holds only up to 1 MiB. A longer one is collected as
+// its text, which is past the character budget, so its privacy fails closed.
+test.each([
+  [1_048_576, 'unknown tenant [REDACTED]'],
+  [1_048_577, '[REDACTED]'],
+])('a serialized request body of %i characters gives the description %j', (length, expected) => {
+  const data = JSON.stringify({ tenant: 'shared-tenant-key' }).padEnd(length, ' ');
+  const privacy = diagnosticRequestSecrets({ config: { headers: new AxiosHeaders(), data } });
+  expect(diagnosticText('unknown tenant shared-tenant-key', privacy)).toBe(expected);
+});
+
+// A response keeps at most 2,048 characters of description; a field past that is withheld.
+test('a response description past the character budget is withheld field by field', () => {
+  const data = { message: 'm'.repeat(1100), detail: 'd'.repeat(1100), msg: 'Invalid input' };
+  expect(diagnosticAxiosError(rejected(data)).response?.data).toEqual({
+    message: `${'m'.repeat(1024)} [truncated]`,
+    detail: 'd'.repeat(1012),
+    msg: '[REDACTED]',
+  });
+});
+
+/** Runs `action` while V8 captures no stack trace, as it does when the limit is not a number. */
+function withoutStackTraces<T>(action: () => T): T {
+  const limit = Error.stackTraceLimit;
+  Reflect.set(Error, 'stackTraceLimit', undefined);
+  try {
+    return action();
+  } finally {
+    Error.stackTraceLimit = limit;
+  }
+}
+
+test.each([
+  [
+    'a detached cause',
+    (error: AxiosError<unknown>) => diagnosticCause(error, ['stackless-secret']),
+  ],
+  [
+    'an Axios snapshot',
+    (error: AxiosError<unknown>) => diagnosticAxiosError(error, ['stackless-secret']),
+  ],
+])('%s made where no stack is captured keeps a sanitized description', (_, detach) => {
+  const raw = rejected({ detail: 'Denied stackless-secret' }, 'ECONNRESET');
+  const copy = withoutStackTraces(() => detach(raw));
+  expect(copy.stack).toBeUndefined();
+  expect(copy.message).toBe('Denied [REDACTED]');
+  expect(copy).toMatchObject({ status: 422, code: 'ECONNRESET' });
+});
+
+// A request URL the parser rejects, or whose user information is not valid percent-encoding, is
+// removed whole, as a credential, wherever a description holds it.
+test.each(['//svc:pa#ss@pdp.example:7766/x', 'http://svc%ZZ:pw@pdp.example:7766/x'])(
+  'the unreadable request URL %s is removed whole from a description',
+  (url) => {
+    const privacy = diagnosticRequestSecrets({ config: { headers: new AxiosHeaders(), url } });
+    expect(diagnosticText(`fetch ${url} failed`, privacy)).toBe('fetch [REDACTED] failed');
+  },
+);

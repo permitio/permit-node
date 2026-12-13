@@ -111,8 +111,17 @@ type SecretSource = 'credential' | 'request' | 'response';
 
 const failurePrivacyKey = Symbol.for('permitio.diagnostics.failurePrivacy.v1');
 
-function sharedFailurePrivacy(): WeakMap<object, CollectedSecrets> {
-  const descriptor = Object.getOwnPropertyDescriptor(globalThis, failurePrivacyKey);
+/**
+ * Returns the request privacy registry every loaded SDK copy, such as its CommonJS and ES module
+ * entry points, shares on `host`, adding it as a locked property when there is none yet.
+ *
+ * @internal
+ * @param host - Object the registry is kept on: `globalThis` for the SDK.
+ * @returns The shared registry.
+ * @throws TypeError When `host` holds anything but a locked WeakMap under the registry key.
+ */
+export function sharedFailurePrivacy(host: object): WeakMap<object, CollectedSecrets> {
+  const descriptor = Object.getOwnPropertyDescriptor(host, failurePrivacyKey);
   if (descriptor) {
     const value: unknown = descriptor.value;
     if (
@@ -129,7 +138,7 @@ function sharedFailurePrivacy(): WeakMap<object, CollectedSecrets> {
     return value;
   }
   const registry = new WeakMap<object, CollectedSecrets>();
-  Object.defineProperty(globalThis, failurePrivacyKey, {
+  Object.defineProperty(host, failurePrivacyKey, {
     value: registry,
     enumerable: false,
     writable: false,
@@ -138,7 +147,7 @@ function sharedFailurePrivacy(): WeakMap<object, CollectedSecrets> {
   return registry;
 }
 
-const failurePrivacy = sharedFailurePrivacy();
+const failurePrivacy = sharedFailurePrivacy(globalThis);
 
 function incompleteSecrets(): CollectedSecrets {
   return { values: [], tokens: [], complete: false };
@@ -154,8 +163,8 @@ function collectedSecrets(context: SecretContext): Readonly<CollectedSecrets> {
  * @param context - Secrets collected for a request.
  * @returns The same secrets without request values shorter than 8 characters.
  */
-export function withoutShortValues(context: SecretContext): SecretContext {
-  return 'complete' in context ? { ...context, tokens: [] } : context;
+export function withoutShortValues(context: SecretContext): CollectedSecrets {
+  return { ...collectedSecrets(context), tokens: [] };
 }
 
 function mergeDiagnosticSecrets(left: SecretContext, right: SecretContext): CollectedSecrets {
@@ -315,13 +324,9 @@ function parseRequestUrl(value: string): URL {
  *
  * @param value - Absolute HTTP(S) URL or relative request path.
  * @param secrets - Values removed before URL normalization or output truncation.
- * @returns A safe route, undefined for an absent URL, or a redaction marker for invalid input.
+ * @returns A safe route, or a redaction marker for invalid input.
  */
-export function diagnosticUrl(
-  value: string | undefined,
-  secrets: SecretContext = [],
-): string | undefined {
-  if (value === undefined) return undefined;
+export function diagnosticUrl(value: string, secrets: SecretContext = []): string {
   value = redactPrivateValues(value, secrets);
   if (value === REDACTED) return REDACTED;
   try {
@@ -351,7 +356,7 @@ export function diagnosticUrl(
 export function diagnosticText(value: string, secrets: SecretContext = []): string {
   let text = redactPrivateValues(value, secrets);
   text = text
-    .replace(/https?:\/\/[^\s<>"']+/gi, (url) => diagnosticUrl(url) ?? REDACTED)
+    .replace(/https?:\/\/[^\s<>"']+/gi, (url) => diagnosticUrl(url))
     .replace(/\b(?:Bearer|Basic)\s+[^\s,;"']+/gi, REDACTED)
     .replace(/permit_key_[\w-]+/gi, REDACTED)
     .replace(/\b(?:api[_-]?key|token|password|secret)\s*[:=]\s*[^\s,;"']+/gi, REDACTED)
@@ -601,7 +606,8 @@ function isSystemCallFailure(error: AxiosError<unknown>): boolean {
  *
  * @param error - Axios error, other Error, string rejection or unknown failure.
  * @param secrets - Known credentials and private values to redact.
- * @returns A bounded description, or undefined when the failure has none that is safe to show.
+ * @returns A bounded description of an Error or an Axios response, or undefined when the failure
+ *   has none that is safe to show, such as a string rejection.
  */
 function failureDescription(error: unknown, secrets: SecretContext): string | undefined {
   if (axios.isAxiosError<unknown>(error)) {
@@ -629,10 +635,6 @@ function failureDescription(error: unknown, secrets: SecretContext): string | un
         ? withoutShortValues(secrets)
         : secrets;
     const description = diagnosticText(error.message, privacy);
-    if (description !== REDACTED) return description;
-  }
-  if (typeof error === 'string' && error.trim()) {
-    const description = diagnosticText(error, secrets);
     if (description !== REDACTED) return description;
   }
   return undefined;
@@ -806,12 +808,10 @@ export function diagnosticAxiosError(
   const safeConfig: InternalAxiosRequestConfig = {
     headers,
     ...(config?.method !== undefined && { method: diagnosticText(config.method, privateValues) }),
-    ...(config?.url !== undefined && {
-      url: diagnosticUrl(config.url, privateValues) ?? REDACTED,
-    }),
+    ...(config?.url !== undefined && { url: diagnosticUrl(config.url, privateValues) }),
     // The base URL is configuration, such as the PDP address, not request data.
     ...(config?.baseURL !== undefined && {
-      baseURL: diagnosticUrl(config.baseURL, withoutShortValues(privateValues)) ?? REDACTED,
+      baseURL: diagnosticUrl(config.baseURL, withoutShortValues(privateValues)),
     }),
     ...(config?.timeout !== undefined &&
       Number.isFinite(config.timeout) && { timeout: config.timeout }),
