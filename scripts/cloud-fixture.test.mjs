@@ -91,7 +91,7 @@ function boundary(options = {}) {
       };
     }
     if (options.readFault === writes && writes > 0) throw new Error(canary);
-    if (options.readStatusAt === writes && writes > 0)
+    if (options.readStatusAt === writes)
       return { status: options.status, body: { detail: canary } };
     const key = decodeURIComponent(path.pathname.split('/')[6]);
     if (options.missingById === writes && /^[a-f0-9]{32}$/u.test(key)) return { status: 404 };
@@ -247,9 +247,12 @@ test.each([
   );
 });
 
-test('preexisting namespace refuses writes and environment cascade', async () => {
-  const f = boundary({ preexisting: true });
-  await expect(run(f)).rejects.toMatchObject(refused(seedRefusal, 'fixture:exists:resources'));
+test.each([
+  [{ preexisting: true }, 'fixture:exists:resources'],
+  [{ readStatusAt: 0, status: 500 }, 'fixture:http:resources:500'],
+])('a refused read before any write blocks environment cascade: %j', async (options, code) => {
+  const f = boundary(options);
+  await expect(run(f)).rejects.toMatchObject(refused(seedRefusal, code));
   expect(f.writes).toBe(0);
   expect(thrown(() => verifyCloudFixtureSettled(f.states.at(-1), owner))).toMatchObject(
     refused(unsettled, 'fixture:settled:state'),

@@ -84,7 +84,8 @@ async function fixtureRead(request, kind, path) {
  * Seeds a finite tenant RBAC oracle through public HTTP contracts, with no candidate execution.
  * @param options - Exact captured environment, scoped HTTP boundary and private state writer.
  * @returns Six public logical fixture names; credentials and received objects stay out of state.
- * @throws When a possible write cannot be immediately captured and independently read back.
+ * @throws When any read or write fails or a possible write cannot be immediately captured and
+ * independently read back. The saved state then stays active, so cleanup retains the environment.
  */
 async function seedFixture({ request, context, save }) {
   requireValid(
@@ -110,7 +111,6 @@ async function seedFixture({ request, context, save }) {
     unknownWrite: false,
     records: [],
   };
-  let safeFailure = true;
   await save(structuredClone(state));
   const definitions = [
     {
@@ -144,150 +144,134 @@ async function seedFixture({ request, context, save }) {
       body: { key, attributes: { release_acceptance: context.marker } },
     })),
   ];
-  try {
-    for (const definition of definitions) {
-      const prefix = ['resources', 'roles'].includes(definition.kind) ? 'schema' : 'facts';
-      const collection = [
-        '/v2',
-        prefix,
-        context.project,
-        context.environment,
-        definition.kind,
-      ].join('/');
-      const path = `${collection}/${encodeURIComponent(definition.key)}`;
-      const before = await fixtureRead(request, definition.kind, path);
-      if (before.status !== 404) safeFailure = false;
-      requireValid(
-        before.status === 404,
-        'Cloud fixture namespace already exists; refuse to adopt it.',
-        `fixture:exists:${definition.kind}`,
-      );
-      state.unknownWrite = true;
-      await save(structuredClone(state));
-      let reply;
-      try {
-        reply = await request({ method: 'POST', path: collection, body: definition.body });
-      } catch {
-        reply = undefined;
-      }
-      let acknowledged;
-      if (reply?.status === 200 || reply?.status === 201)
-        acknowledged = fixtureIdentity(reply.body, context, definition);
-      const byKey = await fixtureRead(request, definition.kind, path);
-      requireValid(
-        byKey.status === 200,
-        'Cloud fixture write has not established an owned record.',
-        writeCode(definition.kind, reply),
-      );
-      const captured = fixtureIdentity(byKey.body, context, definition);
-      requireValid(
-        !acknowledged || isDeepStrictEqual(acknowledged, captured),
-        'Cloud fixture acknowledgment and readback differ.',
-        `fixture:ack:${definition.kind}`,
-      );
-      const byId = await fixtureRead(request, definition.kind, `${collection}/${captured.id}`);
-      requireValid(
-        byId.status === 200 &&
-          isDeepStrictEqual(fixtureIdentity(byId.body, context, definition), captured),
-        'Cloud fixture physical identity readback differs.',
-        `fixture:readback:${definition.kind}`,
-      );
-      state.records.push(captured);
-      state.unknownWrite = false;
-      await save(structuredClone(state));
-    }
-    const record = (key) => state.records.find((row) => row.key === key);
-    const user = record(fixture.allowedUser),
-      role = record(fixture.role),
-      tenant = record(fixture.tenant);
-    const collection = ['/v2/facts', context.project, context.environment, 'role_assignments'].join(
+  for (const definition of definitions) {
+    const prefix = ['resources', 'roles'].includes(definition.kind) ? 'schema' : 'facts';
+    const collection = ['/v2', prefix, context.project, context.environment, definition.kind].join(
       '/',
     );
-    const body = { user: user.id, role: role.id, tenant: tenant.id };
+    const path = `${collection}/${encodeURIComponent(definition.key)}`;
+    const before = await fixtureRead(request, definition.kind, path);
+    requireValid(
+      before.status === 404,
+      'Cloud fixture namespace already exists; refuse to adopt it.',
+      `fixture:exists:${definition.kind}`,
+    );
     state.unknownWrite = true;
     await save(structuredClone(state));
     let reply;
     try {
-      reply = await request({ method: 'POST', path: collection, body });
+      reply = await request({ method: 'POST', path: collection, body: definition.body });
     } catch {
       reply = undefined;
     }
-    const read = await fixtureRead(
-      request,
-      'role_assignments',
-      collection +
-        '?' +
-        new URLSearchParams({
-          user: user.id,
-          role: role.id,
-          tenant: tenant.id,
-          page: '1',
-          per_page: '100',
-          include_total_count: 'true',
-        }),
-    );
-    const envelope = read.body;
-    const rows = Array.isArray(envelope) ? envelope : envelope?.data;
-    const inventory = 'Cloud fixture grant is absent, ambiguous or not exhaustively observed.';
-    requireValid(read.status === 200, inventory, `fixture:http:role_assignments:${read.status}`);
-    requireValid(
-      !Array.isArray(rows) || rows.length > 0,
-      inventory,
-      writeCode('role_assignments', reply),
-    );
-    requireValid(
-      Array.isArray(rows) &&
-        rows.length === 1 &&
-        (Array.isArray(envelope) || envelope.total_count === 1),
-      inventory,
-      'fixture:grant:inventory',
-    );
-    const grant = rows[0];
-    requireValid(
-      grant &&
-        /^[a-f0-9-]{32,36}$/u.test(grant.id) &&
-        typeof grant.created_at === 'string' &&
-        Number.isFinite(Date.parse(grant.created_at)) &&
-        grant.organization_id === context.organization &&
-        grant.project_id === context.project &&
-        grant.environment_id === context.environment &&
-        grant.user_id === user.id &&
-        grant.role_id === role.id &&
-        grant.tenant_id === tenant.id &&
-        grant.user === fixture.allowedUser &&
-        grant.role === fixture.role &&
-        (grant.tenant == null || grant.tenant === fixture.tenant) &&
-        grant.resource_instance_id == null &&
-        grant.resource_instance == null,
-      'Cloud fixture grant does not belong to the exact owned user, role and tenant.',
-      'fixture:grant:identity',
-    );
+    let acknowledged;
     if (reply?.status === 200 || reply?.status === 201)
-      requireValid(
-        reply.body?.id === grant.id && reply.body.created_at === grant.created_at,
-        'Cloud fixture grant acknowledgment differs from independent readback.',
-        'fixture:grant:ack',
-      );
-    state.records.push({
-      kind: 'role_assignments',
-      key: fixture.allowedUser,
-      id: grant.id,
-      createdAt: grant.created_at,
-    });
-    state.unknownWrite = false;
-    state.active = false;
-    await save(structuredClone(state));
-    return fixture;
-  } catch (error) {
-    if (!state.unknownWrite && safeFailure) {
-      state.active = false;
-      await save(structuredClone(state));
-    }
-    throw refusal(
-      'Cloud fixture setup failed; cleanup must independently inspect its state.',
-      error?.code,
+      acknowledged = fixtureIdentity(reply.body, context, definition);
+    const byKey = await fixtureRead(request, definition.kind, path);
+    requireValid(
+      byKey.status === 200,
+      'Cloud fixture write has not established an owned record.',
+      writeCode(definition.kind, reply),
     );
+    const captured = fixtureIdentity(byKey.body, context, definition);
+    requireValid(
+      !acknowledged || isDeepStrictEqual(acknowledged, captured),
+      'Cloud fixture acknowledgment and readback differ.',
+      `fixture:ack:${definition.kind}`,
+    );
+    const byId = await fixtureRead(request, definition.kind, `${collection}/${captured.id}`);
+    requireValid(
+      byId.status === 200 &&
+        isDeepStrictEqual(fixtureIdentity(byId.body, context, definition), captured),
+      'Cloud fixture physical identity readback differs.',
+      `fixture:readback:${definition.kind}`,
+    );
+    state.records.push(captured);
+    state.unknownWrite = false;
+    await save(structuredClone(state));
   }
+  const record = (key) => state.records.find((row) => row.key === key);
+  const user = record(fixture.allowedUser),
+    role = record(fixture.role),
+    tenant = record(fixture.tenant);
+  const collection = ['/v2/facts', context.project, context.environment, 'role_assignments'].join(
+    '/',
+  );
+  const body = { user: user.id, role: role.id, tenant: tenant.id };
+  state.unknownWrite = true;
+  await save(structuredClone(state));
+  let reply;
+  try {
+    reply = await request({ method: 'POST', path: collection, body });
+  } catch {
+    reply = undefined;
+  }
+  const read = await fixtureRead(
+    request,
+    'role_assignments',
+    collection +
+      '?' +
+      new URLSearchParams({
+        user: user.id,
+        role: role.id,
+        tenant: tenant.id,
+        page: '1',
+        per_page: '100',
+        include_total_count: 'true',
+      }),
+  );
+  const envelope = read.body;
+  const rows = Array.isArray(envelope) ? envelope : envelope?.data;
+  const inventory = 'Cloud fixture grant is absent, ambiguous or not exhaustively observed.';
+  requireValid(read.status === 200, inventory, `fixture:http:role_assignments:${read.status}`);
+  requireValid(
+    !Array.isArray(rows) || rows.length > 0,
+    inventory,
+    writeCode('role_assignments', reply),
+  );
+  requireValid(
+    Array.isArray(rows) &&
+      rows.length === 1 &&
+      (Array.isArray(envelope) || envelope.total_count === 1),
+    inventory,
+    'fixture:grant:inventory',
+  );
+  const grant = rows[0];
+  requireValid(
+    grant &&
+      /^[a-f0-9-]{32,36}$/u.test(grant.id) &&
+      typeof grant.created_at === 'string' &&
+      Number.isFinite(Date.parse(grant.created_at)) &&
+      grant.organization_id === context.organization &&
+      grant.project_id === context.project &&
+      grant.environment_id === context.environment &&
+      grant.user_id === user.id &&
+      grant.role_id === role.id &&
+      grant.tenant_id === tenant.id &&
+      grant.user === fixture.allowedUser &&
+      grant.role === fixture.role &&
+      (grant.tenant == null || grant.tenant === fixture.tenant) &&
+      grant.resource_instance_id == null &&
+      grant.resource_instance == null,
+    'Cloud fixture grant does not belong to the exact owned user, role and tenant.',
+    'fixture:grant:identity',
+  );
+  if (reply?.status === 200 || reply?.status === 201)
+    requireValid(
+      reply.body?.id === grant.id && reply.body.created_at === grant.created_at,
+      'Cloud fixture grant acknowledgment differs from independent readback.',
+      'fixture:grant:ack',
+    );
+  state.records.push({
+    kind: 'role_assignments',
+    key: fixture.allowedUser,
+    id: grant.id,
+    createdAt: grant.created_at,
+  });
+  state.unknownWrite = false;
+  state.active = false;
+  await save(structuredClone(state));
+  return fixture;
 }
 
 /**
