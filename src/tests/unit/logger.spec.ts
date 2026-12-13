@@ -40,7 +40,7 @@ describe('LoggerFactory (unit)', () => {
   }
 
   for (const mode of ['json', 'pretty'] as const) {
-    it(`PER-16493: ${mode} init line logs only the PDP and API origins`, async () => {
+    it(`PER-16493: ${mode} init line at trace level logs only the PDP and API origins`, async () => {
       const pdp = await startPdp({ status: 200, body: { allow: true } });
       // captureLogs passes this process's environment to the child, which reads the API URL
       // from it; the PDP URL is a constructor option there.
@@ -53,6 +53,7 @@ describe('LoggerFactory (unit)', () => {
         child,
         mode,
         `${pdp.url.replace('http://', 'http://pdp-user:pdp-password@')}/pdp-prefix`,
+        { level: 'trace' },
       );
 
       assertLogs(output, mode);

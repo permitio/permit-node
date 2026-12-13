@@ -17,11 +17,15 @@ async function main(): Promise<void> {
   const throwOnError = process.argv[5] !== 'false';
   const instances = Number(process.argv[6] ?? '1');
   const expected = process.argv[7] ?? 'allow';
+  const level = process.argv[8] ?? 'debug';
   if (!Number.isInteger(instances) || instances < 1) {
     throw new Error('Expected a positive instance count');
   }
   if (!['allow', 'status', 'transport'].includes(expected)) {
     throw new Error('Expected allow, status or transport as the expected outcome');
+  }
+  if (!['debug', 'trace'].includes(level)) {
+    throw new Error('Expected debug or trace as the log level');
   }
 
   const warnings: Error[] = [];
@@ -40,10 +44,7 @@ async function main(): Promise<void> {
       retry: false,
       throwOnError,
       axiosInstance: axios.create({ headers: { 'X-Test-Secret': 'rest-secret-do-not-log' } }),
-      log:
-        mode === 'json' || mode === 'pretty'
-          ? { level: 'debug', json: mode === 'json' }
-          : { level: 'debug' },
+      log: mode === 'json' || mode === 'pretty' ? { level, json: mode === 'json' } : { level },
     });
   }
   await new Promise<void>((resolve) => setImmediate(resolve));

@@ -59,6 +59,7 @@ export async function captureLogs(
     throwOnError?: boolean;
     instances?: number;
     failure?: 'status' | 'transport';
+    level?: 'debug' | 'trace';
   } = {},
 ) {
   const args = [
@@ -69,6 +70,7 @@ export async function captureLogs(
     String(options.throwOnError ?? true),
     String(options.instances ?? 1),
     options.failure ?? 'allow',
+    options.level ?? 'debug',
   ];
   const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' };
   delete env['PERMIT_LOG_JSON'];
