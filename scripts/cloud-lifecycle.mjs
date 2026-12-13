@@ -392,6 +392,8 @@ export async function handoffTrustedCloud({
 
 /**
  * Performs independent immutable ownership checks and verified absence in the always-cleanup job.
+ * A setup that stopped before its create request has no closure or credential to check, so cleanup
+ * then only verifies that the key is absent; it never adopts or deletes an environment it finds.
  * @param options - Same-run durable state, step-only broader key, explicit HTTP boundary, the
  * line writer for the single static failure diagnostic and the base delay between absence reads.
  * @returns A finite cleanup receipt; failed or unresolved fixture writes cannot authorize a
@@ -424,24 +426,26 @@ export async function cleanupTrustedCloud({
         'lifecycle:fixture-names',
       );
     const http = request ?? cloudControlRequest({ credential: env.PROJECT_API_KEY });
-    requireValid(
-      state.closure &&
-        state.closure.context.project === state.owner.project &&
-        state.closure.context.environment === state.owner.identity?.id &&
-        state.closure.context.createdAt === state.owner.identity?.createdAt,
-      'lifecycle:closure-context',
-    );
-    const scoped = await fetchCloudEnvironmentCredential({ request: http, state: state.owner });
-    requireValid(
-      scoped.organization === state.closure.context.organization,
-      'lifecycle:organization',
-    );
-    await verifyCloudClosure({
-      request: (input) => http({ ...input, credential: scoped.credential }),
-      projectRequest: http,
-      closure: state.closure,
-      fixture: state.fixture,
-    });
+    if (state.owner.attempted) {
+      requireValid(
+        state.closure &&
+          state.closure.context.project === state.owner.project &&
+          state.closure.context.environment === state.owner.identity?.id &&
+          state.closure.context.createdAt === state.owner.identity?.createdAt,
+        'lifecycle:closure-context',
+      );
+      const scoped = await fetchCloudEnvironmentCredential({ request: http, state: state.owner });
+      requireValid(
+        scoped.organization === state.closure.context.organization,
+        'lifecycle:organization',
+      );
+      await verifyCloudClosure({
+        request: (input) => http({ ...input, credential: scoped.credential }),
+        projectRequest: http,
+        closure: state.closure,
+        fixture: state.fixture,
+      });
+    }
     const cleanup = await cleanupCloudEnvironment({
       request: http,
       state: state.owner,

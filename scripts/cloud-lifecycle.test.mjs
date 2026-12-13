@@ -519,6 +519,39 @@ test('failed credential lookup keeps initial closure unverified', async () => {
   await expect(handoffTrustedCloud({ ...f, mask: () => {} })).rejects.toThrow('handoff failed');
 });
 
+test('setup that stopped before its create gets a verified cleanup without deletion', async () => {
+  let unavailable = true;
+  const f = boundary({
+    respond: (_input, pathname) =>
+      unavailable && pathname.startsWith(`/v2/projects/${project}/envs`)
+        ? { status: 503, body: null }
+        : undefined,
+  });
+  await expect(setup(f)).rejects.toThrow('setup failed');
+  expect(f.read('state.json').owner).toMatchObject({ attempted: false, identity: null });
+  unavailable = false;
+  f.env.CLOUD_SETUP_RESULT = 'failure';
+  const receipt = await cleanupTrustedCloud(f);
+  expect(receipt.cleanup).toEqual({ registered: 1, completed: 1, verified: 1 });
+  expect(f.read('cleanup.json')).toEqual(receipt);
+  expect(f.lines).toEqual([diagnostic('environment:http:by_key:503')]);
+  expect(f.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+});
+
+test('setup refused by an existing namespace leaves cleanup refusing to adopt it', async () => {
+  const f = boundary();
+  f.replace({ id: environment, key: 'node-acceptance-123-1', project_id: project });
+  await expect(setup(f)).rejects.toThrow('setup failed');
+  f.env.CLOUD_SETUP_RESULT = 'failure';
+  await expect(cleanupTrustedCloud(f)).rejects.toThrow('cleanup failed');
+  expect(f.lines).toEqual([
+    diagnostic('environment:exists'),
+    diagnostic('environment:cleanup:adopt'),
+  ]);
+  expect(f.hasEnvironment()).toBe(true);
+  expect(f.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+});
+
 test('missing saved fixture or surviving deletion prevents positive cleanup', async () => {
   const f = boundary({ retained: true });
   await setup(f);

@@ -4015,27 +4015,29 @@ jobs:
                   'lifecycle:fixture-names',
                 );
               const http = request ?? cloudControlRequest({ credential: env.PROJECT_API_KEY });
-              requireValid4(
-                state.closure &&
-                  state.closure.context.project === state.owner.project &&
-                  state.closure.context.environment === state.owner.identity?.id &&
-                  state.closure.context.createdAt === state.owner.identity?.createdAt,
-                'lifecycle:closure-context',
-              );
-              const scoped = await fetchCloudEnvironmentCredential({
-                request: http,
-                state: state.owner,
-              });
-              requireValid4(
-                scoped.organization === state.closure.context.organization,
-                'lifecycle:organization',
-              );
-              await verifyCloudClosure({
-                request: (input) => http({ ...input, credential: scoped.credential }),
-                projectRequest: http,
-                closure: state.closure,
-                fixture: state.fixture,
-              });
+              if (state.owner.attempted) {
+                requireValid4(
+                  state.closure &&
+                    state.closure.context.project === state.owner.project &&
+                    state.closure.context.environment === state.owner.identity?.id &&
+                    state.closure.context.createdAt === state.owner.identity?.createdAt,
+                  'lifecycle:closure-context',
+                );
+                const scoped = await fetchCloudEnvironmentCredential({
+                  request: http,
+                  state: state.owner,
+                });
+                requireValid4(
+                  scoped.organization === state.closure.context.organization,
+                  'lifecycle:organization',
+                );
+                await verifyCloudClosure({
+                  request: (input) => http({ ...input, credential: scoped.credential }),
+                  projectRequest: http,
+                  closure: state.closure,
+                  fixture: state.fixture,
+                });
+              }
               const cleanup = await cleanupCloudEnvironment({
                 request: http,
                 state: state.owner,
