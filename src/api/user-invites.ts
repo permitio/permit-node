@@ -13,8 +13,6 @@ import {
 import { BASE_PATH } from '#src/openapi/base';
 import { BasePermitApi, PermitApiError, type IPagination } from '#src/api/base';
 import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
-// oxlint-disable-next-line no-unused-vars -- Public TSDoc resolves the named context failure.
-import type { PermitContextError } from '#src/api/context';
 import type { UserRead } from '#src/api/users';
 import { diagnosticAxiosError, diagnosticMetadata } from '#src/utils/diagnostics';
 

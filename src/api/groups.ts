@@ -13,11 +13,7 @@ import {
 import { BASE_PATH } from '#src/openapi/base';
 
 import { BasePermitApi, type IPagination } from '#src/api/base';
-// oxlint-disable-next-line no-unused-vars -- Type imports resolve public TSDoc error links.
-import type { PermitApiError } from '#src/api/base';
 import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
-// oxlint-disable-next-line no-unused-vars -- Type imports resolve public TSDoc error links.
-import type { PermitContextError } from '#src/api/context';
 
 export {
   type GroupAddRole,

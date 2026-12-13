@@ -11,11 +11,7 @@ import {
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
 import { BasePermitApi, type IPagination } from '#src/api/base';
-// oxlint-disable-next-line no-unused-vars -- Public TSDoc names the REST failure.
-import type { PermitApiError } from '#src/api/base';
 import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
-// oxlint-disable-next-line no-unused-vars -- Public TSDoc names the context failure.
-import type { PermitContextError } from '#src/api/context';
 
 export {
   AuditLogQueryType,

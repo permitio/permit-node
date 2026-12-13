@@ -355,12 +355,7 @@
       "files": [
         "src/api/api-keys.ts",
         "src/api/audit-logs.ts",
-        "src/api/condition-set-rules.ts",
-        "src/api/condition-sets.ts",
-        "src/api/environments.ts",
-        "src/api/groups.ts",
         "src/api/monthly-usage.test.ts",
-        "src/api/pdps.ts",
         "src/api/proxy-configs.ts",
         "src/api/tenants.ts",
         "src/api/user-attributes.test.ts",
@@ -382,20 +377,6 @@
         "src/enforcement/local-role-assignments.test.ts"
       ],
       "rules": { "import/max-dependencies": "off" }
-    },
-    // PER-20915: 12 existing warnings.
-    {
-      "files": [
-        "src/api/api-keys.ts",
-        "src/api/audit-logs.ts",
-        "src/api/condition-set-rules.ts",
-        "src/api/condition-sets.ts",
-        "src/api/environments.ts",
-        "src/api/groups.ts",
-        "src/api/proxy-configs.ts",
-        "src/api/user-attributes.ts"
-      ],
-      "rules": { "import/no-duplicates": "off" }
     },
     // PER-20915: 135 existing warnings.
     {
@@ -497,22 +478,6 @@
         "src/utils/diagnostics.ts"
       ],
       "rules": { "no-continue": "off" }
-    },
-    // PER-20915: 26 existing warnings.
-    {
-      "files": [
-        "src/api/api-keys.ts",
-        "src/api/audit-logs.ts",
-        "src/api/condition-set-rules.ts",
-        "src/api/condition-sets.ts",
-        "src/api/environments.ts",
-        "src/api/groups.ts",
-        "src/api/pdps.ts",
-        "src/api/proxy-configs.ts",
-        "src/api/user-attributes.ts",
-        "src/api/user-invites.ts"
-      ],
-      "rules": { "no-duplicate-imports": "off" }
     },
     // PER-20915: 1 existing warning.
     { "files": ["src/api/base.ts"], "rules": { "no-else-return": "off" } },

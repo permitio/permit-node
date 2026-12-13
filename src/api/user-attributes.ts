@@ -9,11 +9,7 @@ import {
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
 import { BasePermitApi, type IPagination } from '#src/api/base';
-// oxlint-disable-next-line no-unused-vars -- Public TSDoc resolves the named REST failure.
-import type { PermitApiError } from '#src/api/base';
 import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
-// oxlint-disable-next-line no-unused-vars -- Public TSDoc resolves the named context failure.
-import type { PermitContextError } from '#src/api/context';
 
 /** Defines the environment's user attribute schema; user values belong to the Users API. */
 export interface IUserAttributesApi {

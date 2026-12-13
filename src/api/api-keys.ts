@@ -11,8 +11,6 @@ import {
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
 import { BasePermitApi, type IPagination } from '#src/api/base';
-// oxlint-disable-next-line no-unused-vars -- Public TSDoc resolves the named REST failure.
-import type { PermitApiError } from '#src/api/base';
 
 export type {
   APIKeyCreate,
