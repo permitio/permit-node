@@ -128,7 +128,9 @@ for (let i = Object.keys(config.types).length; i < 344; i++) {
   fs.writeFileSync(path.join(types, 'filler-' + i + '.ts'),
     'export interface Filler { value: string; }');
 }
+fs.mkdirSync(path.join(out, 'api'), {recursive: true});
 fs.writeFileSync(path.join(out, 'common.ts'),
+  "export const setApiKeyToObject = () => {}; " +
   "export const createRequestFunction = () => { " +
   "return <T, R>(axios, basePath): Promise<R> => { " +
   "const url = (axios.defaults.baseURL ? '' : configuration?.basePath ?? basePath) + " +
