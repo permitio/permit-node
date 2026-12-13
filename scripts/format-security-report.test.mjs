@@ -3,7 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
 
-import { formatSecurityReport, readReports } from '#scripts/format-security-report.mjs';
+import {
+  formatSecurityReport,
+  readReports,
+  summaryStatus,
+} from '#scripts/format-security-report.mjs';
 
 /** Builds a report like `audit-dependencies.mjs` writes, with the given lanes and status. */
 function report(status, lanes) {
@@ -114,6 +118,25 @@ test('a report with an unknown status is rejected rather than rendered', () => {
       { dir: 'x', report: { status: 'toString', node: '1', lanes: [] }, reason: '' },
     ]),
   ).toThrow(/Unknown dependency security status/);
+});
+
+test('summaryStatus reads the scan status back from a rendered summary', () => {
+  const { summary } = formatSecurityReport([
+    {
+      dir: 'evidence/a/security-report',
+      report: report('FAIL', [lane('locked-runtime', 'FAIL', 1)]),
+      reason: '',
+    },
+  ]);
+  expect(summaryStatus(summary)).toBe('FAIL');
+  expect(summaryStatus(formatSecurityReport([]).summary)).toBe('INVALID');
+});
+
+test('summaryStatus rejects text that does not start with the summary headline', () => {
+  expect(() => summaryStatus('Dependency security: toString\n')).toThrow(
+    'Not a dependency security summary headline: Dependency security: toString',
+  );
+  expect(() => summaryStatus('')).toThrow(/Not a dependency security summary headline/);
 });
 
 test('readReports marks a missing report and keeps the order of the directories', () => {

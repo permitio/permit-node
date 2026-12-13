@@ -121,6 +121,24 @@ function postedData(curlArgs) {
 }
 
 /**
+ * Copies the scripts that the security workflow steps call into a temporary checkout.
+ *
+ * @param {string} cwd The checkout directory.
+ */
+function copyStepScripts(cwd) {
+  mkdirSync(join(cwd, 'scripts'));
+  for (const file of [
+    'package.json',
+    'audit-dependencies.mjs',
+    'format-security-digest.mjs',
+    'format-security-report.mjs',
+    'github-output.mjs',
+  ]) {
+    copyFileSync(join(root, 'scripts', file), join(cwd, 'scripts', file));
+  }
+}
+
+/**
  * Runs a dependency security step in a temporary checkout that holds the scripts it calls and one
  * `report.json` per scan directory. The step also sees the workflow-level environment.
  *
@@ -133,15 +151,7 @@ function postedData(curlArgs) {
  */
 function runScanStep(target, env, reports) {
   return runStep(target, { ...dependencySecurity.env, ...env }, (cwd) => {
-    mkdirSync(join(cwd, 'scripts'));
-    for (const file of [
-      'package.json',
-      'audit-dependencies.mjs',
-      'format-security-report.mjs',
-      'github-output.mjs',
-    ]) {
-      copyFileSync(join(root, 'scripts', file), join(cwd, 'scripts', file));
-    }
+    copyStepScripts(cwd);
     for (const [dir, status] of Object.entries(reports)) {
       mkdirSync(join(cwd, dir), { recursive: true });
       const report = { status, node: 'v22.13.0', lanes: [] };
@@ -280,6 +290,23 @@ test('the report and the gate name the scan directories of every audit matrix le
   expect(versions).toEqual(auditNodes);
 });
 
+test('the report job saves the summary it posts for the weekly digest', () => {
+  const { report } = dependencySecurity.jobs;
+  const format = step(report, 'Format the Slack summary');
+  const formatted = runScanStep(format, { GITHUB_OUTPUT: 'github-output' }, matrixEvidence('FAIL'));
+
+  expect(formatted.result.status, formatted.result.stderr).toBe(0);
+  const saved = readFileSync(join(formatted.cwd, 'security-summary.txt'), 'utf8');
+  expect(saved).toBe(formatted.result.stdout);
+  const upload = step(report, 'Save the summary for the weekly digest');
+  expect(report.steps.indexOf(upload)).toBe(report.steps.indexOf(format) + 1);
+  expect(upload.with).toEqual({
+    name: 'security-summary',
+    path: 'security-summary.txt',
+    'if-no-files-found': 'error',
+  });
+});
+
 test('a matrix leg without a scan report is INVALID in the Slack summary and the gate', () => {
   const missing = `evidence/dependency-security-${auditNodes.at(-1)}/security-report`;
   const evidence = Object.fromEntries(
@@ -369,6 +396,87 @@ test('the security digest runs weekly and formats before it posts', () => {
   const format = step(job, 'Format the digest');
   expect(format.run).toContain('scripts/format-security-digest.mjs');
   expect(job.steps.indexOf(digestPost)).toBeGreaterThan(job.steps.indexOf(format));
+});
+
+/**
+ * Runs the digest's scan lookup and formatting steps as one script, with a stub `gh` that lists
+ * one dependency scan run and serves its saved summary when `savedSummary` is given.
+ *
+ * @param {string | null} savedSummary The run's `security-summary.txt`, or `null` when the run
+ *   saved none.
+ * @returns {{ result: import('node:child_process').SpawnSyncReturns<string>, cwd: string,
+ *   digestText: string, ghCalls: string[] }} The shell result, its directory, the digest text and
+ *   each recorded `gh` call.
+ */
+function runDigestLookup(savedSummary) {
+  const job = digest.jobs.digest;
+  const read = step(job, 'Read the last dependency scan');
+  const format = step(job, 'Format the digest');
+  const run = { databaseId: 7, url: runUrl, createdAt: '2026-12-10T08:23:00Z' };
+  const { result, cwd } = runStep(
+    { run: `${read.run}\n${format.run}` },
+    {
+      GH_TOKEN: 'token',
+      GITHUB_REPOSITORY: 'permitio/permit-node',
+      GH_RUNS: JSON.stringify([run]),
+      GH_SAVED: savedSummary === null ? '0' : '1',
+      GH_SUMMARY: savedSummary ?? '',
+    },
+    (dir) => {
+      copyStepScripts(dir);
+      writeFileSync(join(dir, 'pulls.json'), '[]');
+      writeFileSync(
+        join(dir, 'bin', 'gh'),
+        [
+          '#!/bin/bash',
+          'set -euo pipefail',
+          'printf "%s\\n" "$*" >> "$RUNNER_TEMP/gh-calls"',
+          'case "$1 $2" in',
+          '  "run list") printf "%s\\n" "$GH_RUNS" ;;',
+          '  "api "*) printf "%s\\n" "$GH_SAVED" ;;',
+          '  "run download")',
+          '    while [[ "$1" != --dir ]]; do shift; done',
+          '    mkdir -p "$2"',
+          '    printf "%s" "$GH_SUMMARY" > "$2/security-summary.txt" ;;',
+          '  *) exit 64 ;;',
+          'esac',
+          '',
+        ].join('\n'),
+        { mode: 0o755 },
+      );
+    },
+  );
+  const payloadFile = join(cwd, 'slack-digest.json');
+  const digestText = existsSync(payloadFile)
+    ? JSON.parse(readFileSync(payloadFile, 'utf8')).text
+    : '';
+  const ghCalls = readFileSync(join(cwd, 'gh-calls'), 'utf8').trim().split('\n');
+  return { result, cwd, digestText, ghCalls };
+}
+
+test('the digest reports the saved report of the last completed scan on main', () => {
+  const summary =
+    'Dependency security: FAIL\nevidence/a locked-runtime (Node v24.0.0): FAIL, 1 findings\n';
+  const { result, cwd, digestText, ghCalls } = runDigestLookup(summary);
+
+  expect(result.status, result.stderr).toBe(0);
+  expect(digestText).toContain(`Last dependency scan: FAIL on 2026-12-10 <${runUrl}|run>`);
+  expect(ghCalls[0]).toContain('--workflow dependency-security.yaml --branch main');
+  expect(ghCalls[0]).toContain('--status completed --limit 1');
+  expect(ghCalls[2]).toBe(
+    'run download 7 --repo permitio/permit-node --name security-summary ' +
+      `--dir ${join(cwd, 'last-scan')}`,
+  );
+});
+
+test('the digest still posts when the last scan run saved no report', () => {
+  const { result, digestText, ghCalls } = runDigestLookup(null);
+
+  expect(result.status, result.stderr).toBe(0);
+  expect(digestText).toContain(
+    `Last dependency scan: no saved report on 2026-12-10 <${runUrl}|run>`,
+  );
+  expect(ghCalls.some((call) => call.startsWith('run download'))).toBe(false);
 });
 
 test('the digest posts the formatted payload file to the security webhook', () => {

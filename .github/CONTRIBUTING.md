@@ -171,8 +171,9 @@ failure, publish skipped. <run URL>`. In those workflows only that job reads the
 secret receives one line when the `CI` aggregate fails on a push to `main` and when the scheduled
 API contract drift check fails. The dependency security report and the weekly security digest
 (`security-digest.yaml`: open Dependabot pull requests, flagging those open 14 days or more, and
-the last scan run) go to the separate `SECURITY_SLACK_WEBHOOK_URL` secret. With a secret unset,
-the run logs a notice and posts nothing.
+the PASS, FAIL or INVALID status of the report the last completed scan on `main` saved) go to the
+separate `SECURITY_SLACK_WEBHOOK_URL` secret. With a secret unset, the run logs a notice and posts
+nothing.
 
 ## Dependency security
 

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { appendGithubOutput } from '#scripts/github-output.mjs';
 
 const severityOrder = { PASS: 0, FAIL: 1, INVALID: 2 };
+const headline = 'Dependency security: ';
 
 /**
  * Renders the Slack summary of the dependency security scans: a headline, then one line per scan
@@ -22,7 +23,7 @@ const severityOrder = { PASS: 0, FAIL: 1, INVALID: 2 };
  */
 export function formatSecurityReport(entries) {
   if (entries.length === 0)
-    return { status: 'fail', summary: 'Dependency security: INVALID\nNo scan reports were given.' };
+    return { status: 'fail', summary: `${headline}INVALID\nNo scan reports were given.` };
   let overall = 'PASS';
   let totalFindings = 0;
   const lines = [];
@@ -51,8 +52,24 @@ export function formatSecurityReport(entries) {
   if (overall === 'PASS') status = totalFindings > 0 ? 'warn' : 'ok';
   return {
     status,
-    summary: [`Dependency security: ${overall}`, ...lines].join('\n'),
+    summary: [`${headline}${overall}`, ...lines].join('\n'),
   };
+}
+
+/**
+ * Reads the overall scan status back from the headline of a summary that `formatSecurityReport`
+ * rendered, such as the `security-summary.txt` the scheduled scan saves for the weekly digest.
+ *
+ * @param summary - The plain-text summary.
+ * @returns PASS, FAIL or INVALID.
+ * @throws When the first line is not a `Dependency security: <status>` headline.
+ */
+export function summaryStatus(summary) {
+  const [first = ''] = summary.split('\n');
+  const status = first.slice(headline.length);
+  if (!first.startsWith(headline) || !Object.hasOwn(severityOrder, status))
+    throw new Error(`Not a dependency security summary headline: ${first}`);
+  return status;
 }
 
 /**

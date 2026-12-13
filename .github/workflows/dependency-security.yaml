@@ -151,7 +151,13 @@ jobs:
             dirs+=("evidence/dependency-security-$version/security-report")
             dirs+=("evidence/dependency-security-$version/security-preinstall")
           done
-          node scripts/format-security-report.mjs "${dirs[@]}"
+          node scripts/format-security-report.mjs "${dirs[@]}" | tee security-summary.txt
+      - name: Save the summary for the weekly digest
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: security-summary
+          path: security-summary.txt
+          if-no-files-found: error
 
   notify:
     name: Slack security report
