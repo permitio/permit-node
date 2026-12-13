@@ -192,6 +192,31 @@ describe('bulkCheck slot validation', () => {
     });
   }
 
+  const notArrays: [string, unknown][] = [
+    ['null (it used to throw TypeError in both modes)', null],
+    ['undefined', undefined],
+    ['a string (it used to be checked one character at a time)', 'document:one'],
+    ['a Set (it used to reach the PDP)', new Set([read])],
+  ];
+  for (const [label, checks] of notArrays) {
+    it(`rejects ${label} in place of the checks array in both modes`, async () => {
+      const pdp = await startPdp({ status: 200, body: { allow: [{ allow: true }] } });
+      for (const throwOnError of [true, false]) {
+        const permit = new Permit({
+          token: TEST_TOKEN,
+          pdp: pdp.url,
+          retry: false,
+          throwOnError,
+          log: { level: 'silent' },
+        });
+        const error = await rejectionOf(permit.bulkCheck(checks as ICheckQuery[]));
+        expect(error).toBeInstanceOf(PermitError);
+        expect(error.message).toBe('permit.bulkCheck() requires an array of checks');
+      }
+      expect(pdp.requests).toHaveLength(0);
+    });
+  }
+
   it('sends user and resource objects as well as their string forms', async () => {
     const pdp = await startPdp({
       status: 200,

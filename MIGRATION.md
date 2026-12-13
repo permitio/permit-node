@@ -281,6 +281,7 @@ with `PermitError` before any request in either mode. A `bulkCheck()` slot witho
 `action` and a string or object `user` and `resource`, such as a hole, `null`, a primitive or
 `{}`, rejects with `PermitError` before any request in throwing mode, and denies every position
 otherwise. Its message is `permit.bulkCheck() requires a check object at every array position`.
+A `checks` value that is not an array rejects with `PermitError` in either mode.
 
 ### E2 — REST and scope error snapshots
 

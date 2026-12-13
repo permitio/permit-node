@@ -270,7 +270,8 @@ export class Permit implements IPermitClient {
    * @throws {@link PermitError} if an array position holds no check object with a string or object
    * `user` and `resource` and a string `action` (such as a hole, `null`, a primitive or `{}`); in
    * non-throwing mode every position is denied instead.
-   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
+   * @throws {@link PermitError} if `checks` is not an array, or for an invalid per-call timeout,
+   *   regardless of `throwOnError`.
    * @throws {@link PermitConnectionError} if an error occurs while sending the authorization
    *   request to the PDP.
    * @throws {@link PermitPDPStatusError} if the PDP returned an unexpected status code or response
@@ -292,7 +293,8 @@ export class Permit implements IPermitClient {
    * @param context - Request context overriding existing global context.
    * @param config - Timeout/error policy; unsupported useOpa:true always rejects.
    * @returns The validated result or a normalized empty result in non-throwing mode.
-   * @throws {PermitError} For unsupported OPA, invalid resource strings, or non-JSON inputs.
+   * @throws {PermitError} For unsupported OPA or invalid resource strings regardless of policy;
+   *   for non-JSON input in throwing mode.
    * @throws {PermitError} For an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {PermitConnectionError} On an operational failure in throwing mode.
    * @throws {PermitPDPStatusError} On a rejected or malformed response in throwing mode.
@@ -313,7 +315,8 @@ export class Permit implements IPermitClient {
    * @param context - Request context overriding existing global context.
    * @param config - Timeout/error policy; unsupported useOpa:true always rejects.
    * @returns Validated tenants, or [] on operational failure in non-throwing mode.
-   * @throws {PermitError} For unsupported OPA or non-JSON input in throwing mode.
+   * @throws {PermitError} For unsupported OPA regardless of policy; for non-JSON input in throwing
+   *   mode.
    * @throws {PermitError} For an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {PermitPDPStatusError} For an unavailable endpoint regardless of error policy,
    *   or other rejected/malformed responses in throwing mode.
@@ -355,7 +358,9 @@ export class Permit implements IPermitClient {
    * @param context - Shared request context; an object's context overrides it.
    * @param config - Bulk timeout/error policy; unsupported OPA queries always reject.
    * @returns Authorized original objects from a synchronous snapshot, including duplicates.
-   * @throws {PermitError} For unsupported OPA/invalid slots, or non-JSON inputs in throwing mode.
+   * @throws {PermitError} Regardless of policy for unsupported OPA, a user that is not a string or
+   *   object, an action that is not a string, a non-array or an invalid slot; for non-JSON input in
+   *   throwing mode.
    * @throws {PermitError} For an invalid per-call timeout, regardless of `throwOnError`.
    * @throws {PermitConnectionError} On an operational failure in throwing mode.
    * @throws {PermitPDPStatusError} On rejected/malformed bulk responses in throwing mode.

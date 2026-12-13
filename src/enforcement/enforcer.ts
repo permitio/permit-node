@@ -174,7 +174,11 @@ export interface IEnforcer {
    * the same key replaces the lower-precedence one instead of merging into it.
    * @returns array containing `true` if the user is authorized, `false` otherwise for each check
    * request.
-   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
+   * @throws {@link PermitError} if an array position holds no check object with a string or object
+   * `user` and `resource` and a string `action` (such as a hole, `null`, a primitive or `{}`); in
+   * non-throwing mode every position is denied instead.
+   * @throws {@link PermitError} if `checks` is not an array, or for an invalid per-call timeout,
+   * regardless of `throwOnError`.
    * @throws {@link PermitConnectionError} if an error occurs while sending the authorization
    * request to the PDP.
    * @throws {@link PermitPDPStatusError} if the PDP's status code or response body is unexpected.
@@ -242,7 +246,9 @@ export interface IEnforcer {
   /**
    * Filters a stable snapshot of objects through positional bulk authorization decisions.
    *
-   * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
+   * @throws {@link PermitError} regardless of `throwOnError` for an invalid per-call timeout,
+   * unsupported OPA, a user that is not a string or object, an action that is not a string,
+   * `objects` that is not an array, or a position without a resource.
    */
   filterObjects<T extends IFilterObject>(
     user: IUser | string,
@@ -466,7 +472,8 @@ export class Enforcer implements IEnforcer {
    * @param context - Request context overriding the existing global context.
    * @param config - Timeout and error policy; useOpa:true is unsupported and always rejects.
    * @returns The full result, or a normalized empty result in explicit non-throwing mode.
-   * @throws {PermitError} For unsupported OPA, invalid resource strings, or non-JSON inputs.
+   * @throws {PermitError} For unsupported OPA or invalid resource strings regardless of policy;
+   *   for non-JSON input in throwing mode.
    * @throws {PermitConnectionError} On operational failure in throwing mode.
    * @throws {PermitPDPStatusError} On a rejected or malformed PDP response in throwing mode.
    */
@@ -527,7 +534,8 @@ export class Enforcer implements IEnforcer {
    * @param context - Request context overriding the existing global context.
    * @param config - Timeout and error policy; useOpa:true is unsupported and always rejects.
    * @returns All tenants, or [] on operational failure in explicit non-throwing mode.
-   * @throws {PermitError} For unsupported OPA or non-JSON input in throwing mode.
+   * @throws {PermitError} For unsupported OPA regardless of policy; for non-JSON input in throwing
+   *   mode.
    * @throws {PermitPDPStatusError} If the endpoint is unavailable (including cloud PDPs), even
    *   in non-throwing mode; also on rejected or malformed responses in throwing mode.
    * @throws {PermitConnectionError} On operational failure in throwing mode.
@@ -703,7 +711,9 @@ export class Enforcer implements IEnforcer {
    * @param context - Shared context, overridden by each object's request context.
    * @param config - Bulk timeout/error policy; unsupported OPA queries always reject.
    * @returns The authorized subset of a synchronous array snapshot, including duplicates.
-   * @throws {PermitError} For unsupported OPA/invalid slots, or non-JSON inputs in throwing mode.
+   * @throws {PermitError} Regardless of policy for unsupported OPA, a user that is not a string or
+   *   object, an action that is not a string, a non-array or an invalid slot; for non-JSON input in
+   *   throwing mode.
    * @throws {PermitConnectionError} On operational failure in throwing mode.
    * @throws {PermitPDPStatusError} On rejected or malformed bulk results in throwing mode.
    */
@@ -717,6 +727,16 @@ export class Enforcer implements IEnforcer {
     validateCallTimeout('filterObjects', config.timeout);
     if (config.useOpa) {
       throw new PermitError('The useOpa option is supported only by permit.check()');
+    }
+    if (!(isString(user) || isRecord(user)) || !isString(action)) {
+      throw new PermitError(
+        'permit.filterObjects() requires a string or object user and a string action',
+      );
+    }
+    // Testing `objects` itself would narrow `readonly T[]` to `any[]` and lose the element type.
+    const objectsValue: unknown = objects;
+    if (!Array.isArray(objectsValue)) {
+      throw new PermitError('permit.filterObjects() requires an array of objects');
     }
     const snapshot = [...objects];
     const checks: ICheckQuery[] = [];
@@ -750,6 +770,10 @@ export class Enforcer implements IEnforcer {
     config: CheckConfig = {},
   ): Promise<Array<boolean>> {
     validateCallTimeout('bulkCheck', config.timeout);
+    // A denial needs one false per check; without an array there is no count to deny.
+    if (!Array.isArray(checks)) {
+      throw new PermitError('permit.bulkCheck() requires an array of checks');
+    }
     const checkCount = checks.length;
     return await this.bulkCheckWithExceptions(checks, context, config).catch((err) => {
       const shouldThrow =

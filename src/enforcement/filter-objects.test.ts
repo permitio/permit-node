@@ -5,6 +5,7 @@ import { ConfigFactory } from '#src/config';
 import { Enforcer, PermitError, PermitPDPStatusError } from '#src/enforcement/enforcer';
 import { type IFilterObject } from '#src/enforcement/interfaces';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 
 const config = { token: TEST_TOKEN, retry: false as const, log: { level: 'silent' as const } };
 
@@ -148,6 +149,52 @@ it('rejects sparse or explicit undefined input before HTTP, even when not throwi
   ).rejects.toBeInstanceOf(PermitError);
   expect(pdp.requests).toHaveLength(0);
 });
+
+it.each([
+  ['a null user', null, 'read'],
+  ['an undefined user', undefined, 'read'],
+  ['an array user', [], 'read'],
+  ['a numeric user', 7, 'read'],
+  ['an undefined action', 'alice', undefined],
+  ['a numeric action', 'alice', 7],
+])('rejects %s before HTTP in both modes, even for empty input', async (_label, user, action) => {
+  // An allow reply: a call that reached the PDP would keep the object rather than reject.
+  const pdp = await startPdp({ status: 200, body: { allow: [{ allow: true }] } });
+  for (const throwOnError of [true, false]) {
+    const permit = new Permit({ ...config, pdp: pdp.url, throwOnError });
+    for (const objects of [[], [{ type: 'document' }]]) {
+      const error = await rejectionOf(
+        Reflect.apply(permit.filterObjects, permit, [user, action, objects]),
+      );
+      expect(error).toBeInstanceOf(PermitError);
+      expect(error.message).toBe(
+        'permit.filterObjects() requires a string or object user and a string action',
+      );
+    }
+  }
+  expect(pdp.requests).toHaveLength(0);
+});
+
+it.each([
+  ['null', null],
+  ['undefined', undefined],
+  ['an empty string', ''],
+  ['a Set', new Set([{ type: 'document' }])],
+])(
+  'rejects %s in place of the objects array before HTTP in both modes',
+  async (_label, objects) => {
+    const pdp = await startPdp({ status: 200, body: { allow: [{ allow: true }] } });
+    for (const throwOnError of [true, false]) {
+      const permit = new Permit({ ...config, pdp: pdp.url, throwOnError });
+      const error = await rejectionOf(
+        Reflect.apply(permit.filterObjects, permit, ['alice', 'read', objects]),
+      );
+      expect(error).toBeInstanceOf(PermitError);
+      expect(error.message).toBe('permit.filterObjects() requires an array of objects');
+    }
+    expect(pdp.requests).toHaveLength(0);
+  },
+);
 
 it.each([
   { allow: [{ allow: false }, { allow: false }] },

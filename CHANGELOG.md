@@ -130,7 +130,9 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   `{}`, raises `PermitError` in throwing mode, and denies every position otherwise, before any
   request. The message is `permit.bulkCheck() requires a check object at every array position`. In
   2.x a hole was skipped, a `null` slot threw a raw `TypeError`, and a primitive or incomplete slot
-  reached the PDP as a check without its user, action or resource.
+  reached the PDP as a check without its user, action or resource. A `checks` value that is not an
+  array raises `PermitError` in either mode; in 2.x `null` threw a raw `TypeError`, or returned
+  `[]` with `throwOnError: false`.
 - **F2**: `util.inspect()` and `JSON.stringify()` show the configured token, and the generated
   clients' access token, as `[REDACTED]`; `permit.config.token` still reads it. Only these two
   redact: a spread copy of `permit.config`, `Object.entries()`, `console.table()`,
