@@ -45,7 +45,11 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   throwing mode, or return the denial fallback otherwise.
 - **W2**: Serialize enforcement bodies before Axios; OPA hooks now receive JSON text.
 - **W3**: Send normalized all-tenants JSON and validate allowed_tenants grants.
-- **W4**: Exclude REST POST/PATCH retries and share the PDP timeout budget across attempts.
+- **W4**: Exclude REST POST/PATCH retries and share each request's timeout budget across
+  attempts, for REST, Elements, PDP and OPA. The default retry condition retries a response-less
+  error only for `ERR_NETWORK`, `ECONNRESET`, `ECONNREFUSED`, `ECONNABORTED`, `ETIMEDOUT`,
+  `EAI_AGAIN`, `EPIPE`, `ENETUNREACH` and `EHOSTUNREACH`; 2.7.6 and 2.7.7 retried every
+  response-less error, such as `ENOTFOUND`.
 - **W5**: Preserve live injected Axios behavior across entries without changing caller defaults.
 - **W6**: Apply per-check context precedence and snapshot caller inputs without mutation.
 - **T1**: Rename/remove generated symbols and require actual tenant fields.

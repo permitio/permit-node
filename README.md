@@ -140,8 +140,9 @@ they are **off** unless you pass a `retry` config (or `retry: { enabled: true }`
 When enabled, the defaults are:
 
 - **3 retries** (up to 4 total attempts) with exponential backoff
-- Retries on recognized transient network errors and status codes: `408`, `429`, `500`, `502`,
-  `503`, `504`
+- Retries on status codes `408`, `429`, `500`, `502`, `503` and `504`, and on response-less
+  errors with the transient network codes `ERR_NETWORK`, `ECONNRESET`, `ECONNREFUSED`,
+  `ECONNABORTED`, `ETIMEDOUT`, `EAI_AGAIN`, `EPIPE`, `ENETUNREACH` and `EHOSTUNREACH`
 - Honors a `Retry-After` header on any retried response, such as `429` or `503`: the retry waits
   exactly that long, without backoff or jitter. When the header asks for longer than `maxDelay`
   (default 30 seconds) or than the timeout budget has left, the SDK stops retrying and throws
@@ -164,7 +165,9 @@ up to 4 total requests.
 >   succeeded, and a replayed `PUT` reports an object an earlier attempt created as replaced.
 >   Leave `PUT` and `DELETE` out of `retry.retryMethods` when the outcome must be exact.
 > - Cancellation and invalid request configuration are never retried, even with a custom
->   predicate. Unclassified response-less errors are not retried by the default predicate.
+>   predicate. Other response-less errors, such as `ENOTFOUND` when a host name does not
+>   resolve, or an error with no code, are not retried by the default predicate; 2.7.6 and 2.7.7
+>   retried every response-less error. A custom `retryCondition` can add codes back, as below.
 
 Retry options are checked when the SDK is constructed. Counts must be nonnegative safe integers;
 delays must be finite milliseconds from 0 through 2,147,483,647; the backoff multiplier must be
@@ -204,7 +207,7 @@ instances to dispose of.
 ### Customizing Retry Behavior
 
 ```typescript
-import { Permit } from 'permitio';
+import { Permit, RETRYABLE_STATUS_CODES } from 'permitio';
 
 // Retries are off by default (opt-in)
 const permitDefault = new Permit({ token: 'your-api-key' });
@@ -231,6 +234,29 @@ const permitPdp = new Permit({
   token: 'your-api-key',
   retry: { maxRetries: 3 },
   pdpRetry: { maxRetries: 5 },
+});
+
+// Also retry while the PDP host name does not resolve, such as a container that is restarting
+const retriedCodes = [
+  'ERR_NETWORK',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'ECONNABORTED',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+  'EPIPE',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'ENOTFOUND',
+];
+const permitDns = new Permit({
+  token: 'your-api-key',
+  pdpRetry: {
+    retryCondition: (error) =>
+      error.response
+        ? RETRYABLE_STATUS_CODES.includes(error.response.status)
+        : retriedCodes.includes(error.code ?? ''),
+  },
 });
 ```
 

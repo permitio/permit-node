@@ -110,7 +110,8 @@ export interface IResolvedRetryConfig {
 }
 
 /**
- * Default retry condition: retry on network errors and retryable HTTP status codes
+ * Default retry condition: retry on recognized transient network codes and retryable HTTP status
+ * codes. A response-less error with any other code, such as `ENOTFOUND`, or no code is not retried.
  */
 export function defaultRetryCondition(error: AxiosError): boolean {
   if (isNonRetryableError(error)) return false;
@@ -266,7 +267,7 @@ export function resolveRetryConfig(
     maxDelay: userConfig.maxDelay ?? DEFAULT_RETRY_CONFIG.maxDelay,
     retryCondition: userConfig.retryCondition ?? DEFAULT_RETRY_CONFIG.retryCondition,
     respectRetryAfter: userConfig.respectRetryAfter ?? DEFAULT_RETRY_CONFIG.respectRetryAfter,
-    // Normalize to uppercase so lowercase user methods match the interceptor,
+    // Normalize to uppercase so lowercase user methods match the owned transport,
     // which uppercases the request method.
     retryMethods: retryMethods.map((m) => m.toUpperCase()),
   };
