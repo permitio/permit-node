@@ -1279,9 +1279,9 @@ test('a configuration factory cannot redact through an unreviewed same-named fun
   );
   replace(
     join(copy, 'src/api/base.ts'),
-    ", withRedactedField } from '#src/config';",
+    "  withRedactedField,\n} from '#src/config';",
     [
-      " } from '#src/config';",
+      "} from '#src/config';",
       "import { withRedactedField } from '#src/utils/unreviewed-redaction';",
     ].join('\n'),
   );
