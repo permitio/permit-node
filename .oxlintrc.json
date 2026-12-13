@@ -362,10 +362,6 @@
         "src/api/monthly-usage.test.ts",
         "src/api/pdps.ts",
         "src/api/proxy-configs.ts",
-        "src/api/resource-action-groups.ts",
-        "src/api/resource-actions.ts",
-        "src/api/resource-attributes.ts",
-        "src/api/resource-relations.ts",
         "src/api/tenants.ts",
         "src/api/user-attributes.test.ts",
         "src/api/user-attributes.ts",
@@ -397,10 +393,6 @@
         "src/api/environments.ts",
         "src/api/groups.ts",
         "src/api/proxy-configs.ts",
-        "src/api/resource-action-groups.ts",
-        "src/api/resource-actions.ts",
-        "src/api/resource-attributes.ts",
-        "src/api/resource-relations.ts",
         "src/api/user-attributes.ts"
       ],
       "rules": { "import/no-duplicates": "off" }
@@ -518,10 +510,6 @@
         "src/api/groups.ts",
         "src/api/pdps.ts",
         "src/api/proxy-configs.ts",
-        "src/api/resource-action-groups.ts",
-        "src/api/resource-actions.ts",
-        "src/api/resource-attributes.ts",
-        "src/api/resource-relations.ts",
         "src/api/user-attributes.ts",
         "src/api/user-invites.ts"
       ],
