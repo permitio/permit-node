@@ -1,4 +1,5 @@
 import { PermitApiError } from '#src/api/base';
+import { PermitContextError } from '#src/api/context';
 import {
   type EnvironmentCopy,
   type EnvironmentCreate,
@@ -9,9 +10,9 @@ import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-ap
 
 // Environments live under a project: their paths are
 // `/v2/projects/{projectKey}/envs[/{environmentKey}]`. Every method requires an
-// organization context, and the project/environment keys are passed as explicit
-// arguments (not read from the seeded scope), so the mock is seeded at the
-// organization level.
+// organization context and takes the project/environment keys as explicit
+// arguments (not from the seeded scope). create and copy need at least a
+// project-level key, so the mock is seeded at the organization level.
 const PROJECT = 'proj-a';
 const ENV = 'env-a';
 const COLLECTION = `/v2/projects/${PROJECT}/envs`;
@@ -169,6 +170,45 @@ describe('EnvironmentsApi (unit)', () => {
 
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(RESOURCE);
+    });
+  });
+
+  describe('access-level preflight', () => {
+    // copyAsync and getCopyResult are pinned in src/api/environments-async.test.ts.
+    const copyParams: EnvironmentCopy = { target_env: { existing: 'env-b' } };
+    const methods: [string, (client: Permit) => Promise<unknown>][] = [
+      ['list', (client) => client.api.environments.list({ projectKey: PROJECT })],
+      ['get', (client) => client.api.environments.get(PROJECT, ENV)],
+      ['getByKey', (client) => client.api.environments.getByKey(PROJECT, ENV)],
+      ['getById', (client) => client.api.environments.getById(PROJECT, ENV)],
+      ['getStats', (client) => client.api.environments.getStats(PROJECT, ENV)],
+      ['getApiKey', (client) => client.api.environments.getApiKey(PROJECT, ENV)],
+      ['create', (client) => client.api.environments.create(PROJECT, { key: ENV, name: 'A' })],
+      ['update', (client) => client.api.environments.update(PROJECT, ENV, { name: 'B' })],
+      ['copy', (client) => client.api.environments.copy(PROJECT, ENV, copyParams)],
+      ['delete', (client) => client.api.environments.delete(PROJECT, ENV)],
+    ];
+
+    it.each([
+      ['project', []],
+      ['environment', ['create', 'copy']],
+    ] as const)('%s-level keys send every request except %j', async (contextLevel, expected) => {
+      const weaker = createMockPermit({ contextLevel });
+      const rejected: string[] = [];
+      for (const [name, call] of methods) {
+        weaker.rest.reset();
+        weaker.rest.resolveWith({});
+        const sent = await call(weaker.permit).then(
+          () => true,
+          (caught: unknown) => {
+            expect(caught, name).toBeInstanceOf(PermitContextError);
+            return false;
+          },
+        );
+        if (!sent) rejected.push(name);
+        expect(weaker.rest.requests, name).toHaveLength(sent ? 1 : 0);
+      }
+      expect(rejected).toEqual(expected);
     });
   });
 

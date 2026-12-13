@@ -1,12 +1,13 @@
 import { PermitApiError } from '#src/api/base';
+import { PermitContextError } from '#src/api/context';
 import { type ProjectCreate, type ProjectUpdate } from '#src/api/projects';
 import { Permit } from '#src/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // Projects are an organization-scoped resource: their paths carry no
-// `{proj}/{env}` schema segment, just `/v2/projects[/{key}]`. The mock must be
-// seeded with an organization-level context or every method rejects before it
-// can dispatch.
+// `{proj}/{env}` schema segment, just `/v2/projects[/{key}]`. The mock is seeded
+// with an organization-level key because create needs one; update and delete
+// need at least a project-level key, and the reads accept any key.
 const COLLECTION = '/v2/projects';
 
 describe('ProjectsApi (unit)', () => {
@@ -117,6 +118,40 @@ describe('ProjectsApi (unit)', () => {
 
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(`${COLLECTION}/proj-a`);
+    });
+  });
+
+  describe('access-level preflight', () => {
+    const methods: [string, (client: Permit) => Promise<unknown>][] = [
+      ['list', (client) => client.api.projects.list()],
+      ['get', (client) => client.api.projects.get('proj-a')],
+      ['getByKey', (client) => client.api.projects.getByKey('proj-a')],
+      ['getById', (client) => client.api.projects.getById('proj-1')],
+      ['create', (client) => client.api.projects.create({ key: 'proj-a', name: 'Project A' })],
+      ['update', (client) => client.api.projects.update('proj-a', { name: 'Renamed' })],
+      ['delete', (client) => client.api.projects.delete('proj-a')],
+    ];
+
+    it.each([
+      ['project', ['create']],
+      ['environment', ['create', 'update', 'delete']],
+    ] as const)('%s-level keys send every request except %j', async (contextLevel, expected) => {
+      const weaker = createMockPermit({ contextLevel });
+      const rejected: string[] = [];
+      for (const [name, call] of methods) {
+        weaker.rest.reset();
+        weaker.rest.resolveWith({});
+        const sent = await call(weaker.permit).then(
+          () => true,
+          (caught: unknown) => {
+            expect(caught, name).toBeInstanceOf(PermitContextError);
+            return false;
+          },
+        );
+        if (!sent) rejected.push(name);
+        expect(weaker.rest.requests, name).toHaveLength(sent ? 1 : 0);
+      }
+      expect(rejected).toEqual(expected);
     });
   });
 
