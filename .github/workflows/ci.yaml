@@ -1483,6 +1483,14 @@ jobs:
               throw refusal2(message, `environment:transport:${label}`);
             }
           }
+          function apiNotFound(response) {
+            return (
+              response?.status === 404 &&
+              typeof response.body === 'object' &&
+              response.body !== null &&
+              !Array.isArray(response.body)
+            );
+          }
           async function checkedRead(request, path, label) {
             const response = await send(
               request,
@@ -1491,7 +1499,7 @@ jobs:
               'Cloud environment ownership read failed before cleanup.',
             );
             requireValid2(
-              response?.status === 200 || response?.status === 404,
+              response?.status === 200 || apiNotFound(response),
               'Cloud environment ownership read returned an unexpected HTTP status.',
               `environment:http:${label}:${httpStatus2(response)}`,
             );
@@ -2441,6 +2449,14 @@ jobs:
               throw refusal(message, `environment:transport:${label}`);
             }
           }
+          function apiNotFound(response) {
+            return (
+              response?.status === 404 &&
+              typeof response.body === 'object' &&
+              response.body !== null &&
+              !Array.isArray(response.body)
+            );
+          }
           async function checkedRead(request, path, label) {
             const response = await send(
               request,
@@ -2449,7 +2465,7 @@ jobs:
               'Cloud environment ownership read failed before cleanup.',
             );
             requireValid(
-              response?.status === 200 || response?.status === 404,
+              response?.status === 200 || apiNotFound(response),
               'Cloud environment ownership read returned an unexpected HTTP status.',
               `environment:http:${label}:${httpStatus(response)}`,
             );
@@ -3494,6 +3510,14 @@ jobs:
               throw refusal2(message, `environment:transport:${label}`);
             }
           }
+          function apiNotFound(response) {
+            return (
+              response?.status === 404 &&
+              typeof response.body === 'object' &&
+              response.body !== null &&
+              !Array.isArray(response.body)
+            );
+          }
           async function checkedRead(request, path, label) {
             const response = await send(
               request,
@@ -3502,7 +3526,7 @@ jobs:
               'Cloud environment ownership read failed before cleanup.',
             );
             requireValid2(
-              response?.status === 200 || response?.status === 404,
+              response?.status === 200 || apiNotFound(response),
               'Cloud environment ownership read returned an unexpected HTTP status.',
               `environment:http:${label}:${httpStatus2(response)}`,
             );

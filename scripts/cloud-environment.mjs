@@ -55,6 +55,17 @@ async function send(request, input, label, message) {
   }
 }
 
+// A 404 from an ingress or default backend reaches here with a null body, as it is not JSON.
+// Only the API's JSON error object establishes absence.
+function apiNotFound(response) {
+  return (
+    response?.status === 404 &&
+    typeof response.body === 'object' &&
+    response.body !== null &&
+    !Array.isArray(response.body)
+  );
+}
+
 async function checkedRead(request, path, label) {
   const response = await send(
     request,
@@ -63,7 +74,7 @@ async function checkedRead(request, path, label) {
     'Cloud environment ownership read failed before cleanup.',
   );
   requireValid(
-    response?.status === 200 || response?.status === 404,
+    response?.status === 200 || apiNotFound(response),
     'Cloud environment ownership read returned an unexpected HTTP status.',
     `environment:http:${label}:${httpStatus(response)}`,
   );

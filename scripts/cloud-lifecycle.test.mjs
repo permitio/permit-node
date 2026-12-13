@@ -175,7 +175,9 @@ function boundary(options = {}) {
         if (!options.retained) owner = undefined;
         return { status: 204 };
       }
-      return { status: owner ? 200 : 404, body: structuredClone(owner) };
+      return owner
+        ? { status: 200, body: structuredClone(owner) }
+        : { status: 404, body: { error_code: 'NOT_FOUND' } };
     }
     expect(input.credential).toBe(credential);
     if (path.pathname === `/v2/pdps/${project}/${environment}/configs`)

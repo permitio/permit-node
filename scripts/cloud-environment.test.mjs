@@ -23,6 +23,8 @@ const provisionRefusal =
   'Cloud setup could not capture immutable ownership; retain the saved state.';
 const credentialRefusal = 'Scoped cloud credential lookup failed; owned cleanup remains required.';
 const refused = (message, code) => ({ message, code });
+// The API answers a missing environment with a JSON error object.
+const notFound = () => ({ status: 404, body: { error_code: 'NOT_FOUND' } });
 
 function fixture(options = {}) {
   let current = options.existing ? structuredClone(entity) : undefined;
@@ -69,9 +71,9 @@ function fixture(options = {}) {
       throw new Error('secret-network-canary');
     if (options.readStatus && calls.some((call) => call.method === 'POST'))
       return { status: options.readStatus, body: 'read-canary' };
-    if (options.invisible) return { status: 404 };
-    if (options.missingById && input.path.endsWith(entity.id)) return { status: 404 };
-    return { status: current ? 200 : 404, body: structuredClone(current) };
+    if (options.invisible) return notFound();
+    if (options.missingById && input.path.endsWith(entity.id)) return notFound();
+    return current ? { status: 200, body: structuredClone(current) } : notFound();
   };
   return {
     request,
@@ -223,7 +225,7 @@ test('timed-out create refuses cleanup credit before delayed commit', async () =
   const states = [];
   const request = async ({ method }) => {
     if (method === 'POST') throw new Error('Client timeout before server settlement');
-    return { status: committed ? 200 : 404, body: committed ? entity : undefined };
+    return committed ? { status: 200, body: entity } : notFound();
   };
   await expect(
     provisionCloudEnvironment({
@@ -374,6 +376,25 @@ test.each([
     code: 'environment:cleanup:boundary',
   });
   expect(f.calls).toHaveLength(before);
+});
+test.each([
+  ['before deletion', false],
+  ['after deletion', true],
+])('a 404 without a JSON body %s is not verified absence', async (_name, afterDeletion) => {
+  const f = fixture();
+  const { state } = await provisionCloudEnvironment({ ...owner, ...f });
+  let deletions = 0;
+  const request = async (input) => {
+    if (input.method === 'DELETE') {
+      deletions += 1;
+      return { status: 204, body: null };
+    }
+    return afterDeletion && deletions === 0 ? f.request(input) : { status: 404, body: null };
+  };
+  await expect(cleanupCloudEnvironment({ request, state })).rejects.toMatchObject({
+    code: 'environment:http:by_id:404',
+  });
+  expect(deletions).toBe(afterDeletion ? 1 : 0);
 });
 test.each([
   [
