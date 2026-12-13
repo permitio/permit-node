@@ -66,7 +66,10 @@ dependencies, network calls or writes. Symlinks are not followed. `node_modules`
 `build`, `dist`, `coverage` and `.next` only directly inside a directory with a `package.json`.
 Extensionless files whose shebang starts Node, tsx, ts-node, Bun or Deno, directly or through
 `env`, `npx`, `pnpx` or `bunx`, are scanned as sources; all but Node scripts parse as TypeScript.
-An `npm:` specifier such as `npm:permitio@2` counts as the package it names. Unsupported
+An `npm:` specifier such as `npm:permitio@2` counts as the package it names. A dependency that
+any scanned `package.json` aliases to permitio (`"permitio-v2": "npm:permitio@^2.7.5"`) counts as
+permitio in every scanned file, and a URL import whose path names `permitio` or
+`permitio@<version>` counts as its root entry. Unsupported
 Vue/Svelte/Astro/MDX sources, HTML with an inline script (any `<script>` without `src` and with a
 nonblank body, except JSON data, import maps and speculation rules), files over the size limit
 (2 MiB by default, `--max-file-bytes <n>`), parse/read errors, escaped/broken links, an expired
@@ -97,7 +100,8 @@ omits pnpm-lock.yaml. These prerequisite writes happen inside the copied skill, 
    incomplete coverage and external/manual checks separately. A clean syntax scan alone is not
    migration readiness. New N1–N3 capabilities are optional additions, not compulsory rewrites.
 
-The scanner recognizes supported source syntax, local aliases/destructuring and SDK-typed/direct
-clients. Dynamic/reassigned/escaped values require review. External module indirection, environment
+The scanner recognizes supported source syntax, local aliases/destructuring, `require` functions
+made by `node:module`'s `createRequire`, and direct clients or clients typed in TypeScript or JSDoc.
+Dynamic/reassigned/escaped values require review. External module indirection, environment
 values, policy correctness, OPA transformations, live results and every downstream result consumer
 remain manual review. Keep errors actionable and do not hide skipped or unavailable verification.

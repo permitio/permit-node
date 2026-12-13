@@ -220,10 +220,7 @@ function moduleName(specifier) {
   return specifier.replace(/^npm:\/?((?:@[^/@]+\/)?[^/@]+)(?:@[^/]*)?/u, '$1');
 }
 
-function sdkPath(path) {
-  const name = moduleName(path);
-  return name === 'permitio' || name?.startsWith('permitio/');
-}
+const NODE_MODULE = new Set(['module', 'node:module']);
 
 /**
  * The extension to parse an extensionless script as, when its shebang starts a supported
@@ -526,6 +523,9 @@ export async function scan(directory, options = {}) {
   // Shebang scripts are parsed under a virtual JS/TS name; report paths use the real one.
   const display = new Map();
   const declared = new Map();
+  // Names any scanned package.json gives permitio. They apply to every file in the scan, since a
+  // hoisted install lets a package load a dependency that only another package declares.
+  const aliases = new Set();
   const checkDeadline = () => {
     if (Date.now() > deadline) throw new DeadlineError();
   };
@@ -628,7 +628,7 @@ export async function scan(directory, options = {}) {
         continue;
       }
       if (entry.name === 'package.json') {
-        await metadata(full, name, report, declared);
+        await metadata(full, name, report, declared, aliases);
       } else if (RUNTIME_PINS.has(entry.name)) {
         await runtimePin(full, name, report);
       } else {
@@ -668,7 +668,7 @@ export async function scan(directory, options = {}) {
   }
   try {
     await walk(root);
-    analyze(files, root, report, { display, declared, checkDeadline });
+    analyze(files, root, report, { display, declared, aliases, checkDeadline });
   } catch (error) {
     if (error instanceof DeadlineError) {
       report.failures.push({
@@ -708,7 +708,7 @@ function finding(report, data) {
     report.findings.push(data);
 }
 
-async function metadata(full, name, report, declared) {
+async function metadata(full, name, report, declared, aliases) {
   try {
     const data = JSON.parse(await readFile(full, 'utf8'));
     if (!data || typeof data !== 'object' || Array.isArray(data))
@@ -728,22 +728,30 @@ async function metadata(full, name, report, declared) {
         (!data[section] || typeof data[section] !== 'object' || Array.isArray(data[section]))
       )
         throw new Error(`Expected ${section} to be an object.`);
-      for (const dependency of Object.keys(data[section] ?? {})) {
+      for (const [dependency, value] of Object.entries(data[section] ?? {})) {
         if (section !== 'devDependencies') names.set(dependency, 'runtime');
         else if (!names.has(dependency)) names.set(dependency, 'development');
-      }
-      const version = data[section]?.permitio;
-      if (version === undefined) continue;
-      if (typeof version !== 'string' || !/^[~^]?3\.\d+\.\d+$/u.test(version)) {
-        finding(report, {
-          id: 'P1',
-          path: name,
-          line: 1,
-          column: 1,
-          classification: 'REVIEW_REQUIRED',
-          action: 'Update and verify the permitio 3.0 requirement.',
-          observed: version,
-        });
+        // permitio installed under another name, as in "permitio-v2": "npm:permitio@^2.7.5".
+        const alias =
+          dependency !== 'permitio' && typeof value === 'string'
+            ? /^npm:permitio(?:@(.*))?$/u.exec(value)
+            : null;
+        if (alias) aliases.add(dependency);
+        else if (dependency !== 'permitio') continue;
+        const version = alias ? alias[1] : value;
+        if (typeof version !== 'string' || !/^[~^]?3\.\d+\.\d+$/u.test(version)) {
+          finding(report, {
+            id: 'P1',
+            path: name,
+            line: 1,
+            column: 1,
+            classification: 'REVIEW_REQUIRED',
+            action: alias
+              ? `Update and verify the permitio 3.0 requirement installed as ${dependency}.`
+              : 'Update and verify the permitio 3.0 requirement.',
+            observed: value,
+          });
+        }
       }
     }
     if (
@@ -843,7 +851,7 @@ async function runtimePin(full, name, report) {
   }
 }
 
-function analyze(files, root, report, { display, declared, checkDeadline }) {
+function analyze(files, root, report, { display, declared, aliases, checkDeadline }) {
   const host = ts.createCompilerHost({});
   host.fileExists = (path) => files.has(path);
   host.readFile = (path) => files.get(path);
@@ -893,8 +901,92 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
     }
     return found;
   }
-  const unshadowedRequire = (node) =>
-    ts.isIdentifier(node) && node.text === 'require' && !symbol(node)?.declarations?.length;
+  /**
+   * The SDK module a specifier loads: `permitio` or `permitio/<subpath>`, named directly, through
+   * an `npm:` specifier or through a package.json alias. A URL whose path has a `permitio` or
+   * `permitio@<version>` segment loads the root: CDN subpaths such as `/+esm` are not SDK entries.
+   *
+   * @param {unknown} specifier - A module specifier, or undefined when it is not a literal.
+   * @returns {string | undefined} The SDK module, or undefined for any other module.
+   */
+  function sdkModule(specifier) {
+    if (typeof specifier !== 'string') return undefined;
+    if (/^https?:\/\//u.test(specifier)) {
+      const segments = URL.parse(specifier)?.pathname.split('/') ?? [];
+      return segments.some((segment) => /^(?:npm:)?permitio(?:@.*)?$/u.test(segment))
+        ? 'permitio'
+        : undefined;
+    }
+    const name = moduleName(specifier);
+    const owner = packageName(name);
+    if (owner === 'permitio') return name;
+    return aliases.has(owner) ? `permitio${name.slice(owner.length)}` : undefined;
+  }
+  const sdkPath = (specifier) => sdkModule(specifier) !== undefined;
+  /** Whether a binding is imported from node:module: its createRequire, or the module itself. */
+  function nodeModuleImport(key, named) {
+    const declaration = key?.declarations?.length === 1 ? key.declarations[0] : undefined;
+    if (!declaration) return false;
+    if (ts.isImportSpecifier(declaration)) {
+      const name = declaration.propertyName ?? declaration.name;
+      return (
+        named &&
+        name.text === 'createRequire' &&
+        NODE_MODULE.has(literal(declaration.parent.parent.parent.moduleSpecifier))
+      );
+    }
+    if (ts.isNamespaceImport(declaration)) {
+      return !named && NODE_MODULE.has(literal(declaration.parent.parent.moduleSpecifier));
+    }
+    return (
+      ts.isImportClause(declaration) &&
+      !named &&
+      NODE_MODULE.has(literal(declaration.parent.moduleSpecifier))
+    );
+  }
+  /** The origin of a binding a JSDoc `@import` tag takes from the SDK, which no visit reaches. */
+  function jsDocImportOrigin(declaration) {
+    if (ts.isImportSpecifier(declaration)) {
+      const tag = declaration.parent.parent.parent;
+      return ts.isJSDocImportTag(tag) && sdkPath(literal(tag.moduleSpecifier))
+        ? imported((declaration.propertyName ?? declaration.name).text)
+        : undefined;
+    }
+    const tag = ts.isNamespaceImport(declaration)
+      ? declaration.parent.parent
+      : ts.isImportClause(declaration)
+        ? declaration.parent
+        : undefined;
+    if (!tag || !ts.isJSDocImportTag(tag) || !sdkPath(literal(tag.moduleSpecifier))) {
+      return undefined;
+    }
+    return ts.isNamespaceImport(declaration) ? 'module' : 'client-type';
+  }
+  /** Whether a call makes a require function with node:module's createRequire. */
+  function createsRequire(node) {
+    if (!node || !ts.isCallExpression(node)) return false;
+    const callee = unwrap(node.expression);
+    if (ts.isIdentifier(callee)) return nodeModuleImport(symbol(callee), true);
+    return (
+      ts.isPropertyAccessExpression(callee) &&
+      callee.name.text === 'createRequire' &&
+      ts.isIdentifier(callee.expression) &&
+      nodeModuleImport(symbol(callee.expression), false)
+    );
+  }
+  /** Whether a callee is Node's require: the undeclared global, or one createRequire made. */
+  function requireFunction(node) {
+    const callee = unwrap(node);
+    if (createsRequire(callee)) return true;
+    if (!ts.isIdentifier(callee)) return false;
+    const declarations = symbol(callee)?.declarations ?? [];
+    if (declarations.length === 0) return callee.text === 'require';
+    return (
+      declarations.length === 1 &&
+      ts.isVariableDeclaration(declarations[0]) &&
+      createsRequire(unwrap(declarations[0].initializer))
+    );
+  }
   function add(node, id, action, classification = 'REVIEW_REQUIRED') {
     const source = node.getSourceFile();
     const at = source.getLineAndCharacterOfPosition(node.getStart(source));
@@ -935,7 +1027,7 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
           : ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)
             ? literal(node.moduleReference.expression)
             : ts.isCallExpression(node) &&
-                (unshadowedRequire(node.expression) ||
+                (requireFunction(node.expression) ||
                   node.expression.kind === ts.SyntaxKind.ImportKeyword)
               ? literal(node.arguments[0])
               : undefined;
@@ -978,7 +1070,7 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
       if (
         ts.isCallExpression(node) &&
         sdkPath(literal(node.arguments[0])) &&
-        (unshadowedRequire(node.expression) || node.expression.kind === ts.SyntaxKind.ImportKeyword)
+        (requireFunction(node.expression) || node.expression.kind === ts.SyntaxKind.ImportKeyword)
       )
         sdkFiles.add(source.fileName);
       if (
@@ -988,12 +1080,15 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
       ) {
         bind(node.name, 'module');
         sdkFiles.add(source.fileName);
-        if (moduleName(literal(node.moduleReference.expression)) !== 'permitio') {
+        if (sdkModule(literal(node.moduleReference.expression)) !== 'permitio') {
           add(node, 'C2', 'Replace internal/deep imports with public root exports.');
         }
       }
+      // `import P = SDK.Permit` names whatever the entity names.
+      if (ts.isImportEqualsDeclaration(node) && !ts.isExternalModuleReference(node.moduleReference))
+        bind(node.name, undefined, node.moduleReference);
       if (ts.isImportDeclaration(node) && sdkPath(literal(node.moduleSpecifier))) {
-        if (moduleName(literal(node.moduleSpecifier)) !== 'permitio') {
+        if (sdkModule(literal(node.moduleSpecifier)) !== 'permitio') {
           add(node, 'C2', 'Replace internal/deep imports with public root exports.');
         }
         const clause = node.importClause;
@@ -1092,7 +1187,13 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
     const pattern = patterns.get(key);
     if (pattern) origin ??= expression(pattern, next);
     for (const declaration of key.declarations ?? []) {
-      if (declaration.type) origin ??= typeOrigin(declaration.type, next);
+      // JavaScript declares types in JSDoc: @param, @type, and the type a @typedef names.
+      const type =
+        declaration.type ??
+        ts.getJSDocType(declaration) ??
+        (ts.isJSDocTypedefTag(declaration) ? declaration.typeExpression?.type : undefined);
+      if (type) origin ??= typeOrigin(type, next);
+      origin ??= jsDocImportOrigin(declaration);
       if (declaration.initializer) origin ??= expression(declaration.initializer, next);
       if (ts.isBindingElement(declaration)) {
         const name = declaration.propertyName
@@ -1155,7 +1256,7 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
     if (ts.isNewExpression(node)) return instance(expression(node.expression, seen));
     if (ts.isCallExpression(node)) {
       if (
-        unshadowedRequire(node.expression) ||
+        requireFunction(node.expression) ||
         node.expression.kind === ts.SyntaxKind.ImportKeyword
       ) {
         if (sdkPath(literal(node.arguments[0]))) return 'module';
@@ -1183,6 +1284,14 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
         key.startsWith('unassign')
       ) {
         add(node, 'A3', 'Adapt the grouped result shape; inspect downstream result consumers.');
+      }
+      if (['listRoles', 'getAssignedRoles'].includes(key)) {
+        add(
+          node,
+          'A3',
+          'The grouped replacement requests 100 rows per page (2.x got the API default of 30); ' +
+            'pass perPage explicitly.',
+        );
       }
     } else if (origin === 'api' && key === 'getMethods') {
       add(node, 'A2', 'Remove getMethods(); use receiver-preserving grouped closures.');
@@ -1362,9 +1471,9 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
           }
         }
         if (
-          (unshadowedRequire(node.expression) ||
+          (requireFunction(node.expression) ||
             node.expression.kind === ts.SyntaxKind.ImportKeyword) &&
-          moduleName(literal(node.arguments[0]))?.startsWith('permitio/')
+          sdkModule(literal(node.arguments[0]))?.startsWith('permitio/')
         ) {
           add(node, 'C2', 'Replace internal/deep loading with public root exports.');
         }
@@ -1501,14 +1610,16 @@ function analyze(files, root, report, { display, declared, checkDeadline }) {
   }
 }
 
+// Both sides are real paths: --preserve-symlinks-main keeps a symlinked main module's own URL.
 const executable = process.argv[1]
   ? await realpath(process.argv[1]).catch(() => undefined)
   : undefined;
+const self = await realpath(fileURLToPath(import.meta.url));
 const USAGE =
   'Usage: node scripts/scan.mjs [--max-file-bytes <n>] [--deadline-ms <n>] ' +
   '<customer-project-directory>\n';
 
-if (executable === fileURLToPath(import.meta.url)) {
+if (executable === self) {
   let parsed;
   try {
     parsed = parseArgs({

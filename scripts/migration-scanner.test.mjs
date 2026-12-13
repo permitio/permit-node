@@ -151,6 +151,7 @@ describe('customer migration scanner', () => {
     "function app(p: import('permitio').Permit) { p.api.listUsers(); }",
     "import type { Permit } from 'permitio';" +
       ' function app(p: Permit | undefined) { p?.api.listUsers(); }',
+    "import * as SDK from 'permitio'; import P = SDK.Permit; new P().api.listUsers();",
   ])('recognizes SDK typed/direct clients: %s', async (source) => {
     const report = await scan(await project({ 'customer.ts': source }));
     expect(report.findings.some((item) => item.id === 'A1')).toBe(true);
@@ -240,6 +241,10 @@ describe('customer migration scanner', () => {
         'customer.js': `
       function other(require) { const SDK = require('permitio'); new SDK.Permit().api.getUser(); }
       import { Permit } from 'permitio-other'; new Permit().api.getUser();
+      import { createRequire } from 'other-loader'; const load = createRequire(import.meta.url);
+      new (load('permitio').Permit)().api.getUser();
+      import { Permit as Remote } from 'https://esm.sh/permitio-other@1';
+      new Remote().api.getUser();
     `,
       }),
     );
@@ -275,16 +280,34 @@ describe('customer migration scanner', () => {
       'const { listTenants } = p.api; listTenants(2);',
       'api.tenants.list({ ...(page !== undefined && { page }), perPage: 30 })',
     ],
-    [
-      "p.api.getAssignedRoles('u', tenant);",
-      'api.users.getAssignedRoles({ user, ...(tenant !== undefined && { tenant }) })',
-    ],
   ])('hints a replacement that keeps the 2.x request for %s', async (call, replacement) => {
     const report = await scan(await project({ 'customer.ts': `${construct} ${call}` }));
     expect(report.findings.filter((item) => item.id === 'A1')).toEqual([
       expect.objectContaining({
         classification: 'MECHANICAL',
         action: `Use ${replacement}; verify arguments and result shape.`,
+      }),
+    ]);
+  });
+
+  it.each([
+    ['p.api.listRoles();', 'api.roles.list()'],
+    [
+      "p.api.getAssignedRoles('u', tenant);",
+      'api.users.getAssignedRoles({ user, ...(tenant !== undefined && { tenant }) })',
+    ],
+  ])('reviews the larger first page of the replacement for %s', async (call, replacement) => {
+    const report = await scan(await project({ 'customer.ts': `${construct} ${call}` }));
+    expect(report.findings.filter((item) => ['A1', 'A3'].includes(item.id))).toEqual([
+      expect.objectContaining({
+        id: 'A1',
+        classification: 'MECHANICAL',
+        action: `Use ${replacement}; verify arguments and result shape.`,
+      }),
+      expect.objectContaining({
+        id: 'A3',
+        classification: 'REVIEW_REQUIRED',
+        action: expect.stringContaining('pass perPage explicitly'),
       }),
     ]);
   });
@@ -1349,5 +1372,110 @@ describe('customer migration scanner false-clean and missed-file cases', () => {
   it('describes how extensionless files over the size limit are handled', async () => {
     const report = await scan(await project({ 'customer.ts': 'const x = 1;' }));
     expect(report.limitations.join('\n')).toContain('first 256 bytes');
+  });
+
+  it('treats a dependency that package.json aliases to permitio as the SDK', async () => {
+    const report = await scan(
+      await project({
+        'package.json': JSON.stringify({ dependencies: { 'permitio-v2': 'npm:permitio@^2.7.5' } }),
+        'packages/next/package.json': JSON.stringify({
+          dependencies: { 'permitio-next': 'npm:permitio@3.0.0' },
+        }),
+        'app.mjs':
+          "import { Permit } from 'permitio-v2';\n" +
+          "new Permit({ token: 'opaque' }).api.getUser('u');",
+        'deep.mjs': "import model from 'permitio-v2/build/openapi';",
+      }),
+    );
+    expect(report.status).toBe('COMPLETE');
+    expect(report.findings.filter((item) => item.id === 'P1')).toEqual([
+      expect.objectContaining({ path: 'package.json', observed: 'npm:permitio@^2.7.5' }),
+    ]);
+    expect(report.findings).toContainEqual(
+      expect.objectContaining({ id: 'A1', path: 'app.mjs', line: 2, classification: 'MECHANICAL' }),
+    );
+    expect(report.findings.filter((item) => item.id === 'C2').map((item) => item.path)).toEqual([
+      'deep.mjs',
+    ]);
+  });
+
+  it.each([
+    "import { Permit } from 'https://esm.sh/permitio@2?target=deno';",
+    "const { Permit } = await import('https://cdn.jsdelivr.net/npm/permitio@2/+esm');",
+    "import { Permit } from 'https://ga.jspm.io/npm:permitio@2.7.5/build/index.js';",
+  ])('treats a URL import that names permitio as the SDK: %s', async (load) => {
+    const report = await scan(
+      await project({ 'tool.ts': `${load}\nnew Permit({ token: 'opaque' }).api.getUser('u');` }),
+    );
+    expect(report.findings).toContainEqual(
+      expect.objectContaining({ id: 'A1', line: 2, classification: 'MECHANICAL' }),
+    );
+  });
+
+  it.each([
+    [
+      "import { createRequire } from 'node:module';\n" +
+        'const require = createRequire(import.meta.url);',
+      "require('permitio')",
+    ],
+    [
+      "import { createRequire as make } from 'module';\nconst load = make(import.meta.url);",
+      "load('permitio')",
+    ],
+    [
+      "import * as nodeModule from 'node:module';\n" +
+        'const load = nodeModule.createRequire(__filename);',
+      "load('permitio')",
+    ],
+    [
+      "import Module from 'node:module';\nconst load = Module.createRequire(import.meta.url);",
+      "load('permitio')",
+    ],
+    [
+      "import { createRequire } from 'node:module';\nconst base = import.meta.url;",
+      "createRequire(base)('permitio')",
+    ],
+  ])('recognizes require functions that createRequire makes: %s', async (prefix, load) => {
+    const report = await scan(
+      await project({
+        'customer.mjs':
+          `${prefix}\nconst { Permit } = ${load};\n` +
+          "new Permit({ token: 'opaque' }).api.getUser('u');",
+      }),
+    );
+    expect(report.findings).toContainEqual(
+      expect.objectContaining({ id: 'A1', line: 4, classification: 'MECHANICAL' }),
+    );
+  });
+
+  it.each([
+    "/** @param {import('permitio').Permit} p */\nexport function f(p) { p.api.getUser('u'); }",
+    "const { Permit } = require('permitio');\n/** @param {Permit} p */\n" +
+      "function f(p) { p.api.getUser('u'); }",
+    "/** @typedef {import('permitio').Permit} Client */\n/** @type {Client} */\n" +
+      "let p; p.api.getUser('u');",
+    "/** @import { Permit as Client } from 'permitio' */\n/** @param {Client} p */\n" +
+      "function f(p) { p.api.getUser('u'); }",
+    "/** @import * as SDK from 'permitio' */\n/** @param {SDK.Permit} p */\n" +
+      "function f(p) { p.api.getUser('u'); }",
+  ])('recognizes JSDoc-typed JavaScript clients: %s', async (source) => {
+    const report = await scan(await project({ 'customer.js': source }));
+    expect(report.findings).toContainEqual(
+      expect.objectContaining({ id: 'A1', classification: 'MECHANICAL' }),
+    );
+  });
+
+  it('runs the CLI from a symlinked skill under --preserve-symlinks-main', async () => {
+    const path = await project({ 'customer.ts': `${construct} p.api.getUser('u');` });
+    const link = join(await project({}), 'linked-skill');
+    await symlink(toolDirectory, link);
+    const result = spawnSync(
+      process.execPath,
+      ['--preserve-symlinks-main', join(link, 'scripts/scan.mjs'), path],
+      { encoding: 'utf8' },
+    );
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(1);
+    expect(JSON.parse(result.stdout).status).toBe('COMPLETE');
   });
 });
