@@ -135,6 +135,7 @@ test('cannot leave queued responses behind', () => {
   expect(run.status, run.stderr).toBe(1);
   expect(run.test.failureMessages).toHaveLength(1);
   expect(run.test.failureMessages[0]).toContain(
-    'Error: Unused mock responses (pdp: 1, opa: 2); the SDK sent fewer requests than the test queued.',
+    'Error: Unused mock responses (pdp: 1, opa: 2); ' +
+      'the SDK sent fewer requests than the test queued.',
   );
 });
