@@ -35,6 +35,37 @@ test('a clean scan is ok with one headline and one line per lane', () => {
   ]);
 });
 
+test('a passing scan with findings needs attention instead of being clean', () => {
+  const result = formatSecurityReport([
+    {
+      dir: 'evidence/a/security-report',
+      report: report('PASS', [
+        lane('locked-runtime', 'PASS', 0),
+        lane('development-tooling', 'PASS', 1),
+      ]),
+      reason: '',
+    },
+  ]);
+  expect(result.status).toBe('warn');
+  expect(result.summary.split('\n')[0]).toBe('Dependency security: PASS');
+});
+
+test('unresolved consumer risk in the lowest tree gets its own line', () => {
+  const result = formatSecurityReport([
+    {
+      dir: 'evidence/a/security-report',
+      report: { ...report('PASS', [lane('minimum-runtime', 'PASS', 2)]), consumerRisk: 2 },
+      reason: '',
+    },
+  ]);
+  expect(result.summary.split('\n')).toEqual([
+    'Dependency security: PASS',
+    'evidence/a/security-report minimum-runtime (Node 22.13.0): PASS, 2 findings',
+    'evidence/a/security-report unresolved consumer risk (Node 22.13.0): 2 findings in the ' +
+      'lowest tree',
+  ]);
+});
+
 test('a finding fails the status and counts findings per lane', () => {
   const result = formatSecurityReport([
     {
