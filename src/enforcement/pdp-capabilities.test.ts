@@ -191,10 +191,14 @@ it.each([404, 405, 501])(
     const pdp = await startPdp({ status, body: { detail: 'Unavailable' } });
     const permit = new Permit({ ...config, pdp: pdp.url, throwOnError: false });
     const nonThrowing = permit.getUserTenants('alice', {}, { throwOnError: false });
+    // Container and cloud PDP contracts both publish POST /user-tenants.
     await expect(nonThrowing).rejects.toMatchObject({
       name: 'PermitPDPStatusError',
       statusCode: status,
-      message: expect.stringContaining('compatible Permit container PDP'),
+      message:
+        `Permit.getUserTenants() endpoint /user-tenants is unavailable (status ${status}). ` +
+        'The PDP answered that it does not serve this endpoint; point the SDK at a PDP ' +
+        'version that serves it.',
     });
     await expect(permit.getUserTenants('alice')).rejects.toThrow(
       `endpoint /user-tenants is unavailable (status ${status})`,

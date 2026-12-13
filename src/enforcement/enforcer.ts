@@ -1170,8 +1170,8 @@ export class Enforcer implements IEnforcer {
             'contract does not publish this endpoint.'
           : method === 'getUserTenants' && (status === 404 || status === 405 || status === 501)
             ? `Permit.getUserTenants() endpoint /user-tenants is unavailable (status ${status}). ` +
-              'Configure a compatible Permit container PDP; the cloud PDP contract does not ' +
-              'publish this endpoint.'
+              'The PDP answered that it does not serve this endpoint; point the SDK at a PDP ' +
+              'version that serves it.'
             : malformedBody
               ? `Permit.${method}() got an unexpected response body from the PDP ` +
                 `(status ${statusLabel}), please check that the SDK's pdp URL points to a Permit ` +
