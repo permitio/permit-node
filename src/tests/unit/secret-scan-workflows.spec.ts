@@ -257,22 +257,12 @@ const gitleaksPin = {
   GITLEAKS_VERSION: '8.30.1',
   GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb',
 };
+const gitleaksInstall = 'Install the pinned gitleaks release after checking its checksum';
 const installs = [
   {
     label: 'CI gitleaks',
     workflow: ci,
-    step: stepOf(ciScan, 'Install the pinned gitleaks release after checking its checksum'),
-    binary: 'gitleaks',
-    pin: gitleaksPin,
-    url: `${gitleaksRelease}/gitleaks_8.30.1_linux_x64.tar.gz`,
-  },
-  {
-    label: 'history gitleaks',
-    workflow: history,
-    step: stepOf(
-      historyGitleaks,
-      'Install the pinned gitleaks release after checking its checksum',
-    ),
+    step: stepOf(ciScan, gitleaksInstall),
     binary: 'gitleaks',
     pin: gitleaksPin,
     url: `${gitleaksRelease}/gitleaks_8.30.1_linux_x64.tar.gz`,
@@ -370,9 +360,10 @@ test.each(installs)('the $label install extracts the binary whose checksum match
   expect(requested).toBe(install.url);
 });
 
-test('both workflows install gitleaks with the same script', () => {
-  const [ciInstall, historyInstall] = installs;
-  expect(historyInstall.step.run).toBe(ciInstall.step.run);
+// An identical step under the same shell behaves the same, so the CI gitleaks rows cover both.
+test('the history scan installs gitleaks with the CI step and shell', () => {
+  expect(stepOf(historyGitleaks, gitleaksInstall)).toStrictEqual(stepOf(ciScan, gitleaksInstall));
+  expect(history.defaults?.run?.shell).toBe(ci.defaults?.run?.shell);
 });
 
 test('the CI gitleaks release is the version the prek hook freezes', () => {
