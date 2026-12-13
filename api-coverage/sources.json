@@ -28,12 +28,12 @@
       "name": "pdp-cloud",
       "file": "openapi/pdp/cloud.json",
       "url": "https://cloudpdp.api.permit.io/openapi.json",
-      "capturedAt": "2026-09-30",
-      "sha256": "8fb3ad79b93679b24ddd90596e17b7f6baa6b662e2c09a96f1a3ffc938292a29",
+      "capturedAt": "2026-12-13",
+      "sha256": "b4ac395bd4b64dcb22c6f976d4652fec0f35085ec0135b5ccd35770cf6fd0226",
       "counts": {
-        "paths": 10,
-        "operations": 10,
-        "schemas": 32
+        "paths": 11,
+        "operations": 11,
+        "schemas": 37
       }
     }
   ],

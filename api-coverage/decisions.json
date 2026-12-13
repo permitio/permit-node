@@ -2070,7 +2070,7 @@
     "pdp-container POST /user-tenants": {
       "action": "add",
       "owner": "PER-16568",
-      "reason": "Approved container-only role-derived tenant discovery with request context and validated tenant details. The cloud contract omits this route; an unavailable endpoint raises an actionable capability error regardless of deny fallback.",
+      "reason": "Approved role-derived tenant discovery with request context and validated tenant details. An unavailable endpoint raises an actionable capability error regardless of deny fallback.",
       "source": "https://linear.app/permit/issue/PER-16568",
       "lifecycle": "GA"
     },
@@ -2148,6 +2148,13 @@
       "action": "retain",
       "owner": "PER-16568",
       "reason": "Retain the existing permission query and add request context in its fifth config argument, preserving global then request precedence. Route exposure alone does not establish real backend behavior.",
+      "source": "https://linear.app/permit/issue/PER-16568",
+      "lifecycle": "GA"
+    },
+    "pdp-cloud POST /user-tenants": {
+      "action": "defer",
+      "owner": "PER-16568",
+      "reason": "The cloud contract captured on 2026-12-13 publishes this route and the existing getUserTenants posts to it. Cloud support is not claimed: the reviewed hosted-cloud proof matrix has no getUserTenants case, so adopting it needs a reviewed cloud proof case first.",
       "source": "https://linear.app/permit/issue/PER-16568",
       "lifecycle": "GA"
     }

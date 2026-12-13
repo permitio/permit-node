@@ -27,8 +27,8 @@ inventories, unresolved references or a failed source fetch. Structural checks c
 response, parameter, server and local-reference forms this inventory consumes; they are not an
 exhaustive OpenAPI specification validator. A network error cannot produce a clean drift result.
 
-The initial reviewed denominator is 263 control-plane operations, 34 pinned-container PDP
-operations and 10 cloud-PDP operations. Every published operation remains visible, including
+The reviewed denominator is 263 control-plane operations, 34 pinned-container PDP
+operations and 11 cloud-PDP operations. Every published operation remains visible, including
 GA, EAP, deprecated, generated-only and excluded operations. There is no coverage percentage
 that silently removes exclusions from the denominator.
 
@@ -105,14 +105,15 @@ with unverified support, never treated as published local PDP operations. The op
 and retained Elements login supplement also have explicit SDK-only decisions. Missing or stale
 exceptions fail the gate.
 
-The cloud schema lacks container-only routes such as all-tenants and user-tenants. A method's
+The cloud schema lacks container-only routes such as all-tenants. A method's
 presence in one source never establishes support in another. Future and moving-latest PDPs need
 separate reviewed evidence. [PER-20914](https://linear.app/permit/issue/PER-20914) owns adding
 an approved future-PDP contract as a reviewed source inventory. PER-16568 adds complete
 authorized-user discovery to the published container/cloud route and role-derived tenant
-discovery to the container-only route. It retains all-tenants behavior; future deprecation
-communication belongs to PER-16015. Object filtering composes the supported bulk operation and
-adds no server route.
+discovery to the container route. The cloud contract now also publishes user-tenants; that
+route stays deferred because the hosted-cloud proof matrix has no case for it. PER-16568
+retains all-tenants behavior; future deprecation communication belongs to PER-16015. Object
+filtering composes the supported bulk operation and adds no server route.
 
 ## Reviewing a change
 

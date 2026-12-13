@@ -3217,7 +3217,7 @@
   ],
   "cloud": {
     "origin": "https://cloudpdp.api.permit.io",
-    "contractSha256": "8fb3ad79b93679b24ddd90596e17b7f6baa6b662e2c09a96f1a3ffc938292a29",
+    "contractSha256": "b4ac395bd4b64dcb22c6f976d4652fec0f35085ec0135b5ccd35770cf6fd0226",
     "caseIds": [
       "cloud.check",
       "cloud.bulkCheck",

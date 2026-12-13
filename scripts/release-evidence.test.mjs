@@ -790,7 +790,7 @@ test('extracts all actual SDK/source entries with case-independent hashing', asy
   ]);
   for (const entry of localCases)
     expect(entry.operationKeys).toEqual(['pdp-container GET /local/role_assignments']);
-  expect(result.inventory.operations).toHaveLength(307);
+  expect(result.inventory.operations).toHaveLength(308);
   expect(result.inventorySha256).toBe(digest(canonicalReleaseInventory(result.inventory)));
   const changed = structuredClone(result.inventory);
   changed.methods.reverse();
@@ -996,7 +996,7 @@ test('the committed plan preserves missing source-addition proof', async () => {
   expect(report.incomplete).toContain('Missing local candidate cell: Node 24.21.0/current.');
   expect(report.incomplete.some((message) => message.startsWith('Missing case '))).toBe(true);
   expect(evidence.inventory.methods).toHaveLength(180);
-  expect(evidence.inventory.operations).toHaveLength(307);
+  expect(evidence.inventory.operations).toHaveLength(308);
 }, 20_000);
 
 test.each(['23.0.0', '25.0.0', '26.11.0', '27.0.0'])(

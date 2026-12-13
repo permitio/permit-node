@@ -13,7 +13,7 @@ const workflowRefPattern =
 
 export const CLOUD_ORIGIN = 'https://cloudpdp.api.permit.io';
 export const CLOUD_CONTRACT_SHA256 =
-  '8fb3ad79b93679b24ddd90596e17b7f6baa6b662e2c09a96f1a3ffc938292a29';
+  'b4ac395bd4b64dcb22c6f976d4652fec0f35085ec0135b5ccd35770cf6fd0226';
 export const CLOUD_CASES = [
   ['check', '/allowed'],
   ['bulkCheck', '/allowed/bulk'],

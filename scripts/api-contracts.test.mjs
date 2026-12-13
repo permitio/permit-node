@@ -68,13 +68,13 @@ test('counts complete source denominators while leaving parity and backend gaps 
     owner: 'PER-20914',
   });
   expect(report.realBackend.status).toBe('NOT_MEASURED');
-  expect(report.operations).toHaveLength(307);
+  expect(report.operations).toHaveLength(308);
   expect(report.counts.publicHttpMethods).toBe(175);
   expect(report.counts.generatedMethods).toBe(266);
   expect(report.counts.generatedModels).toBe(408);
   expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(263);
   expect(report.operations.filter((op) => op.source === 'pdp-container')).toHaveLength(34);
-  expect(report.operations.filter((op) => op.source === 'pdp-cloud')).toHaveLength(10);
+  expect(report.operations.filter((op) => op.source === 'pdp-cloud')).toHaveLength(11);
   const scope = report.operations.find((op) => op.id === 'get_api_key_scope');
   expect(scope.coverage).toBe('exposed');
   expect(scope.methods.map((method) => method.name)).toEqual(['permit.api.apiKeys.getScope']);
@@ -216,9 +216,11 @@ test('exposes reviewed PDP discovery and filter composition', () => {
     expect(permissions.decision.reason).toContain('request context');
   }
   const tenants = report.operations.filter((entry) => entry.path === '/user-tenants');
-  expect(tenants).toHaveLength(1);
-  expect(tenants[0].source).toBe('pdp-container');
-  expect(tenants[0].methods.map((method) => method.name)).toEqual(['permit.getUserTenants']);
+  expect(tenants.map((entry) => entry.source).sort()).toEqual(['pdp-cloud', 'pdp-container']);
+  for (const tenant of tenants) {
+    expect(tenant.coverage).toBe('exposed');
+    expect(tenant.methods.map((method) => method.name)).toEqual(['permit.getUserTenants']);
+  }
   expect(sdk.methods.find((method) => method.name === 'permit.filterObjects').routes).toMatchObject(
     [{ method: 'POST', path: '/allowed/bulk', target: 'pdp', body: 'inputs' }],
   );

@@ -32,15 +32,15 @@
         "sha256": "863635167e13483f21ccce5b3f38d93a2f8625c4e480d5fdea306c56a461b46f"
       },
       {
-        "capturedAt": "2026-09-30",
+        "capturedAt": "2026-12-13",
         "counts": {
-          "operations": 10,
-          "paths": 10,
-          "schemas": 32
+          "operations": 11,
+          "paths": 11,
+          "schemas": 37
         },
         "file": "openapi/pdp/cloud.json",
         "name": "pdp-cloud",
-        "sha256": "8fb3ad79b93679b24ddd90596e17b7f6baa6b662e2c09a96f1a3ffc938292a29",
+        "sha256": "b4ac395bd4b64dcb22c6f976d4652fec0f35085ec0135b5ccd35770cf6fd0226",
         "url": "https://cloudpdp.api.permit.io/openapi.json"
       }
     ],
