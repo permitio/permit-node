@@ -92,7 +92,7 @@
       "src/api/resources.ts:ResourcesApi": "3c35f246b7fa105b504d69d77ae1e57228c934b8b6ddc7488eed378ca2f56145",
       "src/api/role-assignments.ts:RoleAssignmentsApi": "826a4a8bb63c3f0251c13dc5252f3e1ed464f71f7d33c177092a7cc018ca2ca5",
       "src/api/roles.ts:RolesApi": "64e3a5eebe7c7c1e674fa6a0e8757c892de1a17ae60df8253f802a32bb174485",
-      "src/api/tenants.ts:TenantsApi": "a304dc210eb2490c495b5969bcbca16dde30d3ab7650d3df0993a569ddafc753",
+      "src/api/tenants.ts:TenantsApi": "530f1898a0773eaf0b4cb8d7f05e71ac824e21db893c807102d65d91b50b6c92",
       "src/api/user-attributes.ts:UserAttributesApi": "5e0081bc92454c12785e3ab3b97882b2547d257da6d078c507bd2a22511c96e8",
       "src/api/user-invites.ts:UserInvitesApi": "0f000adabfee6953fe5ce7944e11adbf952c901f86b7163755918c733b1c7e6e",
       "src/api/users.ts:UsersApi": "2bedf1f7f3601869d61360c2d368c5316f5c87722b7f866b1a721b47965380e6",
@@ -631,7 +631,7 @@
       "src/api/tenants.ts:IListTenantsParams": {
         "extends": [" extends IPagination"],
         "kind": "interface",
-        "members": ["includeTotalCount?: boolean;", "search?: string;"]
+        "members": ["search?: string;"]
       },
       "src/api/tenants.ts:ITenantsApi": {
         "extends": [" extends IWaitForSync"],
@@ -645,8 +645,8 @@
           "getById<Attributes extends object = object>(tenantId: string): Promise<TenantRead<Attributes>>;",
           "getByKey<Attributes extends object = object>(tenantKey: string): Promise<TenantRead<Attributes>>;",
           "list<Attributes extends object = object>(params: IListTenantsParams & {\n    includeTotalCount: true;\n}): Promise<PaginatedResultTenantRead<Attributes>>;",
+          "list<Attributes extends object = object>(params?: IListTenantsParams & {\n    includeTotalCount?: boolean;\n}): Promise<TenantRead<Attributes>[] | PaginatedResultTenantRead<Attributes>>;",
           "list<Attributes extends object = object>(params?: IListTenantsParams & {\n    includeTotalCount?: false;\n}): Promise<TenantRead<Attributes>[]>;",
-          "list<Attributes extends object = object>(params?: IListTenantsParams): Promise<TenantRead<Attributes>[] | PaginatedResultTenantRead<Attributes>>;",
           "listTenantUsers<Attributes extends object = object>(params: IListTenantUsers): Promise<PaginatedResultUserRead<Attributes>>;",
           "update<Attributes extends object = object>(tenantKey: string, tenantData: TenantUpdate): Promise<TenantRead<Attributes>>;"
         ]
@@ -21550,7 +21550,7 @@
       "src/api/tenants.ts:TenantsApi.get": "dbe6a53fefc4119a694869f154ea32ca1dc21dcb0247ab32594ec4efdc998be1",
       "src/api/tenants.ts:TenantsApi.getById": "eb5535113531bbd7e116607840e3876da89654290262105b4bd3b5847a45f4de",
       "src/api/tenants.ts:TenantsApi.getByKey": "7be9cebc6011a2c544a2c84653b33bda71b30c2b4f014cacc83f51add60e6658",
-      "src/api/tenants.ts:TenantsApi.list": "1c5ca4f21fade6f1d886691f6522b0d398342a7f58c4f5c82173e9101118dad5",
+      "src/api/tenants.ts:TenantsApi.list": "9480f56f079d542d0410f7634e26ee61c2c14bc9168e31993809b2c4a028f039",
       "src/api/tenants.ts:TenantsApi.listTenantUsers": "0dd0676ae68d5a542ff8117337d8079ef5bb837eb171da123ecabc8cc67443ee",
       "src/api/tenants.ts:TenantsApi.update": "227c4505187e9a97ebfb47c0dd668f7865d97b673f9814c11159d8db3772fecb",
       "src/api/user-attributes.ts:UserAttributesApi.create": "932b48ff594da0fbe79e465f4b787085c948657f72ee8e3100ff792df814ce42",
@@ -26591,7 +26591,7 @@
         "publicSignatures": [
           "<Attributes extends object = object>(params: IListTenantsParams & { includeTotalCount: true; }): Promise<PaginatedResultTenantRead<Attributes>>",
           "<Attributes extends object = object>(params?: (IListTenantsParams & { includeTotalCount?: false; }) | undefined): Promise<TenantRead<Attributes>[]>",
-          "<Attributes extends object = object>(params?: IListTenantsParams | undefined): Promise<TenantRead<Attributes>[] | PaginatedResultTenantRead<Attributes>>"
+          "<Attributes extends object = object>(params?: (IListTenantsParams & { includeTotalCount?: boolean; }) | undefined): Promise<TenantRead<Attributes>[] | PaginatedResultTenantRead<Attributes>>"
         ],
         "routes": [
           {
@@ -26614,7 +26614,7 @@
               "initializer": null,
               "name": "params",
               "optional": true,
-              "type": "IListTenantsParams"
+              "type": "IListTenantsParams & {\n    includeTotalCount?: boolean;\n}"
             }
           ],
           "returns": "Promise<TenantRead<Attributes>[] | PaginatedResultTenantRead<Attributes>>"

@@ -43,22 +43,23 @@ export interface IListTenantUsers extends IPagination {
   role?: string;
 }
 
+/**
+ * Tenant list filters and pagination. `list()` takes `includeTotalCount` separately, so a value
+ * of this type selects the tenant-array result.
+ */
 export interface IListTenantsParams extends IPagination {
   search?: string;
-  /**
-   * Returns the full page with total_count when true; otherwise returns tenant rows.
-   * Omission preserves the API's false default and the SDK's array result.
-   */
-  includeTotalCount?: boolean;
 }
 
 export interface ITenantsApi extends IWaitForSync {
   /**
    * Retrieves a list of tenants.
    *
-   * @param params Filtering and pagination options, @see {@link IListTenantsParams}
+   * @param params Filtering and pagination options, @see {@link IListTenantsParams}, plus
+   *   `includeTotalCount`: true returns the full page with total_count; false or omitted returns
+   *   tenant rows, matching the API's false default.
    * @returns Tenant rows by default, or the complete page when includeTotalCount is true.
-   * Dynamic or optional boolean flags retain the union of both result shapes.
+   * A dynamic or optional boolean flag gives the union of both result shapes.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
@@ -70,7 +71,7 @@ export interface ITenantsApi extends IWaitForSync {
     params?: IListTenantsParams & { includeTotalCount?: false },
   ): Promise<TenantRead<Attributes>[]>;
   list<Attributes extends object = object>(
-    params?: IListTenantsParams,
+    params?: IListTenantsParams & { includeTotalCount?: boolean },
   ): Promise<TenantRead<Attributes>[] | PaginatedResultTenantRead<Attributes>>;
 
   /**
@@ -228,9 +229,11 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
   /**
    * Retrieves a list of tenants.
    *
-   * @param params Filtering and pagination options, @see {@link IListTenantsParams}
+   * @param params Filtering and pagination options, @see {@link IListTenantsParams}, plus
+   *   `includeTotalCount`: true returns the full page with total_count; false or omitted returns
+   *   tenant rows, matching the API's false default.
    * @returns Tenant rows by default, or the complete page when includeTotalCount is true.
-   * Dynamic or optional boolean flags retain the union of both result shapes.
+   * A dynamic or optional boolean flag gives the union of both result shapes.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
@@ -242,10 +245,10 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
     params?: IListTenantsParams & { includeTotalCount?: false },
   ): Promise<TenantRead<Attributes>[]>;
   public list<Attributes extends object = object>(
-    params?: IListTenantsParams,
+    params?: IListTenantsParams & { includeTotalCount?: boolean },
   ): Promise<TenantRead<Attributes>[] | PaginatedResultTenantRead<Attributes>>;
   public async list<Attributes extends object = object>(
-    params?: IListTenantsParams,
+    params?: IListTenantsParams & { includeTotalCount?: boolean },
   ): Promise<TenantRead<Attributes>[] | PaginatedResultTenantRead<Attributes>> {
     const { page = 1, perPage = 100, ...options } = { ...params };
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

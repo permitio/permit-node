@@ -48,8 +48,8 @@ type Results = [
   Assert<Equal<Awaited<typeof counted>, sdk.PaginatedResultTenantRead>>,
   Assert<Equal<Awaited<typeof uncounted>, sdk.TenantRead[]>>,
   Assert<Equal<Awaited<typeof runtime>, sdk.TenantRead[] | sdk.PaginatedResultTenantRead>>,
-  Assert<Equal<Awaited<typeof wide>, sdk.TenantRead[] | sdk.PaginatedResultTenantRead>>,
-  Assert<Equal<Awaited<typeof absent>, sdk.TenantRead[] | sdk.PaginatedResultTenantRead>>,
+  Assert<Equal<Awaited<typeof wide>, sdk.TenantRead[]>>,
+  Assert<Equal<Awaited<typeof absent>, sdk.TenantRead[]>>,
   Assert<Equal<Awaited<typeof conditional>, sdk.TenantRead[] | sdk.PaginatedResultTenantRead>>,
   Assert<Equal<Awaited<typeof maybeTrue>, sdk.TenantRead[] | sdk.PaginatedResultTenantRead>>,
   Assert<Equal<Awaited<typeof maybeFalse>, sdk.TenantRead[]>>,
@@ -60,10 +60,7 @@ type Results = [
     Awaited<typeof typedDynamic>,
     sdk.TenantRead<Attributes>[] | sdk.PaginatedResultTenantRead<Attributes>
   >>,
-  Assert<Equal<
-    Awaited<typeof typedMaybe>,
-    sdk.TenantRead<Attributes>[] | sdk.PaginatedResultTenantRead<Attributes>
-  >>,
+  Assert<Equal<Awaited<typeof typedMaybe>, sdk.TenantRead<Attributes>[]>>,
   Assert<Equal<
     Awaited<typeof typedUnion>,
     sdk.TenantRead<Attributes>[] | sdk.PaginatedResultTenantRead<Attributes>
