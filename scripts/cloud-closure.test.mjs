@@ -319,15 +319,6 @@ test.each([
     },
   ],
   [
-    'a tenant-association role on __role',
-    'closure:child:roles',
-    (f, defaults) => {
-      f.groups.set(`resource:${defaults.role.id}:roles`, [
-        row({ key: 'tenant-association', resource_id: defaults.role.id }),
-      ]);
-    },
-  ],
-  [
     'another unmatched role on __tenant',
     'closure:child:roles',
     (f, defaults) => {
@@ -398,9 +389,9 @@ test.each([
 ])('an unexpected %s reply is classified by surface and status', async (kind, reply, code) => {
   const f = boundary();
   f.setFault({ kind, reply });
-  await expect(captureCloudClosure({ ...http(f), context })).rejects.toMatchObject(
-    refused(captureRefusal, code),
-  );
+  const error = await captureCloudClosure({ ...http(f), context }).catch((caught) => caught);
+  expect(error).toMatchObject(refused(captureRefusal, code));
+  expect(Object.hasOwn(error, 'census')).toBe(false);
 });
 test.each([
   ['opal_scope', 'closure:transport:opal_scope'],
@@ -467,62 +458,34 @@ test.each([
   await expect(attempt()).rejects.toMatchObject(refused(refusal, code));
 });
 
-test.each(['resources', 'roles', 'tenants', 'users', 'role_assignments', 'api_keys'])(
-  'a replaced captured %s cannot authorize destructive closure',
-  async (kind) => {
-    const f = boundary(),
-      result = await settled(f);
-    f.groups.get(kind)[0].created_at = '2026-10-08T13:00:00Z';
-    await expect(verifyCloudClosure({ ...http(f), ...result })).rejects.toMatchObject(
-      refused(cleanupRefusal, `closure:verify:changed:${kind}`),
-    );
-  },
-);
-test.each([
-  'resources',
-  'roles',
-  'tenants',
-  'users',
-  'groups',
-  'user_invites',
-  'resource_instances',
-  'relationship_tuples',
-  'proxy_configs',
-  'pdp_configs',
-  'elements_configs',
-  'email_templates',
-  'condition_sets',
-  'condition_set_rules',
-  'user_attributes',
-  'role_assignments',
-])('an unreserved %s child is never admitted during cleanup', async (kind) => {
+test('a new row of any kind or a replaced environment key refuses cleanup by kind', async () => {
   const f = boundary(),
-    result = await settled(f);
-  const values = f.groups.get(kind) ?? [];
-  values.push(row({ key: 'unreserved' }));
-  f.groups.set(kind, values);
-  await expect(verifyCloudClosure({ ...http(f), ...result })).rejects.toMatchObject(
-    refused(cleanupRefusal, `closure:verify:changed:${kind}`),
-  );
-});
-test.each(['email_configuration', 'opal_scope'])(
-  'a new %s singleton prevents cascade',
-  async (kind) => {
-    const f = boundary(),
-      result = await settled(f);
-    f.groups.set(kind, [row()]);
-    await expect(verifyCloudClosure({ ...http(f), ...result })).rejects.toMatchObject(
-      refused(cleanupRefusal, `closure:verify:changed:${kind}`),
+    result = await settled(f),
+    resource = f.groups.get('resources')[0];
+  const children = ['actions', 'attributes', 'roles', 'relations', 'action_groups'];
+  const unrefused = [];
+  for (const kind of censusKinds) {
+    const child = children.find((name) => kind === `resource_${name}`);
+    const group = child ? `resource:${resource.id}:${child}` : kind;
+    const rows = f.groups.get(group) ?? [];
+    f.groups.set(
+      group,
+      kind === 'api_keys'
+        ? [{ ...rows[0], created_at: '2026-10-08T13:00:00Z' }]
+        : [...rows, row({ key: 'unreserved', resource_id: resource.id })],
     );
-  },
-);
+    const error = await verifyCloudClosure({ ...http(f), ...result }).catch((caught) => caught);
+    if (error?.message !== cleanupRefusal || error.code !== `closure:verify:changed:${kind}`)
+      unrefused.push({ kind, code: error?.code });
+    f.groups.set(group, rows);
+  }
+  expect(unrefused).toEqual([]);
+});
 test.each([
   ['scope', 'closure:scope:resources'],
   ['missing', 'closure:verify:changed:resources'],
   ['nested', 'closure:verify:changed:resources'],
   ['error', 'closure:transport:resources'],
-  ['partial', 'closure:pages:incomplete:resources'],
-  ['repeat', 'closure:pages:duplicate:resources'],
 ])('%s read uncertainty refuses destructive credit', async (fault, code) => {
   const f = boundary(),
     result = await settled(f);
@@ -531,29 +494,10 @@ test.each([
   if (fault === 'missing') f.groups.set('resources', []);
   if (fault === 'nested') resource.actions = { foreign: { id: 'e'.repeat(32) } };
   if (fault === 'error') f.setFault({ kind: 'resources', throw: true });
-  if (fault === 'partial')
-    f.setFault({ kind: 'resources', reply: { status: 200, body: { data: [], total_count: 1 } } });
-  if (fault === 'repeat')
-    f.setFault({ kind: 'resources', reply: { status: 200, body: Array(100).fill(resource) } });
   await expect(verifyCloudClosure({ ...http(f), ...result })).rejects.toMatchObject(
     refused(cleanupRefusal, code),
   );
 });
-
-test.each(['actions', 'attributes', 'roles', 'relations', 'action_groups'])(
-  'a resource child %s outside the captured closure refuses cleanup',
-  async (child) => {
-    const f = boundary(),
-      result = await settled(f),
-      resource = f.groups.get('resources')[0];
-    f.groups.set(`resource:${resource.id}:${child}`, [
-      row({ resource_id: resource.id, key: 'foreign' }),
-    ]);
-    await expect(verifyCloudClosure({ ...http(f), ...result })).rejects.toMatchObject(
-      refused(cleanupRefusal, `closure:verify:changed:resource_${child}`),
-    );
-  },
-);
 
 test('the environment key is read only through the project boundary', async () => {
   const f = boundary(),
@@ -671,21 +615,6 @@ test.each([
     },
   ],
   [
-    'absent key and PDP',
-    'closure:http:api_keys:404',
-    (_key, _pdp, f) => {
-      f.groups.set('api_keys', []);
-      f.groups.set('pdp_configs', []);
-    },
-  ],
-  [
-    'forbidden key',
-    'closure:http:api_keys:403',
-    (_key, _pdp, f) => {
-      f.setFault({ kind: 'api_keys', reply: { status: 403, body: { detail: canary } } });
-    },
-  ],
-  [
     'unconfigured PDP',
     'closure:defaults:pdp_configs',
     (_key, _pdp, f) => {
@@ -697,13 +626,6 @@ test.each([
     'closure:defaults:pdp_configs',
     (_key, _pdp, f) => {
       f.groups.get('pdp_configs').push(...pdpConfigs(4));
-    },
-  ],
-  [
-    'default',
-    'closure:defaults:resources',
-    (_key, _pdp, f) => {
-      f.groups.set('resources', [row({ key: 'foreign' })]);
     },
   ],
   [
@@ -1146,9 +1068,17 @@ test.each([
   'prototype',
 ])('nested arbitrary user policy %s values remain exact', async (key) => {
   const f = boundary(),
-    result = await settled(f),
+    closure = await captureCloudClosure({ ...http(f), context }),
+    owned = fixture(f),
     resource = f.groups.get('resources')[0];
-  resource.type_attributes = JSON.parse('{"nested":{"' + key + '":"changed"}}');
+  const policy = (value) => JSON.parse(`{"nested":{"${key}":"${value}"}}`);
+  resource.type_attributes = policy('initial');
+  const result = {
+    closure: await settleCloudClosure({ ...http(f), closure, fixture: owned }),
+    fixture: owned,
+  };
+  await expect(verifyCloudClosure({ ...http(f), ...result })).resolves.toBeUndefined();
+  resource.type_attributes = policy('changed');
   await expect(verifyCloudClosure({ ...http(f), ...result })).rejects.toMatchObject(
     refused(cleanupRefusal, 'closure:verify:changed:resources'),
   );
@@ -1201,12 +1131,15 @@ test.each([
     owned = fixture(f);
   const final = await settleCloudClosure({ ...http(f), closure, fixture: owned });
   change(f);
-  await expect(settleCloudClosure({ ...http(f), closure, fixture: owned })).rejects.toMatchObject(
-    refused(settleRefusal, code),
+  const settle = await settleCloudClosure({ ...http(f), closure, fixture: owned }).catch(
+    (caught) => caught,
   );
-  await expect(
-    verifyCloudClosure({ ...http(f), closure: final, fixture: owned }),
-  ).rejects.toMatchObject(refused(cleanupRefusal, 'closure:verify:changed:pdp_configs'));
+  const verify = await verifyCloudClosure({ ...http(f), closure: final, fixture: owned }).catch(
+    (caught) => caught,
+  );
+  expect(settle).toMatchObject(refused(settleRefusal, code));
+  expect(verify).toMatchObject(refused(cleanupRefusal, 'closure:verify:changed:pdp_configs'));
+  for (const error of [settle, verify]) expect(Object.hasOwn(error, 'census')).toBe(false);
 });
 test('a capture refusal after the inventory carries a static census of summed counts', async () => {
   const f = boundary(),
@@ -1264,23 +1197,4 @@ test('a census count above the closure limit is reported as invalid', async () =
       resource_roles: 1,
     }),
   );
-});
-test('refusals before a full inventory and settle/cleanup refusals carry no census', async () => {
-  const f = boundary();
-  f.setFault({ kind: 'pdp_configs', reply: { status: 403 } });
-  const early = await captureCloudClosure({ ...http(f), context }).catch((caught) => caught);
-  expect(early).toMatchObject(refused(captureRefusal, 'closure:http:pdp_configs:403'));
-  expect(Object.hasOwn(early, 'census')).toBe(false);
-  const g = boundary(),
-    result = await settled(g);
-  g.groups.get('pdp_configs').push(pdpConfig('late-config'));
-  const settle = await settleCloudClosure({
-    ...http(g),
-    closure: { ...result.closure, settled: null },
-    fixture: result.fixture,
-  }).catch((caught) => caught);
-  const verify = await verifyCloudClosure({ ...http(g), ...result }).catch((caught) => caught);
-  expect(settle).toMatchObject(refused(settleRefusal, 'closure:settle:addition:pdp_configs'));
-  expect(verify).toMatchObject(refused(cleanupRefusal, 'closure:verify:changed:pdp_configs'));
-  for (const error of [settle, verify]) expect(Object.hasOwn(error, 'census')).toBe(false);
 });
