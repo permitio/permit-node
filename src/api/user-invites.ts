@@ -20,7 +20,14 @@ import { diagnosticAxiosError, diagnosticMetadata } from '#src/utils/diagnostics
 
 export { UserInviteStatus } from '#src/openapi/index';
 
-type NullableInviteKeys = 'key' | 'first_name' | 'last_name' | 'resource_instance_id';
+/** Keys of T that fail to compile when T lacks one; Omit alone accepts it and removes nothing. */
+type KeysOf<T, Keys extends keyof T> = Keys;
+
+/** Generated invite fields the facts API also accepts as null. */
+type NullableInviteKeys = KeysOf<
+  GeneratedCreate | GeneratedUpdate | GeneratedRead,
+  'key' | 'first_name' | 'last_name' | 'resource_instance_id'
+>;
 
 /** Complete invite creation body; nullable fields remain required by the facts API. */
 export interface ElementsUserInviteCreate extends Omit<GeneratedCreate, NullableInviteKeys> {
@@ -59,12 +66,15 @@ export interface ElementsUserInviteRead extends Omit<GeneratedRead, NullableInvi
 }
 
 /** Approval body: the matching email, final user key and required nullable attributes. */
-export interface ElementsUserInviteApprove extends Omit<GeneratedApprove, 'attributes'> {
+export interface ElementsUserInviteApprove extends Omit<
+  GeneratedApprove,
+  KeysOf<GeneratedApprove, 'attributes'>
+> {
   /** User attributes, or null; this field must be supplied. */
   attributes: object | null;
 }
 
-/** Full invite page; page_count, when present, counts rows on the current page. */
+/** Full invite page; page_count, when present, is the number of pages at the requested perPage. */
 export interface PaginatedResultElementsUserInviteRead extends Omit<GeneratedPage, 'data'> {
   /** The returned invite rows, including legal null values. */
   data: ElementsUserInviteRead[];

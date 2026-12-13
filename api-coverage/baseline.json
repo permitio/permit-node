@@ -673,7 +673,7 @@
         ]
       },
       "src/api/user-invites.ts:ElementsUserInviteApprove": {
-        "extends": [" extends Omit<GeneratedApprove, 'attributes'>"],
+        "extends": [" extends Omit<GeneratedApprove, KeysOf<GeneratedApprove, 'attributes'>>"],
         "kind": "interface",
         "members": ["attributes: object | null;"]
       },
@@ -724,9 +724,13 @@
           "update(userInviteId: string, invite: ElementsUserInviteUpdate): Promise<ElementsUserInviteRead>;"
         ]
       },
+      "src/api/user-invites.ts:KeysOf": {
+        "kind": "type",
+        "type": "Keys"
+      },
       "src/api/user-invites.ts:NullableInviteKeys": {
         "kind": "type",
-        "type": "'key' | 'first_name' | 'last_name' | 'resource_instance_id'"
+        "type": "KeysOf<GeneratedCreate | GeneratedUpdate | GeneratedRead, 'key' | 'first_name' | 'last_name' | 'resource_instance_id'>"
       },
       "src/api/user-invites.ts:PaginatedResultElementsUserInviteRead": {
         "extends": [" extends Omit<GeneratedPage, 'data'>"],

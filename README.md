@@ -778,8 +778,8 @@ the invite's internal ID, without user-key lookup.
 
 `list` accepts role and tenant keys or IDs, text `search`, `page` and `perPage`. It returns the
 complete `PaginatedResultElementsUserInviteRead` page, preserving nullable fields and counts.
-`page_count`, when present, is the number of rows on the current page. The SDK's list defaults
-are page 1 and perPage 100. `UserInviteStatus` exposes the `pending` and `approved` values.
+`page_count`, when present, is the number of pages at the requested `perPage`. The SDK's list
+defaults are page 1 and perPage 100. `UserInviteStatus` exposes the `pending` and `approved` values.
 
 Approval requires the matching email, final user key and nullable `attributes`. It creates or
 reuses the user, adds tenant membership and grants the invite's role. It returns
