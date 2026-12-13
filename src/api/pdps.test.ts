@@ -57,15 +57,15 @@ test('refresh requires environment context before dispatch', async () => {
   expect(rest.requests).toHaveLength(0);
 });
 
-test.each([403, 404, 422, 503])(
-  'environment refresh surfaces write/scope/limit/server errors (%s)',
-  async (status) => {
-    const { permit, rest } = createMockPermit();
+test('environment refresh surfaces write/scope/limit/server errors', async () => {
+  const { permit, rest } = createMockPermit();
+  const statuses = [403, 404, 422, 503];
+  for (const status of statuses) {
     rest.rejectWith(status, { message: 'refresh rejected' });
-    await expect(permit.api.pdps.refresh({ reason: 'fixture' })).rejects.toMatchObject({
-      name: 'PermitApiError',
-      status,
-    });
-    expect(rest.requests).toHaveLength(1);
-  },
-);
+    await expect(
+      permit.api.pdps.refresh({ reason: 'fixture' }),
+      `HTTP ${status}`,
+    ).rejects.toMatchObject({ name: 'PermitApiError', status });
+  }
+  expect(rest.requests).toHaveLength(statuses.length);
+});

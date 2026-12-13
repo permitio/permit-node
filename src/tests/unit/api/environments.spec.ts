@@ -151,7 +151,7 @@ describe('EnvironmentsApi (unit)', () => {
         conflict_strategy: 'overwrite',
       };
       const target = { key: 'env-b', id: 'env-id-2' };
-      rest.resolveWith(target);
+      rest.resolveWith(target, 201);
 
       const result = await permit.api.environments.copy(PROJECT, ENV, copyParams);
 

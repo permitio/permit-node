@@ -146,53 +146,61 @@ test.each([undefined, 0, 0.25, 60])('forwards wait %s on both routes', async (wa
   ]);
 });
 
-test.each([null, '0', true, false, NaN, Infinity, -Infinity, -1, 60.01, {}, []])(
-  'rejects invalid wait %s before discovery or traffic',
-  async (wait) => {
-    const { permit, calls } = wire({ seed: false });
+test('rejects every invalid wait before discovery or traffic', async () => {
+  const { permit, calls } = wire({ seed: false });
+  for (const wait of [null, '0', true, false, NaN, Infinity, -Infinity, -1, 60.01, {}, []]) {
     const submit = Reflect.apply(permit.api.environments.copyAsync, permit.api.environments, [
       project,
       source,
       body,
       wait,
     ]);
-    await expect(submit).rejects.toBeInstanceOf(RangeError);
+    await expect(submit, `copyAsync wait ${String(wait)}`).rejects.toBeInstanceOf(RangeError);
     const read = Reflect.apply(permit.api.environments.getCopyResult, permit.api.environments, [
       project,
       source,
       taskId,
       wait,
     ]);
-    await expect(read).rejects.toBeInstanceOf(RangeError);
-    expect(calls).toEqual([]);
-  },
-);
+    await expect(read, `getCopyResult wait ${String(wait)}`).rejects.toBeInstanceOf(RangeError);
+  }
+  expect(calls).toEqual([]);
+});
 
-test.each([
-  processing,
-  { task_id: taskId, status: TaskStatus.Success, result: environment, error: null },
-  {
-    task_id: taskId,
-    status: TaskStatus.Failure,
-    result: null,
-    error: {
-      id: 'error-id',
-      title: 'Copy failed',
-      error_code: 'conflict',
-      message: '',
-      support_link: 'https://support.example',
-      additional_info: { retry: false, count: 0 },
-    },
-  },
-  { task_id: taskId, status: TaskStatus.Cancelled },
-  { task_id: taskId, status: TaskStatus.Processing, additive: { count: 0, enabled: false } },
-])('preserves the entire received task object %# without successful polling', async (data) => {
+test('preserves every received task object without successful polling', async () => {
   const { permit, calls, reply } = wire({ retry: { enabled: true, maxRetries: 2, retryDelay: 1 } });
-  reply.data = data;
-  expect(await permit.api.environments.copyAsync(project, source, body)).toEqual(data);
-  reply.status = 200;
-  expect(await permit.api.environments.getCopyResult(project, source, taskId)).toEqual(data);
-  expect(calls).toHaveLength(2);
+  const tasks = [
+    processing,
+    { task_id: taskId, status: TaskStatus.Success, result: environment, error: null },
+    {
+      task_id: taskId,
+      status: TaskStatus.Failure,
+      result: null,
+      error: {
+        id: 'error-id',
+        title: 'Copy failed',
+        error_code: 'conflict',
+        message: '',
+        support_link: 'https://support.example',
+        additional_info: { retry: false, count: 0 },
+      },
+    },
+    { task_id: taskId, status: TaskStatus.Cancelled },
+    { task_id: taskId, status: TaskStatus.Processing, additive: { count: 0, enabled: false } },
+  ];
+  for (const data of tasks) {
+    reply.data = data;
+    reply.status = 202;
+    expect(await permit.api.environments.copyAsync(project, source, body), data.status).toEqual(
+      data,
+    );
+    reply.status = 200;
+    expect(
+      await permit.api.environments.getCopyResult(project, source, taskId),
+      data.status,
+    ).toEqual(data);
+  }
+  expect(calls).toHaveLength(2 * tasks.length);
 });
 
 test('snapshots nested inputs before delayed scope discovery, keeps explicit paths', async () => {
@@ -278,39 +286,39 @@ test.each(['organization', 'project', 'environment'] as const)(
   },
 );
 
-test.each([401, 403, 404, 422, 500, 503])(
-  'both routes preserve HTTP %s failures',
-  async (status) => {
-    const { permit, reply, calls } = wire();
+test('both routes preserve HTTP failures', async () => {
+  const { permit, reply, calls } = wire();
+  const statuses = [401, 403, 404, 422, 500, 503];
+  reply.data = { detail: { request: 'COPY_RESPONSE_PRIVATE_CANARY' } };
+  for (const status of statuses) {
     reply.status = status;
-    reply.data = { detail: { request: 'COPY_RESPONSE_PRIVATE_CANARY' } };
     for (const pending of [
       permit.api.environments.copyAsync(project, source, body),
       permit.api.environments.getCopyResult(project, source, taskId),
     ]) {
       const failure: unknown = await pending.catch((error: unknown) => error);
-      expect(failure).toBeInstanceOf(PermitApiError);
-      expect(failure).toMatchObject({ name: 'PermitApiError', status });
+      expect(failure, `HTTP ${status}`).toBeInstanceOf(PermitApiError);
+      expect(failure, `HTTP ${status}`).toMatchObject({ name: 'PermitApiError', status });
       expect(JSON.stringify(failure)).not.toContain('COPY_RESPONSE_PRIVATE_CANARY');
     }
-    expect(calls).toHaveLength(2);
-  },
-);
+  }
+  expect(calls).toHaveLength(2 * statuses.length);
+});
 
-test.each(['ERR_NETWORK', 'ECONNABORTED', 'ERR_CANCELED'])(
-  'both routes preserve %s transport failure',
-  async (code) => {
-    const { permit, reply } = wire();
+test('both routes preserve transport failure codes', async () => {
+  const { permit, reply } = wire();
+  for (const code of ['ERR_NETWORK', 'ECONNABORTED', 'ERR_CANCELED']) {
     reply.code = code;
-    await expect(permit.api.environments.copyAsync(project, source, body)).rejects.toMatchObject({
-      name: 'PermitApiError',
+    await expect(
+      permit.api.environments.copyAsync(project, source, body),
       code,
-    });
+    ).rejects.toMatchObject({ name: 'PermitApiError', code });
     await expect(
       permit.api.environments.getCopyResult(project, source, taskId),
+      code,
     ).rejects.toMatchObject({ name: 'PermitApiError', code });
-  },
-);
+  }
+});
 
 test('submission remains one attempt even when callers opt into POST retries', async () => {
   const { permit, reply, calls } = wire({
@@ -404,12 +412,4 @@ test('malformed organization scope fails before a result request', async () => {
     permit.api.environments.getCopyResult(project, source, taskId),
   ).rejects.toBeInstanceOf(PermitContextError);
   expect(calls).toHaveLength(1);
-});
-
-test('the synchronous copy still returns its received environment with HTTP 201', async () => {
-  const { permit, reply, calls } = wire();
-  reply.status = 201;
-  reply.data = environment;
-  expect(await permit.api.environments.copy(project, source, body)).toEqual(environment);
-  expect(calls.map(({ method, url }) => [method, url])).toEqual([['post', `${prefix}/copy`]]);
 });

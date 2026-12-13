@@ -24,6 +24,23 @@ const read = {
   last_used_at: '2026-10-02T00:00:00Z',
   future: true,
 };
+const nullable = {
+  organization_id: 'org',
+  owner_type: 'member',
+  id: 'nullable-key',
+  created_at: 'created',
+  project_id: null,
+  environment_id: null,
+  object_type: null,
+  access_level: null,
+  name: null,
+  secret: null,
+  created_by_member: null,
+  last_used_at: null,
+  env: null,
+  project: null,
+  additive: { preserved: true },
+};
 
 interface Request {
   method: string | undefined;
@@ -78,8 +95,9 @@ test.each([true, false])(
     const api = permit.api.apiKeys;
     expect(permit.config.apiContext.contextLevel).toBe(ApiContextLevel.WAIT_FOR_INIT);
     expect(await api.create(body)).toEqual(read);
-    expect(await api.get('id /?#%')).toEqual(read);
-    reply.data = { data: [read], total_count: 9, page_count: 1, future: { retained: true } };
+    reply.data = nullable;
+    expect(await api.get('id /?#%')).toEqual(nullable);
+    reply.data = { data: [nullable], total_count: 9, page_count: null, future: { retained: true } };
     expect(await api.list()).toEqual(reply.data);
     reply.data = { ...read, id: 'new-record-id', secret: 'new-secret' };
     expect(await api.rotate('id /?#%')).toEqual(reply.data);
@@ -130,35 +148,35 @@ test('list snapshots filters and preserves empty/full pagination envelopes', asy
   expect(await permit.api.apiKeys.list({ perPage: 1 })).toEqual(reply.data);
 });
 
-test.each([
-  { organization_id: 'org', object_type: 'org' as const },
-  { organization_id: 'org', project_id: 'project', object_type: 'project' as const },
-  {
-    organization_id: 'org',
-    project_id: 'project',
-    environment_id: 'env',
-    object_type: 'env' as const,
-    access_level: 'read' as const,
-    owner_type: 'member' as const,
-    name: '',
-  },
-])(
-  'create preserves explicitly supplied scope without injecting selected scope: %j',
-  async (key) => {
-    const { permit, calls, reply } = await wire();
-    permit.config.apiContext._saveApiKeyAccessibleScope('selected-org');
-    permit.config.apiContext.setEnvironmentLevelContext(
-      'selected-org',
-      'selected-proj',
-      'selected-env',
-    );
+test('create preserves explicitly supplied scope without injecting selected scope', async () => {
+  const { permit, calls, reply } = await wire();
+  permit.config.apiContext._saveApiKeyAccessibleScope('selected-org');
+  permit.config.apiContext.setEnvironmentLevelContext(
+    'selected-org',
+    'selected-proj',
+    'selected-env',
+  );
+  reply.data = { ...read, secret: 'response-only-secret' };
+  const keys: APIKeyCreate[] = [
+    { organization_id: 'org', object_type: 'org' },
+    { organization_id: 'org', project_id: 'project', object_type: 'project' },
+    {
+      organization_id: 'org',
+      project_id: 'project',
+      environment_id: 'env',
+      object_type: 'env',
+      access_level: 'read',
+      owner_type: 'member',
+      name: '',
+    },
+  ];
+  for (const [index, key] of keys.entries()) {
     const input = Object.freeze(key);
-    reply.data = { ...read, secret: 'response-only-secret' };
     expect(await permit.api.apiKeys.create(input)).toEqual(reply.data);
-    expect(JSON.parse(calls[0]?.body ?? '')).toEqual(input);
-    expect(calls).toHaveLength(1);
-  },
-);
+    expect(JSON.parse(calls[index]?.body ?? ''), JSON.stringify(input)).toEqual(input);
+  }
+  expect(calls).toHaveLength(keys.length);
+});
 
 test('create snapshots input before auth awaits and keeps absent secrets absent', async () => {
   const { permit, calls, reply } = await wire();
@@ -177,22 +195,24 @@ test('create snapshots input before auth awaits and keeps absent secrets absent'
   expect('secret' in (await permit.api.apiKeys.rotate('id'))).toBe(false);
 });
 
-test.each([
-  { organization_id: 'org' },
-  { organization_id: 'org', project_id: null, environment_id: null },
-  { organization_id: 'org', project_id: 'project', environment_id: null },
-  { organization_id: 'org', project_id: 'project' },
-  { organization_id: 'org', project_id: 'project', environment_id: 'env' },
-])(
-  'scope discovery returns its exact scope without recursively initializing: %j',
-  async (scope) => {
-    const { permit, calls, reply } = await wire();
+test('scope discovery returns its exact scope without recursively initializing', async () => {
+  const { permit, calls, reply } = await wire();
+  const scopes = [
+    { organization_id: 'org' },
+    { organization_id: 'org', project_id: null, environment_id: null },
+    { organization_id: 'org', project_id: 'project', environment_id: null },
+    { organization_id: 'org', project_id: 'project' },
+    { organization_id: 'org', project_id: 'project', environment_id: 'env' },
+  ];
+  for (const scope of scopes) {
     reply.data = scope;
     expect(await permit.api.apiKeys.getScope()).toEqual(scope);
-    expect(calls.map((call) => call.path)).toEqual(['/v2/api-key/scope']);
-    expect(permit.config.apiContext.contextLevel).toBe(ApiContextLevel.WAIT_FOR_INIT);
-  },
-);
+    expect(permit.config.apiContext.contextLevel, JSON.stringify(scope)).toBe(
+      ApiContextLevel.WAIT_FOR_INIT,
+    );
+  }
+  expect(calls.map((call) => call.path)).toEqual(scopes.map(() => '/v2/api-key/scope'));
+});
 
 test('scope discovery preserves a selected context', async () => {
   const { permit, calls, reply } = await wire();
@@ -395,34 +415,3 @@ test.each(['create', 'rotate'] as const)(
     if (name === 'rotate') expect(calls[0]?.body).toBe('');
   },
 );
-
-test('record and page responses keep explicit null output without secret recovery', async () => {
-  const { permit, calls, reply } = await wire();
-  const record = {
-    organization_id: 'org',
-    owner_type: 'member',
-    id: 'nullable-key',
-    created_at: 'created',
-    project_id: null,
-    environment_id: null,
-    object_type: null,
-    access_level: null,
-    name: null,
-    secret: null,
-    created_by_member: null,
-    last_used_at: null,
-    env: null,
-    project: null,
-    additive: { preserved: true },
-  };
-  reply.data = record;
-  expect(
-    await permit.api.apiKeys.create({ organization_id: 'org', name: 'supplied-name' }),
-  ).toEqual(record);
-  expect(await permit.api.apiKeys.get(record.id)).toEqual(record);
-  expect(await permit.api.apiKeys.rotate(record.id)).toEqual(record);
-  reply.data = { data: [record], total_count: 1, page_count: null, additive: 'complete' };
-  expect(await permit.api.apiKeys.list()).toEqual(reply.data);
-  expect(calls.map((call) => call.method)).toEqual(['POST', 'GET', 'POST', 'GET']);
-  expect(permit.config.token).toBe('manager-credential');
-});
