@@ -879,7 +879,7 @@
         "members": [
           "bulkCheck(checks: Array<ICheckQuery>, context?: Context, config?: CheckConfig): Promise<Array<boolean>>;",
           "check(user: IUser | string, action: IAction, resource: IResource | string, context?: Context, config?: CheckConfig): Promise<boolean>;",
-          "checkAllTenants(user: IUser | string, action: string, resource: IResource | string, context: Context | undefined, sdk: string | undefined): Promise<TenantDetails[]>;",
+          "checkAllTenants(user: IUser | string, action: string, resource: IResource | string, context?: Context, sdk?: string): Promise<TenantDetails[]>;",
           "checkUrl(user: IUser | string, httpMethod: string, url: string, config?: CheckUrlConfig): Promise<boolean>;",
           "filterObjects<T extends IFilterObject>(user: IUser | string, action: IAction, objects: readonly T[], context?: Context, config?: CheckConfig): Promise<T[]>;",
           "getAuthorizedUsers(action: IAction, resource: IResource | string, context?: Context, config?: CheckConfig): Promise<IAuthorizedUsersResult>;",

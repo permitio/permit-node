@@ -280,15 +280,15 @@ export interface IEnforcer {
     user: IUser | string,
     action: string,
     resource: IResource | string,
-    context: Context | undefined,
-    sdk: string | undefined,
+    context?: Context,
+    sdk?: string,
   ): Promise<TenantDetails[]>;
 }
 
 /**
  * Builds the OPA client base URL from the configured PDP URL by forcing the OPA
- * port (8181) and appending the OPA data path, using the native WHATWG `URL`
- * (Node >= 10) in place of the previous `url-parse` dependency (#106).
+ * port (8181) and appending the OPA data path. It uses the global WHATWG `URL`, which every
+ * supported Node release provides, in place of the previous `url-parse` dependency (#106).
  *
  * @param pdp - The configured PDP base URL (e.g. `http://localhost:7766`).
  * @returns The OPA base URL (e.g. `http://localhost:8181/v1/data/permit/`). A PDP

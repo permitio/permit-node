@@ -21,6 +21,9 @@ const users = permit.getAuthorizedUsers('read', {
 const tenants = permit.getUserTenants({ key: 'alice', attributes: { eligible: true } });
 type Users = Assert<Equal<Awaited<typeof users>, sdk.IAuthorizedUsersResult>>;
 type Tenants = Assert<Equal<Awaited<typeof tenants>, sdk.TenantDetails[]>>;
+declare const client: sdk.IPermitClient;
+const allTenants = client.checkAllTenants('alice', 'read', 'document');
+type AllTenants = Assert<Equal<Awaited<typeof allTenants>, sdk.TenantDetails[]>>;
 const objects = [{
   type: 'document', key: 'one', title: 'UI title', context: { enabled: false },
 }] as const;
@@ -39,7 +42,7 @@ function inspectResults(result: Awaited<typeof users>, memberships: Awaited<type
   void [resource, tenant, role, title, memberships[0]?.attributes];
 }
 void [permissions, item, assignment, inspectResults];
-void (null as unknown as [Users, Tenants, Objects]);
+void (null as unknown as [Users, Tenants, AllTenants, Objects]);
 // @ts-expect-error Permission queries accept context in the fifth options argument only.
 permit.getUserPermissions('alice', [], [], [], {}, { enabled: true });
 // @ts-expect-error A general check configuration cannot silently ignore query context.
