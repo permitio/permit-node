@@ -922,23 +922,28 @@ test('widened direct ranges require supported-range lanes, not silent newest', a
   expect(result.report.lanes.at(-1).errors.join(' ')).toMatch(/exact runtime pin/);
 });
 
-for (const [status, scheduled, delivered, expected] of [
-  ['PASS', false, false, 0],
-  ['PASS', true, false, 0],
-  ['FAIL', false, false, 1],
-  ['FAIL', false, true, 1],
-  ['FAIL', true, false, 1],
-  ['FAIL', true, true, 0],
-  ['INVALID', false, false, 2],
-  ['INVALID', true, true, 2],
+for (const [status, scheduled, delivery, expected] of [
+  ['PASS', false, '', 0],
+  ['PASS', true, 'success', 0],
+  ['PASS', true, 'skipped', 0],
+  ['PASS', true, 'failure', 1],
+  ['PASS', true, '', 1],
+  ['FAIL', false, 'success', 1],
+  ['FAIL', true, 'success', 0],
+  ['FAIL', true, 'skipped', 1],
+  ['FAIL', true, 'failure', 1],
+  ['INVALID', false, '', 2],
+  ['INVALID', true, 'success', 2],
 ]) {
-  test(`${status} scheduled=${scheduled} delivered=${delivered} exits ${expected}`, () => {
-    expect(exitCodeFor({ status, scheduled, delivered })).toBe(expected);
+  test(`${status} scheduled=${scheduled} delivery="${delivery}" exits ${expected}`, () => {
+    expect(exitCodeFor({ status, scheduled, delivery })).toBe(expected);
   });
 }
 
 test('an unknown gate status is rejected rather than passed', () => {
-  expect(() => exitCodeFor({ status: 'WARN', scheduled: true, delivered: true })).toThrow(/WARN/);
+  expect(() => exitCodeFor({ status: 'WARN', scheduled: true, delivery: 'success' })).toThrow(
+    /WARN/,
+  );
 });
 
 /** Writes a scan directory whose report.json has the given gate status. */
@@ -951,17 +956,21 @@ function scanDirectory(status) {
 
 test('the gate takes the worst exit code across every scan directory', () => {
   const dirs = [scanDirectory('PASS'), scanDirectory('FAIL')];
-  expect(gateExitCode({ dirs, scheduled: true, delivered: true })).toBe(0);
-  expect(gateExitCode({ dirs, scheduled: true, delivered: false })).toBe(1);
+  expect(gateExitCode({ dirs, scheduled: true, delivery: 'success' })).toBe(0);
+  expect(gateExitCode({ dirs, scheduled: true, delivery: 'failure' })).toBe(1);
   expect(
-    gateExitCode({ dirs: [...dirs, scanDirectory('INVALID')], scheduled: true, delivered: true }),
+    gateExitCode({
+      dirs: [...dirs, scanDirectory('INVALID')],
+      scheduled: true,
+      delivery: 'success',
+    }),
   ).toBe(2);
 });
 
 test('the gate fails closed when a scan directory has no report', () => {
   const dir = mkdtempSync(join(tmpdir(), 'gate-missing-'));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-  expect(() => gateExitCode({ dirs: [dir], scheduled: true, delivered: true })).toThrow(
+  expect(() => gateExitCode({ dirs: [dir], scheduled: true, delivery: 'success' })).toThrow(
     /Cannot read the scan report/,
   );
 });
@@ -969,13 +978,13 @@ test('the gate fails closed when a scan directory has no report', () => {
 test('the gate rejects a report that is not JSON', () => {
   const dir = scanDirectory('PASS');
   writeFileSync(join(dir, 'report.json'), '{truncated');
-  expect(() => gateExitCode({ dirs: [dir], scheduled: false, delivered: false })).toThrow(
+  expect(() => gateExitCode({ dirs: [dir], scheduled: false })).toThrow(
     /Cannot read the scan report/,
   );
 });
 
 test('the gate with no directories is INVALID', () => {
-  expect(() => gateExitCode({ dirs: [], scheduled: true, delivered: true })).toThrow(
+  expect(() => gateExitCode({ dirs: [], scheduled: true, delivery: 'success' })).toThrow(
     /at least one/,
   );
 });

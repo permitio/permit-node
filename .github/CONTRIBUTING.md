@@ -219,8 +219,9 @@ scanner suppression files to the repository.
 CI requires these checks on Node 22.13 and 24.0. The Monday and Thursday schedule and manual
 dispatch publish downloadable evidence and post one report to `SECURITY_SLACK_WEBHOOK_URL`;
 repository maintainers review failed runs. On those runs findings pass only after Slack accepted
-the report, so without the secret they still fail, and an INVALID scan always fails. PR and
-release runs fail on fixable HIGH/CRITICAL findings directly.
+the report, so without the secret they still fail. A post that Slack rejected fails the run even
+when the scan is clean, and an INVALID scan always fails. PR and release runs fail on fixable
+HIGH/CRITICAL findings directly.
 The shared candidate security jobs scan the same versioned archive as the packed consumer jobs.
 Failed, skipped, cancelled or missing candidate gates prevent the publisher from running.
 npm Trusted Publishing requires Node >=22.14.0 and npm >=11.5.1; the release job validates

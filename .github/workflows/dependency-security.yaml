@@ -184,10 +184,10 @@ jobs:
           SCHEDULED: >-
             ${{ inputs.artifact-name == ''
             && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-          DELIVERED: ${{ needs.notify.outputs.delivered == 'success' }}
+          # success, failure, skipped (no webhook), or empty when the notifier did not run.
+          DELIVERY: ${{ needs.notify.outputs.delivered }}
         run: |
           args=(--gate)
-          if [ "$SCHEDULED" = true ]; then args+=(--scheduled); fi
-          if [ "$DELIVERED" = true ]; then args+=(--delivered); fi
+          if [ "$SCHEDULED" = true ]; then args+=(--scheduled "--delivery=$DELIVERY"); fi
           node scripts/audit-dependencies.mjs "${args[@]}" \
             evidence/*/security-report evidence/*/security-preinstall

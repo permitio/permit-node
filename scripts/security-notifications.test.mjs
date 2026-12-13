@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +43,111 @@ function step(job, name) {
     throw new Error(`expected one step named "${name}", found ${matches.length}`);
   }
   return matches[0];
+}
+
+/**
+ * Runs a workflow step's script under bash in a new temporary directory, as the runner does. That
+ * directory is the working directory and `RUNNER_TEMP`, and its `bin` comes first on `PATH`.
+ *
+ * @param {{ run: string }} target The parsed step.
+ * @param {Record<string, string>} env The step environment.
+ * @param {(cwd: string) => void} [prepare] Writes the files the step reads before it runs.
+ * @returns {{ result: import('node:child_process').SpawnSyncReturns<string>, cwd: string }} The
+ *   shell result and its directory.
+ */
+function runStep(target, env, prepare = () => {}) {
+  const cwd = mkdtempSync(join(tmpdir(), 'permit-step-'));
+  onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
+  const bin = join(cwd, 'bin');
+  mkdirSync(bin);
+  prepare(cwd);
+  const result = spawnSync(
+    'bash',
+    ['--noprofile', '--norc', '-euo', 'pipefail', '-c', target.run],
+    {
+      cwd,
+      encoding: 'utf8',
+      env: { PATH: bin + delimiter + process.env['PATH'], RUNNER_TEMP: cwd, ...env },
+    },
+  );
+  return { result, cwd };
+}
+
+/**
+ * Runs a workflow step's script with a stub curl that records its arguments. When
+ * `serverRejects` is set, the stub behaves like curl given a 4xx response: it exits 22 only when
+ * `--fail` is passed.
+ *
+ * @param {{ run: string }} postStep The parsed step.
+ * @param {Record<string, string>} env The step environment.
+ * @param {boolean} [serverRejects] Whether the stub Slack server rejects the post.
+ * @returns {{ result: import('node:child_process').SpawnSyncReturns<string>, cwd: string,
+ *   curlArgs: string[] | undefined }} The shell result, its directory and the curl arguments.
+ */
+function runPostStep(postStep, env, serverRejects = false) {
+  const { result, cwd } = runStep(
+    postStep,
+    { CURL_SERVER_REJECTS: serverRejects ? '1' : '0', ...env },
+    (dir) =>
+      writeFileSync(
+        join(dir, 'bin', 'curl'),
+        [
+          '#!/bin/bash',
+          'set -euo pipefail',
+          'printf "%s\\n" "$@" > "$RUNNER_TEMP/curl-args"',
+          'if [[ "$CURL_SERVER_REJECTS" == 1 && " $* " == *" --fail "* ]]; then exit 22; fi',
+          '',
+        ].join('\n'),
+        { mode: 0o755 },
+      ),
+  );
+  const argsFile = join(cwd, 'curl-args');
+  const curlArgs = existsSync(argsFile) ? readFileSync(argsFile, 'utf8').split('\n') : undefined;
+  return { result, cwd, curlArgs };
+}
+
+/**
+ * Returns the value that follows `--data` in the recorded curl arguments.
+ *
+ * @param {string[] | undefined} curlArgs The recorded arguments.
+ * @returns {string} The `--data` value.
+ * @throws {Error} When curl was not called or was called without `--data`.
+ */
+function postedData(curlArgs) {
+  if (!curlArgs) throw new Error('curl was not called');
+  const data = curlArgs[curlArgs.indexOf('--data') + 1];
+  if (data === undefined) throw new Error('curl was called without --data');
+  return data;
+}
+
+/**
+ * Runs a dependency security step in a temporary checkout that holds the scripts it calls and one
+ * `report.json` per scan directory.
+ *
+ * @param {{ run: string }} target The parsed step.
+ * @param {Record<string, string>} env The step environment.
+ * @param {Record<string, string>} reports The gate status of each scan directory, by its path
+ *   relative to the checkout.
+ * @returns {{ result: import('node:child_process').SpawnSyncReturns<string>, cwd: string }} The
+ *   shell result and its directory.
+ */
+function runScanStep(target, env, reports) {
+  return runStep(target, env, (cwd) => {
+    mkdirSync(join(cwd, 'scripts'));
+    for (const file of [
+      'package.json',
+      'audit-dependencies.mjs',
+      'format-security-report.mjs',
+      'github-output.mjs',
+    ]) {
+      copyFileSync(join(root, 'scripts', file), join(cwd, 'scripts', file));
+    }
+    for (const [dir, status] of Object.entries(reports)) {
+      mkdirSync(join(cwd, dir), { recursive: true });
+      const report = { status, node: 'v22.13.0', lanes: [] };
+      writeFileSync(join(cwd, dir, 'report.json'), JSON.stringify(report));
+    }
+  });
 }
 
 const dependencySecurity = workflow('dependency-security.yaml');
@@ -104,10 +217,35 @@ test('the gate job decides the run outcome after the report is delivered', () =>
   expect(gate.needs).toEqual(['audit', 'notify']);
   expect(gate.if).toBe('${{ !cancelled() }}');
   const enforce = step(gate, 'Enforce the scan outcome');
-  expect(enforce.env.DELIVERED).toBe("${{ needs.notify.outputs.delivered == 'success' }}");
-  expect(enforce.run).toContain('args=(--gate)');
-  expect(enforce.run).toContain('--scheduled');
-  expect(enforce.run).toContain('--delivered');
+  expect(enforce.env.SCHEDULED).toBe(`\${{ ${scheduled} }}`);
+  expect(enforce.env.DELIVERY).toBe('${{ needs.notify.outputs.delivered }}');
+});
+
+/**
+ * Lists every scan directory the dependency security matrix uploads, each with one gate status.
+ *
+ * @param {string} status The gate status of every report.
+ * @returns {Record<string, string>} The status of each scan directory, by its path.
+ */
+function matrixEvidence(status) {
+  return Object.fromEntries(
+    dependencySecurity.jobs.audit.strategy.matrix.node.flatMap((node) =>
+      ['security-report', 'security-preinstall'].map((kind) => [
+        `evidence/dependency-security-${node}/${kind}`,
+        status,
+      ]),
+    ),
+  );
+}
+
+test('a scheduled clean scan fails the gate when Slack rejected the report', () => {
+  const enforce = step(dependencySecurity.jobs.gate, 'Enforce the scan outcome');
+  const clean = matrixEvidence('PASS');
+
+  const accepted = runScanStep(enforce, { SCHEDULED: 'true', DELIVERY: 'success' }, clean);
+  expect(accepted.result.status, accepted.result.stderr).toBe(0);
+  const rejected = runScanStep(enforce, { SCHEDULED: 'true', DELIVERY: 'failure' }, clean);
+  expect(rejected.result.status, rejected.result.stderr).toBe(1);
 });
 
 test('the report is built only for scheduled runs and after the scans finish', () => {
@@ -118,67 +256,6 @@ test('the report is built only for scheduled runs and after the scans finish', (
     'scripts/format-security-report.mjs',
   );
 });
-
-/**
- * Runs a workflow step's script with a stub curl that records its arguments. When
- * `serverRejects` is set, the stub behaves like curl given a 4xx response: it exits 22 only when
- * `--fail` is passed.
- *
- * @param {{ run: string }} postStep The parsed step.
- * @param {Record<string, string>} env The step environment.
- * @param {boolean} [serverRejects] Whether the stub Slack server rejects the post.
- * @returns {{ result: import('node:child_process').SpawnSyncReturns<string>, cwd: string,
- *   curlArgs: string[] | undefined }} The shell result, its directory and the curl arguments.
- */
-function runPostStep(postStep, env, serverRejects = false) {
-  const cwd = mkdtempSync(join(tmpdir(), 'permit-slack-'));
-  onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
-  const bin = join(cwd, 'bin');
-  mkdirSync(bin);
-  const argsFile = join(cwd, 'curl-args');
-  writeFileSync(
-    join(bin, 'curl'),
-    [
-      '#!/bin/bash',
-      'set -euo pipefail',
-      'printf "%s\\n" "$@" > "$CURL_ARGS_FILE"',
-      'if [[ "$CURL_SERVER_REJECTS" == 1 && " $* " == *" --fail "* ]]; then exit 22; fi',
-      '',
-    ].join('\n'),
-    { mode: 0o755 },
-  );
-  const result = spawnSync(
-    'bash',
-    ['--noprofile', '--norc', '-euo', 'pipefail', '-c', postStep.run],
-    {
-      cwd,
-      encoding: 'utf8',
-      env: {
-        PATH: bin + delimiter + process.env['PATH'],
-        CURL_ARGS_FILE: argsFile,
-        CURL_SERVER_REJECTS: serverRejects ? '1' : '0',
-        RUNNER_TEMP: cwd,
-        ...env,
-      },
-    },
-  );
-  const curlArgs = existsSync(argsFile) ? readFileSync(argsFile, 'utf8').split('\n') : undefined;
-  return { result, cwd, curlArgs };
-}
-
-/**
- * Returns the value that follows `--data` in the recorded curl arguments.
- *
- * @param {string[] | undefined} curlArgs The recorded arguments.
- * @returns {string} The `--data` value.
- * @throws {Error} When curl was not called or was called without `--data`.
- */
-function postedData(curlArgs) {
-  if (!curlArgs) throw new Error('curl was not called');
-  const data = curlArgs[curlArgs.indexOf('--data') + 1];
-  if (data === undefined) throw new Error('curl was called without --data');
-  return data;
-}
 
 const aggregate = workflow('ci.yaml').jobs.CI;
 const ciPost = step(aggregate, 'Post the CI failure to Slack');

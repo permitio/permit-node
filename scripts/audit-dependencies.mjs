@@ -752,29 +752,39 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
 }
 
 /**
- * Maps a gate status to a process exit code. Findings stay green only on scheduled or dispatched
- * runs whose report Slack delivered; every other finding fails. An incomplete scan always fails.
+ * Maps a gate status to a process exit code. An incomplete scan always fails. Outside scheduled
+ * and dispatched runs, findings fail. On those runs Slack carries the report: findings stay green
+ * only when Slack accepted it, and a report that was not delivered fails even a clean scan. With
+ * no webhook configured (`skipped`) a clean scan passes and findings fail.
  *
- * @param options - The gate status, whether the run is scheduled, and whether Slack delivered.
- * @returns 0 when the gate passes, 1 on findings, 2 when the scan did not complete.
+ * @param options - The gate status, whether the run is scheduled, and on scheduled runs the Slack
+ *   delivery outcome: `success`, `skipped` (no webhook), or anything else when the report was not
+ *   delivered, such as `failure` or an empty value when the notifier did not run.
+ * @returns 0 when the gate passes, 1 on findings or an undelivered report, 2 when the scan did not
+ *   complete.
  * @throws When the status is not PASS, FAIL or INVALID.
  */
-export function exitCodeFor({ status, scheduled, delivered }) {
+export function exitCodeFor({ status, scheduled, delivery }) {
   if (status === 'INVALID') return 2;
-  if (status === 'PASS') return 0;
-  if (status !== 'FAIL') throw new Error(`Unknown dependency security status: ${status}`);
-  return scheduled && delivered ? 0 : 1;
+  if (status !== 'PASS' && status !== 'FAIL')
+    throw new Error(`Unknown dependency security status: ${status}`);
+  if (!scheduled) return status === 'PASS' ? 0 : 1;
+  if (delivery === 'success') return 0;
+  if (delivery === 'skipped') return status === 'PASS' ? 0 : 1;
+  return 1;
 }
 
 /**
  * Combines the `report.json` files that scan directories wrote into one exit code. A missing or
  * unreadable report means that scan did not complete, so the gate throws instead of passing.
  *
- * @param options - Scan output directories, whether the run is scheduled, and Slack delivery.
- * @returns The highest exit code across all reports; 2 when no directory is given.
- * @throws When a report is missing, is not JSON, or has an unknown status.
+ * @param options - Scan output directories, whether the run is scheduled, and on scheduled runs
+ *   the Slack delivery outcome, as `exitCodeFor` reads it.
+ * @returns The highest exit code across all reports.
+ * @throws When no directory is given, or a report is missing, is not JSON, or has an unknown
+ *   status.
  */
-export function gateExitCode({ dirs, scheduled, delivered }) {
+export function gateExitCode({ dirs, scheduled, delivery }) {
   if (dirs.length === 0) throw new Error('Pass at least one scan output directory to --gate.');
   let code = 0;
   for (const dir of dirs) {
@@ -785,7 +795,7 @@ export function gateExitCode({ dirs, scheduled, delivered }) {
     } catch (error) {
       throw new Error(`Cannot read the scan report ${reportPath}: ${error.message}`);
     }
-    code = Math.max(code, exitCodeFor({ status: report.status, scheduled, delivered }));
+    code = Math.max(code, exitCodeFor({ status: report.status, scheduled, delivery }));
   }
   return code;
 }
@@ -800,14 +810,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         'locked-only': { type: 'boolean', default: false },
         gate: { type: 'boolean', default: false },
         scheduled: { type: 'boolean', default: false },
-        delivered: { type: 'boolean', default: false },
+        delivery: { type: 'string', default: '' },
       },
     });
     if (values.gate) {
       process.exitCode = gateExitCode({
         dirs: positionals,
         scheduled: values.scheduled,
-        delivered: values.delivered,
+        delivery: values.delivery,
       });
     } else {
       if (positionals.length > 0) throw new Error(`Unexpected arguments: ${positionals.join(' ')}`);
@@ -816,7 +826,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         artifact: values.artifact,
         lockedOnly: values['locked-only'],
       });
-      process.exitCode = exitCodeFor({ status: report.status, scheduled: false, delivered: false });
+      process.exitCode = exitCodeFor({ status: report.status, scheduled: false });
     }
   } catch (error) {
     console.error(`Dependency security INVALID: ${error.message}`);
