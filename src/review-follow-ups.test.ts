@@ -4,7 +4,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import pino from 'pino';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { ConfigFactory, type IPermitOptions } from '#src/config';
+import { ConfigFactory } from '#src/config';
 import { Permit } from '#src/index';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
 import { createOwnedTransport } from '#src/utils/http-transport';
@@ -22,7 +22,7 @@ test('a nested option left undefined keeps its default, as a top-level one does'
     token: 'test-token',
     log: { level: undefined, json: undefined },
     multiTenancy: { defaultTenant: undefined, useDefaultTenantIfEmpty: undefined },
-  } as unknown as IPermitOptions);
+  });
   const defaults = ConfigFactory.build({ token: 'test-token' });
   expect(config.log).toEqual(defaults.log);
   expect(config.multiTenancy).toEqual(defaults.multiTenancy);

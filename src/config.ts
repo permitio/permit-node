@@ -160,13 +160,16 @@ export interface IPermitConfig {
   readonly pdpRetry?: Readonly<IRetryConfig> | false;
 }
 
+/** Nested constructor options: a field that is omitted or `undefined` keeps its default. */
+type OptionalFields<T> = { [K in keyof T]?: T[K] | undefined };
+
 /** Constructor options; supplied clients and callbacks retain their complete public types. */
 export interface IPermitOptions {
   token?: string | undefined;
   pdp?: string | undefined;
   apiUrl?: string | undefined;
-  log?: Partial<ILoggerConfig> | undefined;
-  multiTenancy?: Partial<IMultiTenancyConfig> | undefined;
+  log?: OptionalFields<ILoggerConfig> | undefined;
+  multiTenancy?: OptionalFields<IMultiTenancyConfig> | undefined;
   timeout?: number | undefined;
   throwOnError?: boolean | undefined;
   /** Initial permissions and selection are copied; edit permit.config.apiContext afterward. */
@@ -221,8 +224,11 @@ export class ConfigFactory {
       token: options.token ?? defaults.token,
       pdp: options.pdp ?? defaults.pdp,
       apiUrl: options.apiUrl ?? defaults.apiUrl,
-      log: { ...defaults.log, ...definedEntries(options.log) },
-      multiTenancy: { ...defaults.multiTenancy, ...definedEntries(options.multiTenancy) },
+      log: { ...defaults.log, ...definedEntries<ILoggerConfig>(options.log) },
+      multiTenancy: {
+        ...defaults.multiTenancy,
+        ...definedEntries<IMultiTenancyConfig>(options.multiTenancy),
+      },
       timeout: options.timeout,
       throwOnError: options.throwOnError ?? defaults.throwOnError,
       proxyFactsViaPdp: options.proxyFactsViaPdp ?? defaults.proxyFactsViaPdp,
@@ -346,7 +352,7 @@ function defaultSettings() {
 
 // A nested option left `undefined` keeps its default, as a top-level one does (`??`) and as
 // 2.x's merge did. `null` is kept, so validation still rejects it.
-function definedEntries<T extends object>(value: T | undefined): Partial<T> {
+function definedEntries<T extends object>(value: OptionalFields<T> | undefined): Partial<T> {
   if (value === undefined) return {};
   return Object.fromEntries(
     Object.entries(value).filter(([, entry]) => entry !== undefined),
