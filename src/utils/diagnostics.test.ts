@@ -1,3 +1,5 @@
+import { inspect } from 'node:util';
+
 import { AxiosError, AxiosHeaders } from 'axios';
 import { expect, test } from 'vitest';
 
@@ -226,3 +228,155 @@ for (const headers of [undefined, null]) {
     expect(snapshot.response?.data).toEqual({ detail: 'no route for [REDACTED]' });
   });
 }
+
+const CANARY = 'RESPONSE_ONLY_PRIVATE_CANARY';
+
+/** A failed request whose HTTP 422 response holds `data`; the transport code defaults to CANARY. */
+function rejected(data: unknown, code = CANARY): AxiosError<unknown> {
+  const config = { headers: new AxiosHeaders(), url: 'https://control.example/v2/resource' };
+  return new AxiosError(`Denied ${CANARY}`, code, config, undefined, {
+    data,
+    status: 422,
+    statusText: '',
+    headers: new AxiosHeaders(),
+    config,
+  });
+}
+
+/** Every way a caller or logger can render a snapshot. */
+function projections(snapshot: AxiosError<unknown>): string[] {
+  return [
+    String(snapshot),
+    JSON.stringify(snapshot),
+    inspect(snapshot, { showHidden: true, depth: Infinity }),
+  ];
+}
+
+// A response the bounded walk cannot read completely may echo anything, so its description and
+// transport code are withheld; the HTTP status remains.
+test.each(['accessor', 'field limit', 'array limit', 'depth limit'] as const)(
+  'a response past the %s withholds its description and code without running getters',
+  (boundary) => {
+    let getterCalls = 0;
+    const data: Record<string, unknown> = { detail: 'Request denied' };
+    if (boundary === 'accessor') {
+      Object.defineProperty(data, 'secret', {
+        enumerable: true,
+        get() {
+          getterCalls++;
+          return CANARY;
+        },
+      });
+    }
+    if (boundary === 'field limit') {
+      for (let index = 0; index < 65; index++) data[`private${index}`] = CANARY;
+    }
+    if (boundary === 'array limit') {
+      data['errors'] = Array.from({ length: 9 }, () => ({ secret: CANARY }));
+    }
+    if (boundary === 'depth limit') data['errors'] = [{ errors: [{ secret: CANARY }] }];
+    const snapshot = diagnosticAxiosError(rejected(data));
+    expect(snapshot.status).toBe(422);
+    expect(snapshot.code).toBeUndefined();
+    expect(snapshot.message).toBe('Permit API request failed with HTTP 422.');
+    expect(getterCalls).toBe(0);
+    for (const value of projections(snapshot)) expect(value).not.toContain(CANARY);
+  },
+);
+
+test.each(['numeric accessor', 'sparse index', 'custom slice'] as const)(
+  'a response array with a %s is read without running its accessors',
+  (boundary) => {
+    let getterCalls = 0;
+    const errors: unknown[] = [{ msg: 'Invalid input', input: { secret: CANARY } }];
+    if (boundary === 'numeric accessor') {
+      Object.defineProperty(errors, '0', {
+        enumerable: true,
+        get() {
+          getterCalls++;
+          return { msg: `Rejected ${CANARY}`, secret: CANARY };
+        },
+      });
+    }
+    if (boundary === 'sparse index') delete errors[0];
+    if (boundary === 'custom slice') {
+      Object.defineProperty(errors, 'slice', {
+        get() {
+          getterCalls++;
+          throw new Error('Diagnostic traversal invoked an accessor');
+        },
+      });
+    }
+    const data = { detail: 'Request denied', errors };
+    const raw = rejected(data);
+    const snapshot = diagnosticAxiosError(raw);
+    expect(getterCalls).toBe(0);
+    expect(snapshot.status).toBe(422);
+    expect(snapshot.code).toBeUndefined();
+    expect(raw.code).toBe(CANARY);
+    expect(raw.response?.data).toBe(data);
+    for (const value of projections(snapshot)) expect(value).not.toContain(CANARY);
+  },
+);
+
+// Only index keys belong to a JSON array; any other enumerable key fails the walk closed.
+test.each(['secret', '00', '4294967295', 'accessor'] as const)(
+  'a response array with the non-index property %s withholds metadata, leaving it unchanged',
+  (property) => {
+    const name = property === 'accessor' ? 'secret' : property;
+    const errors = [{ msg: 'Invalid input' }];
+    let getterCalls = 0;
+    if (property === 'accessor') {
+      Object.defineProperty(errors, name, {
+        enumerable: true,
+        get() {
+          getterCalls++;
+          return CANARY;
+        },
+      });
+    } else Object.defineProperty(errors, name, { value: CANARY, enumerable: true });
+    const descriptor = Object.getOwnPropertyDescriptor(errors, name);
+    const data = { detail: 'Request denied', errors };
+    const raw = rejected(data);
+    const snapshot = diagnosticAxiosError(raw);
+    expect(snapshot.code).toBeUndefined();
+    expect(snapshot.status).toBe(422);
+    expect(snapshot.message).toBe('Permit API request failed with HTTP 422.');
+    expect(getterCalls).toBe(0);
+    expect(raw.code).toBe(CANARY);
+    expect(raw.response?.data).toBe(data);
+    expect(data.errors).toBe(errors);
+    expect(Object.getOwnPropertyDescriptor(errors, name)).toEqual(descriptor);
+    for (const value of projections(snapshot)) expect(value).not.toContain(CANARY);
+  },
+);
+
+// A request's privacy is remembered: once its response could not be read completely, a later
+// snapshot of the same request stays strict even after the body becomes readable.
+test('repeated snapshots stay bounded and keep an earlier incomplete privacy result', () => {
+  let getterCalls = 0;
+  const raw = rejected({ detail: 'Request denied', secret: CANARY }, 'CUSTOM_FAILURE');
+  for (let index = 0; index < 128; index++) {
+    const snapshot = diagnosticAxiosError(raw);
+    expect(snapshot.code).toBe('CUSTOM_FAILURE');
+    expect(snapshot.config?.url).toBe(raw.config?.url);
+    expect(snapshot.status).toBe(422);
+  }
+  const response = raw.response!;
+  response.data = Object.defineProperty({ detail: 'Request denied' }, 'secret', {
+    enumerable: true,
+    get() {
+      getterCalls++;
+      return CANARY;
+    },
+  });
+  expect(diagnosticAxiosError(raw).code).toBeUndefined();
+  response.data = { detail: 'Small safe response' };
+  const later = diagnosticAxiosError(raw);
+  expect(later.code).toBeUndefined();
+  expect(later.status).toBe(422);
+  expect(later.config?.url).toBe('[REDACTED]');
+  expect(raw.code).toBe('CUSTOM_FAILURE');
+  expect(response.data).toEqual({ detail: 'Small safe response' });
+  expect(getterCalls).toBe(0);
+});

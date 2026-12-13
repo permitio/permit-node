@@ -49,10 +49,11 @@ export interface IProxyConfigsApi {
   get(proxyConfigKeyOrId: string): Promise<ProxyConfigRead>;
 
   /**
-   * Creates a proxy configuration; an existing key may return the existing configuration.
+   * Creates a proxy configuration; the API rejects a key the environment already has.
    * @param proxyConfig - The key, name, secret and optional authentication/mapping rules.
    * @returns The complete API response, preserving its secret without merging submitted values.
-   * @throws {@link PermitApiError} If input cannot be JSON-serialized or the API rejects it.
+   * @throws {@link PermitApiError} If input cannot be JSON-serialized, the key already exists
+   *   (HTTP 409) or the API rejects it.
    * @throws {@link PermitContextError} If the environment or API key scope is insufficient.
    */
   create(proxyConfig: ProxyConfigCreate): Promise<ProxyConfigRead>;
