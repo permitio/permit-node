@@ -68,8 +68,8 @@
       "src/api/api-client.ts:ApiClient": "df687bd8d749332a4f3b7ea096cf6d9147be47002e03c027c4a7b737dc130cd5",
       "src/api/api-keys.ts:ApiKeysApi": "cbd94ec83da3b52872cd370bae2e28cb39d11dbdb53f4bbc07114eb9d0193954",
       "src/api/audit-logs.ts:AuditLogsApi": "6afc6c51e3bcf323eaa53e1f04ba90194446a98a147c2e62b10cc15f0c2a7c7b",
-      "src/api/base.ts:BaseFactsPermitAPI": "0c3d20239e269bdb980e77baca9f42f56e36a47c810f38d74e133e8af2ef66b4",
-      "src/api/base.ts:BasePermitApi": "11a8b09496281a696d7018fc14d6a7d0ffc5c7dedaab9483fbe392b243987d1d",
+      "src/api/base.ts:BaseFactsPermitAPI": "c202133ec490d1a9bcfffd8aba3a01b7125fc6332f89fb511e51967b1a44cd43",
+      "src/api/base.ts:BasePermitApi": "eee491d581560a759dc14242558173ac5f4910f8dd89cbb01c27f4debacdd9d1",
       "src/api/base.ts:PermitApiError": "6aa8dbec715101edd3fe8b7835cc023149bf80f041964aa6f18783d1daa47f9a",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi": "4cc9ae3de9b9fa0cb6e4f781479330b9bd279f615202af4abe8adb8db47ea76e",
       "src/api/condition-sets.ts:ConditionSetsApi": "b1c3e6d605536a286a0b5b4051d90e08d4f91dc99886073f3300d5eac42524d2",
@@ -87,7 +87,7 @@
       "src/api/resource-actions.ts:ResourceActionsApi": "77cb8378b7803934e8e54aab9c6df3d012938bae4084e376df08b4d5a897604c",
       "src/api/resource-attributes.ts:ResourceAttributesApi": "c05611f87b6590869bd74c170c0895e9bf2bb804353b6dcfe06353371ef44587",
       "src/api/resource-instances.ts:ResourceInstancesApi": "56e87839e1c2cde75a82c0521ff754de23f86cba8fa6125de2219f49231fd01b",
-      "src/api/resource-relations.ts:ResourceRelationsApi": "26bbc188a17e9de9d56f40ba4b27d362fd2eb1b5122c8d2a4cdb2e0182de8c51",
+      "src/api/resource-relations.ts:ResourceRelationsApi": "7940cd5cbdd5444060ed34f7d68766f646a023e5c7487aad41589cd3ab1c5742",
       "src/api/resource-roles.ts:ResourceRolesApi": "d3e78d2175b02561645930a8a575795b2a8caaab9a212cf72675b8c135287701",
       "src/api/resources.ts:ResourcesApi": "3c35f246b7fa105b504d69d77ae1e57228c934b8b6ddc7488eed378ca2f56145",
       "src/api/role-assignments.ts:RoleAssignmentsApi": "826a4a8bb63c3f0251c13dc5252f3e1ed464f71f7d33c177092a7cc018ca2ca5",
@@ -97,7 +97,7 @@
       "src/api/user-invites.ts:UserInvitesApi": "0f000adabfee6953fe5ce7944e11adbf952c901f86b7163755918c733b1c7e6e",
       "src/api/users.ts:UsersApi": "2bedf1f7f3601869d61360c2d368c5316f5c87722b7f866b1a721b47965380e6",
       "src/config.ts:ConfigFactory": "a2ef762b15a28469d482186bd404982f4c3a225c306505e0527173199a082aa5",
-      "src/enforcement/enforcer.ts:Enforcer": "b6ae03ef474c2a7ad644f34d81b7a88f84633ccd663dafc3808784cd9c09a1fc",
+      "src/enforcement/enforcer.ts:Enforcer": "0778491383406077115f59cdacb4d084bb10eecea5511f55d42fbe296c134f5c",
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
       "src/enforcement/enforcer.ts:PermitError": "93daac3739a0e4feefad07b32fd3817ddfd0682880874c0783c9ffd8d528e8c9",
       "src/enforcement/enforcer.ts:PermitPDPStatusError": "25fff480295bb4b4afaca85625891e5ea3e98c8767a68333a2a246f3a4acd82a",
@@ -1125,6 +1125,7 @@
       "AVPEngineDecisionLog": "AVPEngineDecisionLog",
       "ActionBlockEditable": "ActionBlockEditable",
       "ActionBlockRead": "ActionBlockRead",
+      "ActionObj": "ActionObj",
       "ApiClient": "src/api/api-client.ts:ApiClient",
       "ApiContext": "src/api/context.ts:ApiContext",
       "ApiContextLevel": "src/api/context.ts:ApiContextLevel",
@@ -1153,10 +1154,13 @@
       "ConditionSetUpdate": "ConditionSetUpdate",
       "ConditionSetsApi": "src/api/condition-sets.ts:ConditionSetsApi",
       "Context": "src/utils/context.ts:Context",
+      "DerivedRoleBlockEdit": "DerivedRoleBlockEdit",
+      "DerivedRoleBlockRead": "DerivedRoleBlockRead",
       "DerivedRoleRuleCreate": "DerivedRoleRuleCreate",
       "DerivedRoleRuleDelete": "DerivedRoleRuleDelete",
       "DerivedRoleRuleRead": "DerivedRoleRuleRead",
       "DetailedAuditLogModel": "DetailedAuditLogModel",
+      "Dict": "src/utils/dict.ts:Dict",
       "DummyEngineModel": "DummyEngineModel",
       "ElementsApiErrors": "src/api/elements.ts:ElementsApiErrors",
       "ElementsClient": "src/api/elements.ts:ElementsClient",
@@ -1165,16 +1169,21 @@
       "ElementsUserInviteRead": "src/api/user-invites.ts:ElementsUserInviteRead",
       "ElementsUserInviteUpdate": "src/api/user-invites.ts:ElementsUserInviteUpdate",
       "EmbeddedLoginRequestOutputWithContent": "src/api/elements.ts:EmbeddedLoginRequestOutputWithContent",
+      "Engine": "Engine",
       "EnvironmentCopy": "EnvironmentCopy",
       "EnvironmentCopyConflictStrategy": "EnvironmentCopyConflictStrategy",
       "EnvironmentCopyScope": "EnvironmentCopyScope",
       "EnvironmentCopyScopeFilters": "EnvironmentCopyScopeFilters",
       "EnvironmentCopyTarget": "EnvironmentCopyTarget",
       "EnvironmentCreate": "EnvironmentCreate",
+      "EnvironmentObj": "EnvironmentObj",
+      "EnvironmentObject": "EnvironmentObject",
       "EnvironmentRead": "EnvironmentRead",
+      "EnvironmentStatistics": "EnvironmentStatistics",
       "EnvironmentStats": "EnvironmentStats",
       "EnvironmentUpdate": "EnvironmentUpdate",
       "EnvironmentsApi": "src/api/environments.ts:EnvironmentsApi",
+      "ErrorCode": "ErrorCode",
       "ErrorDetails": "ErrorDetails",
       "FactsSyncTimeoutPolicy": "src/config.ts:FactsSyncTimeoutPolicy",
       "FormattedAxiosError": "src/api/base.ts:FormattedAxiosError",
@@ -1193,6 +1202,7 @@
       "IAuthorizedUsersResult": "src/enforcement/interfaces.ts:IAuthorizedUsersResult",
       "IBaseGetUserRoles": "src/api/users.ts:IBaseGetUserRoles",
       "IBaseListRoleAssignments": "src/api/role-assignments.ts:IBaseListRoleAssignments",
+      "IBasePaginationExtended": "src/api/base.ts:IBasePaginationExtended",
       "ICheckQuery": "src/enforcement/interfaces.ts:ICheckQuery",
       "IConditionSetRulesApi": "src/api/condition-set-rules.ts:IConditionSetRulesApi",
       "IConditionSetsApi": "src/api/condition-sets.ts:IConditionSetsApi",
@@ -1224,8 +1234,11 @@
       "IListUserInvites": "src/api/user-invites.ts:IListUserInvites",
       "ILocalRoleAssignment": "src/enforcement/interfaces.ts:ILocalRoleAssignment",
       "ILocalRoleAssignmentsQuery": "src/enforcement/interfaces.ts:ILocalRoleAssignmentsQuery",
+      "ILoggerConfig": "src/config.ts:ILoggerConfig",
+      "IMultiTenancyConfig": "src/config.ts:IMultiTenancyConfig",
       "IPagination": "src/api/base.ts:IPagination",
       "IPaginationExtended": "src/api/base.ts:IPaginationExtended",
+      "IPaginationForceIncludeTotal": "src/api/base.ts:IPaginationForceIncludeTotal",
       "IPdpsApi": "src/api/pdps.ts:IPdpsApi",
       "IPermitApi": "src/api/api-client.ts:IPermitApi",
       "IPermitClient": "src/index.ts:IPermitClient",
@@ -1253,6 +1266,11 @@
       "IUserPermissions": "src/enforcement/interfaces.ts:IUserPermissions",
       "IUsersApi": "src/api/users.ts:IUsersApi",
       "IUsersListParams": "src/api/users.ts:IUsersListParams",
+      "IdentityRead": "IdentityRead",
+      "InviteRead": "InviteRead",
+      "InviteStatus": "InviteStatus",
+      "JwksConfig": "JwksConfig",
+      "JwksObj": "JwksObj",
       "LimitedPaginatedResultAuditLogModel": "LimitedPaginatedResultAuditLogModel",
       "MappingRule": "MappingRule",
       "MappingRuleUpdate": "MappingRuleUpdate",
@@ -1262,7 +1280,15 @@
       "MemberAccessObj": "MemberAccessObj",
       "Methods": "Methods",
       "OPAEngineDecisionLog": "OPAEngineDecisionLog",
+      "OPALabels": "OPALabels",
+      "OPAMetrics": "OPAMetrics",
+      "OnboardingStep": "OnboardingStep",
       "OrgMemberRead": "OrgMemberRead",
+      "OrgMemberReadWithGrants": "OrgMemberReadWithGrants",
+      "OrganizationObj": "OrganizationObj",
+      "OrganizationObject": "OrganizationObject",
+      "PDPConfigRead": "PDPConfigRead",
+      "PDPDataRefreshRequest": "PDPDataRefreshRequest",
       "PDPDataRefreshResponse": "PDPDataRefreshResponse",
       "PaginatedResultAPIKeyRead": "PaginatedResultAPIKeyRead",
       "PaginatedResultElementsUserInviteRead": "src/api/user-invites.ts:PaginatedResultElementsUserInviteRead",
@@ -1275,8 +1301,12 @@
       "PaginatedResultRoleRead": "PaginatedResultRoleRead",
       "PaginatedResultTenantRead": "src/api/tenants.ts:PaginatedResultTenantRead",
       "PaginatedResultUserRead": "src/api/users.ts:PaginatedResultUserRead",
+      "PaginationResult": "src/api/base.ts:PaginationResult",
       "ParentId": "ParentId",
+      "PdpConfigObj": "PdpConfigObj",
+      "PdpConfigObject": "PdpConfigObject",
       "PdpsApi": "src/api/pdps.ts:PdpsApi",
+      "Permission": "Permission",
       "Permit": "src/index.ts:Permit",
       "PermitApiError": "src/api/base.ts:PermitApiError",
       "PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings": "PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings",
@@ -1286,6 +1316,8 @@
       "PermitError": "src/enforcement/enforcer.ts:PermitError",
       "PermitPDPStatusError": "src/enforcement/enforcer.ts:PermitPDPStatusError",
       "ProjectCreate": "ProjectCreate",
+      "ProjectObj": "ProjectObj",
+      "ProjectObject": "ProjectObject",
       "ProjectRead": "ProjectRead",
       "ProjectUpdate": "ProjectUpdate",
       "ProjectsApi": "src/api/projects.ts:ProjectsApi",
@@ -1295,14 +1327,16 @@
       "ProxyConfigsApi": "src/api/proxy-configs.ts:ProxyConfigsApi",
       "RETRYABLE_STATUS_CODES": "src/utils/retry.ts:RETRYABLE_STATUS_CODES",
       "RawData": "RawData",
-      "RawData1": "RawData1",
+      "RelationBlockRead": "RelationBlockRead",
       "RelationCreate": "RelationCreate",
       "RelationRead": "RelationRead",
+      "RelationshipTupleBlockRead": "RelationshipTupleBlockRead",
       "RelationshipTupleCreate": "RelationshipTupleCreate",
       "RelationshipTupleCreateBulkOperation": "RelationshipTupleCreateBulkOperation",
       "RelationshipTupleDelete": "RelationshipTupleDelete",
       "RelationshipTupleDeleteBulkOperation": "RelationshipTupleDeleteBulkOperation",
       "RelationshipTupleDetailedRead": "RelationshipTupleDetailedRead",
+      "RelationshipTupleObj": "RelationshipTupleObj",
       "RelationshipTupleRead": "RelationshipTupleRead",
       "RelationshipTuplesApi": "src/api/relationship-tuples.ts:RelationshipTuplesApi",
       "ResourceActionCreate": "ResourceActionCreate",
@@ -1316,14 +1350,17 @@
       "ResourceAttributeCreate": "ResourceAttributeCreate",
       "ResourceAttributeRead": "ResourceAttributeRead",
       "ResourceAttributeUpdate": "ResourceAttributeUpdate",
+      "ResourceAttributes": "ResourceAttributes",
       "ResourceAttributesApi": "src/api/resource-attributes.ts:ResourceAttributesApi",
       "ResourceCreate": "ResourceCreate",
       "ResourceId": "ResourceId",
+      "ResourceInstanceBlockRead": "ResourceInstanceBlockRead",
       "ResourceInstanceCreate": "ResourceInstanceCreate",
       "ResourceInstanceDetailedRead": "src/api/resource-instances.ts:ResourceInstanceDetailedRead",
       "ResourceInstanceRead": "src/api/resource-instances.ts:ResourceInstanceRead",
       "ResourceInstanceUpdate": "ResourceInstanceUpdate",
       "ResourceInstancesApi": "src/api/resource-instances.ts:ResourceInstancesApi",
+      "ResourcePermissions": "src/enforcement/interfaces.ts:ResourcePermissions",
       "ResourceRead": "ResourceRead",
       "ResourceRelationsApi": "src/api/resource-relations.ts:ResourceRelationsApi",
       "ResourceReplace": "ResourceReplace",
@@ -1331,6 +1368,7 @@
       "ResourceRoleRead": "ResourceRoleRead",
       "ResourceRoleUpdate": "ResourceRoleUpdate",
       "ResourceRolesApi": "src/api/resource-roles.ts:ResourceRolesApi",
+      "ResourceTypeObj": "ResourceTypeObj",
       "ResourceUpdate": "ResourceUpdate",
       "ResourcesApi": "src/api/resources.ts:ResourcesApi",
       "RetryConditionFn": "src/utils/retry.ts:RetryConditionFn",
@@ -1339,20 +1377,31 @@
       "ReturnPaginationType": "src/api/base.ts:ReturnPaginationType",
       "RoleAssignmentCreate": "RoleAssignmentCreate",
       "RoleAssignmentDetailedRead": "RoleAssignmentDetailedRead",
+      "RoleAssignmentListResult": "src/api/role-assignments.ts:RoleAssignmentListResult",
       "RoleAssignmentRead": "RoleAssignmentRead",
       "RoleAssignmentRemove": "RoleAssignmentRemove",
+      "RoleAssignmentResourceInstance": "RoleAssignmentResourceInstance",
+      "RoleAssignmentRole": "RoleAssignmentRole",
+      "RoleAssignmentTenant": "RoleAssignmentTenant",
+      "RoleAssignmentUser": "RoleAssignmentUser",
       "RoleAssignmentsApi": "src/api/role-assignments.ts:RoleAssignmentsApi",
+      "RoleBlockEditable": "RoleBlockEditable",
       "RoleCreate": "RoleCreate",
       "RoleCreateBulk": "RoleCreateBulk",
       "RoleCreateBulkOperationResult": "RoleCreateBulkOperationResult",
       "RoleRead": "RoleRead",
       "RoleUpdate": "RoleUpdate",
       "RolesApi": "src/api/roles.ts:RolesApi",
+      "SearchOperator": "SearchOperator",
       "Secret": "Secret",
+      "StrippedRelationBlockRead": "StrippedRelationBlockRead",
       "TaskResultEnvironmentRead": "TaskResultEnvironmentRead",
       "TaskStatus": "TaskStatus",
+      "TenantBlockRead": "TenantBlockRead",
       "TenantCreate": "TenantCreate",
       "TenantDetails": "src/enforcement/interfaces.ts:TenantDetails",
+      "TenantObj": "TenantObj",
+      "TenantPermissions": "src/enforcement/interfaces.ts:TenantPermissions",
       "TenantRead": "src/api/tenants.ts:TenantRead",
       "TenantUpdate": "TenantUpdate",
       "TenantsApi": "src/api/tenants.ts:TenantsApi",
@@ -1362,8 +1411,12 @@
       "UserInviteApprovalRead": "src/api/user-invites.ts:UserInviteApprovalRead",
       "UserInviteStatus": "UserInviteStatus",
       "UserInvitesApi": "src/api/user-invites.ts:UserInvitesApi",
+      "UserObj": "UserObj",
       "UserRead": "src/api/users.ts:UserRead",
+      "UserResourceInstanceRole": "UserResourceInstanceRole",
       "UserRole": "UserRole",
+      "UserRoleCreate": "UserRoleCreate",
+      "UserStatus": "UserStatus",
       "UserUpdate": "UserUpdate",
       "UsersApi": "src/api/users.ts:UsersApi",
       "loginAsSchema": "src/api/elements.ts:loginAsSchema"
@@ -2241,7 +2294,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticRequestSecrets": {
-        "implementationSha256": "8db6afa9c404097b177573f07e99940093cb9b9b886e004d4d3ee6722a29d0bd",
+        "implementationSha256": "1cdf73c1d57cd4b952fca1f6d2762949854e63887f7e3ce13c969007f83625c2",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2262,7 +2315,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticSecrets": {
-        "implementationSha256": "1fb4f5ee550dbb70d21f09f53fae356a7736bff5a69db35eb8def0dbcb303629",
+        "implementationSha256": "831e46ce3d4c1e9c60ebd3f29bc96f645ba8960bac5501d9f4d38188811a4395",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2361,7 +2414,7 @@
         }
       },
       "src/utils/diagnostics.ts:failureDescription": {
-        "implementationSha256": "be256119e388b3e7047e4f1617ae5bc085497dfc1757d24de7f938fd001e5423",
+        "implementationSha256": "d44ff3e2b0d1d901bdd12e07c332ac28761f43e281e1c345fe710730601ecc3c",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2411,6 +2464,36 @@
               "name": "length",
               "optional": false,
               "type": "number"
+            }
+          ],
+          "returns": "boolean"
+        }
+      },
+      "src/utils/diagnostics.ts:isSystemCallFailure": {
+        "implementationSha256": "ac484305e4f6e0dc49ef32b6fe5c4d2b396406ba3ab0e467e819548c9ad0f361",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "AxiosError<unknown>"
+            }
+          ],
+          "returns": "boolean"
+        }
+      },
+      "src/utils/diagnostics.ts:isSystemError": {
+        "implementationSha256": "6191f56ceb5cb5a0e410c92edf286da0c4ef8f45c5276871d889abbbd333ec14",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "unknown"
             }
           ],
           "returns": "boolean"
@@ -2542,6 +2625,21 @@
           "returns": "URL"
         }
       },
+      "src/utils/diagnostics.ts:parsedJson": {
+        "implementationSha256": "6a637eb677cee9947c47dc7d703582e4d912b4825f57e8a59f1e5749b3be4297",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "value",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "unknown"
+        }
+      },
       "src/utils/diagnostics.ts:recordDiagnosticSecrets": {
         "implementationSha256": "3cb8505fa4fd2bb1c018a5face549836db9748d12cd5ede3c3568dcef45d4e92",
         "signature": {
@@ -2650,7 +2748,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "4ee6ffeab4a0b561d325d934d0a8418dc6737d9f1b4f45cc6e85a530133f59e6",
+        "implementationSha256": "572538c02c1d247a9286b3bc6142cd6dd21c7857e431e78dddd145f2b361c591",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2683,6 +2781,33 @@
             }
           ],
           "returns": "value is number"
+        }
+      },
+      "src/utils/http-transport.ts:loggedUrl": {
+        "implementationSha256": "c86fb34d07b3cbed36029cbfd4f5a1ea62d22f15e0a69b9d4113d2153a2a028f",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "url",
+              "optional": false,
+              "type": "string | undefined"
+            },
+            {
+              "initializer": null,
+              "name": "baseURL",
+              "optional": false,
+              "type": "string | undefined"
+            },
+            {
+              "initializer": null,
+              "name": "privacy",
+              "optional": false,
+              "type": "ReturnType<typeof diagnosticRequestSecrets>"
+            }
+          ],
+          "returns": "string"
         }
       },
       "src/utils/http-transport.ts:throwIfCancelled": {
@@ -21666,11 +21791,11 @@
       "src/api/audit-logs.ts:AuditLogsApi.get": "c1d457319bd266529ec199d1c639d267286516dc6cd6ef15d19e5a3e34ab03ed",
       "src/api/audit-logs.ts:AuditLogsApi.list": "1a44935cc0c5dd042eca862b858c1067f4a5eae779bc0b5cfea642edea71e3ce",
       "src/api/base.ts:BaseFactsPermitAPI.clone": "3b46132f3c954b259f0d3cbabd8ae38817c138bd74aeb5d79989f741b0f5bd8b",
-      "src/api/base.ts:BaseFactsPermitAPI.waitForSync": "4f08c3142f6705f377fc984d78458f5fd80c2fc4b7fb797bbe825f1e56513c40",
+      "src/api/base.ts:BaseFactsPermitAPI.waitForSync": "7a824157cc558ce2f1e24b707b8d58f14b72e8bc7af3686f6e39e6c9df7a1750",
       "src/api/base.ts:BasePermitApi.ensureAccessLevel": "f355845de7ecf89fca59b27d82652e631c5d552c3eebc842927c7320c107d3fd",
       "src/api/base.ts:BasePermitApi.ensureContext": "5c8d5313cc44ac97e0967587bed048eca29c2c91011cb7a59d13c8c2549ba7bb",
-      "src/api/base.ts:BasePermitApi.handleApiError": "58501b704693ecae08925b33b916da536a247e34f9c221f1f5108fe53fbeccc2",
-      "src/api/base.ts:BasePermitApi.setContextFromApiKey": "ac0d83b49ca64e7b6d22f68292a7fd663061bbbe433ab2e97f5d991d1fcd4460",
+      "src/api/base.ts:BasePermitApi.handleApiError": "5668e6078e96ee2069f8fad51692ec453bc34b1c7db32ca53cb623a57f37b0f4",
+      "src/api/base.ts:BasePermitApi.setContextFromApiKey": "2d8b2ee0048959b095b849e44311a1b17248ff5e1af3eded1dced1638666013e",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.create": "53b02a01d173d53c35606e2ce84bd2cb39ed93e14235f877f8b94466e6eb13f0",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.delete": "9960408bab5c7e0df21d584b9e5c386ccdde20e023fda2447b03a05c783d9f8f",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.list": "714fc9487f2353aeb378e8347eea03b92dd3ea3532d28d276023c659c115fa4c",
@@ -21761,7 +21886,7 @@
       "src/api/resource-relations.ts:ResourceRelationsApi.get": "d8931ab3bf4b8614e6e49077c126d7a95de2bc062c6ce1bd8439e7853788fda2",
       "src/api/resource-relations.ts:ResourceRelationsApi.getById": "8594518272b896c1602dd2c6acaffcd8cf012874d4f0e71fcb457e5f4c7ec703",
       "src/api/resource-relations.ts:ResourceRelationsApi.getByKey": "a196452fc1073294aee244d39f81da750d87f93020b0c0d960a1a75570e43e42",
-      "src/api/resource-relations.ts:ResourceRelationsApi.list": "7f9f5cc6faf3bb36f7a5cb542d79165d0596c58ddd2993ab6ee12f20a544348a",
+      "src/api/resource-relations.ts:ResourceRelationsApi.list": "29f5ea420816784a1ee897c73e9917462e7a6655dde2742dd4641665bfac264c",
       "src/api/resource-roles.ts:ResourceRolesApi.assignPermissions": "d0c6226b74e27f4a1f135bd62dc8b225eca2b1f325ed899a7ea636842e09698e",
       "src/api/resource-roles.ts:ResourceRolesApi.create": "4b0e897fcb94704381114ee2b77af5d64555ab0e4d7e92fdd401dbd6ab03245d",
       "src/api/resource-roles.ts:ResourceRolesApi.createRoleDerivation": "f069e2a2e24e6141be38f6f1570902fe30fe0845ada5294ef6da4c9963bf33d3",
@@ -21833,6 +21958,7 @@
       "src/api/users.ts:UsersApi.sync": "43059d47516ffa3f49e462687516356fdc5abac7cca71c6394e0e0896319da2f",
       "src/api/users.ts:UsersApi.unassignRole": "10c70ca8cf7256fdf92be249de1f35ff0ff246b75d5c44eb121026ff64f79814",
       "src/api/users.ts:UsersApi.update": "a14a9d18eaafdf987355da4699e9197ac1b608a931d84ef2faefdb07496153d2",
+      "src/config.ts:.nonnegativeOption": "2cfad301cb5dc0c5d5bbd7bdd8ebeda1e8b3e6d0222a1002663681269cbed6b8",
       "src/enforcement/enforcer.ts:.isCheckQuery": "38580d16bfa4010be13303682a0c309f4c3774600092518e77f656da609d9800",
       "src/enforcement/enforcer.ts:.isRecord": "605459bbf3b3cf964494d816dc9204a8bc4743e5c852e49756e3bcf5fe556658",
       "src/enforcement/enforcer.ts:.isString": "6809b400b07b7344d876bfa38d90a150c171ad47969b53e4014dd01a607b81e4",
@@ -21840,7 +21966,7 @@
       "src/enforcement/enforcer.ts:Enforcer.buildCheckInput": "0efb94d0ecaf599f8f17da7a6e205414703e1a99c74dc87f616de239b849a4c5",
       "src/enforcement/enforcer.ts:Enforcer.buildCheckUrlInput": "0de6851b42807e9544c702476f6d1f256e9f76da2fa57215859680b92e7899a4",
       "src/enforcement/enforcer.ts:Enforcer.buildLocalRoleAssignmentsQuery": "f67d6256324166d004343116c1f73dd4f22022804dd8efcb2523ae4c3b3b1b95",
-      "src/enforcement/enforcer.ts:Enforcer.bulkCheck": "fef6e66b953339d30900c0714e2abc2ca092e6f84d935a34bf71a8b22d91a485",
+      "src/enforcement/enforcer.ts:Enforcer.bulkCheck": "f324ddc1cffad01944265ec9a216bc29f99026f73e5bc2d1d3533b45281ade29",
       "src/enforcement/enforcer.ts:Enforcer.bulkCheckWithExceptions": "b5f18003168e66d8db767fd445c1f114032998286c602f3831db4f18c8fb74d8",
       "src/enforcement/enforcer.ts:Enforcer.check": "0d11e52dda38b2f335c0761d4c2765411e521154b4d41630e3534f172f747b10",
       "src/enforcement/enforcer.ts:Enforcer.checkAllTenants": "aade4c8b413526c58d096401f27bb1b5ad34901ab9c4ff55896cf00eca4e8aee",
@@ -21848,7 +21974,7 @@
       "src/enforcement/enforcer.ts:Enforcer.checkUrl": "30be35cf9d91585d3a9dc090ce16249246f659870ab3e41c0c7da921a8b84c27",
       "src/enforcement/enforcer.ts:Enforcer.checkUrlWithExceptions": "f328efa9780095dedaf6ab5165c7edcbe72e6d98532f6ef1a9c2bb4810470f2d",
       "src/enforcement/enforcer.ts:Enforcer.checkWithExceptions": "4ddb948f534525d6cac7e8575d9851f3e27d44b4e8e289e707665d84040381c8",
-      "src/enforcement/enforcer.ts:Enforcer.filterObjects": "2bcc01e659a5f4d0f5bd72d4ccdf000baa5714ad0c7d18ac5eddc6492c269168",
+      "src/enforcement/enforcer.ts:Enforcer.filterObjects": "f5efef3c79ebea3a87c5af0715724a6eb5e480bba89740f428febbcd0500d27c",
       "src/enforcement/enforcer.ts:Enforcer.getAuthorizedUsers": "0656c12c8435ddcc2511ef175776e92b11712f73c506afb7b496bec6d9fa45ea",
       "src/enforcement/enforcer.ts:Enforcer.getAuthorizedUsersWithExceptions": "a5d75fbda4e7fadcefa14a9a20793bcceb6c83153c357560bf328389392c4de5",
       "src/enforcement/enforcer.ts:Enforcer.getLocalRoleAssignments": "0d715704d42f64b29e70e97654b4fc118a4dcf3348ecaa1d58951e207c5ca0c7",
@@ -21885,15 +22011,17 @@
       "src/utils/diagnostics.ts:.diagnosticHeaderSecrets": "aa7e5f2d0754ed023a487f9f32ceed2b839c8d1ab8e80251a6af8154005b468a",
       "src/utils/diagnostics.ts:.diagnosticMessage": "e219a5aa91ce6d079c077eb869c4fcacd2a0ab2c951581b320c11672b8886142",
       "src/utils/diagnostics.ts:.diagnosticMetadata": "824f469022ee3722b962daaf73791acab6ca145f07e3dad7a3a1c04fa8435d10",
-      "src/utils/diagnostics.ts:.diagnosticRequestSecrets": "2f12646586fba0014899dc4965141a1c5e3b1e72ff3b032a027a65896c4e44cf",
-      "src/utils/diagnostics.ts:.diagnosticSecrets": "6fb1705845cf1ecc04629c6e5d539de3e1e161cc5a391ea77c48b69657006c69",
+      "src/utils/diagnostics.ts:.diagnosticRequestSecrets": "81d4e894496b167796cc971b09144ded76bc5df43409ed6c3488c1786ae83cdb",
+      "src/utils/diagnostics.ts:.diagnosticSecrets": "5f4d282d7290088fa9de288141358435e9611efd588ffe5817794018c81011bc",
       "src/utils/diagnostics.ts:.diagnosticStatus": "97b6f29383823549b819c45a4e304ec8f082d191f13c695f2cb489333c680122",
       "src/utils/diagnostics.ts:.diagnosticSummary": "c882356664ef05a34ff22e0ea7f499680194c3261373a652fa276a9511119807",
       "src/utils/diagnostics.ts:.diagnosticText": "1a57977142ac798fda682db0f80a55c6c95adafbab651491abea4669f3a16092",
       "src/utils/diagnostics.ts:.diagnosticUrl": "2940451fb3535cdf07751e0baf8cc8f44d6e6153e95991d2c54532db9727f74a",
-      "src/utils/diagnostics.ts:.failureDescription": "547bdf7e3230e316c9788e5b60ff2d5dfb7cfd9f62ff332e348d09461a511595",
+      "src/utils/diagnostics.ts:.failureDescription": "e45716d8f7b581b1fe769d426a988d38b3237faddf0ab6c8e4a5f77b0b4085f3",
       "src/utils/diagnostics.ts:.incompleteSecrets": "3260baf6019df3a6a91d500b8cfe90d27923c937aa3aaf0b88e0cacbd9044b6a",
       "src/utils/diagnostics.ts:.isInsideMarker": "ac6ce1d60ea99890a51f2b3adcae8da7265ddf70d742bc3736e020638178521a",
+      "src/utils/diagnostics.ts:.isSystemCallFailure": "975969fa2d4ebe24ba9c4385ea8aba3f35d8d82c82b378a89c8d913a4d894098",
+      "src/utils/diagnostics.ts:.isSystemError": "9036d7d7beb761cc5146ff703ee3c63945ca40ac5c685d9a5566ab9b285c6172",
       "src/utils/diagnostics.ts:.isWholeToken": "302b1c2bf716bfec06a0744320313fcf6874cc2be2d580d680e6540dfaae2105",
       "src/utils/diagnostics.ts:.isWordCharacter": "248b257267d9a39d5dd81f063d357a9fe00d309967e4e5faaf607137003758d0",
       "src/utils/diagnostics.ts:.mergeDiagnosticSecrets": "2bd5517846b1b9954d7bbf163670bc6c0a467f77e0d71a0531182f50b24ea3cd",
@@ -21901,10 +22029,11 @@
       "src/utils/diagnostics.ts:.occursOutsideMarkers": "1dff6c7a53b1c174e3b7eeff8a9155e9692907c99e8c3ad064e2eaf38290c833",
       "src/utils/diagnostics.ts:.omittedResponseSecrets": "28a0a65728acb98aa609abf7c4414d79a1a85cb6322d69a89d54cc5ce25c85a7",
       "src/utils/diagnostics.ts:.parseRequestUrl": "f285a5977c660163adbee534057743a3cea237bcf8acec4b77fe7146a9886704",
+      "src/utils/diagnostics.ts:.parsedJson": "e1b4b150700cb74f4654316a7c8205057cd9ad2cbf274d6badd3227399848e60",
       "src/utils/diagnostics.ts:.redactPrivateValues": "7f1860a9be29f22a5437adcd7191689a1994982f88ccd00d62608b7d44ec20d6",
       "src/utils/diagnostics.ts:.replaceOutsideMarkers": "3b81bd5566d71425075039b41c4494268e745892d3cfb0c2133d6b561518636c",
       "src/utils/diagnostics.ts:.visit": "df37b433c55e9eb2529dae6ffbcedc3329fdf8e01a379c33030fcb81f63d0873",
-      "src/utils/diagnostics.ts:.withoutShortValues": "a6246036ddf73b5d566623fac93b84d16cf81fadc48693664f15c85419bd3205",
+      "src/utils/diagnostics.ts:.withoutShortValues": "3f1acf3b6ee729f5d34fe402b8ce4128f282c6727eaa641feb0d23a97e9df372",
       "src/utils/http-transport.ts:.isWholeMilliseconds": "5f9a3c5ea32484198e7490f7982380cb7e8fae3fa8ca417e4f014fbb93126ef1"
     },
     "initializationShapes": {
@@ -21967,6 +22096,7 @@
       "src/utils/diagnostics.ts:WORD_CHARACTER": "ba6027b24b4173c3f5dd2984feb580ff7616ce14a8b570f61b52d9a663d88e73",
       "src/utils/diagnostics.ts:failurePrivacy": "68f72d0f4506fc0e6571c58e563f506403dd27896e8f9a8963f90d4abc4f1464",
       "src/utils/diagnostics.ts:failurePrivacyKey": "98c132a2ec6bf02f3b491cbc63f995da0b4783423b00c31b883e3886c24cdc0c",
+      "src/utils/http-transport.ts:absoluteUrl": "ed3ede4a8962cc553ffe168a75e1b5ca973b059589abe13fe408a12ed859a238",
       "src/utils/retry.ts:DEFAULT_RETRY_CONFIG": "a124e39640a8af9b5972e0913062592cd4e8c5b4d370c343476c0f43fef9e4ac",
       "src/utils/retry.ts:DEFAULT_RETRY_METHODS": "493ceb034dd8e692cfd6136eb9d1ef03f4195b1354581c363782866f7e32ec86",
       "src/utils/retry.ts:RETRYABLE_STATUS_CODES": "37cecf83a25d09b0bdab97d5d6901aab85f871cf9ada5fe25a76f3bf6b8424f8",
