@@ -369,7 +369,7 @@ export class Enforcer implements IEnforcer {
     // pdpCaller is private and never changes after this, so the X-Request-ID it would add
     // to each method is worked out once here.
     const methods = ['get', 'post', 'put', 'patch', 'delete', 'head'] as const;
-    const inheritedIds = new Map<string, unknown>();
+    const inheritedIds = new Map<string | undefined, unknown>();
     for (const method of methods) {
       const inherited = new AxiosHeaders();
       for (const group of [pdpCaller.defaults.headers.common, pdpCaller.defaults.headers[method]])
@@ -382,10 +382,9 @@ export class Enforcer implements IEnforcer {
         inherited.set('X-Request-ID', pdpCaller.defaults.headers[topLevelId]);
       inheritedIds.set(method, inherited.get('X-Request-ID'));
     }
+    // Axios sets request.method, in lower case, before it runs request interceptors.
     this.client.interceptors.request.use((request) => {
-      const id =
-        request.headers.get('X-Request-ID') ??
-        inheritedIds.get(request.method?.toLowerCase() ?? '');
+      const id = request.headers.get('X-Request-ID') ?? inheritedIds.get(request.method);
       request.headers.set(
         'X-Request-ID',
         typeof id === 'string' && id.trim().length > 0 ? id : randomUUID(),

@@ -492,6 +492,7 @@ export function snapshotApiContext(source: ApiContext): ApiContext {
 
 /**
  * Shares one scope lookup among wrappers, publishing complete state only while it is current.
+ * Call it only while the context has no selection: it selects the key's default level.
  *
  * @internal
  * @param context - The SDK-owned context shared by this SDK's wrappers.
@@ -504,8 +505,6 @@ export function initializeApiContext(
   load: () => Promise<unknown>,
 ): Promise<void> {
   const state = stateOf(context);
-  if (state.scope !== null && state.selection.level !== ApiContextLevel.WAIT_FOR_INIT)
-    return Promise.resolve();
   if (state.initialization) return state.initialization;
   const revision = state.revision;
   const pending = Promise.resolve()
@@ -518,7 +517,7 @@ export function initializeApiContext(
       state.revision += 1;
     })
     .finally(() => {
-      if (state.initialization === pending) state.initialization = undefined;
+      state.initialization = undefined;
     });
   state.initialization = pending;
   return pending;
