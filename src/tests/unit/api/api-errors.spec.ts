@@ -9,6 +9,7 @@ import axios, {
 } from 'axios';
 
 import { ApiContext, Permit, PermitApiError, PermitContextError } from '#src/index';
+import { RequiredError } from '#src/openapi/base';
 import { closedPort } from '#src/tests/helpers/closed-port';
 import { expectRenderingsExclude, loggedCode, pinoLine } from '#src/tests/helpers/error-renderings';
 import { rejectionOf } from '#src/tests/helpers/rejection';
@@ -247,6 +248,15 @@ describe('REST API errors (unit)', () => {
     expect(error).toBeInstanceOf(PermitApiError);
     expect(error.message).toBe(INVALID_TIMEOUT);
     expect(sent).toHaveLength(0);
+  });
+
+  it('PER-16565: a missing required argument is thrown as is, not as a REST failure', async () => {
+    const permit = createPermit(await closedPort(), environmentContext());
+    const error = await rejectionOf(permit.api.users.get(undefined as unknown as string));
+    expect(error).toBeInstanceOf(RequiredError);
+    expect(error.message).toBe(
+      'Required parameter userId was null or undefined when calling getUser.',
+    );
   });
 
   it('PER-16493: a PermitApiError without an API message keeps the Axios message', () => {

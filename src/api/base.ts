@@ -3,7 +3,7 @@ import { type Logger } from 'pino';
 
 import { type FactsSyncTimeoutPolicy, type IPermitConfig, withRedactedField } from '#src/config';
 import { APIKeysApi, Configuration, type ConfigurationParameters } from '#src/openapi/index';
-import { BASE_PATH } from '#src/openapi/base';
+import { BASE_PATH, RequiredError } from '#src/openapi/base';
 import { SDK_VERSION } from '#src/version';
 
 import {
@@ -13,6 +13,7 @@ import {
   diagnosticMessage,
   diagnosticMetadata,
   diagnosticRequestSecrets,
+  diagnosticSummary,
   diagnosticText,
 } from '#src/utils/diagnostics';
 
@@ -157,9 +158,14 @@ export abstract class BasePermitApi {
         const cause = axios.isAxiosError<unknown>(error)
           ? diagnosticAxiosError(error, [this.config.token])
           : diagnosticCause(error, [this.config.token]);
+        // A withheld description reads as its transport code, not a second guidance sentence.
+        const summary = diagnosticSummary(
+          error,
+          diagnosticErrorSecrets(error, [this.config.token]),
+        );
         const failure = new PermitContextError(
-          `Could not fetch the API key scope: ${cause.message} ` +
-            'Check connectivity and API key access.',
+          'Could not fetch the API key scope; check connectivity and API key access. ' +
+            `Cause: ${summary}`,
           { cause },
         );
         this.logger.error(
@@ -228,7 +234,17 @@ export abstract class BasePermitApi {
     }
   }
 
+  /**
+   * Rethrows a failed call's error, as a {@link PermitApiError} unless the SDK raised it before
+   * sending the request.
+   *
+   * @param err - The error a REST call threw.
+   * @throws PermitContextError Unchanged, when the selection changed before the request was built.
+   * @throws RequiredError Unchanged, when the generated client refused a missing argument.
+   * @throws PermitApiError For every other failure, after logging it.
+   */
   protected handleApiError(err: unknown): never {
+    if (err instanceof PermitContextError || err instanceof RequiredError) throw err;
     const privacy = diagnosticErrorSecrets(err, [this.config.token]);
     const metadata = diagnosticMetadata(err, privacy);
     const snapshot = axios.isAxiosError<unknown>(err)

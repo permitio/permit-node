@@ -104,6 +104,17 @@ test('waiters share a failed lookup; a later parallel wave recovers with one loo
   expect(requests).toHaveLength(5);
 });
 
+test('a scope failure without a description gives the guidance once, then its code', async () => {
+  const { permit } = client(async () => {
+    throw new AxiosError('', 'ECONNRESET');
+  });
+  await expect(permit.api.users.get('alice')).rejects.toHaveProperty(
+    'message',
+    'Could not fetch the API key scope; check connectivity and API key access. ' +
+      'Cause: transport code ECONNRESET',
+  );
+});
+
 const malformedScopes: Array<[string, unknown]> = [
   ['null', null],
   ['array', []],
@@ -260,6 +271,25 @@ test('an initial permission scope without a selection initializes locally', asyn
   expect(requests).toHaveLength(3);
   expect(permit.config.apiContext.contextLevel).toBe(ApiContextLevel.ENVIRONMENT);
   expect(supplied.contextLevel).toBe(ApiContextLevel.WAIT_FOR_INIT);
+});
+
+test('a selection changed while a call starts rejects it as PermitContextError', async () => {
+  const outcomes = new Set<string>();
+  // Each round changes the selection a microtask later, so one lands after the context check.
+  for (let ticks = 0; ticks < 20; ticks += 1) {
+    const supplied = new ApiContext();
+    supplied._saveApiKeyAccessibleScope('org', 'project', 'environment');
+    supplied.setEnvironmentLevelContext('org', 'project', 'environment');
+    const { permit } = client(async () => environmentScope, { apiContext: supplied });
+    const call = permit.api.users.get('alice').then(
+      () => 'sent',
+      (error: unknown) => (error instanceof Error ? error.name : 'non-Error'),
+    );
+    for (let tick = 0; tick < ticks; tick += 1) await Promise.resolve();
+    permit.config.apiContext.setProjectLevelContext('org', 'project');
+    outcomes.add(await call);
+  }
+  expect([...outcomes].toSorted()).toEqual(['PermitContextError', 'sent']);
 });
 
 test('context setters enforce permissions and keep the previous selection on rejection', () => {

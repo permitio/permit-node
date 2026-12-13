@@ -50,25 +50,27 @@ test('authored APIs discover scope once over HTTP before concurrent dependent ca
   }
 });
 
-for (const [name, body, status] of [
-  ['null', null, 200],
-  ['broken hierarchy', { organization_id: 'org', environment_id: 'env' }, 200],
-  ['authentication failure', { message: 'scope denied' }, 401],
-] as const) {
-  test(`scope ${name} fails without dispatching facts and a later lookup recovers`, async () => {
-    const api = await startApi();
-    api.enqueue({ method: 'GET', path: SCOPE_PATH }, { body, status });
-    const permit = client(api.url);
-    await expect(permit.api.users.get('alice')).rejects.toBeInstanceOf(PermitContextError);
-    expect(api.requests).toHaveLength(1);
-    expect(permit.config.apiContext.organization).toBeNull();
-    expect(permit.config.apiContext.permittedAccessLevel).toBe(ApiKeyLevel.WAIT_FOR_INIT);
-    api.enqueue({ method: 'GET', path: SCOPE_PATH }, { body: scope });
-    api.enqueue({ method: 'GET', path: `${USERS}/alice` }, { body: { key: 'alice' } });
-    expect(await permit.api.users.get('alice')).toStrictEqual({ key: 'alice' });
-    expect(api.requests).toHaveLength(3);
-  });
-}
+test('a refused scope lookup sends no facts request and a later lookup recovers', async () => {
+  const api = await startApi();
+  api.enqueue(
+    { method: 'GET', path: SCOPE_PATH },
+    { body: { message: 'scope denied' }, status: 401 },
+  );
+  const permit = client(api.url);
+  const failure = permit.api.users.get('alice');
+  await expect(failure).rejects.toBeInstanceOf(PermitContextError);
+  await expect(failure).rejects.toHaveProperty(
+    'message',
+    'Could not fetch the API key scope; check connectivity and API key access. Cause: scope denied',
+  );
+  expect(api.requests).toHaveLength(1);
+  expect(permit.config.apiContext.organization).toBeNull();
+  expect(permit.config.apiContext.permittedAccessLevel).toBe(ApiKeyLevel.WAIT_FOR_INIT);
+  api.enqueue({ method: 'GET', path: SCOPE_PATH }, { body: scope });
+  api.enqueue({ method: 'GET', path: `${USERS}/alice` }, { body: { key: 'alice' } });
+  expect(await permit.api.users.get('alice')).toStrictEqual({ key: 'alice' });
+  expect(api.requests).toHaveLength(3);
+});
 
 test('scope cancellation stops dependent traffic and a new caller signal can recover', async () => {
   const api = await startApi();
