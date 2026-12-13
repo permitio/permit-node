@@ -74,7 +74,8 @@ export function parseLcov(text, root) {
  * @param {string} diff - Unified diff with `a/` and `b/` path prefixes.
  * @returns {Map<string, Set<number>>} Added line numbers in the new version of each file. Deleted
  *   files are left out.
- * @throws {Error} For a quoted path or a hunk that does not match its header.
+ * @throws {Error} For a target path without the `b/` prefix, such as a quoted one, or a hunk that
+ *   does not match its header.
  */
 export function addedLines(diff) {
   const files = new Map();
@@ -107,7 +108,10 @@ export function addedLines(diff) {
         added = new Set();
         files.set(target.slice(2), added);
       } else {
-        throw new Error(`Cannot read quoted diff path ${target}; rename it without quotes.`);
+        throw new Error(
+          `Cannot read the diff target in "${line}": expected b/<path> or /dev/null. ` +
+            'git quotes a path that contains a quote, backslash or control character.',
+        );
       }
     } else if (line.startsWith('@@ ')) {
       const hunk = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/u.exec(line);
@@ -186,6 +190,9 @@ export function main(args = process.argv.slice(2), root = process.cwd()) {
         '-c',
         'core.quotePath=false',
         'diff',
+        // Fixed prefixes, whatever diff.noprefix or a similar setting says.
+        '--src-prefix=a/',
+        '--dst-prefix=b/',
         '--unified=0',
         '--no-color',
         '--no-ext-diff',

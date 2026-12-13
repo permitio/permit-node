@@ -177,7 +177,11 @@ test('added lines follow hunk counts, so a removed line like a header stays in i
 });
 
 test.each([
-  ['a quoted path', '--- a/x\n+++ "b/src/a\\"b.ts"\n', /Cannot read quoted diff path/],
+  [
+    'a quoted path',
+    '--- a/x\n+++ "b/src/a\\"b.ts"\n',
+    /Cannot read the diff target in "\+\+\+ "b\/src\/a\\"b\.ts"": expected b\/<path>/,
+  ],
   ['an unreadable hunk header', '+++ b/src/a.ts\n@@ bad @@\n', /Unreadable diff hunk header/],
   ['a hunk shorter than its header', '+++ b/src/a.ts\n@@ -1 +1,2 @@\n+one\n', /ends inside a hunk/],
   ['a stray line inside a hunk', '+++ b/src/a.ts\n@@ -1 +1 @@\nx\n', /does not match its header/],
@@ -262,6 +266,19 @@ test('the command reads a non-ASCII source path instead of a quoted one', () => 
   const result = runGate(checkout, '--base', 'HEAD^1');
   expect(result.status, result.stderr).toBe(1);
   expect(result.stderr).toContain('src/naïve.ts: no coverage record;');
+});
+
+test('the command reads diff paths when git config sets diff.noprefix', () => {
+  const checkout = temporaryRoot();
+  const commit = repository(checkout);
+  git(checkout, 'config', 'diff.noprefix', 'true');
+  commit('src/math.ts', 'export const one = 1;\n', 'Base');
+  commit('src/added.ts', 'export const two = 2;\n', 'Add an unmeasured file');
+  mkdirSync(join(checkout, 'coverage'));
+  writeFileSync(join(checkout, 'coverage/lcov.info'), signLcov(1));
+  const result = runGate(checkout, '--base', 'HEAD^1');
+  expect(result.status, result.stderr).toBe(1);
+  expect(result.stderr).toContain('src/added.ts: no coverage record;');
 });
 
 test.each([
