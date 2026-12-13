@@ -9,7 +9,8 @@ on:
 concurrency:
   # A new push to a PR cancels that PR's superseded run. Pushes to main get a
   # group per commit, so no merge's run is cancelled or replaced while queued.
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref ||
+    github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -28,8 +29,11 @@ env:
   # secret. Pushes and PRs from this repository, other than Dependabot's, run it
   # and fail if its secrets are missing. Fork and Dependabot PRs run only the unit
   # and module-import tests.
-  BACKEND_REQUIRED: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
-  PDP_IMAGE: permitio/pdp-v2:0.9.16@sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c606e214e0bf8669a
+  BACKEND_REQUIRED: ${{ github.event_name == 'push' ||
+    (github.event.pull_request.head.repo.full_name == github.repository &&
+    github.actor != 'dependabot[bot]') }}
+  PDP_IMAGE: "permitio/pdp-v2:0.9.16@sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c\
+    606e214e0bf8669a"
 
 jobs:
   candidate:
@@ -67,14 +71,16 @@ jobs:
           HAS_PROJECT_ID: ${{ secrets.CI_PROJECT_ID != '' }}
         run: |
           if [[ "$HAS_PROJECT_API_KEY" != 'true' || "$HAS_PROJECT_ID" != 'true' ]]; then
-            echo "::error::UNAVAILABLE: PROJECT_API_KEY or CI_PROJECT_ID is not set for a same-repo run; integration and e2e tests cannot run." >&2
+            echo "::error::UNAVAILABLE: PROJECT_API_KEY or CI_PROJECT_ID is not set for a" \
+              "same-repo run; integration and e2e tests cannot run." >&2
             exit 1
           fi
 
       - name: Report unavailable backend coverage on untrusted runs
         if: env.BACKEND_REQUIRED != 'true'
         run: |
-          echo "::notice::UNAVAILABLE: integration and e2e coverage run only on pushes and same-repo PRs; no backend tests execute on this run."
+          echo "::notice::UNAVAILABLE: integration and e2e coverage run only on pushes" \
+            "and same-repo PRs; no backend tests execute on this run."
 
       # ---------- Backend setup ----------
       # Pre-checkout steps run on this pinned Node, not the runner's default one.
@@ -2209,8 +2215,11 @@ jobs:
           # END TRUSTED_CLOUD_SETUP
       # state.json is sealed with a key derived from PROJECT_API_KEY, so the artifact holds
       # no readable project, organization or environment identifier; fixture.json holds
-      # only names derived from the run ID. Seven days leaves room to re-run a cloud-cleanup
-      # that failed before deletion, which reads this artifact from the earlier attempt.
+      # only names derived from the run ID and the setup attempt. Artifacts are kept for seven
+      # days. download-artifact v8.0.1 scopes downloads to the current workflow run and documents
+      # no way to select an earlier attempt's upload, so no re-run is assumed to read it.
+      # Completion refuses cells observed 24 hours or more before it runs
+      # (complete-cloud-proof.mjs), so a re-run that completes later must use "Re-run all jobs".
       - name: Preserve finite owned state for independent cleanup
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

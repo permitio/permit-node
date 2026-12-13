@@ -228,7 +228,7 @@ function boundary(options = {}) {
     }
     if (path.pathname.includes('/users/attributes')) return { status: 200, body: [] };
     if (path.pathname.endsWith('/email_configurations') || path.pathname.endsWith('/opal_scope'))
-      return { status: 404 };
+      return { status: 404, body: { error_code: 'NOT_FOUND' } };
     if (kind === 'role_assignments') return { status: 200, body: grant ? [grant] : [] };
     if (path.pathname.split('/').length === 6 || path.pathname.endsWith('/email_templates/')) {
       const rows = [
@@ -452,27 +452,30 @@ test.each([
 });
 
 test.each([
-  ['commit', 'b'.repeat(40), '1'],
-  ['repository', 'foreign/repo', '1'],
-  ['workflowRef', 'permitio/permit-node/.github/workflows/ci.yaml@refs/heads/foreign', '1'],
-  ['runId', '124', '1'],
-  ['runAttempt', '0', '1'],
-  ['runAttempt', '01', '1'],
-  ['runAttempt', '1000000000', '9999999999'],
+  ['ci.commit', 'b'.repeat(40), '1'],
+  ['ci.repository', 'foreign/repo', '1'],
+  ['ci.workflowRef', 'permitio/permit-node/.github/workflows/ci.yaml@refs/heads/foreign', '1'],
+  ['ci.runId', '124', '1'],
+  ['ci.runAttempt', '0', '1'],
+  ['ci.runAttempt', '01', '1'],
+  ['ci.runAttempt', '1000000000', '9999999999'],
+  ['env.PROJECT_ID', 'cafebabe'.repeat(4), '1', 'lifecycle:owner'],
 ])(
   'copied state whose %s is %j refuses broad-key use at attempt %s',
-  async (field, value, attempt) => {
+  async (field, value, attempt, code = 'lifecycle:state') => {
     const f = boundary();
     await setup(f);
+    const [section, name] = field.split('.');
     const state = f.read('state.json');
-    state.ci[field] = value;
+    if (section === 'env') f.env[name] = value;
+    else state.ci[name] = value;
     f.writeState(state);
     f.env.GITHUB_RUN_ATTEMPT = attempt;
     const before = f.calls.length;
     await expect(handoffTrustedCloud({ ...f, mask: () => {} })).rejects.toThrow('handoff failed');
     expect(f.lines).toEqual([]);
     await expect(cleanupTrustedCloud(f)).rejects.toThrow('cleanup failed');
-    expect(f.lines).toEqual([diagnostic('lifecycle:state')]);
+    expect(f.lines).toEqual([diagnostic(code)]);
     expect(f.calls.length).toBe(before);
     expect(readFileSync(f.output, 'utf8')).toBe('');
   },
