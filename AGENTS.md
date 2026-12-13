@@ -36,7 +36,8 @@ gets a temporary exact-version exclude, as `.github/CONTRIBUTING.md` describes; 
 delay. Audit findings require a named owner and follow-up; do not add overrides or ignore advisory
 IDs to hide them.
 
-Run `pnpm hooks:install` for each checkout. It installs pinned prek under that checkout's
+Run `pnpm hooks:install` for each checkout, and rerun it after a prek update: the installed hook
+names the exact prek binary in `node_modules`. It installs pinned prek under that checkout's
 Git directory at `permit-hooks/hooks`, enables `extensions.worktreeConfig` in the shared config,
 then sets only its worktree hook path. Shared default and custom hook files stay intact,
 including when installing from the primary checkout. If the extension is off and the shared

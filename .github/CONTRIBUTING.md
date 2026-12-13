@@ -37,6 +37,8 @@ enabling it would apply those keys to every worktree, so the installer stops bef
 anything. Move those keys to `$GIT_COMMON_DIR/config.worktree` as described under
 CONFIGURATION FILE in git-worktree(1), then rerun `pnpm hooks:install`. A failed shim
 installation leaves the existing hook selection intact. Repeated installation is safe.
+Rerun `pnpm hooks:install` after a prek update: the installed hook names the exact prek binary in
+`node_modules`, and once an install removes that version, the hook falls back to `prek` on PATH.
 Tool versions are pinned in the pnpm lockfile; Dependabot groups updates with a seven-day delay.
 The remote zizmor, actionlint, gitleaks and typos prek hooks use frozen commit hashes, which
 Dependabot does not update; review their updates with

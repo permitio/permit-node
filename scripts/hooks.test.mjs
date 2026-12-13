@@ -10,12 +10,27 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expect, onTestFinished, test } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { installHooks } from '#scripts/hooks.mjs';
+
+// Every test starts dozens of Git, prek and Node processes, which can outlast Vitest's
+// 5-second default on a loaded machine.
+const gitTimeout = 30_000;
+
+// Keeps a developer's global and system Git config, such as a global core.hooksPath, away from
+// Git, the installer and prek, which all inherit this environment.
+beforeEach(() => {
+  vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null');
+  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 const sharedConfig = (cwd) => git(cwd, 'config', '--local', '--list').split('\n').toSorted();
@@ -54,6 +69,12 @@ function fixture(sharedPath) {
     directories.add(hooksPath(cwd));
   }
   for (const directory of directories) {
+    if (!directory.startsWith(`${root}${sep}`)) {
+      throw new Error(
+        `Fixture hook directory ${directory} is outside the test root ${root}; ` +
+          'remove the Git configuration that sets its hooks path from the test environment.',
+      );
+    }
     mkdirSync(directory, { recursive: true });
     const file = join(directory, 'pre-commit');
     const text = '#!/bin/sh\nprintf shared > shared-hook-ran\n';
@@ -119,6 +140,7 @@ function runInstaller(cwd) {
 for (const target of ['primary', 'sibling']) {
   test.each(['unset', 'relative', 'absolute'])(
     `isolates ${target} installation from shared %s hooks, including repeated commits`,
+    { timeout: gitTimeout },
     (sharedPath) => {
       const state = fixture(sharedPath);
       const cwd = state[target];
@@ -146,21 +168,25 @@ for (const target of ['primary', 'sibling']) {
   );
 }
 
-test('leaves configuration and existing hooks intact when shim installation fails', () => {
-  const state = fixture('relative');
-  const primaryGitDir = gitDir(state.primary);
-  const before = git(state.primary, 'config', '--local', '--list');
-  writeFileSync(join(primaryGitDir, 'permit-hooks'), 'Owned obstruction, not a directory');
-  const result = runInstaller(state.primary);
-  expect(result.status).not.toBe(0);
-  expect(result.stderr).toContain('permit-hooks');
-  expect(git(state.primary, 'config', '--local', '--list')).toBe(before);
-  expect(existsSync(join(primaryGitDir, 'config.worktree'))).toBe(false);
-  for (const [file, original] of state.hooks) {
-    expect(readFileSync(file, 'utf8')).toBe(original.text);
-    expect(readdirSync(dirname(file)).sort()).toEqual(original.names);
-  }
-});
+test(
+  'leaves configuration and existing hooks intact when shim installation fails',
+  { timeout: gitTimeout },
+  () => {
+    const state = fixture('relative');
+    const primaryGitDir = gitDir(state.primary);
+    const before = git(state.primary, 'config', '--local', '--list');
+    writeFileSync(join(primaryGitDir, 'permit-hooks'), 'Owned obstruction, not a directory');
+    const result = runInstaller(state.primary);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('permit-hooks');
+    expect(git(state.primary, 'config', '--local', '--list')).toBe(before);
+    expect(existsSync(join(primaryGitDir, 'config.worktree'))).toBe(false);
+    for (const [file, original] of state.hooks) {
+      expect(readFileSync(file, 'utf8')).toBe(original.text);
+      expect(readdirSync(dirname(file)).sort()).toEqual(original.names);
+    }
+  },
+);
 
 const sharedWorktreeLayouts = {
   'core.bare=true in a bare clone': () => {
@@ -181,6 +207,7 @@ const sharedWorktreeLayouts = {
 
 test.each(Object.keys(sharedWorktreeLayouts))(
   'refuses without changes when the shared config sets %s',
+  { timeout: gitTimeout },
   (layout) => {
     const { common, cwd, sibling, setting } = sharedWorktreeLayouts[layout]();
     const configFile = join(common, 'config');
@@ -202,31 +229,40 @@ test.each(Object.keys(sharedWorktreeLayouts))(
   },
 );
 
-test('installs once core.bare=true moves to the main worktree config as Git documents', () => {
-  const state = bareFixture();
-  git(state.first, 'config', '--file', join(state.common, 'config.worktree'), 'core.bare', 'true');
-  git(state.first, 'config', '--file', join(state.common, 'config'), '--unset', 'core.bare');
-  const expectedShared = [...sharedConfig(state.first), 'extensions.worktreeconfig=true'];
-  const secondHooks = hooksPath(state.second);
-  configureHook(state.first);
-  installHooks(state.first);
-  expect(sharedConfig(state.first)).toEqual(expectedShared.toSorted());
-  expect(git(state.common, 'rev-parse', '--is-bare-repository')).toBe('true');
-  for (const checkout of [state.first, state.second]) {
-    git(checkout, 'status', '--porcelain');
-    expect(git(checkout, 'rev-parse', '--show-toplevel')).toBe(checkout);
-  }
-  expect(hooksPath(state.second)).toBe(secondHooks);
-  expectInstalledHookRuns(state.first, 'Run hook after migration');
-});
+test(
+  'installs once core.bare=true moves to the main worktree config as Git documents',
+  { timeout: gitTimeout },
+  () => {
+    const state = bareFixture();
+    const worktreeConfig = join(state.common, 'config.worktree');
+    git(state.first, 'config', '--file', worktreeConfig, 'core.bare', 'true');
+    git(state.first, 'config', '--file', join(state.common, 'config'), '--unset', 'core.bare');
+    const expectedShared = [...sharedConfig(state.first), 'extensions.worktreeconfig=true'];
+    const secondHooks = hooksPath(state.second);
+    configureHook(state.first);
+    installHooks(state.first);
+    expect(sharedConfig(state.first)).toEqual(expectedShared.toSorted());
+    expect(git(state.common, 'rev-parse', '--is-bare-repository')).toBe('true');
+    for (const checkout of [state.first, state.second]) {
+      git(checkout, 'status', '--porcelain');
+      expect(git(checkout, 'rev-parse', '--show-toplevel')).toBe(checkout);
+    }
+    expect(hooksPath(state.second)).toBe(secondHooks);
+    expectInstalledHookRuns(state.first, 'Run hook after migration');
+  },
+);
 
-test('installs without changing a shared config that already enables per-worktree config', () => {
-  const checkout = repository(join(temporaryRoot(), 'checkout'));
-  git(checkout, 'config', '--local', 'core.worktree', checkout);
-  git(checkout, 'config', '--local', 'extensions.worktreeConfig', 'true');
-  const before = git(checkout, 'config', '--local', '--list');
-  configureHook(checkout);
-  installHooks(checkout);
-  expect(git(checkout, 'config', '--local', '--list')).toBe(before);
-  expectInstalledHookRuns(checkout, 'Run hook with existing extension');
-});
+test(
+  'installs without changing a shared config that already enables per-worktree config',
+  { timeout: gitTimeout },
+  () => {
+    const checkout = repository(join(temporaryRoot(), 'checkout'));
+    git(checkout, 'config', '--local', 'core.worktree', checkout);
+    git(checkout, 'config', '--local', 'extensions.worktreeConfig', 'true');
+    const before = git(checkout, 'config', '--local', '--list');
+    configureHook(checkout);
+    installHooks(checkout);
+    expect(git(checkout, 'config', '--local', '--list')).toBe(before);
+    expectInstalledHookRuns(checkout, 'Run hook with existing extension');
+  },
+);
