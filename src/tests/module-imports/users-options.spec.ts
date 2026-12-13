@@ -17,12 +17,13 @@ const params: sdk.IUsersListParams = {
   search: 'bob', searchOperator: 'endswith', role: '',
   includeResourceInstanceRoles: dynamic, page: 2, perPage: 5,
 };
+const operator: sdk.SearchOperator = sdk.SearchOperator.Contains;
 const queries = [
   permit.api.users.list(),
   permit.api.users.list({}),
   permit.api.users.list(params),
   permit.api.users.list({ searchOperator: 'startswith', includeResourceInstanceRoles: true }),
-  permit.api.users.list({ searchOperator: 'contains', includeResourceInstanceRoles: false }),
+  permit.api.users.list({ searchOperator: operator, includeResourceInstanceRoles: false }),
 ];
 const exact: Promise<sdk.PaginatedResultUserRead>[] = queries;
 declare const page: Awaited<ReturnType<typeof permit.api.users.list>>;

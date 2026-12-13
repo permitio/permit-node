@@ -27,6 +27,7 @@ export {
   type RoleAssignmentCreate,
   type RoleAssignmentRead,
   type RoleAssignmentRemove,
+  SearchOperator,
   type UserCreate,
   type UserUpdate,
 } from '#src/openapi/index';
