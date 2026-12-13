@@ -288,6 +288,17 @@ test('publish without a chosen dist-tag cannot publish', () => {
   expect(existsSync(join(f.cwd, 'published'))).toBe(false);
 });
 
+for (const distTag of ['next', 'latest-x', 'latest-2.1', 'Latest']) {
+  test(`publish refuses an unknown dist-tag ${distTag} without publishing`, () => {
+    const f = fixture();
+    f.stubNpm('touch published\n');
+    const result = f.run(publishScript, { DIST_TAG: distTag });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('unknown npm dist-tag');
+    expect(existsSync(join(f.cwd, 'published'))).toBe(false);
+  });
+}
+
 test('always() stays only on cleanup, state preservation and aggregate jobs', () => {
   const found: string[] = [];
   const directory = join(root, '.github/workflows');
@@ -637,6 +648,13 @@ function releaseStep(job: ReleaseJob, name: string): ReleaseStep {
 test('the release workflow that attests and publishes runs only on published releases', () => {
   expect((parse(workflow) as { on: unknown }).on).toStrictEqual({
     release: { types: ['published'] },
+  });
+});
+
+test('every release run shares one concurrency group so dist-tag reads cannot race', () => {
+  expect((parse(workflow) as { concurrency: unknown }).concurrency).toStrictEqual({
+    group: '${{ github.workflow }}',
+    'cancel-in-progress': false,
   });
 });
 
