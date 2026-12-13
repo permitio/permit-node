@@ -1,11 +1,11 @@
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { onTestFinished } from 'vitest';
+import {
+  compileStrictConsumer,
+  STRICT_CONSUMER_TIMEOUT,
+} from '#src/tests/module-imports/strict-consumer';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -122,60 +122,8 @@ declare const results: Results;
 void results;
 `;
 
-// Allow both sequential 30-second compiler limits plus fixture setup and cleanup.
-test('strict TS6 and TS7 consumers preserve required-nullable invite contracts', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'permit-invite-types-'));
-  onTestFinished(() => rm(directory, { recursive: true, force: true }));
-  await mkdir(join(directory, 'node_modules'));
-  await symlink(root, join(directory, 'node_modules/permitio'), 'dir');
-  const esm = join(directory, 'consumer.mts');
-  const cjs = join(directory, 'consumer.cts');
-  await writeFile(esm, `import * as sdk from 'permitio';\n${consumer}`);
-  await writeFile(cjs, `import sdk = require('permitio');\n${consumer}`);
-  const config = join(directory, 'tsconfig.json');
-  await writeFile(
-    config,
-    JSON.stringify({
-      compilerOptions: {
-        target: 'ES2023',
-        module: 'NodeNext',
-        moduleResolution: 'NodeNext',
-        strict: true,
-        noUncheckedIndexedAccess: true,
-        exactOptionalPropertyTypes: true,
-        noImplicitOverride: true,
-        noPropertyAccessFromIndexSignature: true,
-        verbatimModuleSyntax: true,
-        isolatedModules: true,
-        skipLibCheck: false,
-        noEmit: true,
-        types: ['node'],
-        typeRoots: [join(root, 'node_modules/@types')],
-      },
-      files: [esm, cjs],
-    }),
-  );
-  for (const compiler of [
-    join(root, 'node_modules/typescript/bin/tsc'),
-    join(root, 'tools/compiler/node_modules/typescript/bin/tsc'),
-  ]) {
-    const { stdout, stderr } = await promisify(execFile)(
-      process.execPath,
-      [compiler, '-p', config],
-      {
-        cwd: root,
-        encoding: 'utf8',
-        timeout: 30_000,
-      },
-    ).catch((error: unknown) => {
-      if (error instanceof Error && 'stdout' in error && 'stderr' in error) {
-        throw new Error(`Invite consumer compilation failed:\n${error.stdout}\n${error.stderr}`, {
-          cause: error,
-        });
-      }
-      throw error;
-    });
-    expect(stdout).toBe('');
-    expect(stderr).toBe('');
-  }
-}, 65_000);
+test(
+  'strict TS6 and TS7 consumers preserve required-nullable invite contracts',
+  () => compileStrictConsumer('Invite', consumer),
+  STRICT_CONSUMER_TIMEOUT,
+);
