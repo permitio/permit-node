@@ -155,6 +155,9 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   as a merge object or child bindings expose the key. A token of `[REDACTED]`, as a JSON copy of
   `permit.config` carries, throws `TypeError` at construction instead of being sent as
   `Bearer [REDACTED]`.
+- **A3**: `resourceRelations.list` returns the relation array from a pagination envelope or from
+  the raw-array response of older APIs. Any other success body, such as `{}` or `null`, rejects
+  with `PermitApiError` instead of returning `undefined`.
 - `users.list`, `tenants.list`, `tenants.listTenantUsers`, `resourceInstances.list` and
   `relationshipTuples.list` default to `page: 1, perPage: 100`, as their pagination
   documentation says, like the other grouped list methods and

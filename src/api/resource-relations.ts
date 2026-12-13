@@ -3,6 +3,7 @@ import { type Logger } from 'pino';
 import { type IPermitConfig } from '#src/config';
 import {
   ResourceRelationsApi as AutogenResourceRelationsApi,
+  type PaginatedResultRelationRead,
   type RelationCreate,
   type RelationRead,
 } from '#src/openapi/index';
@@ -25,8 +26,9 @@ export interface IResourceRelationsApi {
    * Retrieves a list of all resource relations that are defined for a given resource.
    * @param params - pagination and filtering params, @see {@link IListRelations}
    * @returns A promise that resolves to an array of RelationRead objects representing the
-   *   relations.
-   * @throws {@link PermitApiError} If the API returns an error HTTP status code.
+   *   relations, from either a pagination envelope or a raw array response.
+   * @throws {@link PermitApiError} If the API returns an error HTTP status code, or a body that
+   *   is neither a relation array nor a page of relations.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
@@ -118,8 +120,9 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
    * Retrieves a list of all resource relations that are defined for a given resource.
    * @param params - pagination and filtering params, @see {@link IListRelations}
    * @returns A promise that resolves to an array of RelationRead objects representing the
-   *   relations.
-   * @throws {@link PermitApiError} If the API returns an error HTTP status code.
+   *   relations, from either a pagination envelope or a raw array response.
+   * @throws {@link PermitApiError} If the API returns an error HTTP status code, or a body that
+   *   is neither a relation array nor a page of relations.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
@@ -128,14 +131,23 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
-      return (
+      // A paginated envelope, or the raw array an older API returns (MIGRATION A3).
+      const response: PaginatedResultRelationRead | RelationRead[] | null = (
         await this.relationsApi.listResourceRelations({
           ...this.config.apiContext.environmentContext,
           resourceId: resourceKey,
           page,
           perPage,
         })
-      ).data.data;
+      ).data;
+      const relations = Array.isArray(response) ? response : response?.data;
+      if (!Array.isArray(relations)) {
+        throw new TypeError(
+          'Listing resource relations returned neither a relation array nor a page of ' +
+            'relations; inspect the API response.',
+        );
+      }
+      return relations;
     } catch (err) {
       this.handleApiError(err);
     }

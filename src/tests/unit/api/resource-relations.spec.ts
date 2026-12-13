@@ -32,6 +32,31 @@ describe('ResourceRelationsApi (unit)', () => {
       expect(rest.last?.params).toMatchObject({ page: '1', per_page: '100' });
     });
 
+    it('returns a raw relation array as it is', async () => {
+      const rows = [{ key: 'owner', id: 'rel-1' }];
+      rest.resolveWith(rows);
+
+      expect(await permit.api.resourceRelations.list({ resourceKey: RESOURCE })).toEqual(rows);
+    });
+
+    it.each([
+      ['an object without data', {}],
+      ['a non-array data field', { data: 'owner', total_count: 1, page_count: 1 }],
+      ['a null body', null],
+      ['a text body', 'not a relation list'],
+    ])('rejects %s instead of returning undefined', async (_name, body) => {
+      rest.resolveWith(body);
+
+      const error = await permit.api.resourceRelations
+        .list({ resourceKey: RESOURCE })
+        .catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(PermitApiError);
+      expect((error as PermitApiError).message).toContain(
+        'Listing resource relations returned neither a relation array nor a page of relations',
+      );
+    });
+
     it('forwards page and perPage as wire params', async () => {
       rest.resolveWith({ data: [], total_count: 0, page_count: 0 });
 
