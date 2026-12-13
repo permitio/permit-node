@@ -416,6 +416,13 @@ writes are excluded even if listed; cancellation, invalid configuration and a no
 predicate are not made safe by a retry condition. PDP/OPA authorization POST can retry when enabled.
 Caller-owned retries/redirects remain the caller's responsibility.
 
+The default retry condition retries a response-less error only for `ERR_NETWORK`, `ECONNRESET`,
+`ECONNREFUSED`, `ECONNABORTED`, `ETIMEDOUT`, `EAI_AGAIN`, `EPIPE`, `ENETUNREACH` and
+`EHOSTUNREACH`. 2.7.6 and 2.7.7 retried every response-less error. A host name that does not
+resolve (`ENOTFOUND`), such as a stopped PDP container in Docker Compose, or an error with no code
+now fails on the first attempt. To retry more codes, pass a `retryCondition`, as the README's
+Retry Configuration section shows.
+
 A positive timeout covers failed attempts plus delays; each retry receives the remaining Axios
 timeout. Caller adapters must honor it; arbitrary hooks are not interrupted by a wall-clock timer.
 Per-call timeout `0` disables that timeout instead of falling through to the configured value.
