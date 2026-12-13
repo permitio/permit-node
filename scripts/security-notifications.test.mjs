@@ -122,7 +122,7 @@ function postedData(curlArgs) {
 
 /**
  * Runs a dependency security step in a temporary checkout that holds the scripts it calls and one
- * `report.json` per scan directory.
+ * `report.json` per scan directory. The step also sees the workflow-level environment.
  *
  * @param {{ run: string }} target The parsed step.
  * @param {Record<string, string>} env The step environment.
@@ -132,7 +132,7 @@ function postedData(curlArgs) {
  *   shell result and its directory.
  */
 function runScanStep(target, env, reports) {
-  return runStep(target, env, (cwd) => {
+  return runStep(target, { ...dependencySecurity.env, ...env }, (cwd) => {
     mkdirSync(join(cwd, 'scripts'));
     for (const file of [
       'package.json',
@@ -151,6 +151,7 @@ function runScanStep(target, env, reports) {
 }
 
 const dependencySecurity = workflow('dependency-security.yaml');
+const auditNodes = dependencySecurity.jobs.audit.strategy.matrix.node;
 const notifier = workflow('notify-slack.yaml');
 const scheduled =
   "inputs.artifact-name == '' && " +
@@ -229,7 +230,7 @@ test('the gate job decides the run outcome after the report is delivered', () =>
  */
 function matrixEvidence(status) {
   return Object.fromEntries(
-    dependencySecurity.jobs.audit.strategy.matrix.node.flatMap((node) =>
+    auditNodes.flatMap((node) =>
       ['security-report', 'security-preinstall'].map((kind) => [
         `evidence/dependency-security-${node}/${kind}`,
         status,
@@ -246,6 +247,29 @@ test('a scheduled clean scan fails the gate when Slack rejected the report', () 
   expect(accepted.result.status, accepted.result.stderr).toBe(0);
   const rejected = runScanStep(enforce, { SCHEDULED: 'true', DELIVERY: 'failure' }, clean);
   expect(rejected.result.status, rejected.result.stderr).toBe(1);
+});
+
+test('the report and the gate name the scan directories of every audit matrix leg', () => {
+  const versions = dependencySecurity.env?.SCANNED_NODE_VERSIONS?.split(' ');
+  expect(versions).toEqual(auditNodes);
+});
+
+test('a matrix leg without a scan report is INVALID in the Slack summary and the gate', () => {
+  const missing = `evidence/dependency-security-${auditNodes.at(-1)}/security-report`;
+  const evidence = Object.fromEntries(
+    Object.entries(matrixEvidence('PASS')).filter(([dir]) => dir !== missing),
+  );
+
+  const format = step(dependencySecurity.jobs.report, 'Format the Slack summary');
+  const report = runScanStep(format, { GITHUB_OUTPUT: 'github-output' }, evidence);
+  expect(report.result.status, report.result.stderr).toBe(0);
+  expect(report.result.stdout.split('\n')[0]).toBe('Dependency security: INVALID');
+  expect(report.result.stdout).toContain(`${missing}: did not complete (report.json is missing)`);
+
+  const enforce = step(dependencySecurity.jobs.gate, 'Enforce the scan outcome');
+  const gate = runScanStep(enforce, { SCHEDULED: 'true', DELIVERY: 'success' }, evidence);
+  expect(gate.result.status).toBe(2);
+  expect(gate.result.stderr).toContain(`Cannot read the scan report ${missing}/report.json`);
 });
 
 test('the report is built only for scheduled runs and after the scans finish', () => {

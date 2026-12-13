@@ -16,6 +16,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # The Node versions of jobs.audit.strategy.matrix.node; a test keeps the two lists equal. The
+  # report and the gate name each version's scan directories, so a leg that wrote no report is
+  # INVALID instead of being left out by a glob.
+  SCANNED_NODE_VERSIONS: 22.13.0 24.0.0
+
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
@@ -138,9 +144,14 @@ jobs:
           path: evidence
       - name: Format the Slack summary
         id: format
-        run: >-
-          node scripts/format-security-report.mjs
-          evidence/*/security-report evidence/*/security-preinstall
+        run: |
+          read -r -a versions <<< "$SCANNED_NODE_VERSIONS"
+          dirs=()
+          for version in "${versions[@]}"; do
+            dirs+=("evidence/dependency-security-$version/security-report")
+            dirs+=("evidence/dependency-security-$version/security-preinstall")
+          done
+          node scripts/format-security-report.mjs "${dirs[@]}"
 
   notify:
     name: Slack security report
@@ -189,5 +200,9 @@ jobs:
         run: |
           args=(--gate)
           if [ "$SCHEDULED" = true ]; then args+=(--scheduled "--delivery=$DELIVERY"); fi
-          node scripts/audit-dependencies.mjs "${args[@]}" \
-            evidence/*/security-report evidence/*/security-preinstall
+          read -r -a versions <<< "$SCANNED_NODE_VERSIONS"
+          for version in "${versions[@]}"; do
+            args+=("evidence/dependency-security-$version/security-report")
+            args+=("evidence/dependency-security-$version/security-preinstall")
+          done
+          node scripts/audit-dependencies.mjs "${args[@]}"
