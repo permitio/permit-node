@@ -140,6 +140,11 @@ test.each([
   'zeroassertions',
   'failedcase',
   'stale',
+  'foreignrun',
+  'foreignworkflow',
+  'foreignrepo',
+  'foreigncommit',
+  'foreigntree',
 ])('refuses tampered %s even after run/report hashes are relinked', async (field) => {
   const options = await fixture();
   linkExecution(options, (n) => {
@@ -150,6 +155,13 @@ test.each([
     if (field === 'zeroassertions') n.caseResults[0].assertions = 0;
     if (field === 'failedcase') n.caseResults[0].status = 'FAILED';
     if (field === 'stale') n.pdp.observedAt = '2026-09-01T00:00:00.000Z';
+    if (field === 'foreignrun') n.pdp.ci.runId = '999';
+    if (field === 'foreignworkflow')
+      n.pdp.ci.workflowRef =
+        'permitio/permit-node/.github/workflows/node_sdk_publish.yaml@refs/heads/main';
+    if (field === 'foreignrepo') n.pdp.ci.repository = 'foreign/repo';
+    if (field === 'foreigncommit') n.pdp.ci.commit = 'e'.repeat(40);
+    if (field === 'foreigntree') n.pdp.ci.tree = 'e'.repeat(40);
   });
   expect(() => completeCloudExecution(options)).toThrow('no verified execution credit');
 });
