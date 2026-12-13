@@ -272,20 +272,27 @@ export function parseInventory(result) {
   return [...packages].sort();
 }
 
+const npmPackageName = /^(?:@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/iu;
+
 /**
  * Fetches registry metadata (packuments) once per package name.
  *
  * @param {string} registry Registry base URL, as `pnpm config get registry` prints it.
- * @returns {(name: string) => Promise<object>} Packument lookup; rejects on HTTP or shape errors.
+ * @returns {(name: string) => Promise<object>} Packument lookup; rejects on HTTP or shape errors,
+ *   and on a name that is not an npm package name.
  */
 export function registryPackuments(registry) {
   const base = new URL(registry.endsWith('/') ? registry : `${registry}/`);
   requireValid(['https:', 'http:'].includes(base.protocol), `Unsupported registry ${registry}.`);
   const cache = new Map();
   async function load(name) {
+    requireValid(
+      npmPackageName.test(name),
+      `Registry metadata for ${name} cannot be requested: not an npm package name.`,
+    );
     let response;
     try {
-      response = await fetch(new URL(name.replace('/', '%2f'), base), {
+      response = await fetch(new URL(name.replaceAll('/', '%2f'), base), {
         headers: { accept: 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8' },
         signal: AbortSignal.timeout(60_000),
       });

@@ -353,6 +353,16 @@ test('registry metadata is fetched once per package and failures are explicit', 
   expect(() => registryPackuments('file:///registry')).toThrow(/Unsupported registry/);
 });
 
+test.each(['@scope/pkg/extra', 'a/b', '..', '../secrets', '@scope/', '%2e%2e', ''])(
+  'registry metadata refuses %j before any request',
+  async (name) => {
+    const requests = [];
+    const packument = registryPackuments(await serveRegistry({}, requests));
+    await expect(packument(name)).rejects.toThrow(/not an npm package name/);
+    expect(requests).toEqual([]);
+  },
+);
+
 function vulnerableChild(fields = {}) {
   return {
     id: 'GHSA-child',
