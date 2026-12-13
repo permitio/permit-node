@@ -81,8 +81,10 @@ describe('SDK logging over HTTP (unit)', () => {
       const pdp = await startPdp({ status: 200, body: { allow: true } });
       const output = await captureLogs(child, mode, pdp.url);
       assertLogs(output, mode);
-      expect(output.stdout).toContain('Sending HTTP request: POST allowed');
-      expect(output.stdout).toContain('Received HTTP response: POST allowed, status: 200');
+      expect(output.stdout).toContain(`Sending HTTP request: POST ${pdp.url}/allowed`);
+      expect(output.stdout).toContain(
+        `Received HTTP response: POST ${pdp.url}/allowed, status: 200`,
+      );
       expect(pdp.requests).toHaveLength(1);
       assertPdpRequest(pdp.requests[0], {
         path: '/allowed',

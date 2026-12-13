@@ -15,6 +15,7 @@ import {
   diagnosticStatus,
   diagnosticUrl,
   recordDiagnosticSecrets,
+  withoutShortValues,
 } from '#src/utils/diagnostics';
 
 import {
@@ -44,6 +45,30 @@ export function isWholeMilliseconds(value: unknown): value is number {
   return (
     typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_147_483_647
   );
+}
+
+/** Axios's rule: a URL with a scheme, or starting with `//`, is not joined to the base URL. */
+const absoluteUrl = /^(?:[a-z][a-z\d+.-]*:)?\/\//iu;
+
+/**
+ * Builds the URL a debug or retry line shows: a relative URL after the base URL it goes to, joined
+ * as Axios joins them. The base URL is configuration, such as the PDP address, so short request
+ * values are left in it; credentials and longer request values are removed from both parts.
+ *
+ * @param url - The request URL, absolute or relative.
+ * @param baseURL - The base URL Axios joins a relative URL to, if any.
+ * @param privacy - Secrets collected for the request.
+ * @returns A bounded URL without user information, query or fragment; empty when both are absent.
+ */
+function loggedUrl(
+  url: string | undefined,
+  baseURL: string | undefined,
+  privacy: ReturnType<typeof diagnosticRequestSecrets>,
+): string {
+  const path = diagnosticUrl(url, privacy);
+  if (!baseURL || (url !== undefined && absoluteUrl.test(url))) return path ?? '';
+  const base = diagnosticUrl(baseURL, withoutShortValues(privacy)) ?? '';
+  return path ? `${base.replace(/\/+$/u, '')}/${path.replace(/^\/+/u, '')}` : base;
 }
 
 function throwIfCancelled(config: InternalAxiosRequestConfig): void {
@@ -111,7 +136,13 @@ async function dispatch(
   const requestPrivacy = () =>
     (privacy ??= diagnosticRequestSecrets({ config: forward }, callerHeaders));
   let safeUrl: string | undefined;
-  const requestUrl = () => (safeUrl ??= diagnosticUrl(forward.url, requestPrivacy()) ?? '');
+  // An SDK base URL, such as the PDP's, prevails over the caller's default one.
+  const requestUrl = () =>
+    (safeUrl ??= loggedUrl(
+      forward.url,
+      forward.baseURL ?? options.caller.defaults.baseURL,
+      requestPrivacy(),
+    ));
   const debug = options.logger.isLevelEnabled('debug');
   const started = performance.now();
   const method = (forward.method ?? 'GET').toUpperCase();

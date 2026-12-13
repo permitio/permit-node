@@ -409,7 +409,10 @@ test('isolates SDK logging without intercepting the caller direct request', asyn
 });
 
 /** An owned transport over a caller that answers 200, with its debug lines captured. */
-function debugTransport(callerDefaults: Parameters<typeof axios.create>[0] = {}) {
+function debugTransport(
+  callerDefaults: Parameters<typeof axios.create>[0] = {},
+  defaults: { baseURL?: string } = {},
+) {
   const lines: string[] = [];
   const caller = axios.create({ ...callerDefaults, adapter: async (config) => success(config) });
   const client = createOwnedTransport({
@@ -417,6 +420,7 @@ function debugTransport(callerDefaults: Parameters<typeof axios.create>[0] = {})
     logger: pino({ level: 'debug' }, { write: (line: string) => lines.push(line) }),
     retry: resolveRetryConfig(false),
     name: 'test',
+    defaults,
   });
   const messages = () => lines.map((line) => (JSON.parse(line) as { msg: string }).msg);
   return { client, lines, messages };
@@ -434,18 +438,49 @@ test('PER-16493: debug lines show an absolute URL without user info or query', a
   }
 });
 
-test('PER-16493: debug lines keep a path @, without base URL credentials or params', async () => {
+test('PER-16493: debug lines show where a relative path goes, an @ in its path kept', async () => {
   const { client, lines, messages } = debugTransport({
     baseURL: 'http://user:password@pdp.example.com:7766/',
   });
   await client.get('/users/a@example.com/x', { params: { sig: 'query-secret' } });
   expect(messages()).toEqual([
-    'Sending HTTP request: GET /users/a@example.com/x',
-    'Received HTTP response: GET /users/a@example.com/x, status: 200',
+    'Sending HTTP request: GET http://pdp.example.com:7766/users/a@example.com/x',
+    'Received HTTP response: GET http://pdp.example.com:7766/users/a@example.com/x, status: 200',
   ]);
   for (const secret of ['user:', 'password', 'query-secret']) {
     expect(lines.join('')).not.toContain(secret);
   }
+});
+
+test('PER-16493: debug lines do not join an absolute URL to the caller base URL', async () => {
+  const { client, messages } = debugTransport({ baseURL: 'http://caller.example.com/' });
+  await client.get('https://api.example.com/v2/users');
+  expect(messages()[0]).toBe('Sending HTTP request: GET https://api.example.com/v2/users');
+});
+
+test('PER-16493: PDP debug lines show the SDK base URL the request goes to', async () => {
+  const { client, messages } = debugTransport(
+    { baseURL: 'http://caller.example.com/' },
+    { baseURL: 'http://pdp.example.com:7766/pdp/' },
+  );
+  // A short request value is removed only from the path: the base URL is configuration.
+  await client.post('allowed', JSON.stringify({ user: { key: 'pdp' } }));
+  expect(messages()).toEqual([
+    'Sending HTTP request: POST http://pdp.example.com:7766/pdp/allowed',
+    'Received HTTP response: POST http://pdp.example.com:7766/pdp/allowed, status: 200',
+  ]);
+});
+
+test('PER-16493: debug lines remove a longer request value from the base URL', async () => {
+  const { client, lines, messages } = debugTransport(
+    {},
+    { baseURL: 'http://pdp.example.com:7766/tenant-secret/' },
+  );
+  await client.post('allowed', JSON.stringify({ tenant: 'tenant-secret' }));
+  expect(messages()[0]).toBe(
+    'Sending HTTP request: POST http://pdp.example.com:7766/[REDACTED]/allowed',
+  );
+  expect(lines.join('')).not.toContain('tenant-secret');
 });
 
 test('PER-16493: debug lines do not run the params serializer', async () => {

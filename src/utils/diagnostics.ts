@@ -143,8 +143,13 @@ function collectedSecrets(context: SecretContext): Readonly<CollectedSecrets> {
   return 'complete' in context ? context : { values: [...context], tokens: [], complete: true };
 }
 
-/** Credentials and longer request values: what configuration and a transport's own text lose. */
-function withoutShortValues(context: SecretContext): SecretContext {
+/**
+ * Keeps credentials and longer request values: what configuration and a transport's own text lose.
+ *
+ * @param context - Secrets collected for a request.
+ * @returns The same secrets without request values shorter than 8 characters.
+ */
+export function withoutShortValues(context: SecretContext): SecretContext {
   return 'complete' in context ? { ...context, tokens: [] } : context;
 }
 
