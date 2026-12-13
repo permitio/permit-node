@@ -101,7 +101,6 @@ test('tooling updates group ahead of the runtime and development groups', () => 
       expect(groupFor(npm, { name, update: level, type: 'development' }), name).toBe('tooling');
     }
   }
-  expect(groupFor(npm, { name: 'typescript', update: 'minor' })).toBe('tooling');
   expect(groupFor(npm, { name: 'axios', update: 'patch' })).toBe('runtime-dependencies');
   expect(groupFor(npm, { name: 'esbuild', update: 'minor', type: 'development' })).toBe(
     'development-dependencies',
@@ -110,6 +109,12 @@ test('tooling updates group ahead of the runtime and development groups', () => 
   const manifests = ['package.json', 'tools/compiler/package.json'].map((path) =>
     JSON.parse(readFileSync(join(root, path), 'utf8')),
   );
+  // The private docs compiler declares production dependencies, yet ships nothing at runtime.
+  for (const name of Object.keys(manifests[1].dependencies)) {
+    for (const level of ['minor', 'patch']) {
+      expect(groupFor(npm, { name, update: level }), `tools/compiler ${name}`).toBe('tooling');
+    }
+  }
   const declared = new Set(
     manifests.flatMap((manifest) =>
       Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }),

@@ -35,10 +35,12 @@ updates:
       prefix-development: deps-dev
     groups:
       # @vitest/coverage-v8 requires the exact vitest version, so they update together.
+      # tools/compiler lists typedoc under dependencies, but the SDK does not ship it.
       tooling:
         update-types: [minor, patch]
         patterns:
           - typescript
+          - typedoc
           - oxlint
           - oxfmt
           - vitest

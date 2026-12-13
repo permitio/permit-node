@@ -235,8 +235,8 @@ example `axios@1.22.1`, never a bare package name) to `minimumReleaseAgeExclude`
 file that installs it, with a comment giving the date it turns 7 days old. Remove the entry once
 that date has passed. Never lower `minimumReleaseAge` instead.
 
-Dependabot groups minor and patch updates: tooling first (TypeScript, Oxlint, Oxfmt, Vitest and
-prek), then runtime and development dependencies. Security updates form one group per entry, and
+Dependabot groups minor and patch updates: tooling first (TypeScript, TypeDoc, Oxlint, Oxfmt,
+Vitest and prek), then runtime and development dependencies. Security updates form one group per entry, and
 each major update opens its own pull request. It uses `increase`, waits seven days (fourteen for
 majors), and prefixes commits with `deps` (`deps-dev` for development dependencies). Its published
 support matrix currently lists pnpm through version 10; pnpm 12 lock updates are not yet verified.
