@@ -1588,9 +1588,9 @@
       ],
       "rules": { "unicorn/prefer-string-replace-all": "off" }
     },
-    // PER-20915: 3 existing warnings.
+    // PER-20915: 1 existing warning.
     {
-      "files": ["src/tests/unit/api/api-errors.spec.ts", "src/tests/unit/config-token.spec.ts"],
+      "files": ["src/tests/unit/api/api-errors.spec.ts"],
       "rules": { "unicorn/prefer-structured-clone": "off" }
     },
     // PER-20915: 1 existing warning.

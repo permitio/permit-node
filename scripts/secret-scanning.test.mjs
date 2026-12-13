@@ -163,7 +163,7 @@ test(
   { timeout: hookTimeout },
   () => {
     const canaries = git(root, 'grep', '--files-with-matches', 'permit_key_').trim().split('\n');
-    expect(canaries).toContain('src/tests/unit/config-token.spec.ts');
+    expect(canaries).toContain('src/config.test.ts');
     const directory = repository([...hookFiles, ...canaries, 'api-coverage/baseline.json']);
 
     const { status, output, fingerprints } = runGitleaksHook(directory);

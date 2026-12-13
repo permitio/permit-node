@@ -1,6 +1,7 @@
 import { inspect } from 'node:util';
 
 import axios, { type AxiosError } from 'axios';
+import pino from 'pino';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { ApiContext } from '#src/api/context';
@@ -427,6 +428,82 @@ test('prevents mutation from changing REST, PDP or OPA credentials', async () =>
   expect(await permit.check('alice', 'read', 'doc', {}, { useOpa: true })).toBe(true);
   for (const request of [rest.last, pdp.last, opa.last]) {
     expect(request?.headers['Authorization']).toBe('Bearer original');
+  }
+});
+
+const tokenCanary = 'permit_key_config_token_canary';
+
+test('keeps the token readable but redacts it from inspect and JSON', () => {
+  const permit = new Permit({ token: tokenCanary, log: { level: 'silent' } });
+  expect(permit.config.token).toBe(tokenCanary);
+  const serialized = JSON.stringify(permit.config);
+  expect(serialized).not.toContain(tokenCanary);
+  expect(JSON.parse(serialized)).toMatchObject({
+    token: '[REDACTED]',
+    pdp: 'http://localhost:7766',
+  });
+  for (const target of [permit, permit.api]) {
+    const json = JSON.stringify(target);
+    expect(json).not.toContain(tokenCanary);
+    expect(json).toContain('"token":"[REDACTED]"');
+    expect(json).toContain('"accessToken":"[REDACTED]"');
+  }
+  expect(inspect(permit.config)).toContain("token: '[REDACTED]'");
+  for (const options of [{}, { depth: Infinity }, { depth: Infinity, showHidden: true }]) {
+    expect(inspect(permit, options)).not.toContain(tokenCanary);
+    expect(inspect(permit.api.users, options)).not.toContain(tokenCanary);
+  }
+});
+
+test('keeps the token in a spread copy used to construct a new client', () => {
+  const permit = new Permit({ token: tokenCanary, log: { level: 'silent' } });
+  const copy = { ...permit.config };
+  expect(copy.token).toBe(tokenCanary);
+  expect(Object.keys(copy)).not.toContain('toJSON');
+  const next = new Permit({ ...permit.config, pdp: 'http://127.0.0.1:7000' });
+  expect(next.config.token).toBe(tokenCanary);
+  expect(inspect(next)).not.toContain(tokenCanary);
+  expect(JSON.stringify(next)).not.toContain(tokenCanary);
+});
+
+test('rejects the redacted placeholder that a JSON round-trip of the configuration carries', () => {
+  const permit = new Permit({ token: tokenCanary, log: { level: 'silent' } });
+  const serialized = JSON.stringify(permit.config);
+  const parsed: unknown = JSON.parse(serialized);
+  const { apiContext: _apiContext, ...settings } = parsed as Record<string, unknown>;
+  for (const options of [parsed, settings]) {
+    let failure: unknown;
+    try {
+      Reflect.construct(Permit, [options]);
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(TypeError);
+    expect(failure).toHaveProperty(
+      'message',
+      'Invalid token: a redacted placeholder was passed; pass the API key.',
+    );
+  }
+});
+
+// Only util.inspect() and JSON.stringify() redact. Pino reads a merge object's and child
+// bindings' own properties, so it prints the key; changing that must be a deliberate decision.
+test('prints the token when the configuration is a pino merge object or child bindings', () => {
+  const permit = new Permit({ token: tokenCanary, log: { level: 'silent' } });
+  const lines: string[] = [];
+  const logger = pino(
+    { level: 'info' },
+    {
+      write(line: string) {
+        lines.push(line);
+      },
+    },
+  );
+  logger.info(permit.config, 'merge object');
+  logger.child(permit.config).info('child bindings');
+  expect(lines).toHaveLength(2);
+  for (const line of lines) {
+    expect(JSON.parse(line)).toMatchObject({ token: tokenCanary });
   }
 });
 
