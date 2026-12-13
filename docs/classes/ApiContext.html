@@ -114,7 +114,10 @@
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="_saveapikeyaccessiblescope-1"><span class="tsd-kind-call-signature">_saveApiKeyAccessibleScope</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">org</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">project</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">environment</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#_saveapikeyaccessiblescope-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Records validated API-key permissions for internal SDK use.</p>
+<div class="tsd-comment tsd-typography"><p>Seeds the API key's known permissions, so a client given this context as <code>apiContext</code> skips
+the scope lookup, and so a context can be selected before it is passed. The SDK trusts these
+permissions without checking them against the key; the API refuses requests outside the key's
+real scope.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>

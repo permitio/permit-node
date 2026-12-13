@@ -13,7 +13,7 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>The RoleAssignmentsApi class provides methods for interacting with Role Assignments.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="1463">
+<section class="tsd-panel tsd-hierarchy" data-refl="1466">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">BaseFactsPermitAPI</span>
@@ -207,7 +207,8 @@ context level.</p>
 <li><span><span class="tsd-kind-parameter">params</span>: <a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a></span>
 <div class="tsd-comment tsd-typography"><p>The filters and pagination options for listing role assignments.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/ReturnListRoleAssignments.html" class="tsd-signature-type tsd-kind-type-alias">ReturnListRoleAssignments</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves with an array of role assignments.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/ReturnListRoleAssignments.html" class="tsd-signature-type tsd-kind-type-alias">ReturnListRoleAssignments</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>Plain role assignment rows, or detailed rows when <code>detailed</code> is true; when
+<code>includeTotalCount</code> is true, the counted page of those rows instead.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
@@ -291,7 +292,11 @@ Set to null to wait indefinitely.</p>
 <li>'fail': Respond with 424 status code when data update did not apply within the timeout period</li>
 </ul>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">this</span></h4><aside class="tsd-sources">
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">this</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-14">Throws<a href="#throws-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>TypeError When <code>timeout</code> is neither null nor a finite nonnegative number.</p>
+</div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IRoleAssignmentsApi.html">IRoleAssignmentsApi</a>.<a href="../interfaces/IRoleAssignmentsApi.html#waitforsync">waitForSync</a></p>
 <p>Inherited from BaseFactsPermitAPI.waitForSync</p></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">

@@ -177,7 +177,9 @@ deployment variables before construction. Base URLs cannot contain literal query
 fragment (`#`) components, even empty trailing delimiters. Remove those components rather than
 expecting the SDK to strip them. Base URLs must start with `http://` or `https://` (any case) and
 contain no backslash. Write `http://host` rather than `http:/host`, `http:\\host` or `https:host`:
-the URL parser accepts those spellings, but Axios refuses to send them. Existing path prefixes and
+the URL parser accepts those spellings, but Axios refuses to send them. Base URLs also cannot
+contain whitespace or control characters. 2.x dropped a tab, CR or LF, so a `PERMIT_PDP_URL` read
+from a file that ends in a newline worked; trim such values. Existing path prefixes and
 encoded path characters such as `%3F` and `%23` remain supported, including existing environment
 URL defaults. Logger levels, booleans, timeout and retry values are checked. `timeout` must be
 whole milliseconds from 0 to 2147483647: Axios truncated a fraction such as `0.5` to `0`, which
@@ -272,13 +274,15 @@ try {
 ```
 
 With `throwOnError: false`, check failure returns `false`, bulk failure returns one `false` per
-input rather than `[]`, permissions return `{}`, and all-tenants return `[]`. These are denial
+input rather than `[]`, permissions return `{}`, and `checkAllTenants()` returns `[]` where 2.x
+always rejected; it has no per-call options and follows the SDK setting. These are denial
 fallbacks, not proof a policy denied a healthy request. New discovery exceptions are covered in N3.
 A per-call `timeout` that is not whole milliseconds from 0 to 2147483647, such as `0.5`, rejects
 with `PermitError` before any request in either mode. A `bulkCheck()` slot without a string
 `action` and a string or object `user` and `resource`, such as a hole, `null`, a primitive or
 `{}`, rejects with `PermitError` before any request in throwing mode, and denies every position
 otherwise. Its message is `permit.bulkCheck() requires a check object at every array position`.
+A `checks` value that is not an array rejects with `PermitError` in either mode.
 
 ### E2 — REST and scope error snapshots
 
@@ -411,6 +415,13 @@ counts retries after the initial attempt. SDK REST POST/PATCH
 writes are excluded even if listed; cancellation, invalid configuration and a non-boolean custom
 predicate are not made safe by a retry condition. PDP/OPA authorization POST can retry when enabled.
 Caller-owned retries/redirects remain the caller's responsibility.
+
+The default retry condition retries a response-less error only for `ERR_NETWORK`, `ECONNRESET`,
+`ECONNREFUSED`, `ECONNABORTED`, `ETIMEDOUT`, `EAI_AGAIN`, `EPIPE`, `ENETUNREACH` and
+`EHOSTUNREACH`. 2.7.6 and 2.7.7 retried every response-less error. A host name that does not
+resolve (`ENOTFOUND`), such as a stopped PDP container in Docker Compose, or an error with no code
+now fails on the first attempt. To retry more codes, pass a `retryCondition`, as the README's
+Retry Configuration section shows.
 
 A positive timeout covers failed attempts plus delays; each retry receives the remaining Axios
 timeout. Caller adapters must honor it; arbitrary hooks are not interrupted by a wall-clock timer.

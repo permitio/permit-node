@@ -25,14 +25,15 @@ pnpm check:release-evidence \
   --baseline /path/to/released-permitio-2.7.5.tgz \
   --candidate-lock /path/to/candidate-consumer/pnpm-lock.yaml \
   --baseline-lock /path/to/baseline-consumer/pnpm-lock.yaml \
-  --cloud-locks /path/to/received-cloud-artifacts
+  --cloud /path/to/node-cloud-final
 ```
 
-The cloud-lock directory contains `candidate-cloud-NODE/consumer-lock.yaml` for each reviewed
-Node version. The checker hashes those actual bytes; a supplied digest cannot replace the file.
-It independently reads trusted GitHub Actions identity and required job results from its
-environment.
-A run label or producer boolean cannot create hosted identity.
+The cloud directory is the received `node-cloud-final` artifact. For each reviewed Node version,
+`candidate-cloud-NODE` holds the completed `run.json`, `native.json` and `consumer-lock.yaml`.
+Each hosted run in the payload must equal its received `run.json`, and its native report and
+consumer lock hashes must match the received bytes; a supplied digest cannot replace a file.
+The checker independently reads trusted GitHub Actions identity and required job results from its
+environment. A run label or producer boolean cannot create hosted identity.
 
 The checker bounds archive/file sizes, member paths/types, duplicates and inspection duration. It
 rebuilds and packs clean source with lifecycle scripts disabled, then requires exact candidate
@@ -41,8 +42,10 @@ released permitio 2.7.5 against the reviewed npm SHA256 and official SHA512 inte
 locks, extracts the public SDK inventory, and checks committed source decisions, catalog and scope.
 
 Output defaults to ignored `coverage/release-evidence/report.json`; use `--output DIRECTORY` to
-select another destination. Rejected producer errors, filesystem diagnostics and identifiers are
-not copied into the public result.
+select another destination. A failed input check is reported, and printed, with its fixed message,
+such as an unclean checkout, a missing input file or a baseline that differs from the reviewed
+release. Rejected producer errors, filesystem diagnostics, paths and identifiers are not copied
+into the public result.
 
 ## One public payload: schema 2
 
@@ -94,11 +97,11 @@ case cannot substitute for persisted role assignments. Async setup or task ackno
 substitute for both actual terminal tasks and independent target/policy readback.
 
 The matrix retains Node 22.13.0 and 24.0.0 floors and current Node 22, 24, 26 entries. Each
-local cell
-binds actual container image digest and reviewed resolution date. Current resolution must be
-independently refreshed within 24 hours; historical pinned metadata stays valid. One execution can
-cover both roles only when both reviewed digest and date match. Different dates require distinct
-role observations even if digest matches. Old evidence must never be relabeled as freshly resolved.
+local cell binds actual container image digest and reviewed resolution date. A resolution date is
+a UTC calendar date, so current-image evidence validates only on the UTC date recorded as its
+`resolvedAt`; historical pinned metadata stays valid. One execution can cover both roles only when
+both reviewed digest and date match. Different dates require distinct role observations even if
+digest matches. Old evidence must never be relabeled as freshly resolved.
 
 Each hosted Node cell requires all four cloud phases/cases and both installed ESM/CommonJS entries
 against the public cloud origin: check, bulkCheck, getAuthorizedUsers and getUserPermissions.
@@ -156,10 +159,12 @@ positions. Missing required inputs also return 2.
 `nodeReleaseReady` and `releaseReady` are computed for the adopted Node scope only. Shared five-SDK
 acceptance stays UNAVAILABLE. Curtain Call stays blocked on the shared contract and UI (PER-16430,
 PER-16431) and bulk counts stay owner-deferred (PER-9298), both kept separate. Required
-user-attribute backend rollout PER-16954 remains UNAVAILABLE until independently verified adoption.
-Actual local evidence handoff remains an owner decision; no upload/release-asset channel is selected
-here. PR cloud fixture checks can succeed independently, while publication requires the complete
-Node validator inputs and rollout evidence. No manual boolean or producer claim waives those gates.
+user-attribute backend rollout PER-16954 stays UNAVAILABLE until a reviewed change sets its status
+to VERIFIED in `node-acceptance.json` after the owner confirms the rollout; the checker does not
+verify the rollout itself. Actual local evidence handoff remains an owner decision; no
+upload/release-asset channel is selected here. PR cloud fixture checks can succeed independently,
+while publication requires the complete Node validator inputs and that committed dependency
+status. No producer field or evidence boolean waives those gates.
 
 This is a validator, not remote attestation. Unsigned hashes bind supplied bytes without proving
 genuine execution. Producers, their real assertions, native reports and ownership cleanup require

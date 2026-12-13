@@ -37,6 +37,8 @@ enabling it would apply those keys to every worktree, so the installer stops bef
 anything. Move those keys to `$GIT_COMMON_DIR/config.worktree` as described under
 CONFIGURATION FILE in git-worktree(1), then rerun `pnpm hooks:install`. A failed shim
 installation leaves the existing hook selection intact. Repeated installation is safe.
+Rerun `pnpm hooks:install` after a prek update: the installed hook names the exact prek binary in
+`node_modules`, and once an install removes that version, the hook falls back to `prek` on PATH.
 Tool versions are pinned in the pnpm lockfile; Dependabot groups updates with a seven-day delay.
 The remote zizmor, actionlint, gitleaks and typos prek hooks use frozen commit hashes, which
 Dependabot does not update; review their updates with
@@ -103,9 +105,10 @@ base branch with `pnpm coverage` and `pnpm check:changed-coverage --base origin/
 omission decisions. `pnpm check:api-drift` also compares current public schema documentation with
 the pinned snapshots; it makes no backend operation calls. Reports distinguish local integrity,
 coverage gaps, the unavailable shared parity target and unmeasured backend behavior. A failed
-check lists each difference from `api-coverage/baseline.json`; removing a public method, type or
-class is labelled BREAKING and belongs only in a major release. See
-[the evidence guide][inventory] before changing a baseline or exclusion.
+check lists each difference from `api-coverage/baseline.json`. Removing a package export or public
+method, or removing or changing a public overload or a member of an exported interface or enum, is
+labelled BREAKING and belongs only in a major release. See [the evidence guide][inventory] before
+changing a baseline or exclusion.
 
 ## Documentation and changes
 
@@ -115,7 +118,8 @@ Markdown edit it reflects: the reference copies README and the files it links in
 Keep generated documentation out of unrelated changes. The reference leaves out source file
 locations, so every checkout builds the same files and moving code needs no regeneration.
 Use `pnpm run docs -- --out /absolute/output/path` to inspect output without replacing tracked docs.
-Generation fails on missing root method contracts, API group navigation/member links and broken
+Generation fails on TypeDoc warnings, including an exported type that references one the root does
+not export, and on missing root method contracts, API group navigation/member links and broken
 local files, fragments or media assets. `pnpm run check:docs` checks an existing output tree;
 pass an absolute output directory to check a preview. These checks do not fetch external links
 or publish the reference. Root API exports determine the grouped interface inventory.
@@ -169,8 +173,9 @@ failure, publish skipped. <run URL>`. In those workflows only that job reads the
 secret receives one line when the `CI` aggregate fails on a push to `main` and when the scheduled
 API contract drift check fails. The dependency security report and the weekly security digest
 (`security-digest.yaml`: open Dependabot pull requests, flagging those open 14 days or more, and
-the last scan run) go to the separate `SECURITY_SLACK_WEBHOOK_URL` secret. With a secret unset,
-the run logs a notice and posts nothing.
+the PASS, FAIL or INVALID status of the report the last completed scan on `main` saved) go to the
+separate `SECURITY_SLACK_WEBHOOK_URL` secret. With a secret unset, the run logs a notice and posts
+nothing.
 
 ## Dependency security
 
@@ -217,8 +222,9 @@ scanner suppression files to the repository.
 CI requires these checks on Node 22.13 and 24.0. The Monday and Thursday schedule and manual
 dispatch publish downloadable evidence and post one report to `SECURITY_SLACK_WEBHOOK_URL`;
 repository maintainers review failed runs. On those runs findings pass only after Slack accepted
-the report, so without the secret they still fail, and an INVALID scan always fails. PR and
-release runs fail on fixable HIGH/CRITICAL findings directly.
+the report, so without the secret they still fail. A post that Slack rejected fails the run even
+when the scan is clean, and an INVALID scan always fails. PR and release runs fail on fixable
+HIGH/CRITICAL findings directly.
 The shared candidate security jobs scan the same versioned archive as the packed consumer jobs.
 Failed, skipped, cancelled or missing candidate gates prevent the publisher from running.
 npm Trusted Publishing requires Node >=22.14.0 and npm >=11.5.1; the release job validates
@@ -233,8 +239,8 @@ example `axios@1.22.1`, never a bare package name) to `minimumReleaseAgeExclude`
 file that installs it, with a comment giving the date it turns 7 days old. Remove the entry once
 that date has passed. Never lower `minimumReleaseAge` instead.
 
-Dependabot groups minor and patch updates: tooling first (TypeScript, Oxlint, Oxfmt, Vitest and
-prek), then runtime and development dependencies. Security updates form one group per entry, and
+Dependabot groups minor and patch updates: tooling first (TypeScript, TypeDoc, Oxlint, Oxfmt,
+Vitest and prek), then runtime and development dependencies. Security updates form one group per entry, and
 each major update opens its own pull request. It uses `increase`, waits seven days (fourteen for
 majors), and prefixes commits with `deps` (`deps-dev` for development dependencies). Its published
 support matrix currently lists pnpm through version 10; pnpm 12 lock updates are not yet verified.
@@ -278,6 +284,8 @@ The trusted cloud aggregate separately requires all five reviewed Node runtimes,
 entries,
 all four published PDP operations and verified owned cleanup. Forks and Dependabot cannot execute
 trusted cloud setup. A successful PR cloud run does not establish publication readiness.
+"Re-run failed jobs" reuses the earlier attempt's passing cloud cells only while they are less
+than 24 hours old; after that, `SDK cloud required checks` refuses them, so re-run all jobs.
 
 The publisher receives the archive from the same workflow run. Its SHA-256, metadata and committed
 source identity must match before npm executes. The tagged commit must also be on `main`, and every
@@ -299,11 +307,13 @@ and runs only after the publication acceptance blockers above are cleared:
    Keep the name `production`, because the npm Trusted Publisher binds it.
 2. Add a tag ruleset, "Release tags", on `refs/tags/[0-9]*` and `refs/tags/v[0-9]*` that restricts
    creation, update and deletion. Only repository administrators bypass it.
-3. Make the `CI` aggregate a required status check on the default branch, bound to the GitHub
-   Actions app (integration ID 15368). Add it only after the ruleset's admin bypass is
-   pull-request-only, never to a ruleset with an always bypass. Change only the required-check list;
-   keep every other rule and setting of the ruleset (strict checks, bypass mode, approvals, thread
-   resolution).
+3. Make the `CI` aggregate a required status check on the default branch. First see a successful
+   `CI` check run from the GitHub Actions app (integration ID 15368) on a fork pull request and on
+   a same-repository pull request. Then add `CI`, bound to that app, to the required-status-check
+   rule of the `main2` ruleset, which has no bypass actors. Never add it to a ruleset with an
+   always bypass, such as `main`. Change only the required-check list; keep every other rule and
+   setting of `main2` (strict checks, no bypass actors, approvals, thread resolution). Then confirm
+   that a pull request whose `CI` check is missing or failing cannot merge.
 
 Before an authorized release, an npm package owner must verify that the active Trusted Publisher
 binds `permitio/permit-node`, `node_sdk_publish.yaml` and `production`, with publication permission
@@ -325,6 +335,6 @@ prerelease identifier is anything else, or the chosen tag, or a release in the s
 already points at a newer release. Changing that choice is a maintainer decision made in the
 policy code, not a workaround in the workflow.
 
-[generation]: https://github.com/permitio/permit-node/blob/097f8e37008e/openapi/README.md
-[inventory]: https://github.com/permitio/permit-node/blob/097f8e37008e/api-coverage/README.md
-[rules]: https://github.com/permitio/permit-node/blob/097f8e37008e/AGENTS.md
+[generation]: https://github.com/permitio/permit-node/blob/main/openapi/README.md
+[inventory]: https://github.com/permitio/permit-node/blob/main/api-coverage/README.md
+[rules]: https://github.com/permitio/permit-node/blob/main/AGENTS.md
