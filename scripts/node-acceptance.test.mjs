@@ -5,10 +5,10 @@ import { digest } from '#scripts/api-contracts.mjs';
 import {
   NODE_DEFERRALS,
   readNodeAcceptance,
-  ReleaseInputError,
   trustedCloudIdentity,
   validateNodeAcceptance,
 } from '#scripts/node-acceptance.mjs';
+import { ReleaseInputError } from '#scripts/release-input-error.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const fixture = () => JSON.parse(readFileSync(resolve(root, 'api-coverage/node-acceptance.json')));

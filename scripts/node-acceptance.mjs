@@ -2,11 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { digest } from '#scripts/api-contracts.mjs';
-
-/** A failed release input check whose fixed message names no path, value or secret. */
-export class ReleaseInputError extends Error {
-  name = 'ReleaseInputError';
-}
+import { ReleaseInputError } from '#scripts/release-input-error.mjs';
 
 const workflowRefPattern =
   /^permitio\/permit-node\/\.github\/workflows\/(?:ci\.yaml|node_sdk_publish\.yaml)@refs\//u;

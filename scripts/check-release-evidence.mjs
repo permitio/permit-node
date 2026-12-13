@@ -18,9 +18,9 @@ import { inspectReleaseArchive } from '#scripts/release-artifact.mjs';
 import {
   NODE_DEFERRALS,
   readNodeAcceptance,
-  ReleaseInputError,
   trustedCloudIdentity,
 } from '#scripts/node-acceptance.mjs';
+import { ReleaseInputError } from '#scripts/release-input-error.mjs';
 
 export { inspectReleaseArchive } from '#scripts/release-artifact.mjs';
 

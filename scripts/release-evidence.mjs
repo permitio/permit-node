@@ -12,9 +12,9 @@ import {
   CLOUD_ORIGIN,
   CLOUD_CONTRACT_SHA256,
   NODE_DEFERRALS,
-  ReleaseInputError,
   validateNodeAcceptance,
 } from '#scripts/node-acceptance.mjs';
+import { ReleaseInputError } from '#scripts/release-input-error.mjs';
 
 const statuses = ['PASSED', 'FAILED', 'INVALID', 'NOT_RUN'];
 const levels = ['package', 'wire', 'mock-pdp', 'api', 'pdp'];
