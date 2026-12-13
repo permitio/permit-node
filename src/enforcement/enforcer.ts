@@ -227,7 +227,8 @@ export interface IEnforcer {
   ): Promise<IAuthorizedUsersResult>;
 
   /**
-   * Queries container PDP role-derived tenants; an unavailable endpoint always rejects.
+   * Queries container PDP role-derived tenants; an unavailable endpoint (HTTP 404, 405 or 501)
+   * always rejects.
    *
    * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
    */
@@ -549,8 +550,9 @@ export class Enforcer implements IEnforcer {
    * @returns All tenants, or [] on operational failure in explicit non-throwing mode.
    * @throws {PermitError} For unsupported OPA regardless of policy; for non-JSON input in throwing
    *   mode.
-   * @throws {PermitPDPStatusError} If the endpoint is unavailable (including cloud PDPs), even
-   *   in non-throwing mode; also on rejected or malformed responses in throwing mode.
+   * @throws {PermitPDPStatusError} If the endpoint is unavailable (HTTP 404, 405 or 501,
+   *   including cloud PDPs), even in non-throwing mode; also on other rejected or malformed
+   *   responses in throwing mode.
    * @throws {PermitConnectionError} On operational failure in throwing mode.
    */
   public async getUserTenants(
@@ -565,7 +567,8 @@ export class Enforcer implements IEnforcer {
     return await this.getUserTenantsWithExceptions(user, context, config).catch(
       (error: unknown) => {
         if (
-          (error instanceof PermitPDPStatusError && error.statusCode === 404) ||
+          (error instanceof PermitPDPStatusError &&
+            [404, 405, 501].includes(error.statusCode ?? 0)) ||
           (config.throwOnError ?? this.config.throwOnError)
         ) {
           throw error;
@@ -1165,8 +1168,8 @@ export class Enforcer implements IEnforcer {
           ? `Permit.getLocalRoleAssignments() endpoint /local/role_assignments is unavailable ` +
             `(status ${status}). Configure a compatible Permit container PDP; the cloud PDP ` +
             'contract does not publish this endpoint.'
-          : method === 'getUserTenants' && status === 404
-            ? 'Permit.getUserTenants() endpoint /user-tenants is unavailable (status 404). ' +
+          : method === 'getUserTenants' && (status === 404 || status === 405 || status === 501)
+            ? `Permit.getUserTenants() endpoint /user-tenants is unavailable (status ${status}). ` +
               'Configure a compatible Permit container PDP; the cloud PDP contract does not ' +
               'publish this endpoint.'
             : malformedBody

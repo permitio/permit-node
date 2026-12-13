@@ -388,8 +388,8 @@ whole response. A resource type or `type:key` string follows the same tenant def
 `getUserTenants(user, context?, config?)` queries `/user-tenants` on a compatible container PDP.
 It returns role-derived tenant details; membership without a relevant role does not establish a
 positive result. Missing tenant attributes default to `{}`. The cloud PDP contract does not publish
-this endpoint, and no cloud runtime support is claimed. HTTP 404 raises an actionable capability
-error regardless of `throwOnError`; it does not guess which PDP host is configured.
+this endpoint, and no cloud runtime support is claimed. HTTP 404, 405 or 501 raises an actionable
+capability error regardless of `throwOnError`; it does not guess which PDP host is configured.
 
 `filterObjects(user, action, objects, context?, config?)` performs one supported bulk check and
 returns the authorized original objects in input order, preserving duplicates, extra fields and

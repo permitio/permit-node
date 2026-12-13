@@ -588,10 +588,10 @@ individual-PDP refresh API. Do not treat acknowledgements as synchronization gua
 
 Permission context uses the fifth `getUserPermissions()` config argument. `getAuthorizedUsers()`
 returns a validated full envelope for container/cloud PDP contracts. `getUserTenants()` is container
-role-derived tenant discovery, not general membership or a cloud endpoint. An unavailable 404 always
-rejects with actionable status, including non-throwing mode. New discovery/filter `useOpa` always
-rejects. Other operational failures follow their documented error policy: normalized empty
-authorized-user envelope, or empty tenant/filter arrays in non-throwing mode.
+role-derived tenant discovery, not general membership or a cloud endpoint. An unavailable 404, 405
+or 501 always rejects with actionable status, including non-throwing mode. New discovery/filter
+`useOpa` always rejects. Other operational failures follow their documented error policy:
+normalized empty authorized-user envelope, or empty tenant/filter arrays in non-throwing mode.
 
 `filterObjects()` evaluates one dense readonly array through bulk decisions, preserving original
 identity, order and duplicates. Only known resource fields are dispatched. Object request context

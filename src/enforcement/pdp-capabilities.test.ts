@@ -185,18 +185,22 @@ it('rejects sparse discovery arrays without preserving a partially valid member'
   expect(() => parseUserTenantsResponse(values)).toThrow();
 });
 
-it('reports an unavailable user-tenants capability even in non-throwing mode', async () => {
-  const pdp = await startPdp({ status: 404, body: { detail: 'Not found' } });
-  const permit = new Permit({ ...config, pdp: pdp.url, throwOnError: false });
-  await expect(permit.getUserTenants('alice', {}, { throwOnError: false })).rejects.toMatchObject({
-    name: 'PermitPDPStatusError',
-    statusCode: 404,
-    message: expect.stringContaining('compatible Permit container PDP'),
-  });
-  await expect(permit.getUserTenants('alice')).rejects.toThrow(
-    'endpoint /user-tenants is unavailable',
-  );
-});
+it.each([404, 405, 501])(
+  'reports an unavailable user-tenants capability at HTTP %i even in non-throwing mode',
+  async (status) => {
+    const pdp = await startPdp({ status, body: { detail: 'Unavailable' } });
+    const permit = new Permit({ ...config, pdp: pdp.url, throwOnError: false });
+    const nonThrowing = permit.getUserTenants('alice', {}, { throwOnError: false });
+    await expect(nonThrowing).rejects.toMatchObject({
+      name: 'PermitPDPStatusError',
+      statusCode: status,
+      message: expect.stringContaining('compatible Permit container PDP'),
+    });
+    await expect(permit.getUserTenants('alice')).rejects.toThrow(
+      `endpoint /user-tenants is unavailable (status ${status})`,
+    );
+  },
+);
 
 it.each([403, 503])(
   'preserves operational discovery HTTP %i and honors the explicit error policy',

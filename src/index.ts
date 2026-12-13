@@ -332,8 +332,8 @@ export class Permit implements IPermitClient {
    * @throws {PermitError} For unsupported OPA regardless of policy; for non-JSON input in throwing
    *   mode.
    * @throws {PermitError} For an invalid per-call timeout, regardless of `throwOnError`.
-   * @throws {PermitPDPStatusError} For an unavailable endpoint regardless of error policy,
-   *   or other rejected/malformed responses in throwing mode.
+   * @throws {PermitPDPStatusError} For an unavailable 404/405/501 endpoint regardless of error
+   *   policy, or other rejected/malformed responses in throwing mode.
    * @throws {PermitConnectionError} On an operational failure in throwing mode.
    */
   public async getUserTenants(
