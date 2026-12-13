@@ -105,9 +105,10 @@ base branch with `pnpm coverage` and `pnpm check:changed-coverage --base origin/
 omission decisions. `pnpm check:api-drift` also compares current public schema documentation with
 the pinned snapshots; it makes no backend operation calls. Reports distinguish local integrity,
 coverage gaps, the unavailable shared parity target and unmeasured backend behavior. A failed
-check lists each difference from `api-coverage/baseline.json`; removing a public method, type or
-class is labelled BREAKING and belongs only in a major release. See
-[the evidence guide][inventory] before changing a baseline or exclusion.
+check lists each difference from `api-coverage/baseline.json`. Removing a package export or public
+method, or removing or changing a public overload or a member of an exported interface or enum, is
+labelled BREAKING and belongs only in a major release. See [the evidence guide][inventory] before
+changing a baseline or exclusion.
 
 ## Documentation and changes
 

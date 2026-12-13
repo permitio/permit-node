@@ -98,6 +98,11 @@ export function extractSdk(root) {
   const implementationShapes = {};
   const authoredClassShapes = {};
   const generatedSupportShapes = {};
+  const shapeKey = (file, name) =>
+    file.fileName.includes(`${sep}openapi${sep}types${sep}`) ||
+    file.fileName.includes(`${sep}openapi${sep}api${sep}`)
+      ? name
+      : `${relative(root, file.fileName).split(sep).join('/')}:${name}`;
   for (const file of files) {
     if (
       file.fileName.includes(`${sep}openapi${sep}`) &&
@@ -135,30 +140,29 @@ export function extractSdk(root) {
         : generatedRequest
           ? generatedRequestShapes
           : authoredShapes;
-      const prefix =
-        generatedModel || generatedRequest
-          ? ''
-          : relative(root, file.fileName).split(sep).join('/') + ':';
       if (generatedModel || generatedRequest || !file.fileName.includes(`${sep}openapi${sep}`)) {
         if (ts.isFunctionDeclaration(statement) && statement.body && statement.name) {
-          functionShapes[prefix + statement.name.text] = {
+          functionShapes[shapeKey(file, statement.name.text)] = {
             signature: signature(statement, checker),
             implementationSha256: digest(print(statement.body)),
           };
         }
         if (ts.isEnumDeclaration(statement)) {
-          shapes[prefix + statement.name.text] = {
+          shapes[shapeKey(file, statement.name.text)] = {
             kind: 'enum',
             members: statement.members.map(print),
           };
         } else if (ts.isInterfaceDeclaration(statement)) {
-          shapes[prefix + statement.name.text] = {
+          shapes[shapeKey(file, statement.name.text)] = {
             kind: 'interface',
             extends: statement.heritageClauses?.map(print) ?? [],
             members: statement.members.map(print).sort(),
           };
         } else if (ts.isTypeAliasDeclaration(statement)) {
-          shapes[prefix + statement.name.text] = { kind: 'type', type: print(statement.type) };
+          shapes[shapeKey(file, statement.name.text)] = {
+            kind: 'type',
+            type: print(statement.type),
+          };
         } else if (generatedModel && ts.isVariableStatement(statement)) {
           for (const declaration of statement.declarationList.declarations) {
             if (declaration.initializer)
@@ -661,11 +665,31 @@ export function extractSdk(root) {
       else helpers.push(entry);
     }
   }
+  const rootFile = program.getSourceFile(resolve(root, 'src/index.ts'));
+  const rootModule = rootFile && checker.getSymbolAtLocation(rootFile);
+  if (!rootModule) throw new Error('Public root entry source src/index.ts is missing.');
+  const rootExports = {};
+  for (const symbol of checker.getExportsOfModule(rootModule)) {
+    const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    const declarations = target.declarations ?? [];
+    if (
+      !declarations.length ||
+      declarations.some((node) => !node.getSourceFile().fileName.startsWith(sourcePrefix))
+    )
+      throw new Error(`Root export ${symbol.getName()} must resolve to a declaration in src/.`);
+    const keys = new Set(
+      declarations.map((node) => shapeKey(node.getSourceFile(), target.getName())),
+    );
+    if (keys.size !== 1)
+      throw new Error(`Root export ${symbol.getName()} is declared in more than one file.`);
+    rootExports[symbol.getName()] = [...keys][0];
+  }
   const permit = authored.find((clazz) => clazz.name.text === 'Permit');
   if (!permit) throw new Error('Public Permit entry point is missing.');
   expose(permit, checker.getTypeAtLocation(permit), 'permit');
   if (!methods.length) throw new Error('Public HTTP method inventory is empty.');
   return canonical({
+    exports: rootExports,
     generated: generatedMethods,
     methods: methods.sort((a, b) => compareStrings(a.name, b.name)),
     helpers: helpers.sort((a, b) => compareStrings(a.name, b.name)),

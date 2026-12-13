@@ -1,4 +1,12 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -686,6 +694,39 @@ test('removing all generated models rejects extraction', () => {
   expect(() => extractSdk(copy)).toThrow(/model inventory is empty/);
 }, 20_000);
 
+for (const [name, mutate, pattern] of [
+  [
+    'a missing root entry',
+    (copy) => rmSync(join(copy, 'src/index.ts')),
+    /src\/index.ts is missing/,
+  ],
+  [
+    'an unresolved root export',
+    (copy) =>
+      appendFileSync(
+        join(copy, 'src/index.ts'),
+        "export { type IMissing } from '#src/enforcement/interfaces';\n",
+      ),
+    /Root export IMissing must resolve to a declaration in src\//,
+  ],
+  [
+    'a root export merged across files',
+    (copy) =>
+      appendFileSync(
+        join(copy, 'src/index.ts'),
+        "declare module '#src/enforcement/interfaces' {\n" +
+          '  interface IUser {\n    nickname?: string;\n  }\n}\n',
+      ),
+    /Root export IUser is declared in more than one file/,
+  ],
+]) {
+  test(`extraction rejects ${name}`, () => {
+    const copy = sourceCopy();
+    mutate(copy);
+    expect(() => extractSdk(copy)).toThrow(pattern);
+  }, 20_000);
+}
+
 for (const name of ['containerFactsAlias', 'unmeasuredCapabilities']) {
   test(`rejects unexplained ${name} provenance changes`, async () => {
     const copy = temporaryRoot();
@@ -857,19 +898,21 @@ test('the command returns 1 and retained evidence for a changed declared shape',
   expect(report.failures.some((entry) => entry.path.includes('/authoredShapes/'))).toBe(true);
 }, 20_000);
 
-test('a removed public shape is reported as BREAKING and an internal removal is not', async () => {
+test('labels removed exports, members and overloads BREAKING, not internal removals', async () => {
   const copy = sourceCopy();
   for (const folder of ['api-coverage', 'openapi'])
     cpSync(join(root, folder), join(copy, folder), { recursive: true });
   replace(
+    join(copy, 'src/index.ts'),
+    'RetryConditionFn, RETRYABLE_STATUS_CODES }',
+    'RetryConditionFn }',
+  );
+  replace(join(copy, 'src/enforcement/interfaces.ts'), '  firstName?: string;\n', '');
+  replace(join(copy, 'src/api/roles.ts'), '  list(): Promise<RoleRead[]>;\n', '');
+  replace(
     join(copy, 'src/enforcement/interfaces.ts'),
     'export interface ICheckUrlInput {',
     'export interface ICheckUrlRequest {',
-  );
-  replace(
-    join(copy, 'src/utils/retry.ts'),
-    'export function parseRetryAfter(',
-    'export function parseRetryAfterHeader(',
   );
   const errors = [];
   const consoleError = vi.spyOn(console, 'error').mockImplementation((text) => errors.push(text));
@@ -880,19 +923,36 @@ test('a removed public shape is reported as BREAKING and an internal removal is 
     readJson(join(output, 'report.json')).failures.map((entry) => [entry.path, entry]),
   );
   const shape = '/sdk/authoredShapes/src~1enforcement~1interfaces.ts:';
-  const helper = '/sdk/functionShapes/src~1utils~1retry.ts:';
-  expect(failures.get(`${shape}ICheckUrlInput`)).toMatchObject({ kind: 'removed', breaking: true });
-  expect(failures.get(`${shape}ICheckUrlRequest`)).toMatchObject({ kind: 'added' });
-  expect(failures.get(`${helper}parseRetryAfter`)).toMatchObject({ kind: 'removed' });
   const breaking = [...failures.values()].filter((entry) => entry.breaking);
-  expect(breaking.map((entry) => entry.path)).toEqual([`${shape}ICheckUrlInput`]);
+  expect(breaking.map((entry) => entry.path).sort()).toEqual([
+    '/sdk/authoredShapes/src~1api~1roles.ts:IRolesApi/members',
+    `${shape}IUser/members`,
+    '/sdk/exports/RETRYABLE_STATUS_CODES',
+    '/sdk/methods/permit.api.roles.list/publicSignatures',
+  ]);
+  expect(failures.get(`${shape}ICheckUrlInput`)).toMatchObject({ kind: 'removed' });
+  expect(failures.get(`${shape}ICheckUrlInput`).breaking).toBeUndefined();
   const line =
-    `- BREAKING removed: ${shape}ICheckUrlInput — ` +
-    'Public SDK method or declared shape removed; callers that use it break.';
+    '- BREAKING removed: /sdk/exports/RETRYABLE_STATUS_CODES — ' +
+    'Package export removed; callers that import it break.';
   expect(readFileSync(join(output, 'report.md'), 'utf8')).toContain(`\n${line}\n`);
   expect(errors.join('\n')).toContain(line);
-  expect(errors.join('\n')).toContain(`- removed: ${helper}parseRetryAfter — `);
+  expect(errors.join('\n')).toContain(`- removed: ${shape}ICheckUrlInput — `);
 }, 20_000);
+
+test('labels a removed method BREAKING, not an added overload or a moved export', () => {
+  const changed = evidence();
+  const { methods, exports } = changed.baseline.sdk;
+  methods['permit.api.retired'] = methods['permit.api.roles.list'];
+  methods['permit.api.tenants.list'].publicSignatures.pop();
+  exports.IUser = 'src/user.ts:IUser';
+  const failures = coverageReport(changed).failures.map((entry) => [entry.path, entry.breaking]);
+  expect(failures.sort()).toEqual([
+    ['/sdk/exports/IUser', undefined],
+    ['/sdk/methods/permit.api.retired', true],
+    ['/sdk/methods/permit.api.tenants.list/publicSignatures', undefined],
+  ]);
+});
 
 for (const section of ['parameters', 'requestBodies', 'responses', 'headers']) {
   test(`retains contract-bearing reusable ${section}`, () => {

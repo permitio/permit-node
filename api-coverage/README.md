@@ -71,6 +71,13 @@ request-mapping edits behind unchanged signatures require review, and unrelated 
 also require a baseline update. The separate strict compiler and wire tests remain necessary.
 This is drift evidence, not a proof that every field of every published schema is implemented.
 
+The `exports` section records every name that `src/index.ts` exports, with the snapshot key of its
+declaration: `file:Name` for authored code and `Name` for generated code. A failure is labelled
+BREAKING when callers lose something they reach through the package root: a removed export or
+public `permit` method, a removed or changed overload of a public method, or a removed or changed
+member or base type of an exported interface or enum. Other differences, including the removal of
+an internal declaration, need review but carry no label.
+
 Source drift includes request/response schemas, model fields, nullability, required fields,
 array/envelope shapes, defaults, unions, enum values, reusable components and authentication schemes.
 Declared path/operation servers, effective server precedence and all source counts are retained.

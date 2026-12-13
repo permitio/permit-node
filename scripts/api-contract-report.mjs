@@ -228,6 +228,7 @@ export function sdkSnapshot(sdk) {
   const route = (value) =>
     Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'source'));
   return canonical({
+    exports: sdk.exports,
     generated: Object.fromEntries(
       sdk.generated.map((entry) => [entry.generatedMethod, route(entry)]),
     ),
@@ -315,17 +316,38 @@ function operationDecision(decisions, source, operation) {
   return decisions.operations[`${source} ${routeKey(operation)}`];
 }
 
-/** Baseline sections that callers reach through the package exports and public method types. */
-const publicSurface = new Set(['methods', 'authoredShapes', 'authoredClassShapes', 'modelShapes']);
+const shapeSections = new Set(['authoredShapes', 'modelShapes', 'generatedRequestShapes']);
 
-/** Marks the removal of a public method or declared shape as breaking; other drift needs review. */
-function sdkFailure(difference) {
-  if (difference.kind === 'removed' && publicSurface.has(difference.path.split('/')[2]))
-    return {
-      ...difference,
-      breaking: true,
-      reason: 'Public SDK method or declared shape removed; callers that use it break.',
-    };
+/** Returns the reason a difference breaks callers of the package root, or null. */
+function breakingReason(difference, exported) {
+  const segments = difference.path
+    .split('/')
+    .map((segment) => segment.replace(/~1/g, '/').replace(/~0/g, '~'));
+  const [section, key, field] = segments.slice(2);
+  if (difference.kind === 'removed' && segments.length === 4) {
+    if (section === 'exports') return 'Package export removed; callers that import it break.';
+    if (section === 'methods') return 'Public SDK method removed; callers that use it break.';
+  }
+  if (difference.kind !== 'changed' || segments.length !== 5) return null;
+  const lost =
+    Array.isArray(difference.expected) &&
+    Array.isArray(difference.actual) &&
+    difference.expected.some((item) => !difference.actual.includes(item));
+  if (!lost) return null;
+  if (section === 'methods' && field === 'publicSignatures')
+    return 'Public method overload removed or changed; callers that use it may break.';
+  if (shapeSections.has(section) && exported.has(key) && ['members', 'extends'].includes(field))
+    return 'Exported declaration member removed or changed; callers that use it may break.';
+  return null;
+}
+
+/**
+ * Labels a baseline difference BREAKING when callers lose a root export, a public method or
+ * overload, or a member of an exported declaration; internal and additive drift needs review.
+ */
+function sdkFailure(difference, exported) {
+  const reason = breakingReason(difference, exported);
+  if (reason) return { ...difference, breaking: true, reason };
   return {
     ...difference,
     reason: 'SDK route or declared shape changed; review its contract baseline.',
@@ -350,8 +372,9 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
   const rows = [];
   const usedDecisions = new Set();
   const snapshot = sdkSnapshot(sdk);
+  const exported = new Set(Object.values(baseline.sdk.exports ?? {}));
   for (const difference of compareShapes(baseline.sdk, snapshot, '/sdk'))
-    failures.push(sdkFailure(difference));
+    failures.push(sdkFailure(difference, exported));
   const generated = new Set(sdk.generated.map(routeKey));
   const aliases = provenance.containerFactsAlias;
   const allMethods = [...sdk.methods, ...sdk.helpers];
