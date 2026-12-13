@@ -241,8 +241,9 @@ original stacks and raw causes. Response diagnostics keep only <code>message</co
 Request header values remain redacted except known protocol/SDK headers. Response header values
 are redacted except content type, content length and retry timing. URLs lose their user
 information, query values and fragments. Error descriptions never show a known credential: the API
-key, Basic auth, URL user information, or a request or HTTP client default header other than the
-protocol/SDK ones, at any length and inside longer words too. Other request values of 8 or more
+key, Basic or proxy auth (including a supplied Axios instance's defaults), URL user information,
+or a request or HTTP client default header other than the protocol/SDK ones, at any length and
+inside longer words too. Other request values of 8 or more
 characters are removed the same way; shorter ones where they stand as a whole word, so <code>admin</code> is
 removed from <code>role admin</code> and <code>administrator</code> stays readable. They stay in a connection failure's
 own description, such as <code>connect ECONNREFUSED 127.0.0.1:7766</code>, and in the configured PDP and API
@@ -286,8 +287,9 @@ own dictionary keys and additive response fields are preserved. Malformed result
 whole response. A resource type or <code>type:key</code> string follows the same tenant defaults as <code>check</code>.</p>
 <p><code>getUserTenants(user, context?, config?)</code> queries <code>/user-tenants</code> on a compatible container PDP.
 It returns role-derived tenant details; membership without a relevant role does not establish a
-positive result. Missing tenant attributes default to <code>{}</code>. The cloud PDP contract does not publish
-this endpoint, and no cloud runtime support is claimed. HTTP 404, 405 or 501 raises an actionable
+positive result. Missing tenant attributes default to <code>{}</code>. The cloud PDP contract publishes this
+endpoint, but no release proof covers it on the cloud PDP yet, so no cloud runtime support is
+claimed. HTTP 404, 405 or 501 raises an actionable
 capability error regardless of <code>throwOnError</code>; it does not guess which PDP host is configured.</p>
 <p><code>filterObjects(user, action, objects, context?, config?)</code> performs one supported bulk check and
 returns the authorized original objects in input order, preserving duplicates, extra fields and

@@ -50,7 +50,8 @@ The gitleaks hook rejects a commit whose staged changes hold a secret, using git
 rules plus the `permit-api-key` rule in `.gitleaks.toml`. Remove the secret and rotate it if it
 was real. Add an allowlist entry only for a proven false positive, scoped as narrowly as the API
 coverage baseline entry, with a comment saying why. `.gitignore` excludes env files (except
-`.env.example`), keys, certificates, Terraform state and `credentials*` files.
+`.env.example`), keys, certificates, Terraform state and `credentials` or `credentials.json`
+files.
 
 ## Builds and imports
 
@@ -269,7 +270,8 @@ lacks either end of that range. Candidate gates require lint, strict types, publ
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,
 the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
-local checks; same-repository backend runs fail when their required secret is missing. Failed
+local checks; same-repository backend runs fail when PROJECT_API_KEY or CI_PROJECT_ID is
+missing. Failed
 cleanup attempts every owned environment deletion, then fails the aggregate rather than warning
 and reporting success.
 

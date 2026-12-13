@@ -268,14 +268,15 @@ required endpoint context.</p>
 <div class="tsd-comment tsd-typography"><p>pagination and filtering params,</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/RelationRead.html" class="tsd-signature-type tsd-kind-interface">RelationRead</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to an array of RelationRead objects representing the
-relations.</p>
+relations, from either a pagination envelope or a raw array response.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
 <h4 class="tsd-anchor-link" id="see">See<a href="#see" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../interfaces/IListRelations.html" class="tsd-kind-interface">IListRelations</a></p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-12">Throws<a href="#throws-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
+<h4 class="tsd-anchor-link" id="throws-12">Throws<a href="#throws-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code, or a body that
+is neither a relation array nor a page of relations.</p>
 </div>
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-13">Throws<a href="#throws-13" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
