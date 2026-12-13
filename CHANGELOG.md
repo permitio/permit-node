@@ -68,6 +68,8 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   reports every HTTP 400 with a generic message, because the server's text can contain another
   invite's stored email.
 - Add `permit.api.auditLogs` list/get for the selected environment's authorization audit logs.
+  `DetailedAuditLogModel.raw_data` is typed `RawData1`, which the package root exports; it is the
+  same union as `RawData`, so a value of either type is assignable to the other.
 - Add `permit.api.environments.copyAsync` and `getCopyResult` for background environment copies;
   the SDK returns each task response once and does not poll.
 - `users.list()` accepts `searchOperator` and `includeResourceInstanceRoles`.

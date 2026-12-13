@@ -21,6 +21,7 @@ export {
   type DetailedAuditLogModel,
   type LimitedPaginatedResultAuditLogModel,
   type RawData,
+  type RawData1,
   type OPAEngineDecisionLog,
   type AVPEngineDecisionLog,
   type GenericEngineDecisionLog,

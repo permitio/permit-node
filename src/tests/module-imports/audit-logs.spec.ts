@@ -51,15 +51,16 @@ const filters:sdk.IListAuditLogs={page:1,perPage:100,pdpId:'uuid',users:['alice'
 const listed=api.list(filters),defaults=concrete.list(),got=api.get('log-uuid');
 type Results=[Assert<Equal<Awaited<typeof listed>,sdk.LimitedPaginatedResultAuditLogModel>>,
   Assert<Equal<Awaited<typeof defaults>,sdk.LimitedPaginatedResultAuditLogModel>>,
-  Assert<Equal<Awaited<typeof got>,sdk.DetailedAuditLogModel>>];
+  Assert<Equal<Awaited<typeof got>,sdk.DetailedAuditLogModel>>,
+  Assert<Equal<sdk.DetailedAuditLogModel['raw_data'],sdk.RawData1>>,
+  Assert<Equal<sdk.RawData1,sdk.RawData>>];
 declare const page:sdk.LimitedPaginatedResultAuditLogModel;
 const rows:sdk.AuditLogModel[]=page.data;
 const counts:number[]=[page.total_count,page.pagination_count];
 const pages:number|null|undefined=page.page_count;
 declare const detail:sdk.DetailedAuditLogModel;
 const raw:sdk.RawData=detail.raw_data;
-// @ts-expect-error The generator-numbered duplicate of RawData is not public.
-type Numbered=sdk.RawData1;
+const numbered:sdk.RawData1=detail.raw_data;
 const listRaw:sdk.RawData|null|undefined=rows[0]?.raw_data;
 const objects:sdk.AuditLogObjectsModel|null|undefined=detail.objects;
 const opa:sdk.OPAEngineDecisionLog={decision_id:'id',labels:{id:'opa',version:'1'},
@@ -183,7 +184,8 @@ void [nullRow,nullObjects,nestedObjects,nullDetail,nestedNullDetail,nullAvp,null
   nullPage,nullRaw,nullId,nullTimestamp,nullCount,nullData,nullMetrics,nullDecisionId,
   nullAvpInput,nullAvpTenant,nullGenericDecision,nullUser,guaranteedListRaw,guaranteedMetric];
 
-void [clientApi,rows,counts,pages,raw,listRaw,objects,branches,first,guaranteed,array,incomplete];
+void [clientApi,rows,counts,pages,raw,numbered,listRaw,objects,branches,first,guaranteed,array,
+  incomplete];
 declare const results:Results;
 void results;
 
