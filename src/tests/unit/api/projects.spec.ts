@@ -139,7 +139,6 @@ describe('ProjectsApi (unit)', () => {
       const weaker = createMockPermit({ contextLevel });
       const rejected: string[] = [];
       for (const [name, call] of methods) {
-        weaker.rest.reset();
         weaker.rest.resolveWith({});
         const sent = await call(weaker.permit).then(
           () => true,
@@ -150,6 +149,8 @@ describe('ProjectsApi (unit)', () => {
         );
         if (!sent) rejected.push(name);
         expect(weaker.rest.requests, name).toHaveLength(sent ? 1 : 0);
+        // A rejected call leaves its reply queued, which would fail the unused-reply check.
+        weaker.rest.reset();
       }
       expect(rejected).toEqual(expected);
     });
