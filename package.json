@@ -84,14 +84,14 @@
     "@j178/prek": "0.5.4",
     "@permitio/compiler-tools": "workspace:*",
     "@types/node": "22.20.4",
-    "@vitest/coverage-v8": "5.0.2",
+    "@vitest/coverage-v8": "5.0.5",
     "esbuild": "0.28.2",
     "oxfmt": "0.71.0",
     "oxlint": "1.86.0",
     "semver": "7.8.5",
     "typescript": "7.0.2",
     "vite": "8.3.5",
-    "vitest": "5.0.2",
+    "vitest": "5.0.5",
     "yaml": "2.9.1"
   },
   "engines": {
