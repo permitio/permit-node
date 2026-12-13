@@ -8,8 +8,6 @@ export interface TestClient {
   logger: pino.Logger;
 }
 
-export const printBreak = () => console.log('\n\n ----------- \n\n');
-
 export interface CreateTestClientOptions {
   proxyFactsViaPdp?: boolean;
 }
@@ -51,14 +49,6 @@ export function handleApiError(error: PermitApiError, message: string, logger: p
 /** Whether `error` is a REST API error with the given HTTP status. */
 export function isApiStatus(error: unknown, status: number): boolean {
   return error instanceof PermitApiError && error.response?.status === status;
-}
-
-/** For `.catch()` on a delete: a 404 means the entity is already gone; anything else rethrows. */
-export function ignoreNotFound(error: unknown): undefined {
-  if (isApiStatus(error, 404)) {
-    return undefined;
-  }
-  throw error;
 }
 
 function describeError(error: unknown): string {

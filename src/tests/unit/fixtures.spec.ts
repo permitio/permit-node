@@ -2,7 +2,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import pino from 'pino';
 
 import { PermitApiError } from '#src/index';
-import { cleanUp, expectNotFound, handleApiError, ignoreNotFound } from '#src/tests/fixtures';
+import { cleanUp, expectNotFound, handleApiError } from '#src/tests/fixtures';
 
 /** A REST error as the SDK raises it; no status means the request got no response. */
 function apiError(status?: number, data: unknown = { message: 'failed' }): PermitApiError {
@@ -43,21 +43,6 @@ describe('handleApiError', () => {
     expect(() => handleApiError(apiError(), 'listing', silentLogger)).toThrow(
       'listing: DELETE https://api.test/v2/facts/users/u1 got no response: socket hang up',
     );
-  });
-});
-
-describe('ignoreNotFound', () => {
-  it('tolerates a 404', () => {
-    expect(ignoreNotFound(apiError(404))).toBeUndefined();
-  });
-
-  it.each([
-    ['a 403', apiError(403)],
-    ['a 500', apiError(500)],
-    ['a request without a response', apiError()],
-    ['a non-API error', new TypeError('boom')],
-  ])('rethrows %s', (_, error) => {
-    expect(() => ignoreNotFound(error)).toThrow(error);
   });
 });
 
@@ -108,8 +93,11 @@ describe('expectNotFound', () => {
     );
   });
 
-  it('rejects with the original error when the read fails otherwise', async () => {
-    const error = apiError(500);
+  it.each([
+    ['a 500', apiError(500)],
+    ['a request without a response', apiError()],
+    ['a non-API error', new TypeError('boom')],
+  ])('rejects with the original error when the read fails with %s', async (_, error) => {
     await expect(expectNotFound(Promise.reject(error), 'user u1')).rejects.toBe(error);
   });
 });
