@@ -68,12 +68,14 @@ jobs:
           set -euo pipefail
 
           # Slack mrkdwn escaping. Order is load-bearing: & must come first, or the entities
-          # added for < and > are escaped again and render literally.
+          # added for < and > are escaped again and render literally. The replacements are
+          # quoted because bash 5.2 enables patsub_replacement, where an unquoted & in the
+          # replacement stands for the matched text and `&lt;` would become `<lt;`.
           slack_escape() {
             local s=$1
-            s=${s//&/&amp;}
-            s=${s//</&lt;}
-            s=${s//>/&gt;}
+            s=${s//&/'&amp;'}
+            s=${s//</'&lt;'}
+            s=${s//>/'&gt;'}
             # Slack has no entity for the <url|label> separator, so use a box-drawing lookalike.
             s=${s//|/│}
             printf '%s' "$s"
@@ -105,7 +107,7 @@ jobs:
           url=${url//</%3C}
           url=${url//>/%3E}
           url=${url//|/%7C}
-          url=${url//&/&amp;}
+          url=${url//&/'&amp;'}
 
           header="$emoji *$(slack_escape "$SUBJECT")* — $label"
           body=$(printf '%s\n<%s|View details>' "$(slack_escape "$SUMMARY")" "$url")

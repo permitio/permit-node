@@ -196,6 +196,32 @@ test('without a webhook the notifier skips the send and announces it', () => {
   expect(notifier.jobs.notify.outputs.delivered).toBe('${{ steps.send.outcome }}');
 });
 
+test('the notifier escapes Slack markup in the subject, summary and details link', () => {
+  const build = step(notifier.jobs.notify, 'Build Slack payload');
+  const { result, cwd } = runStep(build, {
+    SUBJECT: 'deps <b> & co',
+    STATUS: 'warn',
+    SUMMARY: 'Bump <x> & y <!channel> <https://evil.example|click>',
+    DETAILS_URL: 'https://example.test/run?a=1&b=<2>|x',
+    RUN_URL: runUrl,
+  });
+
+  expect(result.status, result.stderr).toBe(0);
+  const payload = readFileSync(join(cwd, 'slack-payload.json'), 'utf8');
+  expect(JSON.parse(payload)).toEqual({
+    text: ':warning: *deps &lt;b&gt; &amp; co* — needs attention',
+    attachments: [
+      {
+        color: '#daa038',
+        mrkdwn_in: ['text'],
+        text:
+          'Bump &lt;x&gt; &amp; y &lt;!channel&gt; &lt;https://evil.example│click&gt;\n' +
+          '<https://example.test/run?a=1&amp;b=%3C2%3E%7Cx|View details>',
+      },
+    ],
+  });
+});
+
 test('the scheduled report is sent with the security webhook secret', () => {
   const { notify } = dependencySecurity.jobs;
   expect(notify.uses).toBe('./.github/workflows/notify-slack.yaml');
