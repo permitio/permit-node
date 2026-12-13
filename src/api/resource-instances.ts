@@ -55,7 +55,10 @@ export interface IListResourceInstanceParams extends IPagination {
 
 /** Filters for the dedicated resource-instance detailed list. */
 export interface IListResourceInstanceDetailedParams extends IListResourceInstanceParams {
-  /** Search terms to match against the instance key. */
+  /**
+   * Exact resource instance keys or IDs to match; each value is sent as a repeated `search`
+   * parameter (at most 100 per request).
+   */
   search?: string[];
 }
 

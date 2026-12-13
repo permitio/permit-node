@@ -98,7 +98,8 @@ export interface IRoleAssignmentsApi extends IWaitForSync {
    * Retrieves a list of role assignments based on the specified filters.
    *
    * @param params - The filters and pagination options for listing role assignments.
-   * @returns A promise that resolves with an array of role assignments.
+   * @returns Plain role assignment rows, or detailed rows when `detailed` is true; when
+   * `includeTotalCount` is true, the counted page of those rows instead.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
@@ -240,7 +241,8 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
    * Retrieves a list of role assignments based on the specified filters.
    *
    * @param params - The filters and pagination options for listing role assignments.
-   * @returns A promise that resolves with an array of role assignments.
+   * @returns Plain role assignment rows, or detailed rows when `detailed` is true; when
+   * `includeTotalCount` is true, the counted page of those rows instead.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.

@@ -913,8 +913,9 @@ Each `listDetailed` uses the dedicated control-plane `/detailed` endpoint, even 
 proxying or `waitForSync` is enabled, and returns its full paginated
 envelope, including nested details, `total_count`, and optional `page_count`. Pagination defaults
 to page 1 with 100 rows. Relationship filters accept `tenant`, `subject`, `relation`, `object`,
-`objectType`, and `subjectType`. Instance filters accept `tenant`, `resource`, and `search` terms.
-Assignment filters accept `user`, `role`, `tenant`, `resource`, and `resourceInstance`.
+`objectType`, and `subjectType`. Instance filters accept `tenant`, `resource`, and `search`, a list
+of exact instance keys or IDs (at most 100 per request). Assignment filters accept `user`,
+`role`, `tenant`, `resource`, and `resourceInstance`.
 Dedicated detailed lists have no `detailed` or `includeTotalCount` switches. The existing
 `roleAssignments.list` retains its query behavior; dynamic flags return the corresponding
 array/envelope and base/detailed type unions.

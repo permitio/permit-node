@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { PermitContextError } from '#src/api/context';
 import { type Permit } from '#src/index';
 import { createMockPermit, MOCK_API_ORIGIN } from '#src/tests/helpers/mock-api';
+import { SDK_VERSION } from '#src/version';
 
 const emptyPage = { data: [], total_count: 0, page_count: 0 };
 
@@ -111,6 +112,7 @@ for (const { name, route, call, filtered, query, item } of cases) {
     });
     expect(rest.last?.data).toBeUndefined();
     expect(rest.last?.headers.get('Authorization')).toBe('Bearer test-token');
+    expect(rest.last?.headers.get('X-Permit-SDK-Version')).toBe(`node:${SDK_VERSION}`);
     expect(rest.last?.params).not.toHaveProperty('detailed');
     expect(rest.last?.params).not.toHaveProperty('include_total_count');
   });

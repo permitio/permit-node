@@ -29,7 +29,7 @@ export {
 } from '#src/openapi/index';
 
 /**
- * Represents the parameters for listing role createments.
+ * Represents the parameters for listing relationship tuples.
  */
 export interface IListRelationshipTuples extends IPagination {
   /**
@@ -61,14 +61,14 @@ export interface IListRelationshipTuples extends IPagination {
 }
 
 /**
- * API client for managing role createments.
+ * API client for managing relationship tuples.
  */
 export interface IRelationshipTuplesApi extends IWaitForSync {
   /**
-   * Retrieves a list of role createments based on the specified filters.
+   * Retrieves a list of relationship tuples based on the specified filters.
    *
-   * @param params - The filters and pagination options for listing role createments.
-   * @returns A promise that resolves with an array of role createments.
+   * @param params - The filters and pagination options for listing relationship tuples.
+   * @returns A promise that resolves with an array of relationship tuples.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
@@ -138,7 +138,7 @@ export interface IRelationshipTuplesApi extends IWaitForSync {
 }
 
 /**
- * The RelationshipTuplesApi class provides methods for interacting with Role createments.
+ * The RelationshipTuplesApi class provides methods for interacting with relationship tuples.
  */
 export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelationshipTuplesApi {
   private relationshipTuples: AutogenRelationshipTuplesApi;
@@ -202,10 +202,10 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
   }
 
   /**
-   * Retrieves a list of role createments based on the specified filters.
+   * Retrieves a list of relationship tuples based on the specified filters.
    *
-   * @param params - The filters and pagination options for listing role createments.
-   * @returns A promise that resolves with an array of role createments.
+   * @param params - The filters and pagination options for listing relationship tuples.
+   * @returns A promise that resolves with an array of relationship tuples.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
