@@ -13,6 +13,9 @@ const PACKAGE_VERSION = (
 /** The header value the built package must send: `node:` and the package's own version. */
 export const expectedSdkHeader = `node:${PACKAGE_VERSION}`;
 
+/** The probe's `npm_package_version`, as a host application's `npm start` would set it. */
+const HOST_APPLICATION_VERSION = '0.0.0-host-application';
+
 const MARKER = 'PERMITIO_PROBE ';
 
 // Sends one real check to a local PDP stub and returns the distinct X-Permit-SDK-Version values.
@@ -78,6 +81,8 @@ async function runProbe(format: 'esm' | 'cjs'): Promise<unknown> {
     cwd: PACKAGE_ROOT,
     encoding: 'utf8',
     timeout: 30_000,
+    // `pnpm test` sets it to the SDK's own version, which would hide a fallback to it.
+    env: { ...process.env, npm_package_version: HOST_APPLICATION_VERSION },
   });
   const report = stdout.split('\n').find((line) => line.startsWith(MARKER));
   if (report === undefined) {
