@@ -1,5 +1,5 @@
 import { type IPermitClient, type IResource } from '#src/index';
-import { cleanUp, createTestClient } from '#src/tests/fixtures';
+import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
 import { waitForCheck } from '#src/tests/helpers/wait-for';
 
 let permit: IPermitClient;
@@ -37,12 +37,20 @@ afterAll(async () => {
   const steps: Record<string, () => Promise<unknown>> = {};
   for (const key of createdUserKeys) {
     steps[`user ${key}`] = () => permit.api.users.delete(key);
+    steps[`verify user ${key} absent`] = () =>
+      expectNotFound(permit.api.users.get(key), `user ${key}`);
   }
   for (const key of createdTenantKeys) {
     steps[`tenant ${key}`] = () => permit.api.tenants.delete(key);
+    steps[`verify tenant ${key} absent`] = () =>
+      expectNotFound(permit.api.tenants.get(key), `tenant ${key}`);
   }
   steps[`resource ${REPO}`] = () => permit.api.resources.delete(REPO);
+  steps[`verify resource ${REPO} absent`] = () =>
+    expectNotFound(permit.api.resources.get(REPO), `resource ${REPO}`);
   steps[`role ${ADMIN}`] = () => permit.api.roles.delete(ADMIN);
+  steps[`verify role ${ADMIN} absent`] = () =>
+    expectNotFound(permit.api.roles.get(ADMIN), `role ${ADMIN}`);
   await cleanUp(steps);
 });
 

@@ -29,7 +29,20 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!permit) return; // beforeAll never initialized the client (e.g. missing key)
-  await cleanUp({ [`users ${PREFIX}-user-*`]: () => permit.api.users.bulkUserDelete(USER_KEYS) });
+  await cleanUp({
+    [`users ${PREFIX}-user-*`]: () => permit.api.users.bulkUserDelete(USER_KEYS),
+    // Bulk delete is eventually consistent; wait until none of the users is listed.
+    [`verify users ${PREFIX}-user-* absent`]: () =>
+      waitFor(
+        () => permit.api.users.list({ search: PREFIX }),
+        (users) => users.total_count === 0,
+        {
+          timeoutMs: 60_000,
+          message: 'bulk-deleted users still listed',
+          describe: (users) => `total_count=${users.total_count}`,
+        },
+      ),
+  });
 });
 
 it('List users scoped by prefix returns exactly the created users', async () => {
