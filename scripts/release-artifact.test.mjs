@@ -216,6 +216,17 @@ test('rejects an archive that repeats a member', () => {
   expect(() => inspectReleaseArchive(f.artifact)).toThrow('Archive contains duplicate members.');
 });
 
+test('rejects a file member with an empty path segment that would replace a promised file', () => {
+  const f = fixture();
+  const manifest = Buffer.from(JSON.stringify(f.manifest));
+  writeRawArchive(f, [
+    tarEntry('package/package.json', manifest),
+    tarEntry('package/build/index.d.ts', Buffer.from('export {};')),
+    tarEntry('package/build//index.d.ts', Buffer.from('replacement')),
+  ]);
+  expect(() => inspectReleaseArchive(f.artifact)).toThrow('Archive member name is not canonical.');
+});
+
 test('rejects wrong loader declaration metadata even when both files are present', () => {
   const f = fixture();
   const wrong = structuredClone(f.manifest);

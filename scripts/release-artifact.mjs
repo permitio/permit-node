@@ -66,9 +66,9 @@ export function inspectReleaseArchive(path) {
         !name.split('/').some((part) => ['..', '.'].includes(part)),
       'Archive has an unsafe member name.',
     );
-    if (listing[index].startsWith('d')) {
-      requireValid(!name.includes('//'), 'Archive directory is not canonical.');
-    } else {
+    // An empty segment names the same extracted path as its canonical spelling.
+    requireValid(!name.includes('//'), 'Archive member name is not canonical.');
+    if (!listing[index].startsWith('d')) {
       requireValid(
         listing[index].startsWith('-') && !name.endsWith('/'),
         'Archive contains a link or unsupported member type.',
