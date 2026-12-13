@@ -566,3 +566,13 @@ test.each(['//svc:pa#ss@pdp.example:7766/x', 'http://svc%ZZ:pw@pdp.example:7766/
     expect(diagnosticText(`fetch ${url} failed`, privacy)).toBe('fetch [REDACTED] failed');
   },
 );
+
+test.each([
+  ['user', 'http://svc%ZZ:hunter2hunter2@pdp.example:7766/x?q=query-secret#fragment-secret'],
+  ['password', 'http://hunter2hunter2:pw%ZZ@pdp.example:7766/x?q=query-secret#fragment-secret'],
+])('a malformed %s escape still removes every other private part of the URL', (_, url) => {
+  const privacy = diagnosticRequestSecrets({ config: { headers: new AxiosHeaders(), url } });
+  expect(diagnosticText('denied hunter2hunter2 query-secret fragment-secret', privacy)).toBe(
+    'denied [REDACTED] [REDACTED] [REDACTED]',
+  );
+});

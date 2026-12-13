@@ -767,16 +767,26 @@ export function diagnosticRequestSecrets(
   }
   for (const address of [config?.url, config?.baseURL]) {
     if (!address) continue;
+    let url: URL;
     try {
-      const url = parseRequestUrl(address);
-      collect(decodeURIComponent(url.username), 'credential');
-      collect(decodeURIComponent(url.password), 'credential');
-      for (const value of url.searchParams.values()) collect(value);
-      collect(url.hash.slice(1));
+      url = parseRequestUrl(address);
     } catch {
       // Malformed URLs are omitted in diagnosticUrl; keep the original value out of text too.
       collect(address, 'credential');
+      continue;
     }
+    for (const part of [url.username, url.password]) {
+      try {
+        collect(decodeURIComponent(part), 'credential');
+      } catch {
+        // A malformed escape cannot be decoded, so the part is private as written, and so is the
+        // URL that holds it.
+        collect(part, 'credential');
+        collect(address, 'credential');
+      }
+    }
+    for (const value of url.searchParams.values()) collect(value);
+    collect(url.hash.slice(1));
   }
   const privacy = omittedResponseSecrets(error.response?.data, result);
   failurePrivacy.set(error, privacy);
