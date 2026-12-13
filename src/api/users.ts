@@ -95,7 +95,7 @@ export interface IBaseGetUserRoles {
   readonly page?: number;
 
   /**
-   * The number of results per page (max 100).
+   * The number of results per page (max 1000).
    * @type {number}
    * @default 100
    */
