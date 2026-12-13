@@ -1,11 +1,19 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { expect, onTestFinished, test } from 'vitest';
 
-import { rewriteDeclarationAliases } from '#scripts/declarations.mjs';
+import { rewriteDeclarationAliases, widenAxiosInstanceTypes } from '#scripts/declarations.mjs';
 
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'permit declarations '));
@@ -151,6 +159,75 @@ void create; void remove; void createUsers; void deleteUsers; void replaceUsers;
   );
   expect(result.status, result.stdout + result.stderr).toBe(0);
 });
+
+test('ES module and CommonJS callers pass and read their own Axios instances', () => {
+  const root = fixture();
+  mkdirSync(join(root, 'node_modules'));
+  symlinkSync(process.cwd(), join(root, 'node_modules/permitio'), 'junction');
+  const axios = realpathSync(join(process.cwd(), 'node_modules/axios'));
+  symlinkSync(axios, join(root, 'node_modules/axios'), 'junction');
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ type: 'commonjs' }));
+  const consumer = `import axios, { type AxiosInstance } from 'axios';
+import { Permit } from 'permitio';
+const permit = new Permit({ token: 'typecheck-only', axiosInstance: axios.create(),
+  opaAxiosInstance: axios.create() });
+const rest: AxiosInstance = permit.config.axiosInstance;
+const opa: AxiosInstance | undefined = permit.config.opaAxiosInstance;
+void [rest, opa];`;
+  writeFileSync(join(root, 'consumer.mts'), consumer);
+  writeFileSync(join(root, 'consumer.cts'), consumer);
+  for (const [module, moduleResolution, files] of [
+    ['NodeNext', 'NodeNext', ['consumer.mts', 'consumer.cts']],
+    ['ESNext', 'Bundler', ['consumer.mts']],
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      [
+        join(process.cwd(), 'node_modules/typescript/bin/tsc'),
+        '--strict',
+        '--exactOptionalPropertyTypes',
+        '--noEmit',
+        '--target',
+        'ES2023',
+        '--module',
+        module,
+        '--moduleResolution',
+        moduleResolution,
+        '--types',
+        'node',
+        '--typeRoots',
+        join(process.cwd(), 'node_modules/@types'),
+        ...files,
+      ],
+      { cwd: root, encoding: 'utf8' },
+    );
+    expect(result.status, `${moduleResolution}: ${result.stdout}${result.stderr}`).toBe(0);
+  }
+});
+
+for (const [name, axiosImport, owner, message] of [
+  [
+    'a changed import',
+    "import type { AxiosInstance } from 'axios';",
+    'IPermitOptions',
+    /config\.d\.ts: expected its only axios import/,
+  ],
+  [
+    'an unclassified use',
+    "import { type AxiosInstance } from 'axios';",
+    'Transport',
+    /config\.d\.ts: AxiosInstance in Transport is neither/,
+  ],
+]) {
+  test(`fails the build on an Axios instance declaration it cannot widen: ${name}`, () => {
+    const root = fixture();
+    writeFileSync(
+      join(root, 'config.d.ts'),
+      `${axiosImport}\nexport interface ${owner} { a?: AxiosInstance }`,
+    );
+    expect(() => widenAxiosInstanceTypes(root)).toThrow(message);
+  });
+}
 
 test('the ESM declaration entry shares private class identity with CommonJS', () => {
   const root = fixture();
