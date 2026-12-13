@@ -309,7 +309,8 @@ describe('packed customer migration tooling', () => {
     expect(
       new Set([...docs[1].matchAll(/^- \*\*([A-Z]\d+)\*\*/gmu)].map((match) => match[1])),
     ).toEqual(new Set(headings));
-    expect(guideExamples(docs[2])).toEqual(guideExamples(docs[0]));
+    const skillLink = /(\[the customer migration skill\]\()[^)]+\)/u;
+    expect(docs[2].replace(skillLink, '$1)')).toEqual(docs[0].replace(skillLink, '$1)'));
     const reference = await readFile(join(skill, 'references/changes.md'), 'utf8');
     const link = /\[the customer migration skill\]\(([^)]+)\)/u.exec(reference);
     expect(link).not.toBeNull();

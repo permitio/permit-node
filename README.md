@@ -985,7 +985,8 @@ replay submission or cancel the task. Keep the acknowledged task ID to request a
 
 The optional `wait` is a finite server wait in seconds from 0 through 60, including fractions.
 Omitting it omits the query parameter; explicit zero is forwarded. It is independent of the
-caller's Axios REST timeout in milliseconds. `Config.timeout` configures PDP/OPA requests.
+caller's Axios REST timeout in milliseconds. The constructor `timeout` option
+(`IPermitOptions.timeout`) configures PDP/OPA requests.
 Expiration of a wait or caller transport timeout does not cancel an accepted background task.
 Submission requires a project or organization API key in the SDK preflight. Result reads use the
 existing environment-read preflight; the server still determines permission for either request.
