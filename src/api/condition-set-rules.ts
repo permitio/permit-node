@@ -39,8 +39,8 @@ export interface IListConditionSetRules extends IPagination {
 }
 
 /**
- * The ConditionSetsApi class provides methods for interacting with condition sets using the Permit
- * REST API.
+ * Lists, creates and deletes condition set rules, which grant a user set a permission on a
+ * resource set, through the Permit REST API.
  */
 export interface IConditionSetRulesApi {
   /**
