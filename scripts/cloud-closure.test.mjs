@@ -81,7 +81,10 @@ function boundary() {
       if (fault.throw) throw new Error(canary);
       return structuredClone(fault.reply);
     }
-    if (singleton) return { status: rows.length ? 200 : 404, body: rows[0] };
+    if (singleton)
+      return rows.length
+        ? { status: 200, body: rows[0] }
+        : { status: 404, body: { detail: 'Not Found' } };
     const page = Number(url.searchParams.get('page')),
       data = rows.slice((page - 1) * 100, page * 100);
     return {
@@ -381,6 +384,8 @@ test.each([
 });
 test.each([
   ['email_configurations', { status: 403 }, 'closure:http:email_configuration:403'],
+  ['email_configurations', { status: 404, body: null }, 'closure:http:email_configuration:404'],
+  ['opal_scope', { status: 404, body: null }, 'closure:http:opal_scope:404'],
   ['opal_scope', { status: 500 }, 'closure:http:opal_scope:500'],
   ['pdp_configs', { status: 403 }, 'closure:http:pdp_configs:403'],
   ['elements_configs', { status: 404 }, 'closure:http:elements_configs:404'],

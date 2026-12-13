@@ -188,7 +188,14 @@ test.each([
   });
   expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(expected);
   expect(new Set(calls.map((call) => call.url.split('/').pop()))).toStrictEqual(
-    new Set(['owned-1-n22', 'owned-1-n24']),
+    new Set([
+      'owned-1-n22',
+      'owned-1-n22-env-1',
+      'owned-1-n22-env-2',
+      'owned-1-n24',
+      'owned-1-n24-env-1',
+      'owned-1-n24-env-2',
+    ]),
   );
   if (expected === 1) {
     expect(output.errors().join('\n')).toContain('::error::Temp env owned-1-n');
@@ -208,10 +215,40 @@ test('cleanup deletes the keys of every earlier attempt and tolerates absent one
   expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(0);
   expect(calls.map((call) => call.url.split('/').pop())).toStrictEqual([
     'owned-1-n22',
+    'owned-1-n22-env-1',
+    'owned-1-n22-env-2',
     'owned-2-n22',
+    'owned-2-n22-env-1',
+    'owned-2-n22-env-2',
   ]);
-  expect(calls.map((call) => call.method)).toStrictEqual(['DELETE', 'DELETE']);
+  expect(calls.map((call) => call.method)).toStrictEqual(Array.from({ length: 6 }, () => 'DELETE'));
   expect(output.errors()).toEqual([]);
+});
+
+test('cleanup fails on a non-JSON 404 instead of treating the environment as absent', async () => {
+  const output = captureConsole();
+  const { fetch } = fakeFetch(() => new Response('<html>not found</html>', { status: 404 }));
+  const env = environment({ ENV_KEY_PREFIX: 'owned', NODE_LABELS: '22', GITHUB_RUN_ATTEMPT: '1' });
+  expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(1);
+  expect(output.errors()).toContain(
+    '::error::Temp env owned-1-n22 was not deleted (HTTP 404); ' +
+      'delete that environment key from the CI project by hand.',
+  );
+  expect(output.logs().join('\n')).not.toContain('does not exist');
+});
+
+test('a failed cleanup names the environment key and not the CI project ID', async () => {
+  const output = captureConsole();
+  const { fetch } = fakeFetch(() => json({ detail: 'server error' }, 500));
+  const env = environment({
+    PROJECT_ID: 'secret-project-id',
+    ENV_KEY_PREFIX: 'owned',
+    NODE_LABELS: '22',
+    GITHUB_RUN_ATTEMPT: '1',
+  });
+  expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(1);
+  expect(output.errors().join('\n')).toContain('Temp env owned-1-n22 was not deleted');
+  expect(output.errors().join('\n')).not.toContain('secret-project-id');
 });
 
 test.each(['PROJECT_API_KEY', 'PROJECT_ID'])(
@@ -286,6 +323,11 @@ test('each matrix lane key is schema-valid and is what provision sends', async (
   }
 });
 
+// The integration suite creates two environments under each lane key.
+function suiteKeys(keys) {
+  return keys.flatMap((key) => [`${key}-env-1`, `${key}-env-2`]);
+}
+
 test('cleanup deletes exactly the keys that each matrix lane provisions', async () => {
   const output = captureConsole();
   const keyTemplate = workflowValue(/^ +ENV_KEY: (node-sdk-ci-.+)$/mu);
@@ -311,9 +353,11 @@ test('cleanup deletes exactly the keys that each matrix lane provisions', async 
   expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(0);
   const deleted = calls.map((call) => call.url.split('/').pop());
 
-  // Attempt 1 is an earlier attempt of this run, so its lane keys are deleted too.
+  // Attempt 1 is an earlier attempt of this run, so its lane and suite keys are deleted too.
   const earlierAttempt = created.map((key) => key.replace('-2-', '-1-'));
   expect(new Set(created).size).toBe(created.length);
-  expect(deleted.sort()).toStrictEqual([...created, ...earlierAttempt].sort());
+  expect(deleted.sort()).toStrictEqual(
+    [...created, ...suiteKeys(created), ...earlierAttempt, ...suiteKeys(earlierAttempt)].sort(),
+  );
   expect(output.errors()).toEqual([]);
 });

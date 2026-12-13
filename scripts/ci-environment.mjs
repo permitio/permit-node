@@ -41,6 +41,17 @@ function reportHttpFailure(operation, status, body) {
   console.error(`::${token}::`);
 }
 
+// Gateways answer errors with HTML, which cloudControlRequest reports as a null body. Only the
+// API's JSON error means the environment is absent.
+function isApiNotFound(reply) {
+  return (
+    reply?.status === 404 &&
+    typeof reply.body === 'object' &&
+    reply.body !== null &&
+    !Array.isArray(reply.body)
+  );
+}
+
 function clientFor(env, fetch) {
   requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
   return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
@@ -98,10 +109,14 @@ export async function fetchEnvironmentKey({ env, fetch, retryDelayMs = 1000 }) {
   return 0;
 }
 
+// Suffixes of the two environments that src/tests/endpoints/test-environments.spec.ts creates.
+const suiteEnvironmentSuffixes = ['env-1', 'env-2'];
+
 /**
- * Lists the environment keys every attempt of this run may have provisioned, one per matrix lane.
+ * Lists the environment keys every attempt of this run may have provisioned, one per matrix lane,
+ * plus the two environments the integration suite creates under each lane key.
  * @param env - Workflow environment with the run's key prefix, lane labels and attempt count.
- * @returns Keys for attempts 1 through `GITHUB_RUN_ATTEMPT`, each lane in each attempt.
+ * @returns Keys for attempts 1 through `GITHUB_RUN_ATTEMPT`, each lane and its suite environments.
  * @throws When `GITHUB_RUN_ATTEMPT` is not a positive integer.
  */
 function ownedEnvironmentKeys(env) {
@@ -113,7 +128,10 @@ function ownedEnvironmentKeys(env) {
   const labels = env.NODE_LABELS.split(/\s+/u).filter(Boolean);
   const keys = [];
   for (let attempt = 1; attempt <= Number(env.GITHUB_RUN_ATTEMPT); attempt += 1) {
-    for (const label of labels) keys.push(`${env.ENV_KEY_PREFIX}-${attempt}-n${label}`);
+    for (const label of labels) {
+      const lane = `${env.ENV_KEY_PREFIX}-${attempt}-n${label}`;
+      keys.push(lane, ...suiteEnvironmentSuffixes.map((suffix) => `${lane}-${suffix}`));
+    }
   }
   return keys;
 }
@@ -146,11 +164,11 @@ export async function cleanupEnvironments({ env, fetch, retryDelayMs = 1000 }) {
     const status = reply?.status;
     if (isSuccess(status)) {
       console.log(`Deleted temp env ${key}.`);
-    } else if (status === 404) {
+    } else if (isApiNotFound(reply)) {
       console.log(`Temp env ${key} does not exist; nothing to delete.`);
     } else {
       const response = status === undefined ? 'no HTTP response' : `HTTP ${status}`;
-      const action = `delete it from project ${env.PROJECT_ID} manually.`;
+      const action = 'delete that environment key from the CI project by hand.';
       console.error(`::error::Temp env ${key} was not deleted (${response}); ${action}`);
       failures += 1;
     }

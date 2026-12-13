@@ -69,6 +69,9 @@ function fingerprint(value) {
     .update(JSON.stringify(stable(value)))
     .digest('hex');
 }
+function isJsonObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
 async function get(request, label, path, singleton = false) {
   let reply;
   try {
@@ -77,7 +80,8 @@ async function get(request, label, path, singleton = false) {
     throw refusal(unverified, `closure:transport:${label}`);
   }
   requireValid(
-    reply && (reply.status === 200 || (singleton && reply.status === 404)),
+    reply &&
+      (reply.status === 200 || (singleton && reply.status === 404 && isJsonObject(reply.body))),
     `closure:http:${label}:${httpStatus(reply)}`,
   );
   return reply;
