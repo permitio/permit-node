@@ -282,6 +282,8 @@ The trusted cloud aggregate separately requires all five reviewed Node runtimes,
 entries,
 all four published PDP operations and verified owned cleanup. Forks and Dependabot cannot execute
 trusted cloud setup. A successful PR cloud run does not establish publication readiness.
+"Re-run failed jobs" reuses the earlier attempt's passing cloud cells only while they are less
+than 24 hours old; after that, `SDK cloud required checks` refuses them, so re-run all jobs.
 
 The publisher receives the archive from the same workflow run. Its SHA-256, metadata and committed
 source identity must match before npm executes. The tagged commit must also be on `main`, and every

@@ -21,9 +21,10 @@ function exactKeys(value, keys) {
 }
 /**
  * Accepts CI metadata from this run's current or an earlier attempt. "Re-run failed jobs" keeps
- * the passing jobs' outputs from the earlier attempt, so only the attempt may be lower. A proof
- * assembled across attempts is a CI result, not release evidence: release-evidence.mjs requires
- * the exact attempt of its independently checked CI source.
+ * the passing jobs' outputs from the earlier attempt, so only the attempt may be lower. A reused
+ * cell still expires 24 hours after its `observedAt`, so a re-run started later fails completion
+ * and needs "Re-run all jobs". A proof assembled across attempts is a CI result, not release
+ * evidence: release-evidence.mjs requires the exact attempt of its independently checked CI source.
  */
 function sameRun(observed, ci, keys) {
   exactKeys(observed, keys);
