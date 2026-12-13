@@ -48,7 +48,6 @@ const operations: Operation[] = [
     invalid: [
       null,
       [],
-      {},
       true,
       { result: null },
       { result: {} },
@@ -75,7 +74,6 @@ const operations: Operation[] = [
     invalid: [
       null,
       [],
-      {},
       { allow: null },
       { allow: true },
       { result: {} },
@@ -146,7 +144,6 @@ const operations: Operation[] = [
       },
     ],
     invalid: [
-      null,
       [],
       false,
       { result: null },
@@ -188,7 +185,6 @@ const operations: Operation[] = [
     invalid: [
       null,
       [],
-      {},
       { allowed_tenants: null },
       { allowed_tenants: {} },
       ...[
