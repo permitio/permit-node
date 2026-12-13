@@ -522,7 +522,7 @@ test('failed credential lookup keeps initial closure unverified', async () => {
 test('missing saved fixture or surviving deletion prevents positive cleanup', async () => {
   const f = boundary({ retained: true });
   await setup(f);
-  await expect(cleanupTrustedCloud(f)).rejects.toThrow('cleanup failed');
+  await expect(cleanupTrustedCloud({ ...f, retryDelayMs: 0 })).rejects.toThrow('cleanup failed');
   expect(f.hasEnvironment()).toBe(true);
   const state = f.read('state.json');
   state.fixture = null;

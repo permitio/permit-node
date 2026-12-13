@@ -392,8 +392,8 @@ export async function handoffTrustedCloud({
 
 /**
  * Performs independent immutable ownership checks and verified absence in the always-cleanup job.
- * @param options - Same-run durable state, step-only broader key, explicit HTTP boundary and the
- * line writer for the single static failure diagnostic.
+ * @param options - Same-run durable state, step-only broader key, explicit HTTP boundary, the
+ * line writer for the single static failure diagnostic and the base delay between absence reads.
  * @returns A finite cleanup receipt; failed or unresolved fixture writes cannot authorize a
  * cascade.
  * @throws With a constant message after reporting one static diagnostic code, instead of received
@@ -404,6 +404,7 @@ export async function cleanupTrustedCloud({
   env = process.env,
   request,
   report = (line) => console.error(line),
+  retryDelayMs,
 }) {
   try {
     const { state, folder, ci } = readLifecycleState({ directory, env });
@@ -441,7 +442,11 @@ export async function cleanupTrustedCloud({
       closure: state.closure,
       fixture: state.fixture,
     });
-    const cleanup = await cleanupCloudEnvironment({ request: http, state: state.owner });
+    const cleanup = await cleanupCloudEnvironment({
+      request: http,
+      state: state.owner,
+      retryDelayMs,
+    });
     const receipt = { schema: 2, ci, cleanup };
     writeFileSync(join(folder, 'cleanup.json'), JSON.stringify(receipt) + '\n', {
       mode: 0o600,

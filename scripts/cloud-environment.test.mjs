@@ -198,7 +198,9 @@ test('failed credential lookup keeps ownership and sanitizes diagnostics', async
 test('failed deletion or surviving key/ID prevents verified cleanup', async () => {
   const f = fixture({ failedDeletion: true });
   const { state } = await provisionCloudEnvironment({ ...owner, ...f });
-  await expect(cleanupCloudEnvironment({ request: f.request, state })).rejects.toMatchObject(
+  await expect(
+    cleanupCloudEnvironment({ request: f.request, state, retryDelayMs: 0 }),
+  ).rejects.toMatchObject(
     refused(
       'Owned cloud environment deletion returned an unexpected HTTP status.',
       'environment:http:delete:500',
@@ -206,11 +208,20 @@ test('failed deletion or surviving key/ID prevents verified cleanup', async () =
   );
   const surviving = fixture();
   const setup = await provisionCloudEnvironment({ ...owner, ...surviving });
+  let deletedAt;
+  let readsAfterDeletion = 0;
   await expect(
     cleanupCloudEnvironment({
       state: setup.state,
-      request: async (input) =>
-        input.method === 'DELETE' ? { status: 204 } : { status: 200, body: entity },
+      retryDelayMs: 10,
+      request: async (input) => {
+        if (input.method === 'DELETE') {
+          deletedAt = performance.now();
+          return { status: 204 };
+        }
+        if (deletedAt !== undefined) readsAfterDeletion += 1;
+        return { status: 200, body: entity };
+      },
     }),
   ).rejects.toMatchObject(
     refused(
@@ -218,6 +229,55 @@ test('failed deletion or surviving key/ID prevents verified cleanup', async () =
       'environment:cleanup:absence',
     ),
   );
+  expect(readsAfterDeletion).toBe(8);
+  // Waits of 10, 20 and 30 ms separate the four reads; timers may fire a fraction of a ms early.
+  expect(performance.now() - deletedAt).toBeGreaterThanOrEqual(55);
+});
+
+test.each([
+  [
+    'a lost reply',
+    () => {
+      throw new Error('deletion-response-canary');
+    },
+  ],
+  ['a gateway timeout', () => ({ status: 504, body: null })],
+])('a committed deletion with %s still verifies absence', async (_name, reply) => {
+  const f = fixture();
+  const { state } = await provisionCloudEnvironment({ ...owner, ...f });
+  const request = async (input) => {
+    if (input.method !== 'DELETE') return f.request(input);
+    await f.request(input);
+    return reply();
+  };
+  expect(await cleanupCloudEnvironment({ request, state, retryDelayMs: 0 })).toEqual({
+    registered: 1,
+    completed: 1,
+    verified: 1,
+  });
+  expect(f.calls.filter((call) => call.method === 'DELETE')).toHaveLength(1);
+});
+
+test.each([
+  ['a transient read failure', { status: 503, body: 'read-canary' }],
+  ['a lingering environment', { status: 200, body: entity }],
+])('%s right after deletion is read again until absence holds', async (_name, first) => {
+  const f = fixture();
+  const { state } = await provisionCloudEnvironment({ ...owner, ...f });
+  let pending = true;
+  const request = async (input) => {
+    if (pending && f.calls.some((call) => call.method === 'DELETE')) {
+      pending = false;
+      return structuredClone(first);
+    }
+    return f.request(input);
+  };
+  expect(await cleanupCloudEnvironment({ request, state, retryDelayMs: 0 })).toEqual({
+    registered: 1,
+    completed: 1,
+    verified: 1,
+  });
+  expect(f.calls.filter((call) => call.method === 'DELETE')).toHaveLength(1);
 });
 
 test('timed-out create refuses cleanup credit before delayed commit', async () => {
@@ -391,7 +451,7 @@ test.each([
     }
     return afterDeletion && deletions === 0 ? f.request(input) : { status: 404, body: null };
   };
-  await expect(cleanupCloudEnvironment({ request, state })).rejects.toMatchObject({
+  await expect(cleanupCloudEnvironment({ request, state, retryDelayMs: 0 })).rejects.toMatchObject({
     code: 'environment:http:by_id:404',
   });
   expect(deletions).toBe(afterDeletion ? 1 : 0);
@@ -415,7 +475,9 @@ test.each([
 ])('cleanup classifies %s', async (_name, request, message, code) => {
   const f = fixture();
   const { state } = await provisionCloudEnvironment({ ...owner, ...f });
-  const error = await cleanupCloudEnvironment({ request, state }).catch((caught) => caught);
+  const error = await cleanupCloudEnvironment({ request, state, retryDelayMs: 0 }).catch(
+    (caught) => caught,
+  );
   expect(error).toMatchObject(refused(message, code));
   expect(JSON.stringify({ ...error, message: error.message })).not.toContain('canary');
 });

@@ -3460,6 +3460,7 @@ jobs:
           }
 
           // scripts/cloud-environment.mjs
+          import { setTimeout as sleep } from 'node:timers/promises';
           import { isDeepStrictEqual as isDeepStrictEqual2 } from 'node:util';
           function refusal2(message, code) {
             return Object.assign(new Error(message), { code });
@@ -3621,7 +3622,28 @@ jobs:
             }
             return { credential, organization };
           }
-          async function cleanupCloudEnvironment({ request, state }) {
+          var absenceReads = 4;
+          async function readAbsence({ request, idPath, keyPath, retryDelayMs }) {
+            let failure;
+            for (let read = 1; read <= absenceReads; read += 1) {
+              if (read > 1) await sleep(retryDelayMs * (read - 1));
+              try {
+                const replies = await Promise.all([
+                  checkedRead(request, idPath, 'by_id'),
+                  checkedRead(request, keyPath, 'by_key'),
+                ]);
+                if (replies.every((reply) => reply.status === 404)) return;
+                failure = refusal2(
+                  'Owned cloud environment cleanup has not verified key and physical ID absence.',
+                  'environment:cleanup:absence',
+                );
+              } catch (error) {
+                failure = error;
+              }
+            }
+            throw failure;
+          }
+          async function cleanupCloudEnvironment({ request, state, retryDelayMs = 1e3 }) {
             const fields = [
               'schema',
               'project',
@@ -3680,26 +3702,27 @@ jobs:
               'Cloud cleanup refused changed or ambiguous ownership.',
               'environment:cleanup:ownership',
             );
-            const deleted = await send(
-              request,
-              { method: 'DELETE', path: idPath },
-              'delete',
-              'Owned cloud environment deletion failed.',
-            );
-            requireValid2(
-              [200, 204, 404].includes(deleted?.status),
-              'Owned cloud environment deletion returned an unexpected HTTP status.',
-              `environment:http:delete:${httpStatus2(deleted)}`,
-            );
-            const absent = await Promise.all([
-              checkedRead(request, idPath, 'by_id'),
-              checkedRead(request, keyPath, 'by_key'),
-            ]);
-            requireValid2(
-              absent.every((response) => response.status === 404),
-              'Owned cloud environment cleanup has not verified key and physical ID absence.',
-              'environment:cleanup:absence',
-            );
+            let deletion;
+            try {
+              const deleted = await send(
+                request,
+                { method: 'DELETE', path: idPath },
+                'delete',
+                'Owned cloud environment deletion failed.',
+              );
+              requireValid2(
+                [200, 204, 404].includes(deleted?.status),
+                'Owned cloud environment deletion returned an unexpected HTTP status.',
+                `environment:http:delete:${httpStatus2(deleted)}`,
+              );
+            } catch (error) {
+              deletion = error;
+            }
+            try {
+              await readAbsence({ request, idPath, keyPath, retryDelayMs });
+            } catch (error) {
+              throw deletion ?? error;
+            }
             return { registered: 1, completed: 1, verified: 1 };
           }
 
@@ -3972,6 +3995,7 @@ jobs:
             env = process.env,
             request,
             report = (line) => console.error(line),
+            retryDelayMs,
           }) {
             try {
               const { state, folder, ci } = readLifecycleState({ directory, env });
@@ -4012,7 +4036,11 @@ jobs:
                 closure: state.closure,
                 fixture: state.fixture,
               });
-              const cleanup = await cleanupCloudEnvironment({ request: http, state: state.owner });
+              const cleanup = await cleanupCloudEnvironment({
+                request: http,
+                state: state.owner,
+                retryDelayMs,
+              });
               const receipt = { schema: 2, ci, cleanup };
               writeFileSync(join(folder, 'cleanup.json'), JSON.stringify(receipt) + '\n', {
                 mode: 384,

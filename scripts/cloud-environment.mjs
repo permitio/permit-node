@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 
 export const CONTROL_PLANE_ORIGIN = 'https://api.permit.io';
@@ -258,14 +259,47 @@ export async function fetchCloudEnvironmentCredential({ request, state }) {
   return { credential, organization };
 }
 
+const absenceReads = 4;
+
+/**
+ * Reads the physical ID and the key until both answer API absence, at most `absenceReads` times,
+ * waiting `retryDelayMs` times the number of reads so far before each later read.
+ * @param options - HTTP boundary, both environment paths and the base delay between reads.
+ * @returns Once both paths answer 404 with the API's JSON error.
+ * @throws The last read's refusal, or `environment:cleanup:absence` when it still found either.
+ */
+async function readAbsence({ request, idPath, keyPath, retryDelayMs }) {
+  let failure;
+  for (let read = 1; read <= absenceReads; read += 1) {
+    if (read > 1) await sleep(retryDelayMs * (read - 1));
+    try {
+      const replies = await Promise.all([
+        checkedRead(request, idPath, 'by_id'),
+        checkedRead(request, keyPath, 'by_key'),
+      ]);
+      if (replies.every((reply) => reply.status === 404)) return;
+      failure = refusal(
+        'Owned cloud environment cleanup has not verified key and physical ID absence.',
+        'environment:cleanup:absence',
+      );
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
+}
+
 /**
  * Deletes only an attempted, initially verified physical environment and verifies both absences.
- * @param options - Durable state from setup and the broader credential's isolated HTTP boundary.
+ * A deletion can commit while its reply is lost or is a gateway error, and a re-run cannot recover
+ * once the environment is gone, so bounded absence reads decide the result, not the reply.
+ * @param options - Durable state from setup, the broader credential's isolated HTTP boundary and
+ * the base delay in milliseconds between absence reads.
  * @returns Finite cleanup totals; changed, recycled or unverified identities are retained.
  * @throws When ownership, deletion or exhaustive key/ID absence is not established. The error's
  * static `code` names the first failed check and any received HTTP status.
  */
-export async function cleanupCloudEnvironment({ request, state }) {
+export async function cleanupCloudEnvironment({ request, state, retryDelayMs = 1000 }) {
   const fields = ['schema', 'project', 'key', 'marker', 'attempted', 'identity', 'capture'];
   requireValid(
     state &&
@@ -315,25 +349,26 @@ export async function cleanupCloudEnvironment({ request, state }) {
     'Cloud cleanup refused changed or ambiguous ownership.',
     'environment:cleanup:ownership',
   );
-  const deleted = await send(
-    request,
-    { method: 'DELETE', path: idPath },
-    'delete',
-    'Owned cloud environment deletion failed.',
-  );
-  requireValid(
-    [200, 204, 404].includes(deleted?.status),
-    'Owned cloud environment deletion returned an unexpected HTTP status.',
-    `environment:http:delete:${httpStatus(deleted)}`,
-  );
-  const absent = await Promise.all([
-    checkedRead(request, idPath, 'by_id'),
-    checkedRead(request, keyPath, 'by_key'),
-  ]);
-  requireValid(
-    absent.every((response) => response.status === 404),
-    'Owned cloud environment cleanup has not verified key and physical ID absence.',
-    'environment:cleanup:absence',
-  );
+  let deletion;
+  try {
+    const deleted = await send(
+      request,
+      { method: 'DELETE', path: idPath },
+      'delete',
+      'Owned cloud environment deletion failed.',
+    );
+    requireValid(
+      [200, 204, 404].includes(deleted?.status),
+      'Owned cloud environment deletion returned an unexpected HTTP status.',
+      `environment:http:delete:${httpStatus(deleted)}`,
+    );
+  } catch (error) {
+    deletion = error;
+  }
+  try {
+    await readAbsence({ request, idPath, keyPath, retryDelayMs });
+  } catch (error) {
+    throw deletion ?? error;
+  }
   return { registered: 1, completed: 1, verified: 1 };
 }
