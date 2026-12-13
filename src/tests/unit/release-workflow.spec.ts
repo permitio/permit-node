@@ -651,6 +651,24 @@ test('the release workflow that attests and publishes runs only on published rel
   });
 });
 
+function latest24(file: string, job: string): string[] {
+  const { jobs } = parse(readFileSync(join(root, '.github/workflows', file), 'utf8')) as {
+    jobs: Record<string, { strategy?: { matrix?: { node?: string[] } } } | undefined>;
+  };
+  const nodes = jobs[job]?.strategy?.matrix?.node ?? [];
+  return nodes.filter((version) => version.startsWith('24.') && version !== '24.0.0');
+}
+
+test('the publish job runs the Node 24 version of the packed-consumer and cloud matrices', () => {
+  const setup = releaseStep(releaseJob(workflow, 'publish_node_sdk'), 'Setup Node.js');
+  for (const [file, job] of [
+    ['release-candidate.yaml', 'packed-consumers'],
+    ['ci.yaml', 'cloud-test'],
+  ] as const) {
+    expect(latest24(file, job)).toStrictEqual([setup.with?.['node-version']]);
+  }
+});
+
 test('every release run shares one concurrency group so dist-tag reads cannot race', () => {
   expect((parse(workflow) as { concurrency: unknown }).concurrency).toStrictEqual({
     group: '${{ github.workflow }}',

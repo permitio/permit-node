@@ -107,10 +107,10 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          # Trusted Publishing needs npm 11.5.1+; 24.21.0 bundles npm 11.19.0.
+          # Trusted Publishing needs npm 11.5.1+; 24.24.0 bundles npm 11.21.3.
           # Node 22.13.0 (npm 10.9.2) and 24.0.0 (npm 11.3.0) do not.
           # The same exact version as the packed-consumer and cloud matrices.
-          node-version: '24.21.0'
+          node-version: '24.24.0'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
       - name: Require all publication dependencies
