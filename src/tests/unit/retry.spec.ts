@@ -1,4 +1,4 @@
-import { AxiosError, AxiosHeaders } from 'axios';
+import { AxiosError, AxiosHeaders, CanceledError } from 'axios';
 
 import {
   calculateRetryDelay,
@@ -42,10 +42,39 @@ it('RETRYABLE_STATUS_CODES contains expected status codes', () => {
 // Tests for defaultRetryCondition
 // ============================================
 
-it('defaultRetryCondition returns true for a transient network error', () => {
-  const error = createAxiosError();
-  error.code = 'ECONNRESET';
-  expect(defaultRetryCondition(error)).toBe(true);
+for (const code of [
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'ECONNABORTED',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+  'EPIPE',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'ERR_NETWORK',
+]) {
+  it(`defaultRetryCondition classifies transient network code ${code}`, () => {
+    expect(defaultRetryCondition(new AxiosError('network', code))).toBe(true);
+  });
+}
+
+for (const code of [
+  undefined,
+  'ERR_BAD_OPTION_VALUE',
+  'ERR_INVALID_URL',
+  'ERR_CANCELED',
+  'UNKNOWN',
+  'ENOTFOUND',
+]) {
+  it(`defaultRetryCondition does not classify missing/permanent code ${code} as transient`, () => {
+    expect(defaultRetryCondition(new AxiosError('failure', code))).toBe(false);
+  });
+}
+
+it('defaultRetryCondition keeps cancellation nonretryable without a code', () => {
+  const error = new CanceledError('stop');
+  delete error.code;
+  expect(defaultRetryCondition(error)).toBe(false);
 });
 
 it('defaultRetryCondition returns true for 408 Request Timeout', () => {
@@ -119,15 +148,24 @@ it('parseRetryAfter parses integer seconds correctly', () => {
   expect(parseRetryAfter('120')).toBe(120000);
 });
 
-it('parseRetryAfter returns null for invalid values', () => {
-  expect(parseRetryAfter('invalid')).toBe(null);
-  expect(parseRetryAfter('')).toBe(null);
-  expect(parseRetryAfter('abc123')).toBe(null);
-});
-
-it('parseRetryAfter returns null for non digits-only delta-seconds', () => {
-  expect(parseRetryAfter('5abc')).toBe(null);
-});
+for (const header of [
+  null,
+  5,
+  ['5'],
+  {},
+  '',
+  'invalid',
+  'abc123',
+  '5abc',
+  '-1',
+  '1.5',
+  'Infinity',
+  '9'.repeat(400),
+]) {
+  it(`parseRetryAfter ignores malformed Retry-After ${JSON.stringify(header)}`, () => {
+    expect(parseRetryAfter(header)).toBeNull();
+  });
+}
 
 it('parseRetryAfter parses HTTP-date format', () => {
   const realNow = Date.now;
@@ -192,19 +230,55 @@ it('calculateRetryDelay respects maxDelay limit', () => {
   expect(delay).toBe(5000);
 });
 
-it('calculateRetryDelay respects Retry-After header', () => {
-  const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true };
-
-  const delay = calculateRetryDelay(0, config, '3');
-  expect(delay).toBe(3000);
+it('calculateRetryDelay waits exactly a Retry-After up to maxDelay, without jitter', () => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+  try {
+    const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 30000 };
+    expect(calculateRetryDelay(0, config, '3')).toBe(3000);
+    expect(calculateRetryDelay(2, config, '30')).toBe(30000);
+  } finally {
+    random.mockRestore();
+  }
 });
 
 it('calculateRetryDelay stops retrying when Retry-After exceeds maxDelay', () => {
   const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 30000 };
 
   expect(calculateRetryDelay(0, config, '120')).toBeNull();
-  expect(calculateRetryDelay(0, config, '2')).toBe(2000);
 });
+
+it('calculateRetryDelay stops retrying when a Retry-After date is later than maxDelay', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.UTC(2026, 0, 1));
+  try {
+    const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 30000 };
+    const pastMaxDelay = new Date(Date.now() + 31000).toUTCString();
+    const atMaxDelay = new Date(Date.now() + 30000).toUTCString();
+    expect(calculateRetryDelay(0, config, pastMaxDelay)).toBeNull();
+    expect(calculateRetryDelay(0, config, atMaxDelay)).toBe(30000);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+for (const retryDelay of [0, 100]) {
+  it(`calculateRetryDelay bounds backoff overflow with initial delay ${retryDelay}`, () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const config = {
+        ...DEFAULT_RETRY_CONFIG,
+        retryDelay,
+        backoffMultiplier: Number.MAX_VALUE,
+        maxDelay: 1000,
+      };
+      const delay = calculateRetryDelay(10, config);
+      expect(delay).toBe(retryDelay === 0 ? 0 : 1000);
+      expect(Number.isFinite(delay)).toBe(true);
+    } finally {
+      random.mockRestore();
+    }
+  });
+}
 
 it('calculateRetryDelay ignores Retry-After when disabled', () => {
   const config = {
