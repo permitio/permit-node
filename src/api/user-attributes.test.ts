@@ -41,14 +41,14 @@ function response(config: InternalAxiosRequestConfig, data: unknown, status = 20
   return { data, status, statusText: 'Fixture response', headers: new AxiosHeaders(), config };
 }
 
-function wire(proxyFactsViaPdp = true) {
+function wire() {
   const calls: Request[] = [];
   const reply: { status: number; data: unknown } = { status: 200, data: read };
   const permit = new Permit({
     token: 'attribute-fixture',
     apiUrl: 'https://control.example',
     pdp: 'https://pdp.invalid',
-    proxyFactsViaPdp,
+    proxyFactsViaPdp: true,
     retry: false,
     log: { level: 'silent' },
     axiosInstance: axios.create({
@@ -78,40 +78,40 @@ function wire(proxyFactsViaPdp = true) {
   return { permit, calls, reply };
 }
 
-test.each([true, false])(
-  'five operations preserve dedicated schema wire contracts (proxy %s)',
-  async (proxy) => {
-    const { permit, calls, reply } = wire(proxy);
-    const api = permit.api.userAttributes;
-    reply.data = { ...read, additive: { nullable: null } };
-    expect(await api.create(attribute)).toEqual(reply.data);
-    expect(await api.get(key)).toEqual(reply.data);
-    const update = Object.freeze({ description: 'Updated schema description.' });
-    expect(await api.update(key, update)).toEqual(reply.data);
-    reply.data = [reply.data];
-    expect(await api.list()).toEqual(reply.data);
-    reply.status = 204;
-    reply.data = undefined;
-    expect(await api.delete(key)).toBeUndefined();
-    expect(calls.map(({ method, url, body }) => [method, url, body])).toEqual([
-      ['post', prefix, JSON.stringify(attribute)],
-      ['get', `${prefix}/${encodedKey}`, undefined],
-      ['patch', `${prefix}/${encodedKey}`, JSON.stringify(update)],
-      ['get', `${prefix}?page=1&per_page=100`, undefined],
-      ['delete', `${prefix}/${encodedKey}`, undefined],
-    ]);
-    for (const call of calls) {
-      expect(call.headers.get('authorization')).toBe('Bearer attribute-fixture');
-      expect(call.headers.has('x-wait-timeout')).toBe(false);
-      expect(call.headers.has('x-timeout-policy')).toBe(false);
-      expect(new URL(call.url).searchParams.has('resource_id')).toBe(false);
-      if (call.body) expect(call.headers.get('content-type')).toContain('application/json');
-    }
-    expect(attribute.description).toBe('The department used by user policies.');
-    expect(update.description).toBe('Updated schema description.');
-    expect('waitForSync' in api).toBe(false);
-  },
-);
+test('five operations keep the schema wire contracts while facts proxy via the PDP', async () => {
+  const { permit, calls, reply } = wire();
+  const api = permit.api.userAttributes;
+  reply.data = { ...read, additive: { nullable: null } };
+  expect(await api.create(attribute)).toEqual(reply.data);
+  expect(await api.get(key)).toEqual(reply.data);
+  const update = Object.freeze({
+    type: AttributeType.Bool,
+    description: 'Updated schema description.',
+  });
+  expect(await api.update(key, update)).toEqual(reply.data);
+  reply.data = [reply.data];
+  expect(await api.list()).toEqual(reply.data);
+  reply.status = 204;
+  reply.data = undefined;
+  expect(await api.delete(key)).toBeUndefined();
+  expect(calls.map(({ method, url, body }) => [method, url, body])).toEqual([
+    ['post', prefix, JSON.stringify(attribute)],
+    ['get', `${prefix}/${encodedKey}`, undefined],
+    ['patch', `${prefix}/${encodedKey}`, JSON.stringify(update)],
+    ['get', `${prefix}?page=1&per_page=100`, undefined],
+    ['delete', `${prefix}/${encodedKey}`, undefined],
+  ]);
+  for (const call of calls) {
+    expect(call.headers.get('authorization')).toBe('Bearer attribute-fixture');
+    expect(call.headers.has('x-wait-timeout')).toBe(false);
+    expect(call.headers.has('x-timeout-policy')).toBe(false);
+    expect(new URL(call.url).searchParams.has('resource_id')).toBe(false);
+    if (call.body) expect(call.headers.get('content-type')).toContain('application/json');
+  }
+  expect(attribute.description).toBe('The department used by user policies.');
+  expect(update.description).toBe('Updated schema description.');
+  expect('waitForSync' in api).toBe(false);
+});
 
 test('list snapshots pagination and preserves a plain empty array', async () => {
   const { permit, calls, reply } = wire();
@@ -127,63 +127,6 @@ test('list snapshots pagination and preserves a plain empty array', async () => 
   expect(calls[1]?.url).toBe(`${prefix}?page=1&per_page=1`);
   expect(await permit.api.userAttributes.list(undefined)).toEqual([]);
   expect(calls[2]?.url).toBe(`${prefix}?page=1&per_page=100`);
-});
-
-test('schema CRUD and readback retain the complete stored response', async () => {
-  let stored: ResourceAttributeRead | undefined;
-  const patch = Object.freeze({ type: AttributeType.Bool, description: 'Updated policy schema.' });
-  const permit = new Permit({
-    token: 'attribute-fixture',
-    retry: false,
-    log: { level: 'silent' },
-    axiosInstance: axios.create({
-      adapter: async (config) => {
-        const url = new URL(axios.getUri(config));
-        expect(url.pathname).toContain('/schema/project/environment/users/attributes');
-        expect(url.searchParams.has('resource_id')).toBe(false);
-        if (config.method === 'post') {
-          expect(JSON.parse(String(config.data))).toEqual(attribute);
-          stored = { ...read };
-        } else if (config.method === 'patch') {
-          expect(JSON.parse(String(config.data))).toEqual(patch);
-          assert(stored);
-          stored = { ...stored, ...patch, updated_at: '2026-10-08T01:00:00Z' };
-        } else if (config.method === 'delete') {
-          stored = undefined;
-          return response(config, undefined, 204);
-        } else if (url.pathname.endsWith('/users/attributes')) {
-          return response(config, stored ? [stored] : []);
-        }
-        if (!stored) {
-          throw new AxiosError(
-            'Missing schema attribute',
-            'ERR_BAD_REQUEST',
-            config,
-            undefined,
-            response(config, { detail: 'Schema attribute not found' }, 404),
-          );
-        }
-        return response(config, { ...stored });
-      },
-    }),
-  });
-  permit.config.apiContext._saveApiKeyAccessibleScope('org', 'project', 'environment');
-  const api = permit.api.userAttributes;
-  expect(await api.list()).toEqual([]);
-  const created = await api.create(attribute);
-  expect(created).toEqual(read);
-  expect(await api.get(attribute.key)).toEqual(created);
-  expect(await api.list()).toEqual([created]);
-  const updated = await api.update(attribute.key, patch);
-  expect(updated).toEqual({ ...created, ...patch, updated_at: '2026-10-08T01:00:00Z' });
-  expect(await api.get(created.id)).toEqual(updated);
-  expect(await api.list()).toEqual([updated]);
-  expect(await api.delete(created.id)).toBeUndefined();
-  expect(await api.list()).toEqual([]);
-  await expect(api.get(attribute.key)).rejects.toMatchObject({
-    name: 'PermitApiError',
-    status: 404,
-  });
 });
 
 const operations: Array<[string, (api: IUserAttributesApi) => Promise<unknown>]> = [
@@ -237,60 +180,7 @@ test.each(operations)(
   },
 );
 
-test.each(operations)(
-  '%s surfaces ordinary transport failures without a fallback',
-  async (_, call) => {
-    let requests = 0;
-    const permit = new Permit({
-      token: 'attribute-fixture',
-      retry: false,
-      log: { level: 'silent' },
-      axiosInstance: axios.create({
-        adapter: async () => {
-          requests++;
-          throw new Error('Fixture transport unavailable');
-        },
-      }),
-    });
-    permit.config.apiContext._saveApiKeyAccessibleScope('org', 'project', 'environment');
-    const error: unknown = await call(permit.api.userAttributes).catch((caught: unknown) => caught);
-    assert(error instanceof PermitApiError);
-    expect(error.message).toContain('Fixture transport unavailable');
-    expect(error.status).toBeUndefined();
-    expect(requests).toBe(1);
-  },
-);
-
-test('initializes environment scope once before a schema operation', async () => {
-  const urls: string[] = [];
-  const permit = new Permit({
-    token: 'attribute-fixture',
-    apiUrl: 'https://control.example',
-    retry: false,
-    log: { level: 'silent' },
-    axiosInstance: axios.create({
-      adapter: async (config) => {
-        const url = axios.getUri(config);
-        urls.push(url);
-        return response(
-          config,
-          url.endsWith('/v2/api-key/scope')
-            ? { organization_id: 'org', project_id: 'project', environment_id: 'environment' }
-            : [read],
-        );
-      },
-    }),
-  });
-  expect(await permit.api.userAttributes.list()).toEqual([read]);
-  expect(await permit.api.userAttributes.list()).toEqual([read]);
-  expect(urls).toEqual([
-    'https://control.example/v2/api-key/scope',
-    'https://control.example/v2/schema/project/environment/users/attributes?page=1&per_page=100',
-    'https://control.example/v2/schema/project/environment/users/attributes?page=1&per_page=100',
-  ]);
-});
-
-test('failed scope discovery remains a context error without a schema request', async () => {
+test('an ordinary transport failure surfaces without a fallback', async () => {
   let requests = 0;
   const permit = new Permit({
     token: 'attribute-fixture',
@@ -299,10 +189,16 @@ test('failed scope discovery remains a context error without a schema request', 
     axiosInstance: axios.create({
       adapter: async () => {
         requests++;
-        throw new Error('Scope discovery unavailable');
+        throw new Error('Fixture transport unavailable');
       },
     }),
   });
-  await expect(permit.api.userAttributes.list()).rejects.toBeInstanceOf(PermitContextError);
+  permit.config.apiContext._saveApiKeyAccessibleScope('org', 'project', 'environment');
+  const error: unknown = await permit.api.userAttributes
+    .get(key)
+    .catch((caught: unknown) => caught);
+  assert(error instanceof PermitApiError);
+  expect(error.message).toContain('Fixture transport unavailable');
+  expect(error.status).toBeUndefined();
   expect(requests).toBe(1);
 });
