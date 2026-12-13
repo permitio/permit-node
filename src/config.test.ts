@@ -57,6 +57,7 @@ const invalidOptions: Array<[string, unknown]> = [
   ['null logger', { log: null }],
   ['array logger', { log: [] }],
   ['invalid logger level', { log: { level: marker } }],
+  ['null logger level', { log: { level: null } }],
   ['invalid logger label', { log: { label: { secret: marker } } }],
   ['invalid logger JSON flag', { log: { json: marker } }],
   ['null tenancy', { multiTenancy: null }],
@@ -178,6 +179,22 @@ test('requires a nonempty effective token, keeps opaque tokens and undefined fal
   expect(() => ConfigFactory.build({})).toThrow('Invalid token');
   vi.stubEnv('PERMIT_API_KEY', `${marker}\t`);
   expect(() => ConfigFactory.build({})).toThrow('Invalid token');
+});
+
+test('a client can be created from the environment alone, without an options object', () => {
+  vi.stubEnv('PERMIT_API_KEY', 'environment-key');
+  expect(new Permit().config.token).toBe('environment-key');
+});
+
+test('a nested option left undefined keeps its default, as a top-level one does', () => {
+  const config = ConfigFactory.build({
+    token: 'test-token',
+    log: { level: undefined, label: undefined, json: undefined },
+    multiTenancy: { defaultTenant: undefined, useDefaultTenantIfEmpty: undefined },
+  });
+  const defaults = ConfigFactory.build({ token: 'test-token' });
+  expect(config.log).toEqual(defaults.log);
+  expect(config.multiTenancy).toEqual(defaults.multiTenancy);
 });
 
 test('checks invalid environment defaults before constructing transport', () => {

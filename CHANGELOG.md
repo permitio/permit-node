@@ -92,7 +92,8 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   exports. Generate linked group reference pages and validate local reference targets; building
   documentation does not publish the candidate.
 - `new Permit()` works without an options object, reading every setting from the environment, and
-  a nested `log` or `multiTenancy` field left `undefined` keeps its default, as in 2.x.
+  a nested `log` or `multiTenancy` field left `undefined` keeps its default, as in 2.x. The
+  `IPermitOptions` type accepts that `undefined` under `exactOptionalPropertyTypes`.
 - **F1**: `X-Permit-SDK-Version` carries the SDK's own version; it carried the host application's
   `npm_package_version`.
 - **W2**: A PDP URL with a path prefix (`http://gateway/pdp`) gives the OPA URL
