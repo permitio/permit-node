@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -100,7 +101,7 @@ export const APIKeysApiAxiosParamCreator = function (configuration?: Configurati
       assertParamExists('deleteApiKey', 'apiKeyId', apiKeyId);
       const localVarPath = `/v2/api-key/{api_key_id}`.replace(
         '{api_key_id}',
-        encodeURIComponent(String(apiKeyId)),
+        encodePathSegment('deleteApiKey', 'apiKeyId', apiKeyId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -147,7 +148,7 @@ export const APIKeysApiAxiosParamCreator = function (configuration?: Configurati
       assertParamExists('getApiKey', 'apiKeyId', apiKeyId);
       const localVarPath = `/v2/api-key/{api_key_id}`.replace(
         '{api_key_id}',
-        encodeURIComponent(String(apiKeyId)),
+        encodePathSegment('getApiKey', 'apiKeyId', apiKeyId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -235,8 +236,8 @@ export const APIKeysApiAxiosParamCreator = function (configuration?: Configurati
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getEnvironmentApiKey', 'envId', envId);
       const localVarPath = `/v2/api-key/{proj_id}/{env_id}`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('getEnvironmentApiKey', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getEnvironmentApiKey', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -346,7 +347,7 @@ export const APIKeysApiAxiosParamCreator = function (configuration?: Configurati
       assertParamExists('rotateApiKey', 'apiKeyId', apiKeyId);
       const localVarPath = `/v2/api-key/{api_key_id}/rotate-secret`.replace(
         '{api_key_id}',
-        encodeURIComponent(String(apiKeyId)),
+        encodePathSegment('rotateApiKey', 'apiKeyId', apiKeyId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);

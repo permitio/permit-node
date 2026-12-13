@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -47,8 +48,8 @@ export const ScopeConfigurationsApiAxiosParamCreator = function (configuration?:
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getScopeConfig', 'envId', envId);
       const localVarPath = `/v2/projects/{proj_id}/{env_id}/opal_scope`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('getScopeConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getScopeConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -97,8 +98,8 @@ export const ScopeConfigurationsApiAxiosParamCreator = function (configuration?:
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('resetScopeConfig', 'envId', envId);
       const localVarPath = `/v2/projects/{proj_id}/{env_id}/opal_scope`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('resetScopeConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('resetScopeConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -151,8 +152,8 @@ export const ScopeConfigurationsApiAxiosParamCreator = function (configuration?:
       // verify required parameter 'scopeConfigSet' is not null or undefined
       assertParamExists('setScopeConfig', 'scopeConfigSet', scopeConfigSet);
       const localVarPath = `/v2/projects/{proj_id}/{env_id}/opal_scope`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('setScopeConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('setScopeConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

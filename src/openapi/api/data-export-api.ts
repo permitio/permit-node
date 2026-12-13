@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   setBearerAuthToObject,
   setSearchParams,
   toPathString,
@@ -43,7 +44,7 @@ export const DataExportApiAxiosParamCreator = function (configuration?: Configur
       assertParamExists('getOrganizationExport', 'taskId', taskId);
       const localVarPath = `/v2/data-export/{task_id}`.replace(
         '{task_id}',
-        encodeURIComponent(String(taskId)),
+        encodePathSegment('getOrganizationExport', 'taskId', taskId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);

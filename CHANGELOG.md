@@ -154,3 +154,7 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   documentation says, like the other grouped list methods and
   `resourceInstances`/`relationshipTuples.listDetailed()`. They sent no pagination before, so
   the API returned its own default of 30 records. Pass `perPage` to keep a smaller page.
+- **A3**: A key of `.` or `..` in a URL path, such as `environments.delete('proj', '..')`, rejects
+  with `RequiredError` before any request, including facts requests proxied through the PDP. URL
+  parsing dropped such a segment, and `..` the one before it, so 2.x sent that call as
+  `DELETE /v2/projects/proj/`, the project's route.

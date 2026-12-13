@@ -34,6 +34,28 @@ export const assertParamExists = function (
   }
 };
 
+/**
+ * Encodes a path parameter. URL parsing drops a `.` segment, and a `..` segment with the one
+ * before it, so either would send the request to another resource.
+ *
+ * @throws If the parameter is `.` or `..`.
+ */
+export const encodePathSegment = function (
+  functionName: string,
+  paramName: string,
+  paramValue: unknown,
+) {
+  const segment = String(paramValue);
+  if (segment === '.' || segment === '..') {
+    throw new RequiredError(
+      paramName,
+      `Invalid ${paramName} when calling ${functionName}: ` +
+        `path segment '${segment}' is not a valid identifier.`,
+    );
+  }
+  return encodeURIComponent(segment);
+};
+
 export const setApiKeyToObject = async function (
   object: any,
   keyParamName: string,

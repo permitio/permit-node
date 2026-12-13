@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -47,8 +48,8 @@ export const InvitesApiAxiosParamCreator = function (configuration?: Configurati
       // verify required parameter 'inviteId' is not null or undefined
       assertParamExists('cancelInvite', 'inviteId', inviteId);
       const localVarPath = `/v2/orgs/{org_id}/invites/{invite_id}`
-        .replace('{org_id}', encodeURIComponent(String(orgId)))
-        .replace('{invite_id}', encodeURIComponent(String(inviteId)));
+        .replace('{org_id}', encodePathSegment('cancelInvite', 'orgId', orgId))
+        .replace('{invite_id}', encodePathSegment('cancelInvite', 'inviteId', inviteId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -102,7 +103,7 @@ export const InvitesApiAxiosParamCreator = function (configuration?: Configurati
       assertParamExists('inviteMembersToOrganization', 'inviteCreate', inviteCreate);
       const localVarPath = `/v2/orgs/{org_id}/invites`.replace(
         '{org_id}',
-        encodeURIComponent(String(orgId)),
+        encodePathSegment('inviteMembersToOrganization', 'orgId', orgId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -167,7 +168,7 @@ export const InvitesApiAxiosParamCreator = function (configuration?: Configurati
       assertParamExists('listOrganizationInvites', 'orgId', orgId);
       const localVarPath = `/v2/orgs/{org_id}/invites`.replace(
         '{org_id}',
-        encodeURIComponent(String(orgId)),
+        encodePathSegment('listOrganizationInvites', 'orgId', orgId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);

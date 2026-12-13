@@ -14,14 +14,18 @@ import {
   type Secret,
   type ResponseListRolesV2SchemaProjIdEnvIdRolesGet,
   type TenantsApi,
+  Configuration,
   RoleAssignmentsApiAxiosParamCreator,
+  UsersApi,
 } from '#src/openapi/index';
+import { RequiredError } from '#src/openapi/base';
 import {
   type RelationshipTupleCreateBulkOperation,
   type RelationshipTupleDeleteBulkOperation,
 } from '#src/api/relationship-tuples';
 import { Permit } from '#src/index';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 
 test('preserves reviewed unions, tuples, required tenants and unspecified bulk results', () => {
   expectTypeOf<RelationshipTupleCreateBulkOperation>().toHaveProperty('operations');
@@ -87,6 +91,37 @@ test('raw role filters repeat array keys and omit missing filters', async () => 
   expect(url.searchParams.has('user[]')).toBe(false);
   expect(url.searchParams.has('tenant')).toBe(false);
   expect(url.searchParams.has('role')).toBe(false);
+});
+
+test('generated paths refuse a . or .. argument before HTTP and keep other dotted keys', async () => {
+  const sent: (string | undefined)[] = [];
+  const caller = axios.create({
+    adapter: async (config) => {
+      sent.push(config.url);
+      return { status: 200, statusText: 'OK', headers: {}, config, data: {} };
+    },
+  });
+  const users = new UsersApi(
+    new Configuration({ basePath: 'https://api.invalid' }),
+    undefined,
+    caller,
+  );
+  const keys = { projId: 'proj', envId: 'env', userId: 'user' };
+  for (const field of ['projId', 'envId', 'userId'] as const) {
+    for (const segment of ['.', '..']) {
+      const error = await rejectionOf(users.getUser({ ...keys, [field]: segment }));
+      expect(error).toBeInstanceOf(RequiredError);
+      expect(error).toMatchObject({
+        field,
+        message:
+          `Invalid ${field} when calling getUser: ` +
+          `path segment '${segment}' is not a valid identifier.`,
+      });
+    }
+  }
+  expect(sent).toEqual([]);
+  await users.getUser({ projId: '.proj', envId: 'env.', userId: '...' });
+  expect(sent).toEqual(['https://api.invalid/v2/facts/.proj/env./users/...']);
 });
 
 test('high-level unassign methods retain their void contract despite response bodies', async () => {

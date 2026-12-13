@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -57,8 +58,8 @@ export const ConditionSetsApiAxiosParamCreator = function (configuration?: Confi
       // verify required parameter 'conditionSetCreate' is not null or undefined
       assertParamExists('createConditionSet', 'conditionSetCreate', conditionSetCreate);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/condition_sets`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('createConditionSet', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('createConditionSet', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -117,9 +118,12 @@ export const ConditionSetsApiAxiosParamCreator = function (configuration?: Confi
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('deleteConditionSet', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/condition_sets/{condition_set_id}`
-        .replace('{condition_set_id}', encodeURIComponent(String(conditionSetId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{condition_set_id}',
+          encodePathSegment('deleteConditionSet', 'conditionSetId', conditionSetId),
+        )
+        .replace('{proj_id}', encodePathSegment('deleteConditionSet', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteConditionSet', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -172,9 +176,12 @@ export const ConditionSetsApiAxiosParamCreator = function (configuration?: Confi
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getConditionSet', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/condition_sets/{condition_set_id}`
-        .replace('{condition_set_id}', encodeURIComponent(String(conditionSetId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{condition_set_id}',
+          encodePathSegment('getConditionSet', 'conditionSetId', conditionSetId),
+        )
+        .replace('{proj_id}', encodePathSegment('getConditionSet', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getConditionSet', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -232,9 +239,12 @@ export const ConditionSetsApiAxiosParamCreator = function (configuration?: Confi
       assertParamExists('getConditionSetAncestors', 'envId', envId);
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/condition_sets/{condition_set_id}/ancestors`
-          .replace('{condition_set_id}', encodeURIComponent(String(conditionSetId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{condition_set_id}',
+            encodePathSegment('getConditionSetAncestors', 'conditionSetId', conditionSetId),
+          )
+          .replace('{proj_id}', encodePathSegment('getConditionSetAncestors', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('getConditionSetAncestors', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -300,9 +310,12 @@ export const ConditionSetsApiAxiosParamCreator = function (configuration?: Confi
       assertParamExists('getConditionSetDescendants', 'envId', envId);
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/condition_sets/{condition_set_id}/descendants`
-          .replace('{condition_set_id}', encodeURIComponent(String(conditionSetId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{condition_set_id}',
+            encodePathSegment('getConditionSetDescendants', 'conditionSetId', conditionSetId),
+          )
+          .replace('{proj_id}', encodePathSegment('getConditionSetDescendants', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('getConditionSetDescendants', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -369,8 +382,8 @@ export const ConditionSetsApiAxiosParamCreator = function (configuration?: Confi
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listConditionSets', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/condition_sets`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listConditionSets', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listConditionSets', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -447,9 +460,12 @@ export const ConditionSetsApiAxiosParamCreator = function (configuration?: Confi
       // verify required parameter 'conditionSetUpdate' is not null or undefined
       assertParamExists('updateConditionSet', 'conditionSetUpdate', conditionSetUpdate);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/condition_sets/{condition_set_id}`
-        .replace('{condition_set_id}', encodeURIComponent(String(conditionSetId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{condition_set_id}',
+          encodePathSegment('updateConditionSet', 'conditionSetId', conditionSetId),
+        )
+        .replace('{proj_id}', encodePathSegment('updateConditionSet', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('updateConditionSet', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

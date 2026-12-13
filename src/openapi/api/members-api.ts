@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -111,7 +112,7 @@ export const MembersApiAxiosParamCreator = function (configuration?: Configurati
       assertParamExists('deleteOrganizationMember', 'memberId', memberId);
       const localVarPath = `/v2/members/{member_id}`.replace(
         '{member_id}',
-        encodeURIComponent(String(memberId)),
+        encodePathSegment('deleteOrganizationMember', 'memberId', memberId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -250,7 +251,7 @@ export const MembersApiAxiosParamCreator = function (configuration?: Configurati
       assertParamExists('getOrganizationMember', 'memberId', memberId);
       const localVarPath = `/v2/members/{member_id}`.replace(
         '{member_id}',
-        encodeURIComponent(String(memberId)),
+        encodePathSegment('getOrganizationMember', 'memberId', memberId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -365,7 +366,7 @@ export const MembersApiAxiosParamCreator = function (configuration?: Configurati
       assertParamExists('updateOrganizationMember', 'orgMemberUpdate', orgMemberUpdate);
       const localVarPath = `/v2/members/{member_id}`.replace(
         '{member_id}',
-        encodeURIComponent(String(memberId)),
+        encodePathSegment('updateOrganizationMember', 'memberId', memberId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);

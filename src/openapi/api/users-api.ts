@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -64,9 +65,9 @@ export const UsersApiAxiosParamCreator = function (configuration?: Configuration
       // verify required parameter 'userRoleCreate' is not null or undefined
       assertParamExists('assignRoleToUser', 'userRoleCreate', userRoleCreate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/users/{user_id}/roles`
-        .replace('{user_id}', encodeURIComponent(String(userId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{user_id}', encodePathSegment('assignRoleToUser', 'userId', userId))
+        .replace('{proj_id}', encodePathSegment('assignRoleToUser', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('assignRoleToUser', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -125,8 +126,8 @@ export const UsersApiAxiosParamCreator = function (configuration?: Configuration
       // verify required parameter 'userCreate' is not null or undefined
       assertParamExists('createUser', 'userCreate', userCreate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/users`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('createUser', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('createUser', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -185,9 +186,9 @@ export const UsersApiAxiosParamCreator = function (configuration?: Configuration
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('deleteUser', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/users/{user_id}`
-        .replace('{user_id}', encodeURIComponent(String(userId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{user_id}', encodePathSegment('deleteUser', 'userId', userId))
+        .replace('{proj_id}', encodePathSegment('deleteUser', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteUser', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -240,9 +241,9 @@ export const UsersApiAxiosParamCreator = function (configuration?: Configuration
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getUser', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/users/{user_id}`
-        .replace('{user_id}', encodeURIComponent(String(userId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{user_id}', encodePathSegment('getUser', 'userId', userId))
+        .replace('{proj_id}', encodePathSegment('getUser', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getUser', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -303,8 +304,8 @@ export const UsersApiAxiosParamCreator = function (configuration?: Configuration
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listUsers', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/users`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listUsers', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listUsers', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -385,9 +386,9 @@ export const UsersApiAxiosParamCreator = function (configuration?: Configuration
       // verify required parameter 'userCreate' is not null or undefined
       assertParamExists('replaceUser', 'userCreate', userCreate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/users/{user_id}`
-        .replace('{user_id}', encodeURIComponent(String(userId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{user_id}', encodePathSegment('replaceUser', 'userId', userId))
+        .replace('{proj_id}', encodePathSegment('replaceUser', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('replaceUser', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -452,9 +453,9 @@ export const UsersApiAxiosParamCreator = function (configuration?: Configuration
       // verify required parameter 'userRoleRemove' is not null or undefined
       assertParamExists('unassignRoleFromUser', 'userRoleRemove', userRoleRemove);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/users/{user_id}/roles`
-        .replace('{user_id}', encodeURIComponent(String(userId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{user_id}', encodePathSegment('unassignRoleFromUser', 'userId', userId))
+        .replace('{proj_id}', encodePathSegment('unassignRoleFromUser', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('unassignRoleFromUser', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -521,9 +522,9 @@ export const UsersApiAxiosParamCreator = function (configuration?: Configuration
       // verify required parameter 'userUpdate' is not null or undefined
       assertParamExists('updateUser', 'userUpdate', userUpdate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/users/{user_id}`
-        .replace('{user_id}', encodeURIComponent(String(userId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{user_id}', encodePathSegment('updateUser', 'userId', userId))
+        .replace('{proj_id}', encodePathSegment('updateUser', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('updateUser', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

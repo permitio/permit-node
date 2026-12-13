@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -57,8 +58,8 @@ export const ResourcesApiAxiosParamCreator = function (configuration?: Configura
       // verify required parameter 'resourceCreate' is not null or undefined
       assertParamExists('createResource', 'resourceCreate', resourceCreate);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('createResource', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('createResource', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -117,9 +118,9 @@ export const ResourcesApiAxiosParamCreator = function (configuration?: Configura
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('deleteResource', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}`
-        .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{resource_id}', encodePathSegment('deleteResource', 'resourceId', resourceId))
+        .replace('{proj_id}', encodePathSegment('deleteResource', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteResource', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -172,9 +173,9 @@ export const ResourcesApiAxiosParamCreator = function (configuration?: Configura
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getResource', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}`
-        .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{resource_id}', encodePathSegment('getResource', 'resourceId', resourceId))
+        .replace('{proj_id}', encodePathSegment('getResource', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getResource', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -233,8 +234,8 @@ export const ResourcesApiAxiosParamCreator = function (configuration?: Configura
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listResources', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listResources', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listResources', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -311,9 +312,9 @@ export const ResourcesApiAxiosParamCreator = function (configuration?: Configura
       // verify required parameter 'resourceReplace' is not null or undefined
       assertParamExists('replaceResource', 'resourceReplace', resourceReplace);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}`
-        .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{resource_id}', encodePathSegment('replaceResource', 'resourceId', resourceId))
+        .replace('{proj_id}', encodePathSegment('replaceResource', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('replaceResource', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -376,9 +377,9 @@ export const ResourcesApiAxiosParamCreator = function (configuration?: Configura
       // verify required parameter 'resourceUpdate' is not null or undefined
       assertParamExists('updateResource', 'resourceUpdate', resourceUpdate);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}`
-        .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{resource_id}', encodePathSegment('updateResource', 'resourceId', resourceId))
+        .replace('{proj_id}', encodePathSegment('updateResource', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('updateResource', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

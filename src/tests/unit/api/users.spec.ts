@@ -6,7 +6,9 @@ import {
   type UserUpdate,
 } from '#src/api/users';
 import { Permit } from '#src/index';
+import { RequiredError } from '#src/openapi/base';
 import { createMockPermit, MOCK_PDP_ORIGIN, type MockTransport } from '#src/tests/helpers/mock-api';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 
 // The mock seeds an environment-level context with these defaults, so every
 // users URL is scoped under `/v2/facts/{proj}/{env}/users`.
@@ -409,6 +411,20 @@ describe('UsersApi (unit)', () => {
       expect(result).toEqual(user);
       expect(proxied.rest.last?.origin).toBe(MOCK_PDP_ORIGIN);
       expect(proxied.rest.last?.path).toBe(`${USERS}/bob`);
+    });
+
+    it("refuses a '.' user key before any PDP request, not deleting from users", async () => {
+      const proxied = createMockPermit({ proxyFactsViaPdp: true });
+
+      const error = await rejectionOf(proxied.permit.api.users.delete('.'));
+
+      expect(error).toBeInstanceOf(RequiredError);
+      expect(error).toMatchObject({
+        field: 'userId',
+        message:
+          "Invalid userId when calling deleteUser: path segment '.' is not a valid identifier.",
+      });
+      expect(proxied.rest.requests).toHaveLength(0);
     });
   });
 

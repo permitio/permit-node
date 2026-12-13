@@ -8,6 +8,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import {
   generateOpenApi,
   generatorOptions,
+  repairPathSegments,
   repairPropertyDescriptions,
   verifyGeneratorArtifact,
 } from '#scripts/openapi-generator.mjs';
@@ -236,3 +237,97 @@ test.each(wrappedProperties)(
     }
   },
 );
+
+const generatedCommon = [
+  'import { RequiredError } from "./base";',
+  '',
+  'export const assertParamExists = function () {}',
+  '',
+  'export const setApiKeyToObject = async function () {}',
+  '',
+].join('\n');
+
+const generatedPaths = [
+  "import { DUMMY_BASE_URL, assertParamExists, toPathString } from '../common';",
+  '        deleteEnvironment: async (projId: string, envId: string) => {',
+  "            assertParamExists('deleteEnvironment', 'projId', projId)",
+  "            assertParamExists('deleteEnvironment', 'envId', envId)",
+  '            const localVarPath = `/v2/projects/{proj_id}/envs/{env_id}`',
+  "                .replace('{proj_id}', encodeURIComponent(String(projId)))",
+  "                .replace('{env_id}', encodeURIComponent(String(envId)));",
+  '        listEnvironments: async (projId: string) => {',
+  "            assertParamExists('listEnvironments', 'projId', projId)",
+  '            const localVarPath = `/v2/projects/{proj_id}/envs`',
+  "                .replace('{proj_id}', encodeURIComponent(String(projId)));",
+  '',
+].join('\n');
+
+const unparameterizedPath = 'const localVarPath = `/v2/api-key/scope`;\n';
+
+function pathFixture(paths = generatedPaths, common = generatedCommon) {
+  const { root } = fixture();
+  mkdirSync(join(root, 'api'));
+  writeFileSync(join(root, 'common.ts'), common);
+  writeFileSync(join(root, 'api/environments-api.ts'), paths);
+  writeFileSync(join(root, 'api/api-keys-api.ts'), unparameterizedPath);
+  return root;
+}
+
+test('routes every generated path parameter through the dot-segment check', () => {
+  const root = pathFixture();
+  repairPathSegments(root, 'api');
+  expect(readFileSync(join(root, 'api/environments-api.ts'), 'utf8')).toBe(
+    generatedPaths
+      .replace('{ DUMMY_BASE_URL, ', '{ DUMMY_BASE_URL, encodePathSegment, ')
+      .replace(
+        'encodeURIComponent(String(projId))',
+        "encodePathSegment('deleteEnvironment', 'projId', projId)",
+      )
+      .replace(
+        'encodeURIComponent(String(envId))',
+        "encodePathSegment('deleteEnvironment', 'envId', envId)",
+      )
+      .replace(
+        'encodeURIComponent(String(projId))',
+        "encodePathSegment('listEnvironments', 'projId', projId)",
+      ),
+  );
+  expect(readFileSync(join(root, 'api/api-keys-api.ts'), 'utf8')).toBe(unparameterizedPath);
+  const common = readFileSync(join(root, 'common.ts'), 'utf8');
+  const [before, after] = generatedCommon.split('export const setApiKeyToObject');
+  expect(common.startsWith(`${before}/**\n`)).toBe(true);
+  expect(common.endsWith(`};\n\nexport const setApiKeyToObject${after}`)).toBe(true);
+  expect(common.split('export const encodePathSegment = function (')).toHaveLength(2);
+});
+
+test.each([
+  [
+    'an unencoded path parameter',
+    generatedPaths.replace('encodeURIComponent(String(envId))', 'String(envId)'),
+  ],
+  [
+    'a path parameter without its required-argument check',
+    generatedPaths.replace("assertParamExists('deleteEnvironment', 'envId', envId)", ''),
+  ],
+  ['a renamed path statement', generatedPaths.replace('const localVarPath', 'let localVarPath')],
+  ['a changed common import', generatedPaths.replace('{ DUMMY_BASE_URL, ', '{ ')],
+])('rejects %s instead of leaving a path parameter unchecked', (_name, paths) => {
+  const root = pathFixture(paths);
+  expect(() => repairPathSegments(root, 'api')).toThrow(
+    'Generated path parameters in environments-api.ts changed; review the dot-segment check.',
+  );
+  expect(readFileSync(join(root, 'common.ts'), 'utf8')).toBe(generatedCommon);
+});
+
+test('rejects changed common helpers instead of adding the check twice or nowhere', () => {
+  for (const common of [
+    generatedCommon.replace('export const setApiKeyToObject', 'export const setKey'),
+    generatedCommon + generatedCommon,
+  ]) {
+    const root = pathFixture(generatedPaths, common);
+    expect(() => repairPathSegments(root, 'api')).toThrow(
+      'Generated common helpers changed; review the dot-segment check.',
+    );
+    expect(readFileSync(join(root, 'api/environments-api.ts'), 'utf8')).toBe(generatedPaths);
+  }
+});

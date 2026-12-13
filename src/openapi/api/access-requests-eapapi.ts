@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -78,12 +79,18 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
       assertParamExists('approveAccessRequest', 'accessRequestReview', accessRequestReview);
       const localVarPath =
         `/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/approve`
-          .replace('{access_request_id}', encodeURIComponent(String(accessRequestId)))
-          .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-          .replace('{user_id}', encodeURIComponent(String(userId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace(
+            '{access_request_id}',
+            encodePathSegment('approveAccessRequest', 'accessRequestId', accessRequestId),
+          )
+          .replace('{tenant_id}', encodePathSegment('approveAccessRequest', 'tenantId', tenantId))
+          .replace('{user_id}', encodePathSegment('approveAccessRequest', 'userId', userId))
+          .replace('{proj_id}', encodePathSegment('approveAccessRequest', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('approveAccessRequest', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('approveAccessRequest', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -172,10 +179,38 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
         );
         const localVarPath =
           `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/approve`
-            .replace('{access_request_id}', encodeURIComponent(String(accessRequestId)))
-            .replace('{proj_id}', encodeURIComponent(String(projId)))
-            .replace('{env_id}', encodeURIComponent(String(envId)))
-            .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+            .replace(
+              '{access_request_id}',
+              encodePathSegment(
+                'approveAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdApprovePut',
+                'accessRequestId',
+                accessRequestId,
+              ),
+            )
+            .replace(
+              '{proj_id}',
+              encodePathSegment(
+                'approveAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdApprovePut',
+                'projId',
+                projId,
+              ),
+            )
+            .replace(
+              '{env_id}',
+              encodePathSegment(
+                'approveAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdApprovePut',
+                'envId',
+                envId,
+              ),
+            )
+            .replace(
+              '{elements_config_id}',
+              encodePathSegment(
+                'approveAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdApprovePut',
+                'elementsConfigId',
+                elementsConfigId,
+              ),
+            );
         // use dummy base URL string because the URL constructor only accepts absolute URLs.
         const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
         let baseOptions;
@@ -247,12 +282,18 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
       assertParamExists('cancelAccessRequest', 'elementsConfigId', elementsConfigId);
       const localVarPath =
         `/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/cancel`
-          .replace('{access_request_id}', encodeURIComponent(String(accessRequestId)))
-          .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-          .replace('{user_id}', encodeURIComponent(String(userId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace(
+            '{access_request_id}',
+            encodePathSegment('cancelAccessRequest', 'accessRequestId', accessRequestId),
+          )
+          .replace('{tenant_id}', encodePathSegment('cancelAccessRequest', 'tenantId', tenantId))
+          .replace('{user_id}', encodePathSegment('cancelAccessRequest', 'userId', userId))
+          .replace('{proj_id}', encodePathSegment('cancelAccessRequest', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('cancelAccessRequest', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('cancelAccessRequest', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -327,10 +368,38 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
         );
         const localVarPath =
           `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/cancel`
-            .replace('{access_request_id}', encodeURIComponent(String(accessRequestId)))
-            .replace('{proj_id}', encodeURIComponent(String(projId)))
-            .replace('{env_id}', encodeURIComponent(String(envId)))
-            .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+            .replace(
+              '{access_request_id}',
+              encodePathSegment(
+                'cancelAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdCancelPut',
+                'accessRequestId',
+                accessRequestId,
+              ),
+            )
+            .replace(
+              '{proj_id}',
+              encodePathSegment(
+                'cancelAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdCancelPut',
+                'projId',
+                projId,
+              ),
+            )
+            .replace(
+              '{env_id}',
+              encodePathSegment(
+                'cancelAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdCancelPut',
+                'envId',
+                envId,
+              ),
+            )
+            .replace(
+              '{elements_config_id}',
+              encodePathSegment(
+                'cancelAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdCancelPut',
+                'elementsConfigId',
+                elementsConfigId,
+              ),
+            );
         // use dummy base URL string because the URL constructor only accepts absolute URLs.
         const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
         let baseOptions;
@@ -396,11 +465,14 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
       assertParamExists('createAccessRequest', 'accessRequestUserCreate', accessRequestUserCreate);
       const localVarPath =
         `/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}`
-          .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-          .replace('{user_id}', encodeURIComponent(String(userId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace('{tenant_id}', encodePathSegment('createAccessRequest', 'tenantId', tenantId))
+          .replace('{user_id}', encodePathSegment('createAccessRequest', 'userId', userId))
+          .replace('{proj_id}', encodePathSegment('createAccessRequest', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('createAccessRequest', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('createAccessRequest', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -480,9 +552,30 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
       );
       const localVarPath =
         `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests`
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment(
+              'createAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsPost',
+              'elementsConfigId',
+              elementsConfigId,
+            ),
+          )
+          .replace(
+            '{proj_id}',
+            encodePathSegment(
+              'createAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsPost',
+              'projId',
+              projId,
+            ),
+          )
+          .replace(
+            '{env_id}',
+            encodePathSegment(
+              'createAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsPost',
+              'envId',
+              envId,
+            ),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -558,12 +651,18 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
       assertParamExists('denyAccessRequest', 'accessRequestReviewDeny', accessRequestReviewDeny);
       const localVarPath =
         `/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/deny`
-          .replace('{access_request_id}', encodeURIComponent(String(accessRequestId)))
-          .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-          .replace('{user_id}', encodeURIComponent(String(userId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace(
+            '{access_request_id}',
+            encodePathSegment('denyAccessRequest', 'accessRequestId', accessRequestId),
+          )
+          .replace('{tenant_id}', encodePathSegment('denyAccessRequest', 'tenantId', tenantId))
+          .replace('{user_id}', encodePathSegment('denyAccessRequest', 'userId', userId))
+          .replace('{proj_id}', encodePathSegment('denyAccessRequest', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('denyAccessRequest', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('denyAccessRequest', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -652,10 +751,38 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
         );
         const localVarPath =
           `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/deny`
-            .replace('{access_request_id}', encodeURIComponent(String(accessRequestId)))
-            .replace('{proj_id}', encodeURIComponent(String(projId)))
-            .replace('{env_id}', encodeURIComponent(String(envId)))
-            .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+            .replace(
+              '{access_request_id}',
+              encodePathSegment(
+                'denyAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdDenyPut',
+                'accessRequestId',
+                accessRequestId,
+              ),
+            )
+            .replace(
+              '{proj_id}',
+              encodePathSegment(
+                'denyAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdDenyPut',
+                'projId',
+                projId,
+              ),
+            )
+            .replace(
+              '{env_id}',
+              encodePathSegment(
+                'denyAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdDenyPut',
+                'envId',
+                envId,
+              ),
+            )
+            .replace(
+              '{elements_config_id}',
+              encodePathSegment(
+                'denyAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdDenyPut',
+                'elementsConfigId',
+                elementsConfigId,
+              ),
+            );
         // use dummy base URL string because the URL constructor only accepts absolute URLs.
         const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
         let baseOptions;
@@ -727,12 +854,18 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
       assertParamExists('getAccessRequest', 'elementsConfigId', elementsConfigId);
       const localVarPath =
         `/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}`
-          .replace('{access_request_id}', encodeURIComponent(String(accessRequestId)))
-          .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-          .replace('{user_id}', encodeURIComponent(String(userId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace(
+            '{access_request_id}',
+            encodePathSegment('getAccessRequest', 'accessRequestId', accessRequestId),
+          )
+          .replace('{tenant_id}', encodePathSegment('getAccessRequest', 'tenantId', tenantId))
+          .replace('{user_id}', encodePathSegment('getAccessRequest', 'userId', userId))
+          .replace('{proj_id}', encodePathSegment('getAccessRequest', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('getAccessRequest', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('getAccessRequest', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -811,10 +944,38 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
         );
         const localVarPath =
           `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}`
-            .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)))
-            .replace('{access_request_id}', encodeURIComponent(String(accessRequestId)))
-            .replace('{proj_id}', encodeURIComponent(String(projId)))
-            .replace('{env_id}', encodeURIComponent(String(envId)));
+            .replace(
+              '{elements_config_id}',
+              encodePathSegment(
+                'getAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdGet',
+                'elementsConfigId',
+                elementsConfigId,
+              ),
+            )
+            .replace(
+              '{access_request_id}',
+              encodePathSegment(
+                'getAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdGet',
+                'accessRequestId',
+                accessRequestId,
+              ),
+            )
+            .replace(
+              '{proj_id}',
+              encodePathSegment(
+                'getAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdGet',
+                'projId',
+                projId,
+              ),
+            )
+            .replace(
+              '{env_id}',
+              encodePathSegment(
+                'getAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdGet',
+                'envId',
+                envId,
+              ),
+            );
         // use dummy base URL string because the URL constructor only accepts absolute URLs.
         const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
         let baseOptions;
@@ -896,11 +1057,14 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
       assertParamExists('listAccessRequests', 'envId', envId);
       const localVarPath =
         `/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}`
-          .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-          .replace('{user_id}', encodeURIComponent(String(userId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace('{tenant_id}', encodePathSegment('listAccessRequests', 'tenantId', tenantId))
+          .replace('{user_id}', encodePathSegment('listAccessRequests', 'userId', userId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('listAccessRequests', 'elementsConfigId', elementsConfigId),
+          )
+          .replace('{proj_id}', encodePathSegment('listAccessRequests', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('listAccessRequests', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -1004,9 +1168,30 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
       );
       const localVarPath =
         `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests`
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment(
+              'listAccessRequestsV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsGet',
+              'elementsConfigId',
+              elementsConfigId,
+            ),
+          )
+          .replace(
+            '{proj_id}',
+            encodePathSegment(
+              'listAccessRequestsV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsGet',
+              'projId',
+              projId,
+            ),
+          )
+          .replace(
+            '{env_id}',
+            encodePathSegment(
+              'listAccessRequestsV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsGet',
+              'envId',
+              envId,
+            ),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -1104,12 +1289,21 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
       assertParamExists('updateAccessRequestReviewer', 'accessRequestReview', accessRequestReview);
       const localVarPath =
         `/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/reviewer`
-          .replace('{access_request_id}', encodeURIComponent(String(accessRequestId)))
-          .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-          .replace('{user_id}', encodeURIComponent(String(userId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace(
+            '{access_request_id}',
+            encodePathSegment('updateAccessRequestReviewer', 'accessRequestId', accessRequestId),
+          )
+          .replace(
+            '{tenant_id}',
+            encodePathSegment('updateAccessRequestReviewer', 'tenantId', tenantId),
+          )
+          .replace('{user_id}', encodePathSegment('updateAccessRequestReviewer', 'userId', userId))
+          .replace('{proj_id}', encodePathSegment('updateAccessRequestReviewer', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('updateAccessRequestReviewer', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('updateAccessRequestReviewer', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -1198,10 +1392,38 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
         );
         const localVarPath =
           `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/reviewer`
-            .replace('{access_request_id}', encodeURIComponent(String(accessRequestId)))
-            .replace('{proj_id}', encodeURIComponent(String(projId)))
-            .replace('{env_id}', encodeURIComponent(String(envId)))
-            .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+            .replace(
+              '{access_request_id}',
+              encodePathSegment(
+                'updateAccessRequestReviewerV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdReviewerPatch',
+                'accessRequestId',
+                accessRequestId,
+              ),
+            )
+            .replace(
+              '{proj_id}',
+              encodePathSegment(
+                'updateAccessRequestReviewerV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdReviewerPatch',
+                'projId',
+                projId,
+              ),
+            )
+            .replace(
+              '{env_id}',
+              encodePathSegment(
+                'updateAccessRequestReviewerV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdReviewerPatch',
+                'envId',
+                envId,
+              ),
+            )
+            .replace(
+              '{elements_config_id}',
+              encodePathSegment(
+                'updateAccessRequestReviewerV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdReviewerPatch',
+                'elementsConfigId',
+                elementsConfigId,
+              ),
+            );
         // use dummy base URL string because the URL constructor only accepts absolute URLs.
         const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
         let baseOptions;

@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -63,9 +64,9 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
       // verify required parameter 'userCreate' is not null or undefined
       assertParamExists('addUserToTenant', 'userCreate', userCreate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}/users`
-        .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{tenant_id}', encodePathSegment('addUserToTenant', 'tenantId', tenantId))
+        .replace('{proj_id}', encodePathSegment('addUserToTenant', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('addUserToTenant', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -124,8 +125,8 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
       // verify required parameter 'tenantCreate' is not null or undefined
       assertParamExists('createTenant', 'tenantCreate', tenantCreate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/tenants`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('createTenant', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('createTenant', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -184,9 +185,9 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('deleteTenant', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}`
-        .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{tenant_id}', encodePathSegment('deleteTenant', 'tenantId', tenantId))
+        .replace('{proj_id}', encodePathSegment('deleteTenant', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteTenant', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -243,10 +244,10 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('deleteTenantUser', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}/users/{user_id}`
-        .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-        .replace('{user_id}', encodeURIComponent(String(userId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{tenant_id}', encodePathSegment('deleteTenantUser', 'tenantId', tenantId))
+        .replace('{user_id}', encodePathSegment('deleteTenantUser', 'userId', userId))
+        .replace('{proj_id}', encodePathSegment('deleteTenantUser', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteTenantUser', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -299,9 +300,9 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getTenant', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}`
-        .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{tenant_id}', encodePathSegment('getTenant', 'tenantId', tenantId))
+        .replace('{proj_id}', encodePathSegment('getTenant', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getTenant', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -364,9 +365,9 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listTenantUsers', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}/users`
-        .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{tenant_id}', encodePathSegment('listTenantUsers', 'tenantId', tenantId))
+        .replace('{proj_id}', encodePathSegment('listTenantUsers', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listTenantUsers', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -443,8 +444,8 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listTenants', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/tenants`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listTenants', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listTenants', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -517,9 +518,9 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
       // verify required parameter 'tenantUpdate' is not null or undefined
       assertParamExists('updateTenant', 'tenantUpdate', tenantUpdate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/tenants/{tenant_id}`
-        .replace('{tenant_id}', encodeURIComponent(String(tenantId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{tenant_id}', encodePathSegment('updateTenant', 'tenantId', tenantId))
+        .replace('{proj_id}', encodePathSegment('updateTenant', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('updateTenant', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   setBearerAuthToObject,
   setSearchParams,
   toPathString,
@@ -43,7 +44,7 @@ export const APIHistoryApiAxiosParamCreator = function (configuration?: Configur
       assertParamExists('getApiEventV2HistoryEventIdGet', 'eventId', eventId);
       const localVarPath = `/v2/history/{event_id}`.replace(
         '{event_id}',
-        encodeURIComponent(String(eventId)),
+        encodePathSegment('getApiEventV2HistoryEventIdGet', 'eventId', eventId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -90,7 +91,7 @@ export const APIHistoryApiAxiosParamCreator = function (configuration?: Configur
       assertParamExists('getRequestBodyV2HistoryEventIdRequestGet', 'eventId', eventId);
       const localVarPath = `/v2/history/{event_id}/request`.replace(
         '{event_id}',
-        encodeURIComponent(String(eventId)),
+        encodePathSegment('getRequestBodyV2HistoryEventIdRequestGet', 'eventId', eventId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -137,7 +138,7 @@ export const APIHistoryApiAxiosParamCreator = function (configuration?: Configur
       assertParamExists('getResponseBodyV2HistoryEventIdResponseGet', 'eventId', eventId);
       const localVarPath = `/v2/history/{event_id}/response`.replace(
         '{event_id}',
-        encodeURIComponent(String(eventId)),
+        encodePathSegment('getResponseBodyV2HistoryEventIdResponseGet', 'eventId', eventId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);

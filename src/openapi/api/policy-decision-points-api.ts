@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   replaceWithSerializableTypeIfNeeded,
   serializeDataIfNeeded,
   setBearerAuthToObject,
@@ -58,9 +59,9 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       // verify required parameter 'pdpId' is not null or undefined
       assertParamExists('disableDebugAuditLogs', 'pdpId', pdpId);
       const localVarPath = `/v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/debug-audit-logs/disable`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{pdp_id}', encodeURIComponent(String(pdpId)));
+        .replace('{proj_id}', encodePathSegment('disableDebugAuditLogs', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('disableDebugAuditLogs', 'envId', envId))
+        .replace('{pdp_id}', encodePathSegment('disableDebugAuditLogs', 'pdpId', pdpId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -113,9 +114,9 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       // verify required parameter 'pdpId' is not null or undefined
       assertParamExists('enableDebugAuditLogs', 'pdpId', pdpId);
       const localVarPath = `/v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/debug-audit-logs/enable`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{pdp_id}', encodeURIComponent(String(pdpId)));
+        .replace('{proj_id}', encodePathSegment('enableDebugAuditLogs', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('enableDebugAuditLogs', 'envId', envId))
+        .replace('{pdp_id}', encodePathSegment('enableDebugAuditLogs', 'pdpId', pdpId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -170,9 +171,9 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       // verify required parameter 'pdpId' is not null or undefined
       assertParamExists('getPdpConfigValues', 'pdpId', pdpId);
       const localVarPath = `/v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/values`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{pdp_id}', encodeURIComponent(String(pdpId)));
+        .replace('{proj_id}', encodePathSegment('getPdpConfigValues', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getPdpConfigValues', 'envId', envId))
+        .replace('{pdp_id}', encodePathSegment('getPdpConfigValues', 'pdpId', pdpId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -231,8 +232,8 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listPdpConfigs', 'envId', envId);
       const localVarPath = `/v2/pdps/{proj_id}/{env_id}/configs`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listPdpConfigs', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listPdpConfigs', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -293,8 +294,8 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       // verify required parameter 'pDPShardMigration' is not null or undefined
       assertParamExists('migrateShards', 'pDPShardMigration', pDPShardMigration);
       const localVarPath = `/v2/pdps/{proj_id}/{env_id}/configs/migrate-shards`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('migrateShards', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('migrateShards', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -351,8 +352,8 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('refreshEnvironmentPdpData', 'envId', envId);
       const localVarPath = `/v2/pdps/{proj_id}/{env_id}/configs/refresh`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('refreshEnvironmentPdpData', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('refreshEnvironmentPdpData', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -413,9 +414,9 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       // verify required parameter 'pdpId' is not null or undefined
       assertParamExists('refreshPdpData', 'pdpId', pdpId);
       const localVarPath = `/v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/refresh`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{pdp_id}', encodeURIComponent(String(pdpId)));
+        .replace('{proj_id}', encodePathSegment('refreshPdpData', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('refreshPdpData', 'envId', envId))
+        .replace('{pdp_id}', encodePathSegment('refreshPdpData', 'pdpId', pdpId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -474,9 +475,9 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       // verify required parameter 'pdpId' is not null or undefined
       assertParamExists('rotatePdpApiKey', 'pdpId', pdpId);
       const localVarPath = `/v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/rotate-api-key`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{pdp_id}', encodeURIComponent(String(pdpId)));
+        .replace('{proj_id}', encodePathSegment('rotatePdpApiKey', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('rotatePdpApiKey', 'envId', envId))
+        .replace('{pdp_id}', encodePathSegment('rotatePdpApiKey', 'pdpId', pdpId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

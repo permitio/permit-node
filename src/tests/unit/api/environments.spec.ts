@@ -6,7 +6,9 @@ import {
   type EnvironmentUpdate,
 } from '#src/api/environments';
 import { Permit } from '#src/index';
+import { RequiredError } from '#src/openapi/base';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 
 // Environments live under a project: their paths are
 // `/v2/projects/{projectKey}/envs[/{environmentKey}]`. Every method requires an
@@ -170,6 +172,19 @@ describe('EnvironmentsApi (unit)', () => {
 
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(RESOURCE);
+    });
+
+    it("refuses a '..' environment key before any request, not deleting the project", async () => {
+      const error = await rejectionOf(permit.api.environments.delete(PROJECT, '..'));
+
+      expect(error).toBeInstanceOf(RequiredError);
+      expect(error).toMatchObject({
+        field: 'envId',
+        message:
+          "Invalid envId when calling deleteEnvironment: path segment '..' is not a valid " +
+          'identifier.',
+      });
+      expect(rest.requests).toHaveLength(0);
     });
   });
 

@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   replaceWithSerializableTypeIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -60,9 +61,9 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getAllData', 'envId', envId);
       const localVarPath = `/v2/internal/opal_data/{org_id}/{proj_id}/{env_id}`
-        .replace('{org_id}', encodeURIComponent(String(orgId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{org_id}', encodePathSegment('getAllData', 'orgId', orgId))
+        .replace('{proj_id}', encodePathSegment('getAllData', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getAllData', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -127,9 +128,9 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getAllDataOptimized', 'envId', envId);
       const localVarPath = `/v2/internal/opal_data/{org_id}/{proj_id}/{env_id}/optimized`
-        .replace('{org_id}', encodeURIComponent(String(orgId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{org_id}', encodePathSegment('getAllDataOptimized', 'orgId', orgId))
+        .replace('{proj_id}', encodePathSegment('getAllDataOptimized', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getAllDataOptimized', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -192,9 +193,9 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getAllRelationshipsData', 'envId', envId);
       const localVarPath = `/v2/internal/opal_data/{org_id}/{proj_id}/{env_id}/relationships`
-        .replace('{org_id}', encodeURIComponent(String(orgId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{org_id}', encodePathSegment('getAllRelationshipsData', 'orgId', orgId))
+        .replace('{proj_id}', encodePathSegment('getAllRelationshipsData', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getAllRelationshipsData', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -261,9 +262,9 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getAllResourceInstancesData', 'envId', envId);
       const localVarPath = `/v2/internal/opal_data/{org_id}/{proj_id}/{env_id}/resource_instances`
-        .replace('{org_id}', encodeURIComponent(String(orgId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{org_id}', encodePathSegment('getAllResourceInstancesData', 'orgId', orgId))
+        .replace('{proj_id}', encodePathSegment('getAllResourceInstancesData', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getAllResourceInstancesData', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -330,9 +331,9 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getAllRoleAssignmentsData', 'envId', envId);
       const localVarPath = `/v2/internal/opal_data/{org_id}/{proj_id}/{env_id}/role_assignments`
-        .replace('{org_id}', encodeURIComponent(String(orgId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{org_id}', encodePathSegment('getAllRoleAssignmentsData', 'orgId', orgId))
+        .replace('{proj_id}', encodePathSegment('getAllRoleAssignmentsData', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getAllRoleAssignmentsData', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -399,9 +400,9 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getAllUsersData', 'envId', envId);
       const localVarPath = `/v2/internal/opal_data/{org_id}/{proj_id}/{env_id}/users`
-        .replace('{org_id}', encodeURIComponent(String(orgId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{org_id}', encodePathSegment('getAllUsersData', 'orgId', orgId))
+        .replace('{proj_id}', encodePathSegment('getAllUsersData', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getAllUsersData', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

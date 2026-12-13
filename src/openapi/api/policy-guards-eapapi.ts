@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -62,7 +63,7 @@ export const PolicyGuardsEAPApiAxiosParamCreator = function (configuration?: Con
       );
       const localVarPath = `/v2/policy_guards/scopes/{policy_guard_scope_id}/associate`.replace(
         '{policy_guard_scope_id}',
-        encodeURIComponent(String(policyGuardScopeId)),
+        encodePathSegment('associatePolicyGuardScope', 'policyGuardScopeId', policyGuardScopeId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -125,7 +126,7 @@ export const PolicyGuardsEAPApiAxiosParamCreator = function (configuration?: Con
       assertParamExists('createPolicyGuardRule', 'policyGuardRuleCreate', policyGuardRuleCreate);
       const localVarPath = `/v2/policy_guards/scopes/{policy_guard_scope_id}/rules`.replace(
         '{policy_guard_scope_id}',
-        encodeURIComponent(String(policyGuardScopeId)),
+        encodePathSegment('createPolicyGuardRule', 'policyGuardScopeId', policyGuardScopeId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -236,7 +237,7 @@ export const PolicyGuardsEAPApiAxiosParamCreator = function (configuration?: Con
       assertParamExists('deletePolicyGuardRule', 'policyGuardRuleItem', policyGuardRuleItem);
       const localVarPath = `/v2/policy_guards/scopes/{policy_guard_scope_id}/rules`.replace(
         '{policy_guard_scope_id}',
-        encodeURIComponent(String(policyGuardScopeId)),
+        encodePathSegment('deletePolicyGuardRule', 'policyGuardScopeId', policyGuardScopeId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -289,7 +290,7 @@ export const PolicyGuardsEAPApiAxiosParamCreator = function (configuration?: Con
       assertParamExists('deletePolicyGuardScope', 'policyGuardScopeId', policyGuardScopeId);
       const localVarPath = `/v2/policy_guards/scopes/{policy_guard_scope_id}`.replace(
         '{policy_guard_scope_id}',
-        encodeURIComponent(String(policyGuardScopeId)),
+        encodePathSegment('deletePolicyGuardScope', 'policyGuardScopeId', policyGuardScopeId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -344,7 +345,7 @@ export const PolicyGuardsEAPApiAxiosParamCreator = function (configuration?: Con
       );
       const localVarPath = `/v2/policy_guards/scopes/{policy_guard_scope_id}/disassociate`.replace(
         '{policy_guard_scope_id}',
-        encodeURIComponent(String(policyGuardScopeId)),
+        encodePathSegment('disassociatePolicyGuardScope', 'policyGuardScopeId', policyGuardScopeId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -397,7 +398,7 @@ export const PolicyGuardsEAPApiAxiosParamCreator = function (configuration?: Con
       assertParamExists('getPolicyGuardScope', 'policyGuardScopeId', policyGuardScopeId);
       const localVarPath = `/v2/policy_guards/scopes/{policy_guard_scope_id}`.replace(
         '{policy_guard_scope_id}',
-        encodeURIComponent(String(policyGuardScopeId)),
+        encodePathSegment('getPolicyGuardScope', 'policyGuardScopeId', policyGuardScopeId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -448,7 +449,7 @@ export const PolicyGuardsEAPApiAxiosParamCreator = function (configuration?: Con
       assertParamExists('listPolicyGuardRules', 'policyGuardScopeId', policyGuardScopeId);
       const localVarPath = `/v2/policy_guards/scopes/{policy_guard_scope_id}/rules`.replace(
         '{policy_guard_scope_id}',
-        encodeURIComponent(String(policyGuardScopeId)),
+        encodePathSegment('listPolicyGuardRules', 'policyGuardScopeId', policyGuardScopeId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);

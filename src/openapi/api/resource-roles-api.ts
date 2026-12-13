@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -71,10 +72,22 @@ export const ResourceRolesApiAxiosParamCreator = function (configuration?: Confi
       );
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/permissions`
-          .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-          .replace('{role_id}', encodeURIComponent(String(roleId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{resource_id}',
+            encodePathSegment('assignPermissionsToResourceRole', 'resourceId', resourceId),
+          )
+          .replace(
+            '{role_id}',
+            encodePathSegment('assignPermissionsToResourceRole', 'roleId', roleId),
+          )
+          .replace(
+            '{proj_id}',
+            encodePathSegment('assignPermissionsToResourceRole', 'projId', projId),
+          )
+          .replace(
+            '{env_id}',
+            encodePathSegment('assignPermissionsToResourceRole', 'envId', envId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -137,9 +150,9 @@ export const ResourceRolesApiAxiosParamCreator = function (configuration?: Confi
       // verify required parameter 'resourceRoleCreate' is not null or undefined
       assertParamExists('createResourceRole', 'resourceRoleCreate', resourceRoleCreate);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles`
-        .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{resource_id}', encodePathSegment('createResourceRole', 'resourceId', resourceId))
+        .replace('{proj_id}', encodePathSegment('createResourceRole', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('createResourceRole', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -202,10 +215,10 @@ export const ResourceRolesApiAxiosParamCreator = function (configuration?: Confi
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('deleteResourceRole', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}`
-        .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-        .replace('{role_id}', encodeURIComponent(String(roleId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{resource_id}', encodePathSegment('deleteResourceRole', 'resourceId', resourceId))
+        .replace('{role_id}', encodePathSegment('deleteResourceRole', 'roleId', roleId))
+        .replace('{proj_id}', encodePathSegment('deleteResourceRole', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteResourceRole', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -262,10 +275,10 @@ export const ResourceRolesApiAxiosParamCreator = function (configuration?: Confi
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getResourceRole', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}`
-        .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-        .replace('{role_id}', encodeURIComponent(String(roleId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{resource_id}', encodePathSegment('getResourceRole', 'resourceId', resourceId))
+        .replace('{role_id}', encodePathSegment('getResourceRole', 'roleId', roleId))
+        .replace('{proj_id}', encodePathSegment('getResourceRole', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getResourceRole', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -323,10 +336,13 @@ export const ResourceRolesApiAxiosParamCreator = function (configuration?: Confi
       assertParamExists('getResourceRoleAncestors', 'envId', envId);
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/ancestors`
-          .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-          .replace('{role_id}', encodeURIComponent(String(roleId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{resource_id}',
+            encodePathSegment('getResourceRoleAncestors', 'resourceId', resourceId),
+          )
+          .replace('{role_id}', encodePathSegment('getResourceRoleAncestors', 'roleId', roleId))
+          .replace('{proj_id}', encodePathSegment('getResourceRoleAncestors', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('getResourceRoleAncestors', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -384,10 +400,13 @@ export const ResourceRolesApiAxiosParamCreator = function (configuration?: Confi
       assertParamExists('getResourceRoleDescendants', 'envId', envId);
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/descendants`
-          .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-          .replace('{role_id}', encodeURIComponent(String(roleId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{resource_id}',
+            encodePathSegment('getResourceRoleDescendants', 'resourceId', resourceId),
+          )
+          .replace('{role_id}', encodePathSegment('getResourceRoleDescendants', 'roleId', roleId))
+          .replace('{proj_id}', encodePathSegment('getResourceRoleDescendants', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('getResourceRoleDescendants', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -444,9 +463,9 @@ export const ResourceRolesApiAxiosParamCreator = function (configuration?: Confi
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listResourceRoles', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles`
-        .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{resource_id}', encodePathSegment('listResourceRoles', 'resourceId', resourceId))
+        .replace('{proj_id}', encodePathSegment('listResourceRoles', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listResourceRoles', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -520,10 +539,22 @@ export const ResourceRolesApiAxiosParamCreator = function (configuration?: Confi
       );
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/permissions`
-          .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-          .replace('{role_id}', encodeURIComponent(String(roleId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{resource_id}',
+            encodePathSegment('removePermissionsFromResourceRole', 'resourceId', resourceId),
+          )
+          .replace(
+            '{role_id}',
+            encodePathSegment('removePermissionsFromResourceRole', 'roleId', roleId),
+          )
+          .replace(
+            '{proj_id}',
+            encodePathSegment('removePermissionsFromResourceRole', 'projId', projId),
+          )
+          .replace(
+            '{env_id}',
+            encodePathSegment('removePermissionsFromResourceRole', 'envId', envId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -590,10 +621,10 @@ export const ResourceRolesApiAxiosParamCreator = function (configuration?: Confi
       // verify required parameter 'resourceRoleUpdate' is not null or undefined
       assertParamExists('updateResourceRole', 'resourceRoleUpdate', resourceRoleUpdate);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}`
-        .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-        .replace('{role_id}', encodeURIComponent(String(roleId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{resource_id}', encodePathSegment('updateResourceRole', 'resourceId', resourceId))
+        .replace('{role_id}', encodePathSegment('updateResourceRole', 'roleId', roleId))
+        .replace('{proj_id}', encodePathSegment('updateResourceRole', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('updateResourceRole', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

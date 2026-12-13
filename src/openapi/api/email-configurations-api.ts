@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -55,8 +56,11 @@ export const EmailConfigurationsApiAxiosParamCreator = function (configuration?:
         emailConfigurationCreate,
       );
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/email_configurations`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{proj_id}',
+          encodePathSegment('createOrUpdateEmailConfiguration', 'projId', projId),
+        )
+        .replace('{env_id}', encodePathSegment('createOrUpdateEmailConfiguration', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -111,8 +115,8 @@ export const EmailConfigurationsApiAxiosParamCreator = function (configuration?:
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getEmailConfiguration', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/email_configurations`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('getEmailConfiguration', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getEmailConfiguration', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -165,8 +169,8 @@ export const EmailConfigurationsApiAxiosParamCreator = function (configuration?:
       // verify required parameter 'emailConfigurationCreate' is not null or undefined
       assertParamExists('sendTestEmail', 'emailConfigurationCreate', emailConfigurationCreate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/email_configurations/send_test_email`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('sendTestEmail', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('sendTestEmail', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

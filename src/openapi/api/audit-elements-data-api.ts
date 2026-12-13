@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   setBearerAuthToObject,
   setSearchParams,
   toPathString,
@@ -57,9 +58,12 @@ export const AuditElementsDataApiAxiosParamCreator = function (configuration?: C
       assertParamExists('elementsListAuditLogs', 'elementsConfigId', elementsConfigId);
       const localVarPath =
         `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/audit_logs`
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace('{proj_id}', encodePathSegment('elementsListAuditLogs', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('elementsListAuditLogs', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('elementsListAuditLogs', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

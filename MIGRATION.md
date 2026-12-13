@@ -158,6 +158,12 @@ register an unused transform. Two additional removed root exports are covered un
   of these calls that passes no explicit `perPage`. The A1 replacements for `listRoles()` and
   `getAssignedRoles(user, tenant)` likewise return up to 100 rows on page 1 where 2.x got 30;
   the `listTenants(page)` replacement keeps 30 through `perPage: 30`.
+- A method that puts a key in the URL path rejects a key of `.` or `..` before any request, with
+  an error named `RequiredError` (not a root export) whose `field` names the parameter, such as
+  `envId`. URL parsing drops such a segment, and `..` the one before it too, so 2.x sent
+  `environments.delete('proj', '..')` as `DELETE /v2/projects/proj/`. Facts requests proxied
+  through the PDP are checked the same way. Keys that only contain dots, such as `v1.2` or `...`,
+  are sent as before.
 
 ### A4 — Condition filters
 

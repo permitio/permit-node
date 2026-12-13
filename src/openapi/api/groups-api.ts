@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -65,9 +66,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupAssignment' is not null or undefined
       assertParamExists('assignGroupToGroup', 'groupAssignment', groupAssignment);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/assign_group`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('assignGroupToGroup', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('assignGroupToGroup', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('assignGroupToGroup', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -130,9 +134,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupAddRole' is not null or undefined
       assertParamExists('assignRoleToGroup', 'groupAddRole', groupAddRole);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/roles`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('assignRoleToGroup', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('assignRoleToGroup', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('assignRoleToGroup', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -200,10 +207,13 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       assertParamExists('assignUserToGroup', 'groupAssignUser', groupAssignUser);
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/users/{user_id}`
-          .replace('{user_id}', encodeURIComponent(String(userId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+          .replace('{user_id}', encodePathSegment('assignUserToGroup', 'userId', userId))
+          .replace('{proj_id}', encodePathSegment('assignUserToGroup', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('assignUserToGroup', 'envId', envId))
+          .replace(
+            '{group_instance_key}',
+            encodePathSegment('assignUserToGroup', 'groupInstanceKey', groupInstanceKey),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -262,8 +272,8 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupCreate' is not null or undefined
       assertParamExists('createGroup', 'groupCreate', groupCreate);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('createGroup', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('createGroup', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -322,9 +332,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupInstanceKey' is not null or undefined
       assertParamExists('deleteGroup', 'groupInstanceKey', groupInstanceKey);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('deleteGroup', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteGroup', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('deleteGroup', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -377,9 +390,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupInstanceKey' is not null or undefined
       assertParamExists('getDirectGroup', 'groupInstanceKey', groupInstanceKey);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/direct/{group_instance_key}`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('getDirectGroup', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getDirectGroup', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('getDirectGroup', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -433,9 +449,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupInstanceKey' is not null or undefined
       assertParamExists('getGroup', 'groupInstanceKey', groupInstanceKey);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('getGroup', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getGroup', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('getGroup', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -494,8 +513,8 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listDirectGroup', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/direct`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listDirectGroup', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listDirectGroup', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -577,8 +596,8 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listGroup', 'envId', envId);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listGroup', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listGroup', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -659,9 +678,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupInstanceKey' is not null or undefined
       assertParamExists('listGroupChildren', 'groupInstanceKey', groupInstanceKey);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/children`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('listGroupChildren', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listGroupChildren', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('listGroupChildren', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -726,9 +748,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupInstanceKey' is not null or undefined
       assertParamExists('listGroupParents', 'groupInstanceKey', groupInstanceKey);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/parents`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('listGroupParents', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listGroupParents', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('listGroupParents', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -793,9 +818,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupInstanceKey' is not null or undefined
       assertParamExists('listGroupRoles', 'groupInstanceKey', groupInstanceKey);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/roles`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('listGroupRoles', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listGroupRoles', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('listGroupRoles', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -860,9 +888,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupInstanceKey' is not null or undefined
       assertParamExists('listGroupUsers', 'groupInstanceKey', groupInstanceKey);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/users`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('listGroupUsers', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listGroupUsers', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('listGroupUsers', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -927,9 +958,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupAssignment' is not null or undefined
       assertParamExists('removeGroupFromGroup', 'groupAssignment', groupAssignment);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/assign_group`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('removeGroupFromGroup', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('removeGroupFromGroup', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('removeGroupFromGroup', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -992,9 +1026,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       // verify required parameter 'groupAddRole' is not null or undefined
       assertParamExists('removeRoleFromGroup', 'groupAddRole', groupAddRole);
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/roles`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)))
-        .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+        .replace('{proj_id}', encodePathSegment('removeRoleFromGroup', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('removeRoleFromGroup', 'envId', envId))
+        .replace(
+          '{group_instance_key}',
+          encodePathSegment('removeRoleFromGroup', 'groupInstanceKey', groupInstanceKey),
+        );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -1062,10 +1099,13 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
       assertParamExists('removeUserFromGroup', 'groupAssignUser', groupAssignUser);
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/users/{user_id}`
-          .replace('{user_id}', encodeURIComponent(String(userId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{group_instance_key}', encodeURIComponent(String(groupInstanceKey)));
+          .replace('{user_id}', encodePathSegment('removeUserFromGroup', 'userId', userId))
+          .replace('{proj_id}', encodePathSegment('removeUserFromGroup', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('removeUserFromGroup', 'envId', envId))
+          .replace(
+            '{group_instance_key}',
+            encodePathSegment('removeUserFromGroup', 'groupInstanceKey', groupInstanceKey),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

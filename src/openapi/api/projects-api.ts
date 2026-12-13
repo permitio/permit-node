@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -94,7 +95,7 @@ export const ProjectsApiAxiosParamCreator = function (configuration?: Configurat
       assertParamExists('deleteProject', 'projId', projId);
       const localVarPath = `/v2/projects/{proj_id}`.replace(
         '{proj_id}',
-        encodeURIComponent(String(projId)),
+        encodePathSegment('deleteProject', 'projId', projId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -141,7 +142,7 @@ export const ProjectsApiAxiosParamCreator = function (configuration?: Configurat
       assertParamExists('getProject', 'projId', projId);
       const localVarPath = `/v2/projects/{proj_id}`.replace(
         '{proj_id}',
-        encodeURIComponent(String(projId)),
+        encodePathSegment('getProject', 'projId', projId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -244,7 +245,7 @@ export const ProjectsApiAxiosParamCreator = function (configuration?: Configurat
       assertParamExists('updateProject', 'projectUpdate', projectUpdate);
       const localVarPath = `/v2/projects/{proj_id}`.replace(
         '{proj_id}',
-        encodeURIComponent(String(projId)),
+        encodePathSegment('updateProject', 'projId', projId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);

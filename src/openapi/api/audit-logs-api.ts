@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   setBearerAuthToObject,
   setSearchParams,
   toPathString,
@@ -55,9 +56,9 @@ export const AuditLogsApiAxiosParamCreator = function (configuration?: Configura
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getDetailedAuditLog', 'envId', envId);
       const localVarPath = `/v2/pdps/{proj_id}/{env_id}/audit_logs/{log_id}`
-        .replace('{log_id}', encodeURIComponent(String(logId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{log_id}', encodePathSegment('getDetailedAuditLog', 'logId', logId))
+        .replace('{proj_id}', encodePathSegment('getDetailedAuditLog', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getDetailedAuditLog', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -130,8 +131,8 @@ export const AuditLogsApiAxiosParamCreator = function (configuration?: Configura
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listAuditLogs', 'envId', envId);
       const localVarPath = `/v2/pdps/{proj_id}/{env_id}/audit_logs`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listAuditLogs', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listAuditLogs', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

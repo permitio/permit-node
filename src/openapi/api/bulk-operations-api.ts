@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -68,8 +69,8 @@ export const BulkOperationsApiAxiosParamCreator = function (configuration?: Conf
       // verify required parameter 'roleAssignmentCreate' is not null or undefined
       assertParamExists('bulkAssignRole', 'roleAssignmentCreate', roleAssignmentCreate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/role_assignments/bulk`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkAssignRole', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkAssignRole', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -136,8 +137,8 @@ export const BulkOperationsApiAxiosParamCreator = function (configuration?: Conf
         roleCreateBulkOperation,
       );
       const localVarPath = `/v2/schema/{proj_id}/{env_id}/bulk/roles`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkCreateOrReplaceRoles', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkCreateOrReplaceRoles', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -200,8 +201,8 @@ export const BulkOperationsApiAxiosParamCreator = function (configuration?: Conf
         tenantCreateBulkOperation,
       );
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/bulk/tenants`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkCreateTenants', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkCreateTenants', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -260,8 +261,8 @@ export const BulkOperationsApiAxiosParamCreator = function (configuration?: Conf
       // verify required parameter 'userCreateBulkOperation' is not null or undefined
       assertParamExists('bulkCreateUsers', 'userCreateBulkOperation', userCreateBulkOperation);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/bulk/users`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkCreateUsers', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkCreateUsers', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -324,8 +325,8 @@ export const BulkOperationsApiAxiosParamCreator = function (configuration?: Conf
         resourceInstanceDeleteBulkOperation,
       );
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/bulk/resource_instances`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkDeleteResourceInstances', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkDeleteResourceInstances', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -388,8 +389,8 @@ export const BulkOperationsApiAxiosParamCreator = function (configuration?: Conf
         tenantDeleteBulkOperation,
       );
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/bulk/tenants`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkDeleteTenants', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkDeleteTenants', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -448,8 +449,8 @@ export const BulkOperationsApiAxiosParamCreator = function (configuration?: Conf
       // verify required parameter 'userDeleteBulkOperation' is not null or undefined
       assertParamExists('bulkDeleteUsers', 'userDeleteBulkOperation', userDeleteBulkOperation);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/bulk/users`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkDeleteUsers', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkDeleteUsers', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -512,8 +513,8 @@ export const BulkOperationsApiAxiosParamCreator = function (configuration?: Conf
         resourceInstanceCreateBulkOperation,
       );
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/bulk/resource_instances`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkReplaceResourceInstances', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkReplaceResourceInstances', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -572,8 +573,8 @@ export const BulkOperationsApiAxiosParamCreator = function (configuration?: Conf
       // verify required parameter 'userReplaceBulkOperation' is not null or undefined
       assertParamExists('bulkReplaceUsers', 'userReplaceBulkOperation', userReplaceBulkOperation);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/bulk/users`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkReplaceUsers', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkReplaceUsers', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -632,8 +633,8 @@ export const BulkOperationsApiAxiosParamCreator = function (configuration?: Conf
       // verify required parameter 'roleAssignmentRemove' is not null or undefined
       assertParamExists('bulkUnassignRole', 'roleAssignmentRemove', roleAssignmentRemove);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/role_assignments/bulk`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkUnassignRole', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkUnassignRole', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

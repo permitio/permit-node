@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -63,8 +64,8 @@ export const RelationshipTuplesApiAxiosParamCreator = function (configuration?: 
         relationshipTupleCreateBulkOperation,
       );
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/relationship_tuples/bulk`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkCreateRelationshipTuples', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkCreateRelationshipTuples', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -127,8 +128,8 @@ export const RelationshipTuplesApiAxiosParamCreator = function (configuration?: 
         relationshipTupleDeleteBulkOperation,
       );
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/relationship_tuples/bulk`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('bulkDeleteRelationshipTuples', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('bulkDeleteRelationshipTuples', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -191,8 +192,8 @@ export const RelationshipTuplesApiAxiosParamCreator = function (configuration?: 
         relationshipTupleCreate,
       );
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/relationship_tuples`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('createRelationshipTuple', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('createRelationshipTuple', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -255,8 +256,8 @@ export const RelationshipTuplesApiAxiosParamCreator = function (configuration?: 
         relationshipTupleDelete,
       );
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/relationship_tuples`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('deleteRelationshipTuple', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteRelationshipTuple', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -331,8 +332,8 @@ export const RelationshipTuplesApiAxiosParamCreator = function (configuration?: 
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listRelationshipTuples', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/relationship_tuples`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listRelationshipTuples', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listRelationshipTuples', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -437,8 +438,8 @@ export const RelationshipTuplesApiAxiosParamCreator = function (configuration?: 
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listRelationshipTuplesDetailed', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/relationship_tuples/detailed`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listRelationshipTuplesDetailed', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listRelationshipTuplesDetailed', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

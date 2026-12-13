@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -47,8 +48,8 @@ export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration
       // verify required parameter 'repoId' is not null or undefined
       assertParamExists('activatePolicyRepo', 'repoId', repoId);
       const localVarPath = `/v2/projects/{proj_id}/repos/{repo_id}/activate`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{repo_id}', encodeURIComponent(String(repoId)));
+        .replace('{proj_id}', encodePathSegment('activatePolicyRepo', 'projId', projId))
+        .replace('{repo_id}', encodePathSegment('activatePolicyRepo', 'repoId', repoId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -98,7 +99,7 @@ export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration
       assertParamExists('createPolicyRepo', 'policyRepoCreate', policyRepoCreate);
       const localVarPath = `/v2/projects/{proj_id}/repos`.replace(
         '{proj_id}',
-        encodeURIComponent(String(projId)),
+        encodePathSegment('createPolicyRepo', 'projId', projId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -154,8 +155,8 @@ export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration
       // verify required parameter 'repoId' is not null or undefined
       assertParamExists('deletePolicyRepo', 'repoId', repoId);
       const localVarPath = `/v2/projects/{proj_id}/repos/{repo_id}`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{repo_id}', encodeURIComponent(String(repoId)));
+        .replace('{proj_id}', encodePathSegment('deletePolicyRepo', 'projId', projId))
+        .replace('{repo_id}', encodePathSegment('deletePolicyRepo', 'repoId', repoId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -201,7 +202,7 @@ export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration
       assertParamExists('disableActivePolicyRepo', 'projId', projId);
       const localVarPath = `/v2/projects/{proj_id}/repos/disable`.replace(
         '{proj_id}',
-        encodeURIComponent(String(projId)),
+        encodePathSegment('disableActivePolicyRepo', 'projId', projId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -248,7 +249,7 @@ export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration
       assertParamExists('getActivePolicyRepo', 'projId', projId);
       const localVarPath = `/v2/projects/{proj_id}/repos/active`.replace(
         '{proj_id}',
-        encodeURIComponent(String(projId)),
+        encodePathSegment('getActivePolicyRepo', 'projId', projId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -298,8 +299,8 @@ export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration
       // verify required parameter 'repoId' is not null or undefined
       assertParamExists('getPolicyRepo', 'repoId', repoId);
       const localVarPath = `/v2/projects/{proj_id}/repos/{repo_id}`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{repo_id}', encodeURIComponent(String(repoId)));
+        .replace('{proj_id}', encodePathSegment('getPolicyRepo', 'projId', projId))
+        .replace('{repo_id}', encodePathSegment('getPolicyRepo', 'repoId', repoId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -349,7 +350,7 @@ export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration
       assertParamExists('listPolicyRepos', 'projId', projId);
       const localVarPath = `/v2/projects/{proj_id}/repos`.replace(
         '{proj_id}',
-        encodeURIComponent(String(projId)),
+        encodePathSegment('listPolicyRepos', 'projId', projId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);

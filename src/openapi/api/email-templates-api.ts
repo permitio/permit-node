@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -51,9 +52,12 @@ export const EmailTemplatesApiAxiosParamCreator = function (configuration?: Conf
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getTemplateByType', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/email_templates/{template_type}`
-        .replace('{template_type}', encodeURIComponent(String(templateType)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{template_type}',
+          encodePathSegment('getTemplateByType', 'templateType', templateType),
+        )
+        .replace('{proj_id}', encodePathSegment('getTemplateByType', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getTemplateByType', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -106,8 +110,8 @@ export const EmailTemplatesApiAxiosParamCreator = function (configuration?: Conf
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listTemplates', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/email_templates/`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listTemplates', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listTemplates', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -173,9 +177,12 @@ export const EmailTemplatesApiAxiosParamCreator = function (configuration?: Conf
       assertParamExists('sendTestEmailByType', 'emailTemplateUpdate', emailTemplateUpdate);
       const localVarPath =
         `/v2/facts/{proj_id}/{env_id}/email_templates/{template_type}/send_test_email`
-          .replace('{template_type}', encodeURIComponent(String(templateType)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{template_type}',
+            encodePathSegment('sendTestEmailByType', 'templateType', templateType),
+          )
+          .replace('{proj_id}', encodePathSegment('sendTestEmailByType', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('sendTestEmailByType', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -238,9 +245,12 @@ export const EmailTemplatesApiAxiosParamCreator = function (configuration?: Conf
       // verify required parameter 'emailTemplateUpdate' is not null or undefined
       assertParamExists('updateTemplateByType', 'emailTemplateUpdate', emailTemplateUpdate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/email_templates/{template_type}`
-        .replace('{template_type}', encodeURIComponent(String(templateType)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{template_type}',
+          encodePathSegment('updateTemplateByType', 'templateType', templateType),
+        )
+        .replace('{proj_id}', encodePathSegment('updateTemplateByType', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('updateTemplateByType', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

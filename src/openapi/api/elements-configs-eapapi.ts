@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -57,8 +58,8 @@ export const ElementsConfigsEAPApiAxiosParamCreator = function (configuration?: 
       // verify required parameter 'elementsConfigCreate' is not null or undefined
       assertParamExists('createElementsConfig', 'elementsConfigCreate', elementsConfigCreate);
       const localVarPath = `/v2/elements/{proj_id}/{env_id}/config`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('createElementsConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('createElementsConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -117,9 +118,12 @@ export const ElementsConfigsEAPApiAxiosParamCreator = function (configuration?: 
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('deleteElementsConfig', 'envId', envId);
       const localVarPath = `/v2/elements/{proj_id}/{env_id}/{elements_config_id}`
-        .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{elements_config_id}',
+          encodePathSegment('deleteElementsConfig', 'elementsConfigId', elementsConfigId),
+        )
+        .replace('{proj_id}', encodePathSegment('deleteElementsConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteElementsConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -172,9 +176,12 @@ export const ElementsConfigsEAPApiAxiosParamCreator = function (configuration?: 
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getElementsConfig', 'envId', envId);
       const localVarPath = `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}`
-        .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{elements_config_id}',
+          encodePathSegment('getElementsConfig', 'elementsConfigId', elementsConfigId),
+        )
+        .replace('{proj_id}', encodePathSegment('getElementsConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getElementsConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -229,9 +236,12 @@ export const ElementsConfigsEAPApiAxiosParamCreator = function (configuration?: 
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getElementsConfigRuntime', 'envId', envId);
       const localVarPath = `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/runtime`
-        .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{elements_config_id}',
+          encodePathSegment('getElementsConfigRuntime', 'elementsConfigId', elementsConfigId),
+        )
+        .replace('{proj_id}', encodePathSegment('getElementsConfigRuntime', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getElementsConfigRuntime', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -288,8 +298,8 @@ export const ElementsConfigsEAPApiAxiosParamCreator = function (configuration?: 
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listElementsConfigs', 'envId', envId);
       const localVarPath = `/v2/elements/{proj_id}/{env_id}/config`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listElementsConfigs', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listElementsConfigs', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -354,9 +364,12 @@ export const ElementsConfigsEAPApiAxiosParamCreator = function (configuration?: 
       // verify required parameter 'elementsConfigUpdate' is not null or undefined
       assertParamExists('updateElementsConfig', 'elementsConfigUpdate', elementsConfigUpdate);
       const localVarPath = `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}`
-        .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{elements_config_id}',
+          encodePathSegment('updateElementsConfig', 'elementsConfigId', elementsConfigId),
+        )
+        .replace('{proj_id}', encodePathSegment('updateElementsConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('updateElementsConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

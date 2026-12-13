@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -55,8 +56,8 @@ export const ConditionSetRulesApiAxiosParamCreator = function (configuration?: C
       // verify required parameter 'conditionSetRuleCreate' is not null or undefined
       assertParamExists('assignSetPermissions', 'conditionSetRuleCreate', conditionSetRuleCreate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/set_rules`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('assignSetPermissions', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('assignSetPermissions', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -121,8 +122,8 @@ export const ConditionSetRulesApiAxiosParamCreator = function (configuration?: C
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listSetPermissions', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/set_rules`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listSetPermissions', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listSetPermissions', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -195,8 +196,8 @@ export const ConditionSetRulesApiAxiosParamCreator = function (configuration?: C
       // verify required parameter 'conditionSetRuleRemove' is not null or undefined
       assertParamExists('unassignSetPermissions', 'conditionSetRuleRemove', conditionSetRuleRemove);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/set_rules`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('unassignSetPermissions', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('unassignSetPermissions', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

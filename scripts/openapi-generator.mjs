@@ -117,6 +117,86 @@ export function repairRequestReturnType(output) {
   writeFileSync(file, text);
 }
 
+const pathSegmentHelper = `/**
+ * Encodes a path parameter. URL parsing drops a \`.\` segment, and a \`..\` segment with the one
+ * before it, so either would send the request to another resource.
+ *
+ * @throws If the parameter is \`.\` or \`..\`.
+ */
+export const encodePathSegment = function (
+  functionName: string,
+  paramName: string,
+  paramValue: unknown,
+) {
+  const segment = String(paramValue);
+  if (segment === '.' || segment === '..') {
+    throw new RequiredError(
+      paramName,
+      \`Invalid \${paramName} when calling \${functionName}: \` +
+        \`path segment '\${segment}' is not a valid identifier.\`,
+    );
+  }
+  return encodeURIComponent(segment);
+};
+
+`;
+
+/**
+ * Routes every generated path parameter through `encodePathSegment`, which refuses `.` and `..`
+ * before any request. URL parsing would collapse such a segment into a parent route, so
+ * `environments.delete('proj', '..')` would send `DELETE /v2/projects/proj/`.
+ *
+ * @param output - Completed generator output directory.
+ * @param apiDirectory - Checked API directory from the shared generator configuration.
+ * @throws If the common helpers, an API import or a path parameter's encoding or required-argument
+ *   check changes; nothing is written then.
+ */
+export function repairPathSegments(output, apiDirectory) {
+  const commonFile = join(output, 'common.ts');
+  const common = readFileSync(commonFile, 'utf8');
+  const anchor = 'export const setApiKeyToObject';
+  if (common.split(anchor).length !== 2 || common.includes('encodePathSegment')) {
+    throw new Error('Generated common helpers changed; review the dot-segment check.');
+  }
+  const requiredCheck = /assertParamExists\('(?<operation>\w+)', '(?<param>\w+)', \k<param>\)/gu;
+  const pathStatement = /(?<path>const localVarPath = `[^`]*`)(?<calls>[^;]*);/gu;
+  const pathCall = /\s*\.replace\('\{\w+\}', encodeURIComponent\(String\((?<param>\w+)\)\)\)/gu;
+  const updates = [];
+  const directory = join(output, apiDirectory);
+  for (const name of readdirSync(directory).filter((file) => file.endsWith('.ts'))) {
+    const changed = () =>
+      new Error(`Generated path parameters in ${name} changed; review the dot-segment check.`);
+    const text = readFileSync(join(directory, name), 'utf8');
+    let operationStart = 0;
+    let rewritten = 0;
+    const repaired = text.replace(pathStatement, (statement, path, calls, offset) => {
+      const checked = new Map();
+      for (const { groups } of text.slice(operationStart, offset).matchAll(requiredCheck)) {
+        checked.set(groups.param, groups.operation);
+      }
+      operationStart = offset + statement.length;
+      if (calls.replace(pathCall, '') !== '') throw changed();
+      const encoded = calls.replace(pathCall, (call, param) => {
+        if (!checked.has(param)) throw changed();
+        rewritten += 1;
+        const checkedCall = `encodePathSegment('${checked.get(param)}', '${param}', ${param})`;
+        return call.replace(`encodeURIComponent(String(${param}))`, () => checkedCall);
+      });
+      return `${path}${encoded};`;
+    });
+    if (repaired.includes('encodeURIComponent(')) throw changed();
+    if (rewritten === 0) continue;
+    const imports = 'import { DUMMY_BASE_URL, ';
+    if (repaired.split(imports).length !== 2) throw changed();
+    updates.push([name, repaired.replace(imports, () => `${imports}encodePathSegment, `)]);
+  }
+  writeFileSync(
+    commonFile,
+    common.replace(anchor, () => pathSegmentHelper + anchor),
+  );
+  for (const [name, text] of updates) writeFileSync(join(directory, name), text);
+}
+
 /**
  * Restores five reviewed comment wraps flattened by the pinned generator.
  *
@@ -272,6 +352,7 @@ export async function generateOpenApi({ root, input, output }) {
   repairCallbackTuple(output, config.additionalProperties.modelPackage);
   repairRequestRouting(output);
   repairRequestReturnType(output);
+  repairPathSegments(output, config.additionalProperties.apiPackage);
   repairPropertyDescriptions(output, config.additionalProperties.modelPackage, input);
   return manifest;
 }

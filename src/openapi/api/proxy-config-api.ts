@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -51,8 +52,8 @@ export const ProxyConfigApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'proxyConfigCreate' is not null or undefined
       assertParamExists('createProxyConfig', 'proxyConfigCreate', proxyConfigCreate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/proxy_configs`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('createProxyConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('createProxyConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -111,9 +112,12 @@ export const ProxyConfigApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('deleteProxyConfig', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/proxy_configs/{proxy_config_id}`
-        .replace('{proxy_config_id}', encodeURIComponent(String(proxyConfigId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{proxy_config_id}',
+          encodePathSegment('deleteProxyConfig', 'proxyConfigId', proxyConfigId),
+        )
+        .replace('{proj_id}', encodePathSegment('deleteProxyConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteProxyConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -166,9 +170,12 @@ export const ProxyConfigApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getProxyConfig', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/proxy_configs/{proxy_config_id}`
-        .replace('{proxy_config_id}', encodeURIComponent(String(proxyConfigId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{proxy_config_id}',
+          encodePathSegment('getProxyConfig', 'proxyConfigId', proxyConfigId),
+        )
+        .replace('{proj_id}', encodePathSegment('getProxyConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getProxyConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -221,8 +228,8 @@ export const ProxyConfigApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listProxyConfigs', 'envId', envId);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/proxy_configs`
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('listProxyConfigs', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('listProxyConfigs', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -287,9 +294,12 @@ export const ProxyConfigApiAxiosParamCreator = function (configuration?: Configu
       // verify required parameter 'proxyConfigUpdate' is not null or undefined
       assertParamExists('updateProxyConfig', 'proxyConfigUpdate', proxyConfigUpdate);
       const localVarPath = `/v2/facts/{proj_id}/{env_id}/proxy_configs/{proxy_config_id}`
-        .replace('{proxy_config_id}', encodeURIComponent(String(proxyConfigId)))
-        .replace('{proj_id}', encodeURIComponent(String(projId)))
-        .replace('{env_id}', encodeURIComponent(String(envId)));
+        .replace(
+          '{proxy_config_id}',
+          encodePathSegment('updateProxyConfig', 'proxyConfigId', proxyConfigId),
+        )
+        .replace('{proj_id}', encodePathSegment('updateProxyConfig', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('updateProxyConfig', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

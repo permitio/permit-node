@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -73,10 +74,20 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
       );
       const localVarPath =
         `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/approve`
-          .replace('{operation_approval_id}', encodeURIComponent(String(operationApprovalId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace(
+            '{operation_approval_id}',
+            encodePathSegment(
+              'approveOperationApproval',
+              'operationApprovalId',
+              operationApprovalId,
+            ),
+          )
+          .replace('{proj_id}', encodePathSegment('approveOperationApproval', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('approveOperationApproval', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('approveOperationApproval', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -140,10 +151,20 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
       assertParamExists('cancelOperationApproval', 'elementsConfigId', elementsConfigId);
       const localVarPath =
         `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/cancel`
-          .replace('{operation_approval_id}', encodeURIComponent(String(operationApprovalId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace(
+            '{operation_approval_id}',
+            encodePathSegment(
+              'cancelOperationApproval',
+              'operationApprovalId',
+              operationApprovalId,
+            ),
+          )
+          .replace('{proj_id}', encodePathSegment('cancelOperationApproval', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('cancelOperationApproval', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('cancelOperationApproval', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -205,9 +226,12 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
       );
       const localVarPath =
         `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval`
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace('{proj_id}', encodePathSegment('createOperationApproval', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('createOperationApproval', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('createOperationApproval', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -279,10 +303,16 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
       );
       const localVarPath =
         `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/deny`
-          .replace('{operation_approval_id}', encodeURIComponent(String(operationApprovalId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace(
+            '{operation_approval_id}',
+            encodePathSegment('denyOperationApproval', 'operationApprovalId', operationApprovalId),
+          )
+          .replace('{proj_id}', encodePathSegment('denyOperationApproval', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('denyOperationApproval', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('denyOperationApproval', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -350,10 +380,16 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
       assertParamExists('getOperationApproval', 'elementsConfigId', elementsConfigId);
       const localVarPath =
         `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}`
-          .replace('{operation_approval_id}', encodeURIComponent(String(operationApprovalId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace(
+            '{operation_approval_id}',
+            encodePathSegment('getOperationApproval', 'operationApprovalId', operationApprovalId),
+          )
+          .replace('{proj_id}', encodePathSegment('getOperationApproval', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('getOperationApproval', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('getOperationApproval', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -425,9 +461,12 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
       assertParamExists('listOperationApprovals', 'elementsConfigId', elementsConfigId);
       const localVarPath =
         `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval`
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace('{proj_id}', encodePathSegment('listOperationApprovals', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('listOperationApprovals', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment('listOperationApprovals', 'elementsConfigId', elementsConfigId),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -517,10 +556,27 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
       );
       const localVarPath =
         `/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/reviewer`
-          .replace('{operation_approval_id}', encodeURIComponent(String(operationApprovalId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)))
-          .replace('{elements_config_id}', encodeURIComponent(String(elementsConfigId)));
+          .replace(
+            '{operation_approval_id}',
+            encodePathSegment(
+              'updateOperationApprovalReviewer',
+              'operationApprovalId',
+              operationApprovalId,
+            ),
+          )
+          .replace(
+            '{proj_id}',
+            encodePathSegment('updateOperationApprovalReviewer', 'projId', projId),
+          )
+          .replace('{env_id}', encodePathSegment('updateOperationApprovalReviewer', 'envId', envId))
+          .replace(
+            '{elements_config_id}',
+            encodePathSegment(
+              'updateOperationApprovalReviewer',
+              'elementsConfigId',
+              elementsConfigId,
+            ),
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;

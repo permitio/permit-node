@@ -17,6 +17,7 @@ import {
   DUMMY_BASE_URL,
   assertParamExists,
   createRequestFunction,
+  encodePathSegment,
   serializeDataIfNeeded,
   setBearerAuthToObject,
   setSearchParams,
@@ -65,10 +66,13 @@ export const ImplicitGrantsApiAxiosParamCreator = function (configuration?: Conf
       assertParamExists('createImplicitGrant', 'derivedRoleRuleCreate', derivedRoleRuleCreate);
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/implicit_grants`
-          .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-          .replace('{role_id}', encodeURIComponent(String(roleId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{resource_id}',
+            encodePathSegment('createImplicitGrant', 'resourceId', resourceId),
+          )
+          .replace('{role_id}', encodePathSegment('createImplicitGrant', 'roleId', roleId))
+          .replace('{proj_id}', encodePathSegment('createImplicitGrant', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('createImplicitGrant', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -136,10 +140,13 @@ export const ImplicitGrantsApiAxiosParamCreator = function (configuration?: Conf
       assertParamExists('deleteImplicitGrant', 'derivedRoleRuleDelete', derivedRoleRuleDelete);
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/implicit_grants`
-          .replace('{role_id}', encodeURIComponent(String(roleId)))
-          .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace('{role_id}', encodePathSegment('deleteImplicitGrant', 'roleId', roleId))
+          .replace(
+            '{resource_id}',
+            encodePathSegment('deleteImplicitGrant', 'resourceId', resourceId),
+          )
+          .replace('{proj_id}', encodePathSegment('deleteImplicitGrant', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('deleteImplicitGrant', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -211,10 +218,19 @@ export const ImplicitGrantsApiAxiosParamCreator = function (configuration?: Conf
       );
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/implicit_grants/conditions`
-          .replace('{resource_id}', encodeURIComponent(String(resourceId)))
-          .replace('{role_id}', encodeURIComponent(String(roleId)))
-          .replace('{proj_id}', encodeURIComponent(String(projId)))
-          .replace('{env_id}', encodeURIComponent(String(envId)));
+          .replace(
+            '{resource_id}',
+            encodePathSegment('updateImplicitGrantsConditions', 'resourceId', resourceId),
+          )
+          .replace(
+            '{role_id}',
+            encodePathSegment('updateImplicitGrantsConditions', 'roleId', roleId),
+          )
+          .replace(
+            '{proj_id}',
+            encodePathSegment('updateImplicitGrantsConditions', 'projId', projId),
+          )
+          .replace('{env_id}', encodePathSegment('updateImplicitGrantsConditions', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
