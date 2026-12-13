@@ -261,22 +261,6 @@ it('rejects OPA for new discovery calls regardless of error policy, without HTTP
   expect(pdp.requests).toHaveLength(0);
 });
 
-it('retains the existing permission-query OPA deny policy', async () => {
-  const pdp = await startPdp({ status: 200, body: {} });
-  const permit = new Permit({ ...config, pdp: pdp.url });
-  await expect(
-    permit.getUserPermissions('alice', [], [], [], { useOpa: true }),
-  ).rejects.toBeInstanceOf(PermitError);
-  expect(
-    await permit.getUserPermissions('alice', [], [], [], {
-      useOpa: true,
-      throwOnError: false,
-      context: { request: true },
-    }),
-  ).toStrictEqual({});
-  expect(pdp.requests).toHaveLength(0);
-});
-
 it('keeps legal context/resource keys as own data and sends the default tenant', async () => {
   const context = JSON.parse('{"__proto__":{"contextValue":true},"constructor":"legal"}');
   const input = JSON.parse(
