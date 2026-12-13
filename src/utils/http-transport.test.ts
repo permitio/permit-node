@@ -524,6 +524,23 @@ test('PER-16493: a request with neither url nor baseURL logs an empty URL', asyn
   ]);
 });
 
+// Axios sends a request without a path to its base URL as it is.
+test.each([
+  ['no url', {}],
+  ['an empty url', { url: '' }],
+])('PER-16493: a request with %s logs the base URL it goes to', async (_, request) => {
+  const { client, lines, messages } = debugTransport(
+    {},
+    { baseURL: 'http://user:password@pdp.example.com:7766/pdp' },
+  );
+  await client.request({ method: 'get', ...request });
+  expect(messages()).toEqual([
+    'Sending HTTP request: GET http://pdp.example.com:7766/pdp',
+    'Received HTTP response: GET http://pdp.example.com:7766/pdp, status: 200',
+  ]);
+  expect(lines.join('')).not.toContain('password');
+});
+
 const invalidTimeoutMessage =
   'Invalid HTTP timeout: expected whole milliseconds from 0 to 2147483647.';
 for (const timeout of [-1, NaN, Infinity, 2_147_483_648, 0.5, 1.5]) {
@@ -577,6 +594,26 @@ test('reads the caller transform defaults anew for each retry attempt', async ()
     { headers: { 'Content-Type': 'application/json' } },
   );
   expect(bodies).toEqual(['{"first":{"raw":true}}', '{"second":{"raw":true}}']);
+});
+
+// The SDK clears the caller's default Basic auth in a request transform of its own, which runs
+// after the caller's default transform, whether that is one function or none.
+test.each([
+  ['one function', (data: unknown) => JSON.stringify({ single: data }), '{"single":{"raw":true}}'],
+  ['no function', undefined, { raw: true }],
+])('a caller default request transform given as %s', async (_, transform, body) => {
+  const caller = axios.create({ auth: { username: 'caller-user', password: 'caller-pass' } });
+  if (transform) caller.defaults.transformRequest = transform;
+  else delete caller.defaults.transformRequest;
+  const seen: InternalAxiosRequestConfig[] = [];
+  caller.defaults.adapter = async (config) => {
+    seen.push(config);
+    return success(config);
+  };
+  await owned(caller).put('/query', { raw: true });
+  expect(seen).toHaveLength(1);
+  expect(seen[0]?.data).toEqual(body);
+  expect(seen[0]?.auth).toBeUndefined();
 });
 
 test('preserves intentional caller recovery and transform replacement', async () => {

@@ -105,7 +105,6 @@ function waitForRetry(
     }, delay);
     for (const signal of signals) signal.addEventListener?.('abort', cancel);
     for (const token of tokens) token.subscribe(cancel);
-    if (configs.some((config) => config.signal?.aborted || config.cancelToken?.reason)) cancel();
   });
 }
 
@@ -146,7 +145,8 @@ async function dispatch(
     ));
   const debug = options.logger.isLevelEnabled('debug');
   const started = performance.now();
-  const method = (forward.method ?? 'GET').toUpperCase();
+  // Axios sets the method before it calls an adapter.
+  const method = String(forward.method).toUpperCase();
   const retry = options.retry;
   const canRetry = retry.enabled && retry.retryMethods.includes(method);
   let retries = 0;
