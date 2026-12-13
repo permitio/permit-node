@@ -177,7 +177,9 @@ deployment variables before construction. Base URLs cannot contain literal query
 fragment (`#`) components, even empty trailing delimiters. Remove those components rather than
 expecting the SDK to strip them. Base URLs must start with `http://` or `https://` (any case) and
 contain no backslash. Write `http://host` rather than `http:/host`, `http:\\host` or `https:host`:
-the URL parser accepts those spellings, but Axios refuses to send them. Existing path prefixes and
+the URL parser accepts those spellings, but Axios refuses to send them. Base URLs also cannot
+contain whitespace or control characters. 2.x dropped a tab, CR or LF, so a `PERMIT_PDP_URL` read
+from a file that ends in a newline worked; trim such values. Existing path prefixes and
 encoded path characters such as `%3F` and `%23` remain supported, including existing environment
 URL defaults. Logger levels, booleans, timeout and retry values are checked. `timeout` must be
 whole milliseconds from 0 to 2147483647: Axios truncated a fraction such as `0.5` to `0`, which

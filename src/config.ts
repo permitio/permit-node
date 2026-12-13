@@ -55,13 +55,13 @@ export interface IPermitConfig {
 
   /**
    * Configures the absolute HTTP(S) PDP base URL. It starts with `http://` or `https://` (any
-   * case) and has no backslash and no query or fragment components.
+   * case) and has no whitespace, control character, backslash, query or fragment component.
    */
   readonly pdp: string;
 
   /**
    * Configures the absolute HTTP(S) REST base URL. It starts with `http://` or `https://` (any
-   * case) and has no backslash and no query or fragment components.
+   * case) and has no whitespace, control character, backslash, query or fragment component.
    */
   readonly apiUrl: string;
 

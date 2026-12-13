@@ -28,8 +28,10 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - **A4**: Allow omitted/partial condition filters; permission filters use the action key/ID.
 - **F1**: Validate effective constructor options and default unset logging format to JSON.
   `pdp` and `apiUrl` must start with `http://` or `https://` (any case) and contain no backslash,
-  literal query (`?`) or fragment (`#`). `http:/host`, `http:\\host` and `https:host`, which
-  Axios refuses to send, throw `TypeError` at construction.
+  whitespace, control character, literal query (`?`) or fragment (`#`). `http:/host`,
+  `http:\\host` and `https:host`, which Axios refuses to send, throw `TypeError` at construction.
+  So does a URL with a tab, space, CR or LF, such as a `PERMIT_PDP_URL` read from a file that
+  ends in a newline, which 2.x dropped; trim the value before construction.
   Breaking: `log.json: false` now selects pretty text rather than the old JSON output.
   Update log parsers or use `log.json: true`. Pretty output writes synchronously; blocked stdout
   can delay the application. The default JSON destination is unchanged. A supplied

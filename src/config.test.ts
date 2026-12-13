@@ -109,6 +109,10 @@ const invalidBaseUrls = [
   `https:user:${marker}@api.invalid:7766`,
   `https://api.invalid:7766\\${marker}`,
   `https://api.invalid:7766/prefix\\${marker}`,
+  // The URL parser drops a tab, CR or LF and encodes a space, so the URL sent would differ.
+  `http://user:${marker}@api.invalid:7766\n`,
+  `http://api.inv\talid:7766/${marker}`,
+  `http://api.invalid/pre fix/${marker}`,
 ];
 const invalidUrlMessage = (name: string) =>
   `Invalid ${name}: expected a valid http:// or https:// URL without whitespace, ` +

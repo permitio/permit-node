@@ -114,7 +114,9 @@ and cannot contain whitespace or control characters. PDP and REST URLs must be a
 URLs without literal query (`?`) or fragment (`#`) components, including empty delimiters.
 They must start with `http://` or `https://` (any case) and contain no backslash: the URL parser
 reads `http:/host`, `http:\\host` and `https:host` as `http(s)://host`, but Axios refuses to
-send them. Path prefixes and encoded path characters such as `%3F` and `%23` remain supported.
+send them. Whitespace and control characters are rejected too, including the trailing newline a
+value read from a file can carry. Path prefixes and encoded path characters such as `%3F` and
+`%23` remain supported.
 Omitted `pdp` and `apiUrl` use the existing `PERMIT_PDP_URL` and `PERMIT_API_URL` defaults. Invalid
 settings throw before the SDK creates a logger or transport, with errors that omit caller values.
 
