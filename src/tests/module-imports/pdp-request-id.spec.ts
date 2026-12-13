@@ -13,8 +13,9 @@ interface RequestIdReport {
   falseDefault: { ids: string[]; before: string; after: string };
 }
 
-// Each built entry runs in its own Node process against an ephemeral loopback PDP. The PDP and
-// derived OPA traffic stay on that port, and inherited proxy settings are removed.
+// Each built entry runs in its own Node process against an ephemeral loopback PDP, with inherited
+// proxy settings removed. The probe sends no OPA request: src/enforcement/request-id.test.ts
+// checks that OPA requests carry no X-Request-ID.
 function probe(entry: 'cjs' | 'esm'): string {
   return `
 import { createServer } from 'node:http';
@@ -35,15 +36,7 @@ const server = createServer((request, response) => {
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const pdp = 'http://127.0.0.1:' + server.address().port;
-const opa = axios.create({ proxy: false });
-opa.interceptors.request.use((request) => {
-  request.baseURL = pdp + '/v1/data/permit/';
-  return request;
-});
-const options = {
-  token: 'request-id-fixture-token', pdp, opaAxiosInstance: opa, retry: false,
-  log: { level: 'silent' },
-};
+const options = { token: 'request-id-fixture-token', pdp, retry: false, log: { level: 'silent' } };
 const resource = { type: 'document', key: 'report', tenant: 'east' };
 async function observe(run) {
   received.length = 0;
