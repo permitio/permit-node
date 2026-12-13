@@ -66,8 +66,10 @@ quality checks cover lint, strict types, local unit/tooling tests, generated con
 security, and external packed ESM/CommonJS customers on Node 22.13.0, 24.0.0, and current
 Node 22, 24 and 26 releases. The customer
 fixtures also compile with TypeScript 6 and 7 under Node16, NodeNext and Bundler resolution.
-Both runtime entry points expose named exports; the ESM declaration facade preserves shared
-class identity with CommonJS. Dependency security scans the same archive on both Node floors.
+Both runtime entry points expose named exports. The ESM declarations re-export the CommonJS ones,
+so TypeScript sees one set of types, but each bundle defines its own runtime classes; see
+[Logging and errors](#logging-and-errors) for matching errors across the two. Dependency security
+scans the same archive on both Node floors.
 
 The release workflow normalizes semantic-version tags, including an optional `v` prefix, and
 requires the resulting version to match the reviewed package version.
@@ -299,8 +301,8 @@ With the default `throwOnError: true`, a PDP response with an unexpected status 
 response with a body the SDK cannot read, throws `PermitPDPStatusError`, a subclass of
 `PermitConnectionError`. It carries the HTTP `statusCode` and a bounded, sanitized `responseBody`.
 Transport failures, such as refused connections or timeouts, throw `PermitConnectionError` with
-a safe `cause` and transport `code` when available. Match errors with `instanceof`,
-not their `name` or message, and check the more specific status error first:
+a safe `cause` and transport `code` when available. Within one module format, match errors with
+`instanceof`, not their message, and check the more specific status error first:
 
 ```typescript
 import { PermitConnectionError, PermitPDPStatusError } from 'permitio';
@@ -317,6 +319,16 @@ try {
   }
 }
 ```
+
+The CommonJS (`require`) and ESM (`import`) entries each define their own error classes, so
+`instanceof` matches only an error from the same entry. When an application and its dependencies
+load both, an error thrown through one fails `instanceof` against the other's class, even though
+TypeScript treats the two as one type. To match across formats, compare `error.name`: each SDK
+error class sets it to its own name (`PermitError`, `PermitConnectionError`,
+`PermitPDPStatusError`, `PermitApiError`, `PermitContextError` or `PermitContextChangeError`).
+The name is only the most specific class, so a connection-failure check must accept both
+`PermitConnectionError` and `PermitPDPStatusError`. `code` holds the Axios or transport failure
+code, not the error class.
 
 REST failures throw named `PermitApiError` errors.
 The SDK accepts `message`, `detail` (including validation-error arrays), and text error bodies;
@@ -686,6 +698,10 @@ resource identity, environment, timestamps and `built_in`; list returns an array
 defaults page 1 and perPage 100. This dedicated group has no resource selector or `waitForSync()`
 method. Deleting a definition also removes its related data; policies then evaluate it as
 `undefined`. Context failures use `PermitContextError`; HTTP failures use `PermitApiError`.
+
+Known issue: until the permit-backend fix PER-16954 is deployed, `userAttributes.update()` fails
+with HTTP 500 from the backend and rejects with `PermitApiError` (`status` 500). The SDK request is
+correct; no SDK change is needed once the backend fix is deployed.
 
 ## API keys
 

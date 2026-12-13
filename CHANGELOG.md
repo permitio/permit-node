@@ -87,7 +87,9 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   creation/replacement, preserving the complete `created` and `updated` result arrays.
 - Add `permit.api.userAttributes` for user attribute schema list/get/create/update/delete,
   preserving the dedicated routes and complete `ResourceAttributeRead` results. User values
-  remain managed through `permit.api.users`.
+  remain managed through `permit.api.users`. Known issue: until the permit-backend fix PER-16954 is
+  deployed, `userAttributes.update()` fails with HTTP 500 from the backend and rejects with
+  `PermitApiError` (`status` 500). The SDK request is correct.
 - Export existing resource-relation/resource-role clients and their public contracts, plus missing
   method input/result types. `ApiContextLevel` and `PermitContextChangeError` are also named root
   exports. Generate linked group reference pages and validate local reference targets; building
@@ -102,6 +104,10 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   `IPermitOptions` type accepts that `undefined` under `exactOptionalPropertyTypes`.
 - **F1**: `X-Permit-SDK-Version` carries the SDK's own version; it carried the host application's
   `npm_package_version`.
+- PDP requests send an `X-Request-ID` header by default: one ID per logical call, kept through SDK
+  retries. A usable ID inherited from the Axios defaults is kept; an unusable or blank one is
+  replaced by a generated UUID. Other inherited headers and caller defaults are unchanged. OPA and
+  control-plane requests keep their existing headers. No configuration is needed.
 - **W2**: A PDP URL with a path prefix (`http://gateway/pdp`) gives the OPA URL
   `http://gateway:8181/pdp/v1/data/permit/`; 2.x joined the prefix without a slash.
 - **W4**: A PDP retry stops when less than a millisecond of the timeout budget is left, instead of
