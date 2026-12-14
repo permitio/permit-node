@@ -14,7 +14,7 @@ test('issues exactly one HTTPS request with redirects forbidden and credentials'
       return new Response(JSON.stringify({ id: 'received-id', secret: canary }), { status: 201 });
     },
   });
-  expect(await invoke({ ...request, credential: 'synthetic-environment-credential' })).toEqual({
+  expect(await invoke(request)).toEqual({
     status: 201,
     body: { id: 'received-id', secret: canary },
   });
@@ -24,7 +24,7 @@ test('issues exactly one HTTPS request with redirects forbidden and credentials'
     method: 'POST',
     redirect: 'error',
     body: JSON.stringify(request.body),
-    headers: { authorization: 'Bearer synthetic-environment-credential' },
+    headers: { authorization: `Bearer ${credential}` },
   });
   expect(calls[0].signal).toBeInstanceOf(AbortSignal);
 });

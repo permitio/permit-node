@@ -7,23 +7,6 @@ import { pathToFileURL } from 'node:url';
 
 const entryInput = 'scripts/cloud-workflow-entry.mjs';
 
-const trustedCloudSteps = [
-  ['SETUP', 'setupTrustedCloud'],
-  ['HANDOFF', 'handoffTrustedCloud'],
-  ['CLEANUP', 'cleanupTrustedCloud'],
-].map(([name, entry]) => ({
-  block: `TRUSTED_CLOUD_${name}`,
-  contents: `import { ${entry} } from '#scripts/cloud-lifecycle.mjs';
-import { join } from 'node:path';
-try {
- await ${entry}({directory:join(process.env.RUNNER_TEMP,'cloud-acceptance')});
- console.log('Trusted cloud ${name.toLowerCase()} completed.');
-} catch {
- console.error('Trusted cloud lifecycle failed; no cleanup credit.');
- process.exitCode=1;
-}`,
-}));
-
 const ciEnvironmentSteps = [
   ['PROVISION', 'provision', 'provisionEnvironment'],
   ['FETCH_KEY', 'fetch-key', 'fetchEnvironmentKey'],
@@ -34,32 +17,13 @@ const ciEnvironmentSteps = [
 process.exitCode = await runCiEnvironment(${JSON.stringify(command)}, ${entry}, process.env);`,
 }));
 
-// Each block set may bundle only its own modules, so a broad-key step never embeds CI helpers.
-const blockSets = [
-  {
-    steps: trustedCloudSteps,
-    allowedInputs: new Set([
-      entryInput,
-      'scripts/github-output.mjs',
-      ...[
-        'cloud-http',
-        'cloud-closure',
-        'cloud-environment',
-        'cloud-fixture',
-        'cloud-lifecycle',
-      ].map((name) => `scripts/${name}.mjs`),
-    ]),
-  },
-  {
-    steps: ciEnvironmentSteps,
-    allowedInputs: new Set([
-      entryInput,
-      'scripts/ci-environment.mjs',
-      'scripts/cloud-http.mjs',
-      'scripts/github-output.mjs',
-    ]),
-  },
-];
+// The key-holding steps may bundle only these modules.
+const allowedInputs = new Set([
+  entryInput,
+  'scripts/ci-environment.mjs',
+  'scripts/cloud-http.mjs',
+  'scripts/github-output.mjs',
+]);
 
 /**
  * Bundles reviewed public source into fixed pre-checkout steps with only Node builtins.
@@ -74,10 +38,8 @@ export function generateCloudWorkflow({ root, write = false }) {
     writeFileSync(config, JSON.stringify({ printWidth: 90, singleQuote: true, semi: true }));
     const path = join(root, '.github/workflows/ci.yaml');
     let workflow = readFileSync(path, 'utf8');
-    for (const { steps, allowedInputs } of blockSets) {
-      for (const { block, contents } of steps) {
-        workflow = replaceBlock({ root, config, workflow, block, contents, allowedInputs });
-      }
+    for (const { block, contents } of ciEnvironmentSteps) {
+      workflow = replaceBlock({ root, config, workflow, block, contents });
     }
     if (write) writeFileSync(path, workflow);
     return workflow;
@@ -86,7 +48,7 @@ export function generateCloudWorkflow({ root, write = false }) {
   }
 }
 
-function replaceBlock({ root, config, workflow, block, contents, allowedInputs }) {
+function replaceBlock({ root, config, workflow, block, contents }) {
   const bundle = buildSync({
     stdin: {
       contents,
@@ -146,7 +108,7 @@ function replaceBlock({ root, config, workflow, block, contents, allowedInputs }
   return workflow.slice(0, begin) + text + workflow.slice(finish);
 }
 
-/** Updates or checks generated fixed workflow blocks without executing the cloud lifecycle. */
+/** Updates or checks generated fixed workflow blocks without executing them. */
 export function main(args = process.argv.slice(2), root = resolve(import.meta.dirname, '..')) {
   try {
     if (args.length !== 1 || !['--write', '--check'].includes(args[0]))
@@ -156,8 +118,8 @@ export function main(args = process.argv.slice(2), root = resolve(import.meta.di
       args[0] === '--check' &&
       result !== readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8')
     )
-      throw new Error('Trusted workflow bundles differ from reviewed public lifecycle code.');
-    console.log('Trusted cloud workflow bundles match reviewed public lifecycle code.');
+      throw new Error('Trusted workflow bundles differ from reviewed public CI environment code.');
+    console.log('Trusted workflow bundles match reviewed public CI environment code.');
     return 0;
   } catch {
     console.error('Trusted cloud workflow generation failed.');

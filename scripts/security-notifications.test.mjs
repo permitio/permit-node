@@ -338,7 +338,7 @@ const aggregate = workflow('ci.yaml').jobs.CI;
 const ciPost = step(aggregate, 'Post the CI failure to Slack');
 
 test('the CI aggregate posts a push-only failure line after its gate step', () => {
-  const gate = step(aggregate, 'Require candidate, backend and cloud checks to match the event');
+  const gate = step(aggregate, 'Require candidate and backend checks to match the event');
 
   expect(ciPost.if).toBe("${{ failure() && github.event_name == 'push' }}");
   expect(ciPost.env.SLACK_WEBHOOK_URL).toBe('${{ secrets.SLACK_WEBHOOK_URL }}');

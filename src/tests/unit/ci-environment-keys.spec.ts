@@ -77,14 +77,11 @@ describe('CI environment secrets', () => {
     expect(unmapped).toStrictEqual([]);
   });
 
-  it('map each project key only in the steps that pass it to the cloud scripts', () => {
+  it('map each project key only in the steps that pass it to the CI environment scripts', () => {
     expect(stepsReceiving('PROJECT_API_KEY')).toStrictEqual([
       'Provision temp Permit env',
       'Fetch env API key',
       'Delete temp Permit envs',
-      'Provision and verify public cloud fixture before checkout',
-      'Verify owned scope and mask environment key before checkout',
-      'Verify every owned child and physical parent before cascade deletion',
     ]);
     expect(stepsReceiving('PROJECT_ID')).toStrictEqual(stepsReceiving('PROJECT_API_KEY'));
   });

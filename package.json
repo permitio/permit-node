@@ -71,7 +71,6 @@
     "audit:dependencies": "node scripts/audit-dependencies.mjs",
     "check:api-contracts": "node scripts/check-api-contracts.mjs",
     "check:api-drift": "node scripts/check-api-contracts.mjs --live",
-    "check:release-evidence": "node scripts/check-release-evidence.mjs",
     "check:packed-consumers": "node scripts/check-packed-consumers.mjs",
     "check:changed-coverage": "node scripts/changed-coverage.mjs"
   },

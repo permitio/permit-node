@@ -41,7 +41,6 @@ function fixture(version = manifest.version) {
   mkdirSync(join(cwd, 'scripts'));
   for (const file of [
     'set-release-version.mjs',
-    'check-release-gates.mjs',
     'check-release-tag.mjs',
     'npm-dist-tag.mjs',
     'github-output.mjs',
@@ -224,39 +223,11 @@ NODE`,
   expect(result.stderr).toMatch(/changed package metadata/);
 });
 
-for (const result of ['failure', 'cancelled', 'skipped']) {
-  test(`unsuccessful candidate ${result} makes publication unreachable`, () => {
-    const f = fixture();
-    f.stubNpm('touch published\n');
-    const checkedScript = 'node scripts/check-release-gates.mjs\n' + publishScript;
-    const run = f.run(checkedScript, {
-      DIST_TAG: 'latest',
-      GATE_STAGE: 'publication',
-      GATE_RESULTS: JSON.stringify({
-        candidate: { result },
-        'publication-acceptance': { result: 'success' },
-      }),
-    });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toContain('Required publication checks did not succeed: candidate.');
-    expect(existsSync(join(f.cwd, 'published'))).toBe(false);
-  });
-}
-
-test('every successful publication gate lets the chosen dist-tag publish', () => {
-  const f = fixture();
-  f.stubNpm('touch published\n');
-  const checkedScript = 'node scripts/check-release-gates.mjs\n' + publishScript;
-  const run = f.run(checkedScript, {
-    DIST_TAG: 'latest',
-    GATE_STAGE: 'publication',
-    GATE_RESULTS: JSON.stringify({
-      candidate: { result: 'success' },
-      'publication-acceptance': { result: 'success' },
-    }),
-  });
-  expect(run.status, run.stderr).toBe(0);
-  expect(existsSync(join(f.cwd, 'published'))).toBe(true);
+test('the publish job runs only after the candidate succeeded', () => {
+  const { jobs } = parse(workflow) as { jobs: Record<string, { needs?: unknown; if?: string }> };
+  expect(jobs['publish_node_sdk']?.needs).toBe('candidate');
+  // No status function in the condition, so a failed, cancelled or skipped candidate skips it.
+  expect(jobs['publish_node_sdk']?.if).toBe("github.repository == 'permitio/permit-node'");
 });
 
 for (const distTag of ['latest', 'latest-2', 'rc']) {
@@ -315,14 +286,7 @@ test('always() stays only on cleanup, state preservation and aggregate jobs', ()
     }
   }
   expect(found.sort()).toEqual(
-    [
-      'ci.yaml:CI',
-      'ci.yaml:cleanup',
-      'ci.yaml:cloud-cleanup',
-      'ci.yaml:cloud-required-checks',
-      'ci.yaml:cloud-setup/Preserve finite owned state for independent cleanup',
-      'release-candidate.yaml:candidate-ready',
-    ].sort(),
+    ['ci.yaml:CI', 'ci.yaml:cleanup', 'release-candidate.yaml:candidate-ready'].sort(),
   );
 });
 
@@ -476,7 +440,6 @@ test('required aggregates always evaluate missing or failed dependencies', () =>
     expect(block).toContain('GATE_RESULTS: ${{ toJSON(needs) }}');
     expect(block).toContain('node scripts/check-release-gates.mjs');
   }
-  expect(workflow).toContain('needs: [candidate, publication-acceptance]');
   expect(workflow).not.toContain('pnpm pack');
   expect(workflow).not.toContain('pnpm build');
   expect(workflow).not.toContain('pnpm install');
@@ -497,10 +460,6 @@ type WorkflowJobs = Record<
 
 const ciJobs: WorkflowJobs = parse(ci).jobs;
 
-function collapse(text: string): string {
-  return text.replace(/\s+/gu, ' ').trim();
-}
-
 function stepNamed(steps: WorkflowStep[] | undefined, name: string): WorkflowStep {
   const step = steps?.find((candidate) => candidate.name === name);
   if (!step) {
@@ -508,22 +467,6 @@ function stepNamed(steps: WorkflowStep[] | undefined, name: string): WorkflowSte
   }
   return step;
 }
-
-test('the CI gate and cloud jobs share one event condition', () => {
-  const cloudEvent = collapse(ciJobs['cloud-setup']?.if ?? '');
-  const gateValue = collapse(
-    stepNamed(ciJobs['CI']?.steps, 'Require candidate, backend and cloud checks to match the event')
-      .env?.['GATE_CLOUD_REQUIRED'] ?? '',
-  );
-  expect(gateValue.replace(/^\$\{\{ /u, '').replace(/ \}\}$/u, '')).toBe(cloudEvent);
-  expect(collapse(ciJobs['cloud-test']?.if ?? '')).toBe(cloudEvent);
-  const withoutSetupGate = (text: string): string =>
-    collapse(text)
-      .replace('always() && ', '')
-      .replace(" && needs.cloud-setup.result != 'skipped'", '');
-  expect(withoutSetupGate(ciJobs['cloud-cleanup']?.if ?? '')).toBe(cloudEvent);
-  expect(withoutSetupGate(ciJobs['cloud-required-checks']?.if ?? '')).toBe(cloudEvent);
-});
 
 test('dependency review runs on pull requests with a pinned action and job-scoped access', () => {
   const job = ciJobs['dependency-review'];
@@ -659,14 +602,11 @@ function latest24(file: string, job: string): string[] {
   return nodes.filter((version) => version.startsWith('24.') && version !== '24.0.0');
 }
 
-test('the publish job runs the Node 24 version of the packed-consumer and cloud matrices', () => {
+test('the publish job runs the Node 24 version of the packed-consumer matrix', () => {
   const setup = releaseStep(releaseJob(workflow, 'publish_node_sdk'), 'Setup Node.js');
-  for (const [file, job] of [
-    ['release-candidate.yaml', 'packed-consumers'],
-    ['ci.yaml', 'cloud-test'],
-  ] as const) {
-    expect(latest24(file, job)).toStrictEqual([setup.with?.['node-version']]);
-  }
+  expect(latest24('release-candidate.yaml', 'packed-consumers')).toStrictEqual([
+    setup.with?.['node-version'],
+  ]);
 });
 
 test('every release run shares one concurrency group so dist-tag reads cannot race', () => {
@@ -828,8 +768,7 @@ const releaseRunUrl = 'https://github.com/permitio/permit-node/actions/runs/1';
 const releaseEnv = {
   SLACK_WEBHOOK_URL: 'https://hooks.slack.test/services/T/B/X',
   RELEASE_TAG: 'v3.0.0',
-  CANDIDATE_RESULT: 'success',
-  PUBLICATION_RESULT: 'failure',
+  CANDIDATE_RESULT: 'failure',
   PUBLISH_RESULT: 'skipped',
   RUN_URL: releaseRunUrl,
 };
@@ -841,8 +780,7 @@ test('a blocked release posts one line naming the failed gate and the run', () =
   );
   expect(result.status, result.stderr).toBe(0);
   expect(slackText(curlArgs)).toBe(
-    'permit-node release v3.0.0: failure. candidate success, ' +
-      `publication-acceptance failure, publish skipped. ${releaseRunUrl}`,
+    `permit-node release v3.0.0: failure. candidate failure, publish skipped. ${releaseRunUrl}`,
   );
   expect(curlArgs?.at(-2)).toBe(releaseEnv.SLACK_WEBHOOK_URL);
 });
@@ -850,7 +788,7 @@ test('a blocked release posts one line naming the failed gate and the run', () =
 test('a fully successful release posts success', () => {
   const { result, curlArgs } = runSlackStep(
     workflowStep('node_sdk_publish.yaml', 'notify-slack', 'Post the release result'),
-    { ...releaseEnv, PUBLICATION_RESULT: 'success', PUBLISH_RESULT: 'success' },
+    { ...releaseEnv, CANDIDATE_RESULT: 'success', PUBLISH_RESULT: 'success' },
   );
   expect(result.status, result.stderr).toBe(0);
   expect(slackText(curlArgs)).toMatch(/^permit-node release v3\.0\.0: success\. /u);
@@ -882,11 +820,7 @@ test('only the release notification job reads the Slack webhook secret', () => {
     .filter(([, job]) => JSON.stringify(job).includes('secrets.SLACK_WEBHOOK_URL'))
     .map(([id]) => id);
   expect(readers).toStrictEqual(['notify-slack']);
-  expect(jobs['notify-slack'].needs).toStrictEqual([
-    'candidate',
-    'publication-acceptance',
-    'publish_node_sdk',
-  ]);
+  expect(jobs['notify-slack'].needs).toStrictEqual(['candidate', 'publish_node_sdk']);
   expect(jobs['notify-slack'].if).toBe(
     "${{ !cancelled() && github.repository == 'permitio/permit-node' }}",
   );

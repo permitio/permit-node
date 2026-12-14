@@ -26,9 +26,8 @@ export function cloudControlRequest({ credential, fetch: fetchBoundary = globalT
     typeof fetchBoundary !== 'function'
   )
     throw new Error('Cloud HTTP boundary requires an explicit valid step credential.');
-  return async ({ method, path, body, credential: scoped }) => {
+  return async ({ method, path, body }) => {
     try {
-      const selected = scoped ?? credential;
       if (
         !['GET', 'POST', 'DELETE'].includes(method) ||
         typeof path !== 'string' ||
@@ -42,9 +41,7 @@ export function cloudControlRequest({ credential, fetch: fetchBoundary = globalT
           .some((part) => {
             const decoded = decodeURIComponent(part);
             return ['.', '..'].includes(decoded) || /[/\\]/u.test(decoded);
-          }) ||
-        typeof selected !== 'string' ||
-        !/^[\x21-\x7e]+$/u.test(selected)
+          })
       )
         throw new Error('Invalid cloud HTTP inputs.');
       const target = new URL(path, CLOUD_CONTROL_ORIGIN);
@@ -54,7 +51,7 @@ export function cloudControlRequest({ credential, fetch: fetchBoundary = globalT
         method,
         redirect: 'error',
         signal: AbortSignal.timeout(30_000),
-        headers: { authorization: `Bearer ${selected}`, 'content-type': 'application/json' },
+        headers: { authorization: `Bearer ${credential}`, 'content-type': 'application/json' },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
       if (!Number.isInteger(response.status) || response.status < 100 || response.status > 599)

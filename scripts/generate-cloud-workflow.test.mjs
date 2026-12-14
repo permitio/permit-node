@@ -25,16 +25,7 @@ function fixture() {
   mkdirSync(join(directory, 'scripts'));
   mkdirSync(join(directory, '.github/workflows'), { recursive: true });
   symlinkSync(join(root, 'node_modules'), join(directory, 'node_modules'), 'dir');
-  for (const name of [
-    'package.json',
-    'cloud-http.mjs',
-    'cloud-closure.mjs',
-    'cloud-environment.mjs',
-    'cloud-fixture.mjs',
-    'cloud-lifecycle.mjs',
-    'ci-environment.mjs',
-    'github-output.mjs',
-  ])
+  for (const name of ['package.json', 'cloud-http.mjs', 'ci-environment.mjs', 'github-output.mjs'])
     writeFileSync(join(directory, 'scripts', name), readFileSync(join(root, 'scripts', name)));
   writeFileSync(
     join(directory, '.github/workflows/ci.yaml'),
@@ -57,9 +48,6 @@ test('fixed pre-checkout bundles are exact reviewed public source with no runtim
   const workflow = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
   expect(generateCloudWorkflow({ root })).toBe(workflow);
   for (const block of [
-    'TRUSTED_CLOUD_SETUP',
-    'TRUSTED_CLOUD_HANDOFF',
-    'TRUSTED_CLOUD_CLEANUP',
     'CI_ENVIRONMENT_PROVISION',
     'CI_ENVIRONMENT_FETCH_KEY',
     'CI_ENVIRONMENT_CLEANUP',
@@ -71,30 +59,6 @@ test('fixed pre-checkout bundles are exact reviewed public source with no runtim
     expect(source.split('\n').every((line) => line.length <= 90)).toBe(true);
   }
 });
-
-test.each(['SETUP', 'HANDOFF', 'CLEANUP'])(
-  'actual trusted %s bundle refuses untrusted metadata before HTTP and prints no credential',
-  (name) => {
-    const workflow = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
-    const result = spawnSync(process.execPath, ['--input-type=module'], {
-      input:
-        "let calls=0;globalThis.fetch=()=>{calls++;throw new Error('NO_NETWORK');};" +
-        "process.on('exit',()=>console.log('http-count='+calls));\n" +
-        program(workflow, 'TRUSTED_CLOUD_' + name),
-      env: { PATH: process.env.PATH, RUNNER_TEMP: temporary(), PROJECT_API_KEY: 'PRIVATE_CANARY' },
-      encoding: 'utf8',
-      timeout: 10_000,
-    });
-    expect(result.error).toBeUndefined();
-    expect(result.status).toBe(1);
-    expect(result.stdout).toBe('http-count=0\n');
-    expect(result.stderr).toBe(
-      (name === 'HANDOFF' ? '' : 'Cloud lifecycle diagnostic: lifecycle:trusted-run\n') +
-        'Trusted cloud lifecycle failed; no cleanup credit.\n',
-    );
-    expect(result.stdout + result.stderr).not.toContain('PRIVATE_CANARY');
-  },
-);
 
 test.each(['PROVISION', 'FETCH_KEY'])(
   'actual CI environment %s bundle refuses a missing key before any HTTP and prints no key',
@@ -130,18 +94,6 @@ test.each(['PROVISION', 'FETCH_KEY', 'CLEANUP'])(
   },
 );
 
-test.each([
-  ['cloud-lifecycle.mjs', "import '#scripts/ci-environment.mjs';\n"],
-  ['ci-environment.mjs', "import '#scripts/cloud-lifecycle.mjs';\n"],
-])('%s cannot import the other block set modules', (file, importLine) => {
-  const directory = fixture();
-  const path = join(directory, 'scripts', file);
-  writeFileSync(path, importLine + readFileSync(path, 'utf8'));
-  expect(() => generateCloudWorkflow({ root: directory })).toThrow(
-    'unsupported runtime dependency',
-  );
-});
-
 test('CI environment bundles are regenerated from the reviewed CI helper source', () => {
   const directory = fixture();
   const path = join(directory, 'scripts/ci-environment.mjs');
@@ -167,7 +119,7 @@ test.each(['missing', 'duplicate'])(
   (kind) => {
     const directory = fixture(),
       path = join(directory, '.github/workflows/ci.yaml');
-    const marker = '# BEGIN TRUSTED_CLOUD_SETUP';
+    const marker = '# BEGIN CI_ENVIRONMENT_PROVISION';
     writeFileSync(
       path,
       readFileSync(path, 'utf8').replace(

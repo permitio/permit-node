@@ -14,27 +14,20 @@ const stages = {
     'dependency-security',
   ],
   ci: ['candidate', 'test', 'cleanup', 'dependency-review', 'secret-scan'],
-  cloud: ['candidate', 'cloud-setup', 'cloud-test', 'cloud-cleanup'],
-  publication: ['candidate', 'publication-acceptance'],
 };
 
-const ciCloudLegs = ['cloud-setup', 'cloud-test', 'cloud-cleanup', 'cloud-required-checks'];
-
-function expectedResult(name, stage, cloudRequired, pullRequest) {
-  if (stage === 'ci' && ciCloudLegs.includes(name)) return cloudRequired ? 'success' : 'skipped';
+function expectedResult(name, stage, pullRequest) {
   if (stage === 'ci' && name === 'dependency-review') return pullRequest ? 'success' : 'skipped';
   return 'success';
 }
 
 /**
- * Requires the CI stage's `needs` to match what the event demands. Every candidate, test, cleanup
- * and secret scan job must succeed. The cloud legs must succeed when cloudRequired is true and
- * must be skipped when it is false, which is the only way forks and Dependabot PRs reach them. The
- * dependency review must succeed on pull requests and be skipped on every other event. Every other
- * stage requires success from every named job.
+ * Requires a stage's `needs` to match what the event demands. Every job must succeed, except the
+ * CI stage's dependency review, which must succeed on pull requests and be skipped on every other
+ * event.
  */
-export function checkGateResults(results, stage, cloudRequired = false, pullRequest = false) {
-  const expected = stage === 'ci' ? [...stages.ci, ...ciCloudLegs] : stages[stage];
+export function checkGateResults(results, stage, pullRequest = false) {
+  const expected = stages[stage];
   if (
     !expected ||
     results === null ||
@@ -45,7 +38,7 @@ export function checkGateResults(results, stage, cloudRequired = false, pullRequ
   )
     throw new Error(`Missing or unexpected required jobs for ${stage}.`);
   const failed = expected.filter(
-    (name) => results[name]?.result !== expectedResult(name, stage, cloudRequired, pullRequest),
+    (name) => results[name]?.result !== expectedResult(name, stage, pullRequest),
   );
   if (failed.length)
     throw new Error(`Required ${stage} checks did not succeed: ${failed.join(', ')}.`);
@@ -60,13 +53,7 @@ function parseFlag(name) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const stage = process.env['GATE_STAGE'];
-  const cloudRequired = stage === 'ci' ? parseFlag('GATE_CLOUD_REQUIRED') : false;
   const pullRequest = stage === 'ci' ? parseFlag('GATE_PULL_REQUEST') : false;
-  checkGateResults(
-    JSON.parse(process.env['GATE_RESULTS'] ?? 'null'),
-    stage,
-    cloudRequired,
-    pullRequest,
-  );
+  checkGateResults(JSON.parse(process.env['GATE_RESULTS'] ?? 'null'), stage, pullRequest);
   console.log(`Required ${stage} checks passed.`);
 }

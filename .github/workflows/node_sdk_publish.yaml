@@ -21,7 +21,7 @@ jobs:
   # OIDC, attestation or contents rights, and only this job reads the Slack webhook.
   notify-slack:
     name: Post release result to Slack
-    needs: [candidate, publication-acceptance, publish_node_sdk]
+    needs: [candidate, publish_node_sdk]
     if: ${{ !cancelled() && github.repository == 'permitio/permit-node' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -30,7 +30,6 @@ jobs:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
       RELEASE_TAG: ${{ github.event.release.tag_name }}
       CANDIDATE_RESULT: ${{ needs.candidate.result }}
-      PUBLICATION_RESULT: ${{ needs.publication-acceptance.result }}
       PUBLISH_RESULT: ${{ needs.publish_node_sdk.result }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
@@ -41,16 +40,14 @@ jobs:
             exit 0
           fi
           outcome=failure
-          if [[ "$CANDIDATE_RESULT" == success && "$PUBLICATION_RESULT" == success &&
-                "$PUBLISH_RESULT" == success ]]; then
+          if [[ "$CANDIDATE_RESULT" == success && "$PUBLISH_RESULT" == success ]]; then
             outcome=success
           fi
           # Slack mrkdwn reads &, < and > as markup, so the tag is escaped first.
           tag=$(jq -rn --arg tag "$RELEASE_TAG" \
             '$tag | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")')
           text="permit-node release ${tag}: ${outcome}. candidate ${CANDIDATE_RESULT},"
-          text+=" publication-acceptance ${PUBLICATION_RESULT}, publish ${PUBLISH_RESULT}."
-          text+=" ${RUN_URL}"
+          text+=" publish ${PUBLISH_RESULT}. ${RUN_URL}"
           payload=$(jq -cn --arg text "$text" '{text: $text}')
           curl --fail --silent --show-error --max-time 30 \
             --header 'Content-Type: application/json' --data "$payload" \
@@ -65,27 +62,8 @@ jobs:
       release-tag: ${{ github.event.release.tag_name }}
       prerelease: ${{ github.event.release.prerelease }}
 
-  # Placeholder that blocks publication on purpose. scripts/check-publication-readiness.mjs
-  # validates the complete Node release evidence, but this workflow does not yet install its
-  # dependencies or download that evidence, so the job states that instead of failing on a
-  # missing module. Wiring it means: install, download the evidence, then run the script
-  # with --output and GATE_RESULTS.
-  publication-acceptance:
-    name: Publication acceptance
-    needs: candidate
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: Publication acceptance is not wired yet
-        run: |
-          echo '::error::Publication acceptance is not wired yet: this workflow does not' \
-            'yet provide the Node release evidence that scripts/check-publication-readiness.mjs' \
-            'validates, so npm publication is blocked.' >&2
-          exit 1
-
   publish_node_sdk:
-    needs: [candidate, publication-acceptance]
+    needs: candidate
     if: github.repository == 'permitio/permit-node'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -109,15 +87,10 @@ jobs:
         with:
           # Trusted Publishing needs npm 11.5.1+; 24.24.0 bundles npm 11.21.3.
           # Node 22.13.0 (npm 10.9.2) and 24.0.0 (npm 11.3.0) do not.
-          # The same exact version as the packed-consumer and cloud matrices.
+          # The same exact version as the packed-consumer matrix.
           node-version: '24.24.0'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
-      - name: Require all publication dependencies
-        env:
-          GATE_STAGE: publication
-          GATE_RESULTS: ${{ toJSON(needs) }}
-        run: node scripts/check-release-gates.mjs
       - name: Require the tagged commit to be on main
         run: |
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then

@@ -132,7 +132,7 @@
       ],
       "rules": { "arrow-body-style": "off" }
     },
-    // PER-20915: 268 existing warnings.
+    // PER-20915: 283 existing warnings.
     {
       "files": [
         "scripts/api-contracts.mjs",
@@ -140,7 +140,6 @@
         "scripts/bulk-fixture.test.mjs",
         "scripts/changed-coverage.mjs",
         "scripts/changed-coverage.test.mjs",
-        "scripts/cloud-lifecycle.mjs",
         "scripts/migration-package.test.mjs",
         "scripts/migration-scanner.test.mjs",
         "scripts/normalize-openapi.mjs",
@@ -213,7 +212,7 @@
       ],
       "rules": { "capitalized-comments": "off" }
     },
-    // PER-20915: 398 existing warnings.
+    // PER-20915: 259 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -226,31 +225,14 @@
         "scripts/check-codegen.mjs",
         "scripts/check-commit-ci.mjs",
         "scripts/check-packed-consumers.mjs",
-        "scripts/check-publication-readiness.mjs",
         "scripts/check-publish-runtime.mjs",
-        "scripts/check-release-evidence.mjs",
         "scripts/check-release-gates.mjs",
         "scripts/check-release-tag.mjs",
-        "scripts/cloud-closure.mjs",
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-environment.mjs",
-        "scripts/cloud-environment.test.mjs",
-        "scripts/cloud-fixture.mjs",
-        "scripts/cloud-fixture.test.mjs",
         "scripts/cloud-http.mjs",
-        "scripts/cloud-lifecycle.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
-        "scripts/cloud-release-cli.mjs",
-        "scripts/cloud-release-cli.test.mjs",
-        "scripts/cloud-release.mjs",
-        "scripts/cloud-release.test.mjs",
-        "scripts/complete-cloud-proof.mjs",
-        "scripts/complete-cloud-proof.test.mjs",
         "scripts/format-security-report.mjs",
         "scripts/generate-cloud-workflow.mjs",
         "scripts/generate-cloud-workflow.test.mjs",
         "scripts/install-actionlint.mjs",
-        "scripts/node-acceptance.mjs",
         "scripts/normalize-openapi.mjs",
         "scripts/npm-dist-tag.mjs",
         "scripts/npm-dist-tag.test.mjs",
@@ -258,13 +240,9 @@
         "scripts/openapi-shapes.mjs",
         "scripts/openapi-source.mjs",
         "scripts/openapi-source.test.mjs",
-        "scripts/prepare-cloud-consumer.mjs",
-        "scripts/prepare-cloud-consumer.test.mjs",
         "scripts/public-reference.mjs",
         "scripts/reference-pages.mjs",
         "scripts/release-artifact.mjs",
-        "scripts/release-evidence.mjs",
-        "scripts/release-evidence.test.mjs",
         "scripts/release-gates.test.mjs",
         "scripts/release-identity-output.mjs",
         "scripts/test-report.mjs",
@@ -291,13 +269,9 @@
     },
     // PER-20915: 1 existing warning.
     { "files": ["scripts/integration-fixture.test.mjs"], "rules": { "default-param-last": "off" } },
-    // PER-20915: 27 existing warnings.
+    // PER-20915: 12 existing warnings.
     {
       "files": [
-        "scripts/cloud-closure.mjs",
-        "scripts/cloud-environment.mjs",
-        "scripts/cloud-fixture.mjs",
-        "scripts/cloud-release.mjs",
         "scripts/fixtures/public-reference.cts",
         "scripts/fixtures/public-reference.mts",
         "src/api/context.ts"
@@ -305,12 +279,10 @@
       "rules": { "eqeqeq": "off" }
     },
     // PER-20915: 1 existing warning.
-    { "files": ["scripts/cloud-release.mjs"], "rules": { "func-name-matching": "off" } },
-    // PER-20915: 1 existing warning.
     { "files": ["src/config.ts"], "rules": { "func-names": "off" } },
     // PER-20915: 1 existing warning.
     { "files": ["src/config.ts"], "rules": { "func-style": "off" } },
-    // PER-20915: 538 existing warnings.
+    // PER-20915: 157 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -319,24 +291,10 @@
         "scripts/audit-dependencies.test.mjs",
         "scripts/changed-coverage.mjs",
         "scripts/check-codegen.spec.mjs",
-        "scripts/check-release-evidence.test.mjs",
-        "scripts/cloud-closure.mjs",
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-environment.test.mjs",
-        "scripts/cloud-fixture.test.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
-        "scripts/cloud-release-cli.test.mjs",
-        "scripts/cloud-workflow-cli.test.mjs",
-        "scripts/complete-cloud-proof.mjs",
-        "scripts/complete-cloud-proof.test.mjs",
-        "scripts/node-acceptance.test.mjs",
         "scripts/normalize-openapi.mjs",
         "scripts/npm-dist-tag.mjs",
         "scripts/openapi-source.test.mjs",
-        "scripts/prepare-cloud-consumer.test.mjs",
         "scripts/release-artifact.test.mjs",
-        "scripts/release-evidence.mjs",
-        "scripts/release-evidence.test.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
         "src/api/api-keys.test.ts",
         "src/api/user-invites.test.ts",
@@ -364,12 +322,9 @@
       ],
       "rules": { "import/consistent-type-specifier-style": "off" }
     },
-    // PER-20915: 1 existing warning.
-    { "files": ["scripts/check-release-evidence.mjs"], "rules": { "import/first": "off" } },
-    // PER-20915: 6 existing warnings.
+    // PER-20915: 5 existing warnings.
     {
       "files": [
-        "scripts/cloud-release-cli.mjs",
         "scripts/migration-package.test.mjs",
         "src/api/api-client.ts",
         "src/diagnostics.test.ts",
@@ -426,10 +381,9 @@
     },
     // PER-20915: 1 existing warning.
     { "files": ["src/tests/vitest.d.ts"], "rules": { "import/no-unassigned-import": "off" } },
-    // PER-20915: 5 existing warnings.
+    // PER-20915: 4 existing warnings.
     {
       "files": [
-        "scripts/cloud-release.test.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
         "src/api/base.ts",
         "src/api/context.ts",
@@ -453,7 +407,7 @@
     },
     // PER-20915: 1 existing warning.
     { "files": ["src/api/openapi-contracts.test.ts"], "rules": { "new-cap": "off" } },
-    // PER-20915: 70 existing warnings.
+    // PER-20915: 69 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -461,7 +415,6 @@
         "scripts/audit-dependencies.mjs",
         "scripts/bulk-fixture.test.mjs",
         "scripts/changed-coverage.mjs",
-        "scripts/cloud-closure.mjs",
         "scripts/declarations.mjs",
         "scripts/dependabot-config.test.mjs",
         "scripts/format-security-report.mjs",
@@ -519,19 +472,17 @@
       ],
       "rules": { "no-loop-func": "off" }
     },
-    // PER-20915: 7 existing warnings.
+    // PER-20915: 5 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
-        "scripts/cloud-closure.mjs",
-        "scripts/cloud-lifecycle.mjs",
         "scripts/set-release-version.mjs",
         "src/tests/helpers/logger-child.ts",
         "src/utils/diagnostics.ts"
       ],
       "rules": { "no-negated-condition": "off" }
     },
-    // PER-20915: 38 existing warnings.
+    // PER-20915: 30 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -539,12 +490,8 @@
         "scripts/api-contracts.test.mjs",
         "scripts/audit-dependencies.mjs",
         "scripts/check-api-contracts.mjs",
-        "scripts/cloud-fixture.mjs",
-        "scripts/cloud-release.mjs",
         "scripts/npm-dist-tag.mjs",
         "scripts/reference-pages.mjs",
-        "scripts/release-evidence.mjs",
-        "scripts/release-evidence.test.mjs",
         "scripts/test-report.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
         "src/api/audit-logs.test.ts",
@@ -578,22 +525,18 @@
       ],
       "rules": { "no-promise-executor-return": "off" }
     },
-    // PER-20915: 39 existing warnings.
+    // PER-20915: 28 existing warnings.
     {
       "files": [
         "scripts/api-contracts.mjs",
         "scripts/audit-dependencies.test.mjs",
         "scripts/changed-coverage.test.mjs",
-        "scripts/cloud-closure.test.mjs",
         "scripts/cloud-http.test.mjs",
-        "scripts/cloud-release-cli.test.mjs",
-        "scripts/cloud-release.mjs",
         "scripts/fixtures/public-reference.cts",
         "scripts/fixtures/public-reference.mts",
         "scripts/integration-fixture.test.mjs",
         "scripts/openapi-generator.mjs",
         "scripts/openapi-source.mjs",
-        "scripts/release-evidence.test.mjs",
         "scripts/release-gates.test.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
         "src/tests/endpoints/test-environments.spec.ts",
@@ -614,10 +557,9 @@
       ],
       "rules": { "no-template-curly-in-string": "off" }
     },
-    // PER-20915: 10 existing warnings.
+    // PER-20915: 9 existing warnings.
     {
       "files": [
-        "scripts/cloud-release-cli.test.mjs",
         "scripts/openapi-source.mjs",
         "scripts/openapi-source.test.mjs",
         "src/enforcement/enforcer.ts"
@@ -633,53 +575,26 @@
       "files": ["src/enforcement/enforcer.ts", "src/tests/e2e/rebac.e2e.spec.ts"],
       "rules": { "object-shorthand": "off" }
     },
-    // PER-20915: 86 existing warnings.
+    // PER-20915: 15 existing warnings.
     {
       "files": [
-        "scripts/check-release-evidence.test.mjs",
-        "scripts/cloud-closure.mjs",
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-environment.mjs",
-        "scripts/cloud-fixture.mjs",
-        "scripts/cloud-fixture.test.mjs",
-        "scripts/cloud-lifecycle.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
-        "scripts/cloud-release-cli.mjs",
-        "scripts/cloud-release-cli.test.mjs",
-        "scripts/cloud-release.mjs",
-        "scripts/cloud-release.test.mjs",
-        "scripts/cloud-workflow-cli.test.mjs",
-        "scripts/complete-cloud-proof.mjs",
-        "scripts/complete-cloud-proof.test.mjs",
         "scripts/generate-cloud-workflow.mjs",
         "scripts/generate-cloud-workflow.test.mjs",
         "scripts/npm-dist-tag.mjs",
         "scripts/openapi-source.test.mjs",
-        "scripts/prepare-cloud-consumer.mjs",
-        "scripts/prepare-cloud-consumer.test.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
         "src/api/audit-logs.test.ts",
         "src/api/proxy-configs.test.ts"
       ],
       "rules": { "one-var": "off" }
     },
-    // PER-20915: 73 existing warnings.
+    // PER-20915: 49 existing warnings.
     {
       "files": [
         "scripts/api-contracts.mjs",
         "scripts/audit-dependencies.mjs",
         "scripts/changed-coverage.mjs",
         "scripts/changed-coverage.test.mjs",
-        "scripts/cloud-closure.mjs",
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-environment.mjs",
-        "scripts/cloud-fixture.mjs",
-        "scripts/cloud-fixture.test.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
-        "scripts/cloud-release-cli.mjs",
-        "scripts/cloud-release-cli.test.mjs",
-        "scripts/cloud-release.mjs",
-        "scripts/complete-cloud-proof.mjs",
         "scripts/declarations.mjs",
         "scripts/fixtures/migration/after/customer.mjs",
         "scripts/fixtures/migration/before/customer.mjs",
@@ -688,8 +603,6 @@
         "scripts/npm-dist-tag.mjs",
         "scripts/openapi-source.mjs",
         "scripts/openapi-source.test.mjs",
-        "scripts/prepare-cloud-consumer.test.mjs",
-        "scripts/release-evidence.test.mjs",
         "scripts/release-identity-output.mjs",
         "scripts/run-tests.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
@@ -710,7 +623,7 @@
     },
     // PER-20915: 1 existing warning.
     { "files": ["src/utils/retry.ts"], "rules": { "prefer-exponentiation-operator": "off" } },
-    // PER-20915: 62 existing warnings.
+    // PER-20915: 55 existing warnings.
     {
       "files": [
         "scripts/bulk-fixture.test.mjs",
@@ -718,9 +631,6 @@
         "scripts/check-packed-consumers.mjs",
         "scripts/check-publish-runtime.mjs",
         "scripts/ci-environment.test.mjs",
-        "scripts/cloud-lifecycle.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
-        "scripts/cloud-workflow-cli.test.mjs",
         "scripts/github-output.test.mjs",
         "scripts/migration-package.test.mjs",
         "scripts/migration-scanner.test.mjs",
@@ -738,7 +648,7 @@
       ],
       "rules": { "prefer-named-capture-group": "off" }
     },
-    // PER-20915: 125 existing warnings.
+    // PER-20915: 76 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -749,31 +659,18 @@
         "scripts/check-commit-ci.mjs",
         "scripts/check-commit-ci.test.mjs",
         "scripts/check-public-reference.mjs",
-        "scripts/check-release-evidence.test.mjs",
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-fixture.mjs",
-        "scripts/cloud-fixture.test.mjs",
-        "scripts/cloud-lifecycle.mjs",
-        "scripts/cloud-release-cli.mjs",
-        "scripts/cloud-release-cli.test.mjs",
-        "scripts/cloud-workflow-cli.test.mjs",
-        "scripts/complete-cloud-proof.mjs",
         "scripts/generate-cloud-workflow.mjs",
         "scripts/generate-cloud-workflow.test.mjs",
         "scripts/normalize-openapi.mjs",
         "scripts/openapi-generator.mjs",
         "scripts/openapi-generator.test.mjs",
         "scripts/openapi-source.test.mjs",
-        "scripts/prepare-cloud-consumer.mjs",
-        "scripts/prepare-cloud-consumer.test.mjs",
         "scripts/public-reference.mjs",
         "scripts/public-reference.test.mjs",
         "scripts/reference-pages.mjs",
         "scripts/reference-pages.test.mjs",
         "scripts/release-artifact.mjs",
         "scripts/release-artifact.test.mjs",
-        "scripts/release-evidence.mjs",
-        "scripts/release-evidence.test.mjs",
         "scripts/release-gates.test.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
         "src/enforcement/check-url.test.ts",
@@ -786,26 +683,19 @@
       ],
       "rules": { "prefer-template": "off" }
     },
-    // PER-20915: 4 existing warnings.
+    // PER-20915: 2 existing warnings.
     {
-      "files": ["scripts/audit-dependencies.mjs", "scripts/cloud-lifecycle.mjs"],
+      "files": ["scripts/audit-dependencies.mjs"],
       "rules": { "preserve-caught-error": "off" }
     },
-    // PER-20915: 180 existing warnings.
+    // PER-20915: 128 existing warnings.
     {
       "files": [
         "scripts/api-contracts.test.mjs",
         "scripts/audit-dependencies.test.mjs",
         "scripts/check-commit-ci.test.mjs",
         "scripts/ci-environment.test.mjs",
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-environment.test.mjs",
-        "scripts/cloud-fixture.test.mjs",
         "scripts/cloud-http.test.mjs",
-        "scripts/cloud-lifecycle.mjs",
-        "scripts/cloud-release-cli.test.mjs",
-        "scripts/cloud-release.test.mjs",
-        "scripts/complete-cloud-proof.test.mjs",
         "scripts/install-actionlint.test.mjs",
         "scripts/openapi-generator.test.mjs",
         "src/api/api-keys.test.ts",
@@ -840,7 +730,7 @@
       ],
       "rules": { "require-await": "off" }
     },
-    // PER-20915: 290 existing warnings.
+    // PER-20915: 280 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -853,7 +743,6 @@
         "scripts/check-codegen.spec.mjs",
         "scripts/check-publish-runtime.mjs",
         "scripts/check-publish-runtime.test.mjs",
-        "scripts/check-release-evidence.test.mjs",
         "scripts/ci-environment.test.mjs",
         "scripts/declarations.test.mjs",
         "scripts/dependabot-config.test.mjs",
@@ -871,7 +760,6 @@
         "scripts/reference-pages.mjs",
         "scripts/reference-pages.test.mjs",
         "scripts/release-artifact.mjs",
-        "scripts/release-evidence.mjs",
         "scripts/release-gates.test.mjs",
         "scripts/test-report.mjs",
         "src/config.ts",
@@ -888,25 +776,17 @@
       ],
       "rules": { "require-unicode-regexp": "off" }
     },
-    // PER-20915: 42 existing warnings.
+    // PER-20915: 35 existing warnings.
     {
       "files": [
         "scripts/check-codegen.spec.mjs",
-        "scripts/check-release-evidence.mjs",
-        "scripts/check-release-evidence.test.mjs",
-        "scripts/cloud-lifecycle.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
-        "scripts/complete-cloud-proof.mjs",
         "scripts/fixtures/migration/types.mts",
         "scripts/fixtures/packed-consumer.mts",
         "scripts/hooks.test.mjs",
         "scripts/migration-scanner.test.mjs",
         "scripts/openapi-shapes.test.mjs",
-        "scripts/prepare-cloud-consumer.test.mjs",
         "scripts/public-reference.mjs",
         "scripts/reference-pages.mjs",
-        "scripts/release-evidence.mjs",
-        "scripts/release-evidence.test.mjs",
         "src/api/api-keys.test.ts",
         "src/api/api-keys.ts",
         "src/api/attribute-generics.test.ts",
@@ -930,24 +810,10 @@
       ],
       "rules": { "sort-imports": "off" }
     },
-    // PER-20915: 56 existing warnings.
+    // PER-20915: 7 existing warnings.
     {
       "files": [
-        "scripts/check-release-evidence.test.mjs",
-        "scripts/cloud-closure.mjs",
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-fixture.mjs",
-        "scripts/cloud-fixture.test.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
-        "scripts/cloud-release-cli.mjs",
-        "scripts/cloud-release-cli.test.mjs",
-        "scripts/cloud-release.mjs",
-        "scripts/cloud-release.test.mjs",
-        "scripts/cloud-workflow-cli.test.mjs",
-        "scripts/complete-cloud-proof.test.mjs",
         "scripts/generate-cloud-workflow.test.mjs",
-        "scripts/prepare-cloud-consumer.mjs",
-        "scripts/prepare-cloud-consumer.test.mjs",
         "src/api/audit-logs.test.ts",
         "src/api/proxy-configs.test.ts"
       ],
@@ -1039,13 +905,9 @@
       "files": ["src/api/base.ts", "src/enforcement/enforcer.ts"],
       "rules": { "typescript/parameter-properties": "off" }
     },
-    // PER-20915: 234 existing warnings.
+    // PER-20915: 225 existing warnings.
     {
       "files": [
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-environment.test.mjs",
-        "scripts/cloud-fixture.test.mjs",
-        "scripts/cloud-release.test.mjs",
         "scripts/fixtures/public-reference.cts",
         "scripts/fixtures/public-reference.mts",
         "scripts/generate-openapi.mjs",
@@ -1126,13 +988,11 @@
       "files": ["scripts/api-contracts.mjs"],
       "rules": { "unicorn/consistent-existence-index-check": "off" }
     },
-    // PER-20915: 17 existing warnings.
+    // PER-20915: 14 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
         "scripts/api-contracts.mjs",
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-release-cli.mjs",
         "scripts/migration-scanner.test.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
         "src/diagnostics.test.ts",
@@ -1147,31 +1007,26 @@
       ],
       "rules": { "unicorn/consistent-function-scoping": "off" }
     },
-    // PER-20915: 4 existing warnings.
+    // PER-20915: 2 existing warnings.
     {
-      "files": [
-        "scripts/cloud-release.test.mjs",
-        "skills/permit-node-3-migration/scripts/scan.mjs"
-      ],
+      "files": ["skills/permit-node-3-migration/scripts/scan.mjs"],
       "rules": { "unicorn/custom-error-definition": "off" }
     },
     // PER-20915: 4 existing warnings.
     { "files": ["src/api/context.ts"], "rules": { "unicorn/error-message": "off" } },
-    // PER-20915: 10 existing warnings.
+    // PER-20915: 7 existing warnings.
     {
       "files": [
         "scripts/ci-environment.mjs",
-        "scripts/cloud-environment.mjs",
         "scripts/cloud-http.mjs",
         "scripts/cloud-http.test.mjs",
-        "scripts/cloud-release.mjs",
         "src/config.test.ts",
         "src/diagnostics.test.ts",
         "src/enforcement/request-id.test.ts"
       ],
       "rules": { "unicorn/escape-case": "off" }
     },
-    // PER-20915: 56 existing warnings.
+    // PER-20915: 48 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -1182,16 +1037,11 @@
         "scripts/check-api-contracts.mjs",
         "scripts/check-packed-consumers.mjs",
         "scripts/check-release-gates.mjs",
-        "scripts/cloud-closure.mjs",
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-release.test.mjs",
         "scripts/generate-cloud-workflow.mjs",
-        "scripts/node-acceptance.mjs",
         "scripts/normalize-openapi.mjs",
         "scripts/npm-dist-tag.mjs",
         "scripts/openapi-shapes.mjs",
         "scripts/public-reference.mjs",
-        "scripts/release-evidence.mjs",
         "scripts/test-report.mjs"
       ],
       "rules": { "unicorn/explicit-length-check": "off" }
@@ -1201,7 +1051,7 @@
       "files": ["src/tests/e2e/local_facts.e2e.spec.ts"],
       "rules": { "unicorn/filename-case": "off" }
     },
-    // PER-20915: 48 existing warnings.
+    // PER-20915: 31 existing warnings.
     {
       "files": [
         "scripts/audit-dependencies.test.mjs",
@@ -1209,17 +1059,10 @@
         "scripts/check-api-contracts.mjs",
         "scripts/check-codegen.mjs",
         "scripts/check-codegen.spec.mjs",
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-lifecycle.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
-        "scripts/cloud-release-cli.test.mjs",
-        "scripts/cloud-release.test.mjs",
-        "scripts/cloud-workflow-cli.test.mjs",
         "scripts/generate-cloud-workflow.test.mjs",
         "scripts/generate-openapi.mjs",
         "scripts/hooks.test.mjs",
         "scripts/migration-package.test.mjs",
-        "scripts/prepare-cloud-consumer.test.mjs",
         "scripts/public-reference.mjs",
         "scripts/public-reference.test.mjs",
         "scripts/readme-examples.test.mjs",
@@ -1234,41 +1077,29 @@
       ],
       "rules": { "unicorn/max-nested-calls": "off" }
     },
-    // PER-20915: 14 existing warnings.
+    // PER-20915: 1 existing warning.
     {
-      "files": [
-        "scripts/cloud-closure.test.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
-        "scripts/cloud-release.test.mjs",
-        "src/utils/retry.test.ts"
-      ],
+      "files": ["src/utils/retry.test.ts"],
       "rules": { "unicorn/new-for-builtins": "off" }
     },
-    // PER-20915: 11 existing warnings.
+    // PER-20915: 7 existing warnings.
     {
       "files": [
         "scripts/api-contracts.mjs",
         "scripts/audit-dependencies.mjs",
         "scripts/audit-dependencies.test.mjs",
         "scripts/check-publish-runtime.mjs",
-        "scripts/cloud-closure.mjs",
         "scripts/public-reference.mjs",
-        "scripts/release-evidence.mjs",
         "src/utils/diagnostics.ts"
       ],
       "rules": { "unicorn/no-array-callback-reference": "off" }
     },
     // PER-20915: 2 existing warnings.
     {
-      "files": ["scripts/cloud-closure.test.mjs"],
-      "rules": { "unicorn/no-array-fill-with-reference-type": "off" }
-    },
-    // PER-20915: 2 existing warnings.
-    {
       "files": ["scripts/declarations.mjs", "scripts/normalize-openapi.mjs"],
       "rules": { "unicorn/no-array-reverse": "off" }
     },
-    // PER-20915: 89 existing warnings.
+    // PER-20915: 43 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -1278,22 +1109,11 @@
         "scripts/bulk-fixture.test.mjs",
         "scripts/changed-coverage.mjs",
         "scripts/ci-environment.test.mjs",
-        "scripts/cloud-closure.mjs",
-        "scripts/cloud-environment.mjs",
-        "scripts/cloud-fixture.mjs",
-        "scripts/cloud-lifecycle.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
-        "scripts/cloud-release-cli.mjs",
-        "scripts/cloud-release.mjs",
-        "scripts/complete-cloud-proof.mjs",
         "scripts/generate-openapi.mjs",
         "scripts/hooks.test.mjs",
-        "scripts/node-acceptance.mjs",
         "scripts/normalize-openapi.mjs",
         "scripts/public-reference.mjs",
         "scripts/reference-pages.mjs",
-        "scripts/release-evidence.mjs",
-        "scripts/release-evidence.test.mjs",
         "scripts/release-gates.test.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
         "src/tests/e2e/rbac.e2e.spec.ts",
@@ -1303,11 +1123,10 @@
       ],
       "rules": { "unicorn/no-array-sort": "off" }
     },
-    // PER-20915: 126 existing warnings.
+    // PER-20915: 123 existing warnings.
     {
       "files": [
         "scripts/audit-dependencies.mjs",
-        "scripts/cloud-lifecycle.test.mjs",
         "scripts/fixtures/migration/after/customer.mjs",
         "scripts/migration-package.test.mjs",
         "scripts/migration-scanner.test.mjs",
@@ -1340,14 +1159,9 @@
       ],
       "rules": { "unicorn/no-await-expression-member": "off" }
     },
-    // PER-20915: 10 existing warnings.
+    // PER-20915: 4 existing warnings.
     {
-      "files": [
-        "scripts/ci-environment.mjs",
-        "scripts/cloud-environment.mjs",
-        "scripts/cloud-http.mjs",
-        "scripts/cloud-release.mjs"
-      ],
+      "files": ["scripts/ci-environment.mjs", "scripts/cloud-http.mjs"],
       "rules": { "unicorn/no-hex-escape": "off" }
     },
     // PER-20915: 4 existing warnings.
@@ -1359,19 +1173,17 @@
       ],
       "rules": { "unicorn/no-lonely-if": "off" }
     },
-    // PER-20915: 7 existing warnings.
+    // PER-20915: 5 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
-        "scripts/cloud-closure.mjs",
-        "scripts/cloud-lifecycle.mjs",
         "scripts/set-release-version.mjs",
         "src/tests/helpers/logger-child.ts",
         "src/utils/diagnostics.ts"
       ],
       "rules": { "unicorn/no-negated-condition": "off" }
     },
-    // PER-20915: 29 existing warnings.
+    // PER-20915: 27 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -1379,11 +1191,8 @@
         "scripts/api-contracts.test.mjs",
         "scripts/audit-dependencies.mjs",
         "scripts/check-api-contracts.mjs",
-        "scripts/cloud-fixture.mjs",
         "scripts/npm-dist-tag.mjs",
         "scripts/reference-pages.mjs",
-        "scripts/release-evidence.mjs",
-        "scripts/release-evidence.test.mjs",
         "scripts/test-report.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
         "src/api/audit-logs.test.ts",
@@ -1409,14 +1218,12 @@
       "files": ["src/config.ts", "src/logger.ts"],
       "rules": { "unicorn/no-static-only-class": "off" }
     },
-    // PER-20915: 49 existing warnings.
+    // PER-20915: 52 existing warnings.
     {
       "files": [
         "scripts/api-contracts.mjs",
         "scripts/audit-dependencies.mjs",
         "scripts/bulk-fixture.test.mjs",
-        "scripts/cloud-release-cli.test.mjs",
-        "scripts/cloud-release.test.mjs",
         "scripts/dependabot-config.test.mjs",
         "scripts/integration-fixture.test.mjs",
         "scripts/npm-dist-tag.mjs",
@@ -1439,13 +1246,11 @@
     },
     // PER-20915: 2 existing warnings.
     { "files": ["scripts/openapi-source.mjs"], "rules": { "unicorn/no-zero-fractions": "off" } },
-    // PER-20915: 34 existing warnings.
+    // PER-20915: 38 existing warnings.
     {
       "files": [
         "scripts/check-commit-ci.mjs",
         "scripts/check-commit-ci.test.mjs",
-        "scripts/cloud-release.mjs",
-        "scripts/cloud-release.test.mjs",
         "scripts/migration-package.test.mjs",
         "scripts/reference-pages.test.mjs",
         "src/diagnostics.test.ts",
@@ -1462,11 +1267,6 @@
     },
     // PER-20915: 1 existing warning.
     { "files": ["src/tests/helpers/mock-api.ts"], "rules": { "unicorn/prefer-at": "off" } },
-    // PER-20915: 2 existing warnings.
-    {
-      "files": ["scripts/cloud-release.test.mjs"],
-      "rules": { "unicorn/prefer-event-target": "off" }
-    },
     // PER-20915: 17 existing warnings.
     {
       "files": [
@@ -1508,12 +1308,11 @@
       "files": ["src/enforcement/check-url.test.ts", "src/utils/retry.ts"],
       "rules": { "unicorn/prefer-spread": "off" }
     },
-    // PER-20915: 10 existing warnings.
+    // PER-20915: 12 existing warnings.
     {
       "files": [
         "scripts/changed-coverage.test.mjs",
         "scripts/cloud-http.test.mjs",
-        "scripts/cloud-lifecycle.mjs",
         "scripts/release-identity-output.test.mjs",
         "scripts/security-notifications.test.mjs",
         "src/tests/unit/release-workflow.spec.ts",
