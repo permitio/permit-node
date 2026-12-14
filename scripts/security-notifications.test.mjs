@@ -121,19 +121,13 @@ function postedData(curlArgs) {
 }
 
 /**
- * Copies the scripts that the security workflow steps call into a temporary checkout.
+ * Copies the scripts that the dependency gate step calls into a temporary checkout.
  *
  * @param {string} cwd The checkout directory.
  */
 function copyStepScripts(cwd) {
   mkdirSync(join(cwd, 'scripts'));
-  for (const file of [
-    'package.json',
-    'audit-dependencies.mjs',
-    'format-security-digest.mjs',
-    'format-security-report.mjs',
-    'github-output.mjs',
-  ]) {
+  for (const file of ['package.json', 'audit-dependencies.mjs', 'github-output.mjs']) {
     copyFileSync(join(root, 'scripts', file), join(cwd, 'scripts', file));
   }
 }
@@ -150,7 +144,7 @@ function copyStepScripts(cwd) {
  *   shell result and its directory.
  */
 function runScanStep(target, env, reports) {
-  return runStep(target, { ...dependencySecurity.env, ...env }, (cwd) => {
+  return runStep(target, { ...reusableScan.env, ...env }, (cwd) => {
     copyStepScripts(cwd);
     for (const [dir, status] of Object.entries(reports)) {
       mkdirSync(join(cwd, dir), { recursive: true });
@@ -159,104 +153,6 @@ function runScanStep(target, env, reports) {
     }
   });
 }
-
-const dependencySecurity = workflow('dependency-security.yaml');
-const auditNodes = dependencySecurity.jobs.audit.strategy.matrix.node;
-const notifier = workflow('notify-slack.yaml');
-const scheduled =
-  "inputs.artifact-name == '' && " +
-  "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')";
-
-test('every action in the notification workflows is pinned to a SHA with a version comment', () => {
-  for (const name of [
-    'dependency-security.yaml',
-    'notify-slack.yaml',
-    'api-contract-drift.yaml',
-    'security-digest.yaml',
-  ]) {
-    const text = readFileSync(join(root, '.github/workflows', name), 'utf8');
-    const references = text
-      .split('\n')
-      .filter((line) => /^\s*(?:- )?uses: /u.test(line) && !line.includes('uses: ./'));
-    expect(references.length, name).toBeGreaterThan(0);
-    for (const line of references) {
-      expect(line, `${name}: ${line.trim()}`).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+/u);
-    }
-  }
-});
-
-test('the scan runs twice a week and on dispatch', () => {
-  const schedules = dependencySecurity.on.schedule.map((entry) => entry.cron);
-  expect(schedules).toEqual(['23 8 * * 1,4']);
-  expect(dependencySecurity.on).toHaveProperty('workflow_dispatch');
-});
-
-test('the Slack action is v4.1.0 with failed posts made visible', () => {
-  const send = step(notifier.jobs.notify, 'Send Slack notification');
-  expect(send.uses).toBe('slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa');
-  expect(send['continue-on-error']).toBe(true);
-  expect(send.with.errors).toBe(true);
-  expect(send.with['payload-templated']).toBeUndefined();
-});
-
-test('without a webhook the notifier skips the send and announces it', () => {
-  const notice = step(notifier.jobs.notify, 'Report that Slack is not configured');
-  expect(notice.if).toBe("${{ env.SLACK_WEBHOOK_URL == '' }}");
-  expect(notice.run).toContain('::notice::SLACK_WEBHOOK_URL is not set');
-  expect(notifier.jobs.notify.outputs.delivered).toBe('${{ steps.send.outcome }}');
-});
-
-test('the notifier escapes Slack markup in the subject, summary and details link', () => {
-  const build = step(notifier.jobs.notify, 'Build Slack payload');
-  const { result, cwd } = runStep(build, {
-    SUBJECT: 'deps <b> & co',
-    STATUS: 'warn',
-    SUMMARY: 'Bump <x> & y <!channel> <https://evil.example|click>',
-    DETAILS_URL: 'https://example.test/run?a=1&b=<2>|x',
-    RUN_URL: runUrl,
-  });
-
-  expect(result.status, result.stderr).toBe(0);
-  const payload = readFileSync(join(cwd, 'slack-payload.json'), 'utf8');
-  expect(JSON.parse(payload)).toEqual({
-    text: ':warning: *deps &lt;b&gt; &amp; co* — needs attention',
-    attachments: [
-      {
-        color: '#daa038',
-        mrkdwn_in: ['text'],
-        text:
-          'Bump &lt;x&gt; &amp; y &lt;!channel&gt; &lt;https://evil.example│click&gt;\n' +
-          '<https://example.test/run?a=1&amp;b=%3C2%3E%7Cx|View details>',
-      },
-    ],
-  });
-});
-
-test('the scheduled report is sent with the security webhook secret', () => {
-  const { notify } = dependencySecurity.jobs;
-  expect(notify.uses).toBe('./.github/workflows/notify-slack.yaml');
-  expect(notify.secrets.SLACK_WEBHOOK_URL).toBe('${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}');
-});
-
-test('scheduled and dispatched scans never fail the audit job on findings', () => {
-  for (const name of [
-    'Audit before installing dependencies',
-    'Audit locked and fresh consumer trees',
-  ]) {
-    expect(step(dependencySecurity.jobs.audit, name)['continue-on-error']).toBe(
-      `\${{ ${scheduled} }}`,
-    );
-  }
-});
-
-test('the gate job decides the run outcome after the report is delivered', () => {
-  const { gate } = dependencySecurity.jobs;
-  expect(gate.needs).toEqual(['audit', 'notify']);
-  expect(gate.if).toBe('${{ !cancelled() }}');
-  const enforce = step(gate, 'Enforce the scan outcome');
-  expect(enforce.env.SCHEDULED).toBe(`\${{ ${scheduled} }}`);
-  expect(enforce.env.DELIVERY).toBe('${{ needs.notify.outputs.delivered }}');
-});
 
 /**
  * Lists every scan directory the dependency security matrix uploads, each with one gate status.
@@ -275,67 +171,178 @@ function matrixEvidence(status) {
   );
 }
 
-test('a scheduled clean scan fails the gate when Slack rejected the report', () => {
-  const enforce = step(dependencySecurity.jobs.gate, 'Enforce the scan outcome');
-  const clean = matrixEvidence('PASS');
+const reusableScan = workflow('dependency-security.yaml');
+const auditNodes = reusableScan.jobs.audit.strategy.matrix.node;
+const security = workflow('security.yaml');
+const { notify } = security.jobs;
+const aggregate = workflow('ci.yaml').jobs.CI;
+const ciPost = step(aggregate, 'Post the CI failure to Slack');
 
-  const accepted = runScanStep(enforce, { SCHEDULED: 'true', DELIVERY: 'success' }, clean);
-  expect(accepted.result.status, accepted.result.stderr).toBe(0);
-  const rejected = runScanStep(enforce, { SCHEDULED: 'true', DELIVERY: 'failure' }, clean);
-  expect(rejected.result.status, rejected.result.stderr).toBe(1);
+test('every action in the security workflows is pinned to a SHA with a version comment', () => {
+  for (const name of ['security.yaml', 'dependency-security.yaml']) {
+    const text = readFileSync(join(root, '.github/workflows', name), 'utf8');
+    const references = text
+      .split('\n')
+      .filter((line) => /^\s*(?:- )?uses: /u.test(line) && !line.includes('uses: ./'));
+    expect(references.length, name).toBeGreaterThan(0);
+    for (const line of references) {
+      expect(line, `${name}: ${line.trim()}`).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+/u);
+    }
+  }
 });
 
-test('the report and the gate name the scan directories of every audit matrix leg', () => {
-  const versions = dependencySecurity.env?.SCANNED_NODE_VERSIONS?.split(' ');
-  expect(versions).toEqual(auditNodes);
+test('the security workflow runs on Mondays and Thursdays and on dispatch', () => {
+  expect(security.on.schedule).toEqual([{ cron: '0 9 * * 1,4' }]);
+  expect(security.on).toHaveProperty('workflow_dispatch');
 });
 
-test('the report job saves the summary it posts for the weekly digest', () => {
-  const { report } = dependencySecurity.jobs;
-  const format = step(report, 'Format the Slack summary');
-  const formatted = runScanStep(format, { GITHUB_OUTPUT: 'github-output' }, matrixEvidence('FAIL'));
+test('the reusable dependency scan has no schedule, no dispatch and no Slack job', () => {
+  expect(Object.keys(reusableScan.on)).toEqual(['workflow_call']);
+  expect(Object.keys(reusableScan.jobs)).toEqual(['audit', 'gate']);
+  const text = readFileSync(join(root, '.github/workflows/dependency-security.yaml'), 'utf8');
+  expect(text).not.toContain('notify-slack');
+  expect(text).not.toContain('SLACK');
+});
 
-  expect(formatted.result.status, formatted.result.stderr).toBe(0);
-  const saved = readFileSync(join(formatted.cwd, 'security-summary.txt'), 'utf8');
-  expect(saved).toBe(formatted.result.stdout);
-  const upload = step(report, 'Save the summary for the weekly digest');
-  expect(report.steps.indexOf(upload)).toBe(report.steps.indexOf(format) + 1);
-  expect(upload.with).toEqual({
-    name: 'security-summary',
-    path: 'security-summary.txt',
-    'if-no-files-found': 'error',
+test('the candidate release gate calls the scan without the scheduled findings policy', () => {
+  const call = workflow('release-candidate.yaml').jobs['dependency-security'];
+  expect(call.with).toStrictEqual({
+    'artifact-name': 'release-candidate',
+    'artifact-sha256': '${{ needs.build-candidate.outputs.sha256 }}',
   });
 });
 
-test('a matrix leg without a scan report is INVALID in the Slack summary and the gate', () => {
+test('the scheduled call reports findings and keeps the gate for an incomplete scan', () => {
+  const call = security.jobs['dependency-security'];
+  expect(call.uses).toBe('./.github/workflows/dependency-security.yaml');
+  expect(call.with).toStrictEqual({ 'fail-on-findings': false });
+  expect(call.permissions).toStrictEqual({ contents: 'read' });
+  for (const name of [
+    'Audit before installing dependencies',
+    'Audit locked and fresh consumer trees',
+  ]) {
+    expect(step(reusableScan.jobs.audit, name)['continue-on-error']).toBe(
+      '${{ !inputs.fail-on-findings }}',
+    );
+  }
+});
+
+test('the gate needs only the scans and takes the findings policy from its caller', () => {
+  const { gate } = reusableScan.jobs;
+  expect(gate.needs).toBe('audit');
+  expect(gate.if).toBe('${{ !cancelled() }}');
+  const enforce = step(gate, 'Enforce the scan outcome');
+  expect(enforce.env.FAIL_ON_FINDINGS).toBe('${{ inputs.fail-on-findings }}');
+});
+
+test('a gate with findings fails only when the caller asks for it', () => {
+  const enforce = step(reusableScan.jobs.gate, 'Enforce the scan outcome');
+  const findings = matrixEvidence('FAIL');
+
+  const failing = runScanStep(enforce, { FAIL_ON_FINDINGS: 'true' }, findings);
+  expect(failing.result.status).toBe(1);
+  const reporting = runScanStep(enforce, { FAIL_ON_FINDINGS: 'false' }, findings);
+  expect(reporting.result.status, reporting.result.stderr).toBe(0);
+});
+
+test('a clean scan passes the gate whichever findings policy is set', () => {
+  const enforce = step(reusableScan.jobs.gate, 'Enforce the scan outcome');
+  const clean = matrixEvidence('PASS');
+  for (const policy of ['true', 'false']) {
+    const { result } = runScanStep(enforce, { FAIL_ON_FINDINGS: policy }, clean);
+    expect(result.status, result.stderr).toBe(0);
+  }
+});
+
+test('an INVALID scan fails the gate whichever findings policy is set', () => {
+  const enforce = step(reusableScan.jobs.gate, 'Enforce the scan outcome');
+  const invalid = {
+    ...matrixEvidence('PASS'),
+    [`evidence/dependency-security-${auditNodes.at(-1)}/security-report`]: 'INVALID',
+  };
+  for (const policy of ['true', 'false']) {
+    const { result } = runScanStep(enforce, { FAIL_ON_FINDINGS: policy }, invalid);
+    expect(result.status).toBe(2);
+  }
+});
+
+test('a matrix leg without a scan report is INVALID in the gate', () => {
   const missing = `evidence/dependency-security-${auditNodes.at(-1)}/security-report`;
   const evidence = Object.fromEntries(
     Object.entries(matrixEvidence('PASS')).filter(([dir]) => dir !== missing),
   );
 
-  const format = step(dependencySecurity.jobs.report, 'Format the Slack summary');
-  const report = runScanStep(format, { GITHUB_OUTPUT: 'github-output' }, evidence);
-  expect(report.result.status, report.result.stderr).toBe(0);
-  expect(report.result.stdout.split('\n')[0]).toBe('Dependency security: INVALID');
-  expect(report.result.stdout).toContain(`${missing}: did not complete (report.json is missing)`);
-
-  const enforce = step(dependencySecurity.jobs.gate, 'Enforce the scan outcome');
-  const gate = runScanStep(enforce, { SCHEDULED: 'true', DELIVERY: 'success' }, evidence);
+  const enforce = step(reusableScan.jobs.gate, 'Enforce the scan outcome');
+  const gate = runScanStep(enforce, { FAIL_ON_FINDINGS: 'false' }, evidence);
   expect(gate.result.status).toBe(2);
   expect(gate.result.stderr).toContain(`Cannot read the scan report ${missing}/report.json`);
 });
 
-test('the report is built only for scheduled runs and after the scans finish', () => {
-  const { report } = dependencySecurity.jobs;
-  expect(report.needs).toBe('audit');
-  expect(report.if).toBe(`\${{ !cancelled() && ${scheduled} }}`);
-  expect(step(report, 'Format the Slack summary').run).toContain(
-    'scripts/format-security-report.mjs',
-  );
+test('the scan and the gate name the scan directories of every audit matrix leg', () => {
+  expect(reusableScan.env?.SCANNED_NODE_VERSIONS?.split(' ')).toEqual(auditNodes);
+  expect(security.env?.SCANNED_NODE_VERSIONS?.split(' ')).toEqual(auditNodes);
 });
 
-const aggregate = workflow('ci.yaml').jobs.CI;
-const ciPost = step(aggregate, 'Post the CI failure to Slack');
+test('the notice waits for every job and runs even when one of them fails', () => {
+  expect(notify.needs).toEqual(['dependency-security', 'gitleaks', 'trufflehog', 'dependabot']);
+  expect(notify.if).toBe('${{ !cancelled() }}');
+  expect(notify.permissions).toStrictEqual({ contents: 'read' });
+});
+
+test('the notice runs the TypeScript notifier on Node 24.24.0 with each job result', () => {
+  const setup = step(notify, 'Set up Node.js');
+  expect(setup.uses).toMatch(/^actions\/setup-node@[0-9a-f]{40}$/u);
+  expect(setup.with['node-version']).toBe('24.24.0');
+
+  const post = step(notify, 'Post the weekly security notice to Slack');
+  expect(post.run).toBe('node scripts/slack-notify.ts');
+  expect(post.env).toStrictEqual({
+    SLACK_NOTICE: 'weekly',
+    AUDIT_DIR: '${{ runner.temp }}/audit',
+    AUDIT_RESULT: '${{ needs.dependency-security.result }}',
+    GITLEAKS_RESULT: '${{ needs.gitleaks.result }}',
+    GITLEAKS_FINDINGS: '${{ needs.gitleaks.outputs.findings }}',
+    TRUFFLEHOG_RESULT: '${{ needs.trufflehog.result }}',
+    TRUFFLEHOG_VERIFIED: '${{ needs.trufflehog.outputs.verified }}',
+    DEPENDABOT_FILE: '${{ runner.temp }}/dependabot/dependabot.json',
+    SECURITY_SLACK_WEBHOOK_URL: '${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}',
+  });
+});
+
+test('a missing scan report or Dependabot queue does not stop the notice from running', () => {
+  for (const name of ['Download the dependency scan reports', 'Download the Dependabot queue']) {
+    expect(step(notify, name)['continue-on-error']).toBe(true);
+  }
+});
+
+test('the Dependabot queue lists the open pull requests into a file for the notice', () => {
+  const queue = security.jobs.dependabot;
+  expect(queue.permissions).toStrictEqual({ contents: 'read', 'pull-requests': 'read' });
+  const read = step(queue, 'Read open Dependabot pull requests');
+  const { result, cwd } = runStep(
+    read,
+    { GITHUB_REPOSITORY: 'permitio/permit-node', GH_TOKEN: 'x' },
+    (dir) => {
+      writeFileSync(
+        join(dir, 'bin', 'gh'),
+        [
+          '#!/bin/bash',
+          'set -euo pipefail',
+          'printf "%s\\n" "$*" > "$RUNNER_TEMP/gh-args"',
+          "printf '[]\\n'",
+          '',
+        ].join('\n'),
+        { mode: 0o755 },
+      );
+    },
+  );
+
+  expect(result.status, result.stderr).toBe(0);
+  expect(readFileSync(join(cwd, 'gh-args'), 'utf8')).toContain(
+    '--author app/dependabot --state open --limit 200 --json number,title,url,createdAt',
+  );
+  expect(readFileSync(join(cwd, 'dependabot.json'), 'utf8')).toBe('[]\n');
+});
 
 test('the CI aggregate posts a push-only failure line after its gate step', () => {
   const gate = step(aggregate, 'Require candidate and backend checks to match the event');
@@ -371,131 +378,16 @@ test('without the webhook the CI failure is not posted and a notice says so', ()
 
 test('drift sends a fail notification only when the published-contracts job fails', () => {
   const drift = workflow('api-contract-drift.yaml');
-  const notify = drift.jobs['notify-failure'];
+  const notifyFailure = drift.jobs['notify-failure'];
 
-  expect(notify.needs).toBe('published-contracts');
-  expect(notify.if).toBe("${{ !cancelled() && needs.published-contracts.result == 'failure' }}");
-  expect(notify.uses).toBe('./.github/workflows/notify-slack.yaml');
-  expect(notify.with.status).toBe('fail');
-  expect(notify.with.subject).toBe('permit-node API contract drift');
-  expect(notify.secrets.SLACK_WEBHOOK_URL).toBe('${{ secrets.SLACK_WEBHOOK_URL }}');
-});
-
-const digest = workflow('security-digest.yaml');
-const digestPost = step(digest.jobs.digest, 'Post the digest to Slack');
-
-test('the security digest runs weekly and formats before it posts', () => {
-  const job = digest.jobs.digest;
-
-  expect(digest.on.schedule).toEqual([{ cron: '31 9 * * 1' }]);
-  expect(digest.on.workflow_dispatch).toBeNull();
-  expect(digestPost.if).toBeUndefined();
-  expect(digestPost.env.SECURITY_SLACK_WEBHOOK_URL).toBe(
-    '${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}',
+  expect(notifyFailure.needs).toBe('published-contracts');
+  expect(notifyFailure.if).toBe(
+    "${{ !cancelled() && needs.published-contracts.result == 'failure' }}",
   );
-  const format = step(job, 'Format the digest');
-  expect(format.run).toContain('scripts/format-security-digest.mjs');
-  expect(job.steps.indexOf(digestPost)).toBeGreaterThan(job.steps.indexOf(format));
-});
-
-/**
- * Runs the digest's scan lookup and formatting steps as one script, with a stub `gh` that lists
- * one dependency scan run and serves its saved summary when `savedSummary` is given.
- *
- * @param {string | null} savedSummary The run's `security-summary.txt`, or `null` when the run
- *   saved none.
- * @returns {{ result: import('node:child_process').SpawnSyncReturns<string>, cwd: string,
- *   digestText: string, ghCalls: string[] }} The shell result, its directory, the digest text and
- *   each recorded `gh` call.
- */
-function runDigestLookup(savedSummary) {
-  const job = digest.jobs.digest;
-  const read = step(job, 'Read the last dependency scan');
-  const format = step(job, 'Format the digest');
-  const run = { databaseId: 7, url: runUrl, createdAt: '2026-12-10T08:23:00Z' };
-  const { result, cwd } = runStep(
-    { run: `${read.run}\n${format.run}` },
-    {
-      GH_TOKEN: 'token',
-      GITHUB_REPOSITORY: 'permitio/permit-node',
-      GH_RUNS: JSON.stringify([run]),
-      GH_SAVED: savedSummary === null ? '0' : '1',
-      GH_SUMMARY: savedSummary ?? '',
-    },
-    (dir) => {
-      copyStepScripts(dir);
-      writeFileSync(join(dir, 'pulls.json'), '[]');
-      writeFileSync(
-        join(dir, 'bin', 'gh'),
-        [
-          '#!/bin/bash',
-          'set -euo pipefail',
-          'printf "%s\\n" "$*" >> "$RUNNER_TEMP/gh-calls"',
-          'case "$1 $2" in',
-          '  "run list") printf "%s\\n" "$GH_RUNS" ;;',
-          '  "api "*) printf "%s\\n" "$GH_SAVED" ;;',
-          '  "run download")',
-          '    while [[ "$1" != --dir ]]; do shift; done',
-          '    mkdir -p "$2"',
-          '    printf "%s" "$GH_SUMMARY" > "$2/security-summary.txt" ;;',
-          '  *) exit 64 ;;',
-          'esac',
-          '',
-        ].join('\n'),
-        { mode: 0o755 },
-      );
-    },
-  );
-  const payloadFile = join(cwd, 'slack-digest.json');
-  const digestText = existsSync(payloadFile)
-    ? JSON.parse(readFileSync(payloadFile, 'utf8')).text
-    : '';
-  const ghCalls = readFileSync(join(cwd, 'gh-calls'), 'utf8').trim().split('\n');
-  return { result, cwd, digestText, ghCalls };
-}
-
-test('the digest reports the saved report of the last completed scan on main', () => {
-  const summary =
-    'Dependency security: FAIL\nevidence/a locked-runtime (Node v24.0.0): FAIL, 1 findings\n';
-  const { result, cwd, digestText, ghCalls } = runDigestLookup(summary);
-
-  expect(result.status, result.stderr).toBe(0);
-  expect(digestText).toContain(`Last dependency scan: FAIL on 2026-12-10 <${runUrl}|run>`);
-  expect(ghCalls[0]).toContain('--workflow dependency-security.yaml --branch main');
-  expect(ghCalls[0]).toContain('--status completed --limit 1');
-  expect(ghCalls[2]).toBe(
-    'run download 7 --repo permitio/permit-node --name security-summary ' +
-      `--dir ${join(cwd, 'last-scan')}`,
-  );
-});
-
-test('the digest still posts when the last scan run saved no report', () => {
-  const { result, digestText, ghCalls } = runDigestLookup(null);
-
-  expect(result.status, result.stderr).toBe(0);
-  expect(digestText).toContain(
-    `Last dependency scan: no saved report on 2026-12-10 <${runUrl}|run>`,
-  );
-  expect(ghCalls.some((call) => call.startsWith('run download'))).toBe(false);
-});
-
-test('the digest posts the formatted payload file to the security webhook', () => {
-  const { result, cwd, curlArgs } = runPostStep(digestPost, {
-    SECURITY_SLACK_WEBHOOK_URL: webhook,
-  });
-
-  expect(result.status, result.stderr).toBe(0);
-  expect(postedData(curlArgs)).toBe(`@${join(cwd, 'slack-digest.json')}`);
-  expect(curlArgs).toContain('--fail');
-  expect(curlArgs?.at(-2)).toBe(webhook);
-});
-
-test('without the security webhook the digest is not posted and a notice says so', () => {
-  const { result, curlArgs } = runPostStep(digestPost, { SECURITY_SLACK_WEBHOOK_URL: '' });
-
-  expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain('::notice::SECURITY_SLACK_WEBHOOK_URL is not set');
-  expect(curlArgs).toBeUndefined();
+  expect(notifyFailure.uses).toBe('./.github/workflows/notify-slack.yaml');
+  expect(notifyFailure.with.status).toBe('fail');
+  expect(notifyFailure.with.subject).toBe('permit-node API contract drift');
+  expect(notifyFailure.secrets.SLACK_WEBHOOK_URL).toBe('${{ secrets.SLACK_WEBHOOK_URL }}');
 });
 
 test('the API coverage README names the owning team and the Slack alert', () => {

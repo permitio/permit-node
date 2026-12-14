@@ -1,5 +1,9 @@
 name: Dependency security
 
+# The reusable dependency scan. release-candidate.yaml calls it for the candidate archive and
+# security.yaml calls it for the scheduled scan. Scheduled runs pass fail-on-findings: false, so
+# findings reach Slack through security.yaml while a scan that did not complete still fails.
+
 on:
   workflow_call:
     inputs:
@@ -9,9 +13,11 @@ on:
       artifact-sha256:
         type: string
         default: ''
-  workflow_dispatch:
-  schedule:
-    - cron: '23 8 * * 1,4'
+      fail-on-findings:
+        description: >-
+          Whether fixable HIGH and CRITICAL findings fail the gate. An INVALID scan always fails.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -57,10 +63,8 @@ jobs:
           version: v0.74.0
           cache: false
       - name: Audit before installing dependencies
-        # Scheduled and dispatched runs report findings to Slack and let the gate job decide.
-        continue-on-error: >-
-          ${{ inputs.artifact-name == ''
-          && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+        # The gate job decides the outcome: a finding is reported, and an incomplete scan fails it.
+        continue-on-error: ${{ !inputs.fail-on-findings }}
         run: node scripts/audit-dependencies.mjs --locked-only --out security-preinstall
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
@@ -83,9 +87,7 @@ jobs:
           node scripts/release-artifact.mjs --artifact .test-results/release-candidate/permitio.tgz
           --identity .test-results/release-candidate/identity.json --sha256 "$EXPECTED_SHA256"
       - name: Audit locked and fresh consumer trees
-        continue-on-error: >-
-          ${{ inputs.artifact-name == ''
-          && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+        continue-on-error: ${{ !inputs.fail-on-findings }}
         env:
           CANDIDATE_ARTIFACT: >-
             ${{ inputs.artifact-name != '' &&
@@ -115,69 +117,9 @@ jobs:
             security-report/
           if-no-files-found: error
 
-  report:
-    name: Security report
-    needs: audit
-    if: >-
-      ${{ !cancelled()
-      && inputs.artifact-name == ''
-      && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      status: ${{ steps.format.outputs.status }}
-      summary: ${{ steps.format.outputs.summary }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '22.13.0'
-          package-manager-cache: false
-      - name: Download the scan evidence
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          pattern: dependency-security-*
-          path: evidence
-      - name: Format the Slack summary
-        id: format
-        run: |
-          read -r -a versions <<< "$SCANNED_NODE_VERSIONS"
-          dirs=()
-          for version in "${versions[@]}"; do
-            dirs+=("evidence/dependency-security-$version/security-report")
-            dirs+=("evidence/dependency-security-$version/security-preinstall")
-          done
-          node scripts/format-security-report.mjs "${dirs[@]}" | tee security-summary.txt
-      - name: Save the summary for the weekly digest
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: security-summary
-          path: security-summary.txt
-          if-no-files-found: error
-
-  notify:
-    name: Slack security report
-    needs: report
-    if: >-
-      ${{ !cancelled()
-      && needs.report.result == 'success'
-      && inputs.artifact-name == ''
-      && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    uses: ./.github/workflows/notify-slack.yaml # zizmor: ignore[self-repository]
-    with:
-      subject: dependency security
-      status: ${{ needs.report.outputs.status }}
-      summary: ${{ needs.report.outputs.summary }}
-    secrets:
-      SLACK_WEBHOOK_URL: ${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}
-
   gate:
     name: Dependency security gate
-    needs: [audit, notify]
+    needs: audit
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -198,17 +140,19 @@ jobs:
           path: evidence
       - name: Enforce the scan outcome
         env:
-          SCHEDULED: >-
-            ${{ inputs.artifact-name == ''
-            && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-          # success, failure, skipped (no webhook), or empty when the notifier did not run.
-          DELIVERY: ${{ needs.notify.outputs.delivered }}
+          FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings }}
         run: |
           args=(--gate)
-          if [ "$SCHEDULED" = true ]; then args+=(--scheduled "--delivery=$DELIVERY"); fi
           read -r -a versions <<< "$SCANNED_NODE_VERSIONS"
           for version in "${versions[@]}"; do
             args+=("evidence/dependency-security-$version/security-report")
             args+=("evidence/dependency-security-$version/security-preinstall")
           done
-          node scripts/audit-dependencies.mjs "${args[@]}"
+          if [[ "$FAIL_ON_FINDINGS" == true ]]; then
+            node scripts/audit-dependencies.mjs "${args[@]}"
+          else
+            # Findings (exit 1) are reported by the caller; an incomplete scan (exit 2) still fails.
+            status=0
+            node scripts/audit-dependencies.mjs "${args[@]}" || status=$?
+            if [[ $status -gt 1 ]]; then exit "$status"; fi
+          fi

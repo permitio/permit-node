@@ -220,11 +220,11 @@ findings without available fixes. Raw scanner output, each consumer and skill lo
 lowest tree's overrides are retained. Do not add ignored advisory IDs, dependency overrides or
 scanner suppression files to the repository.
 
-CI requires these checks on Node 22.13 and 24.0. The Monday and Thursday schedule and manual
-dispatch publish downloadable evidence and post one report to `SECURITY_SLACK_WEBHOOK_URL`;
-repository maintainers review failed runs. On those runs findings pass only after Slack accepted
-the report, so without the secret they still fail. A post that Slack rejected fails the run even
-when the scan is clean, and an INVALID scan always fails. PR and release runs fail on fixable
+CI requires these checks on Node 22.13 and 24.0. `security.yaml` runs the same scan on Monday and
+Thursday at 09:00 UTC and on manual dispatch. It publishes the reports as downloadable evidence and
+does not fail on findings: one Slack message to `SECURITY_SLACK_WEBHOOK_URL` lists them. The run
+fails when a scan did not complete (INVALID), and when Slack rejects the message. With the secret
+unset the message is skipped and the run logs a notice. PR and release runs fail on fixable
 HIGH/CRITICAL findings directly.
 The shared candidate security jobs scan the same versioned archive as the packed consumer jobs.
 Failed, skipped, cancelled or missing candidate gates prevent the publisher from running.
@@ -275,12 +275,13 @@ missing. Failed
 cleanup attempts every owned environment deletion, then fails the aggregate rather than warning
 and reporting success.
 
-The weekly Monday secret history scan (`secret-history.yaml`, also run by manual dispatch) uploads
-a redacted gitleaks SARIF report of every branch and tag to code scanning without failing. It
-fails only when TruffleHog verifies a live secret, and then prints only each redacted value.
-TruffleHog verifies a candidate by signing in with it. Both scanners and the CI secret scan run
-release binaries pinned by version and SHA-256, which Dependabot does not update: change a version
-and its checksum together, and keep the CI gitleaks version equal to the frozen prek hook.
+The Monday and Thursday security scan (`security.yaml`, also run by manual dispatch) uploads a
+redacted gitleaks SARIF report of every branch and tag to code scanning without failing. TruffleHog
+fails the run only when it verifies a live secret; the Slack message names each one's file, line and
+commit and gives only its redacted value. TruffleHog verifies a candidate by signing in with it.
+Both scanners and the CI secret scan run release binaries pinned by version and SHA-256, which
+Dependabot does not update: change a version and its checksum together, and keep the CI gitleaks
+version equal to the frozen prek hook.
 
 To release, create a GitHub Release. `node_sdk_publish.yaml` runs the shared candidate, which
 tests, builds and scans the archive, then publishes that archive to npm with trusted publishing.
