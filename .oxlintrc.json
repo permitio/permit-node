@@ -228,7 +228,6 @@
         "scripts/check-release-gates.mjs",
         "scripts/check-release-tag.mjs",
         "scripts/cloud-http.mjs",
-        "scripts/format-security-report.mjs",
         "scripts/generate-cloud-workflow.mjs",
         "scripts/generate-cloud-workflow.test.mjs",
         "scripts/install-actionlint.mjs",
@@ -415,7 +414,6 @@
         "scripts/changed-coverage.mjs",
         "scripts/declarations.mjs",
         "scripts/dependabot-config.test.mjs",
-        "scripts/format-security-report.mjs",
         "scripts/normalize-openapi.mjs",
         "scripts/npm-dist-tag.mjs",
         "scripts/openapi-generator.mjs",
@@ -743,7 +741,6 @@
         "scripts/ci-environment.test.mjs",
         "scripts/declarations.test.mjs",
         "scripts/dependabot-config.test.mjs",
-        "scripts/format-security-report.test.mjs",
         "scripts/integration-fixture.test.mjs",
         "scripts/normalize-openapi.mjs",
         "scripts/normalize-openapi.test.mjs",
@@ -1273,7 +1270,6 @@
         "scripts/check-codegen.spec.mjs",
         "scripts/check-publish-runtime.mjs",
         "scripts/declarations.mjs",
-        "scripts/format-security-report.mjs",
         "scripts/generate-openapi.mjs",
         "scripts/hooks.mjs",
         "scripts/http-fixture.test.mjs",
@@ -1349,10 +1345,7 @@
     },
     // PER-20915: 4 existing warnings.
     {
-      "files": [
-        "scripts/fixtures/migration/after/consumer.mts",
-        "scripts/format-security-digest.mjs"
-      ],
+      "files": ["scripts/fixtures/migration/after/consumer.mts"],
       "rules": { "unicorn/prefer-type-error": "off" }
     },
     // PER-20915: 4 existing warnings.
