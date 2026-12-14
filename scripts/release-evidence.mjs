@@ -382,6 +382,13 @@ function validateRequirements(expected) {
       isDeepStrictEqual(plan.pdps.map((row) => row.role).sort(), ['current', 'pinned']),
     'Reviewed PDP matrix must contain pinned and current identities.',
   );
+  requireValid(
+    isDeepStrictEqual(
+      plan.pdps.map((row) => row.role),
+      ['pinned', 'current'],
+    ),
+    'Reviewed PDP matrix must list pinned, then current.',
+  );
   const methods = new Set(expected.inventory.methods.map((row) => row.name));
   const operations = new Set(expected.inventory.operations.map(operationKey));
   requireValid(methods.size > 0 && operations.size > 0, 'Independent inventory cannot be empty.');
@@ -540,6 +547,13 @@ function validateRun(run, context) {
           : evidence.ab.baseline.lockSha256),
       'Local consumer lock differs.',
     );
+    const artifact = run.artifactSha256 === evidence.artifact.sha256 ? 'candidate' : 'baseline';
+    const firstRole = expected.requirements.pdps.find((entry) =>
+      run.pdp.roles.includes(entry.role),
+    )?.role;
+    const expectedId =
+      `${artifact}.${run.target}.node${run.node}` + (run.target === 'local' ? `.${firstRole}` : '');
+    requireValid(run.id === expectedId, `Run ${run.id} must be named ${expectedId}.`);
   }
   for (const role of run.pdp.roles ?? []) {
     const required = expected.requirements.pdps.find((entry) => entry.role === role);

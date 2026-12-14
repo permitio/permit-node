@@ -125,7 +125,10 @@ test.each([
   if (field === 'runhash')
     options.runBytes = change(options.runBytes, (r) => (r.nativeReportSha256 = 'e'.repeat(64)));
   if (field === 'runid')
-    options.runBytes = change(options.runBytes, (r) => (r.id = 'candidate.local.node22.23.3'));
+    options.runBytes = change(
+      options.runBytes,
+      (r) => (r.id = 'candidate.local.node22.23.3.pinned'),
+    );
   if (field === 'target') options.runBytes = change(options.runBytes, (r) => (r.target = 'local'));
   if (field === 'pendingcleanup')
     options.runBytes = change(options.runBytes, (r) => (r.cleanup.verified = 1));

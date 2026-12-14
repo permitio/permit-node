@@ -103,6 +103,13 @@ a UTC calendar date, so current-image evidence validates only on the UTC date re
 both reviewed digest and date match. Different dates require distinct role observations even if
 digest matches. Old evidence must never be relabeled as freshly resolved.
 
+Each run ID names its artifact and Node version. A local run ID is
+`<artifact>.local.node<version>.<role>`. The artifact is `candidate` or `baseline`. The role is the
+run's first PDP role in the order the matrix lists them: pinned, then current. A run that covers
+both roles ends in `.pinned`, and a current-only run ends in `.current`. The matrix lists both
+local IDs for each artifact and Node version, so pinned and current can run separately. Offline
+runs use `<artifact>.offline.node<version>`, and hosted runs use `candidate.cloud.node<version>`.
+
 Each hosted Node cell requires all four cloud phases/cases and both installed ESM/CommonJS entries
 against the public cloud origin: check, bulkCheck, getAuthorizedUsers and getUserPermissions.
 Strict allow/deny, ordered/full received envelopes and filter exclusion oracles establish behavior;

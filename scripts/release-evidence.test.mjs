@@ -28,6 +28,16 @@ const sharedCase = {
   methodNames: ['permit.api.users.create'],
   operationKeys: ['control-plane POST /v2/facts/{proj_id}/{env_id}/users'],
 };
+const localRunId = (artifact, node, role) => `${artifact}.local.node${node}.${role}`;
+/** Lists reviewed local and offline run IDs in the committed catalog's order. */
+const reviewedRunIds = (nodes) =>
+  nodes.flatMap((node) =>
+    ['candidate', 'baseline'].flatMap((artifact) => [
+      localRunId(artifact, node, 'pinned'),
+      localRunId(artifact, node, 'current'),
+      `${artifact}.offline.node${node}`,
+    ]),
+  );
 
 function fixture(nodes = ['22.13.0', '22.23.3', '24.0.0', '24.21.0', '26.11.0']) {
   const acceptance = readNodeAcceptance(resolve(import.meta.dirname, '..')).acceptance;
@@ -85,7 +95,7 @@ function fixture(nodes = ['22.13.0', '22.23.3', '24.0.0', '24.21.0', '26.11.0'])
   const now = Date.parse('2026-10-08T12:00:00Z');
   const requirements = {
     nodes,
-    runIds: nodes.flatMap((node) => ['baseline-' + node, 'candidate-' + node]),
+    runIds: reviewedRunIds(nodes),
     phaseIds: ['api.users', 'wire.users'],
     pdps: ['pinned', 'current'].map((role) => ({
       role,
@@ -120,7 +130,7 @@ function fixture(nodes = ['22.13.0', '22.23.3', '24.0.0', '24.21.0', '26.11.0'])
   };
   const local = nodes.flatMap((node) =>
     ['baseline', 'candidate'].map((role) => ({
-      id: role + '-' + node,
+      id: localRunId(role, node, 'pinned'),
       artifactSha256: role === 'baseline' ? baselineHash : candidateHash,
       nativeReportSha256: '1'.repeat(64),
       node,
@@ -220,8 +230,8 @@ function fixture(nodes = ['22.13.0', '22.23.3', '24.0.0', '24.21.0', '26.11.0'])
       candidateSha256: candidateHash,
       cases: nodes.map((node) => ({
         id: sharedCase.id,
-        baselineRunId: 'baseline-' + node,
-        candidateRunId: 'candidate-' + node,
+        baselineRunId: localRunId('baseline', node, 'pinned'),
+        candidateRunId: localRunId('candidate', node, 'pinned'),
         status: 'PASSED',
         assertions: 1,
       })),
@@ -337,8 +347,11 @@ test.each([
   [
     'baseline used for candidate cell',
     (v) => {
-      v.runs[1].artifactSha256 = baselineHash;
-      v.runs[1].consumerLockSha256 = v.ab.baseline.lockSha256;
+      const [baseline, candidate] = v.runs.splice(0, 2);
+      candidate.id = baseline.id;
+      candidate.artifactSha256 = baselineHash;
+      candidate.consumerLockSha256 = v.ab.baseline.lockSha256;
+      v.runs.unshift(candidate);
     },
     'Missing local candidate cell: Node 22.13.0/pinned.',
   ],
@@ -354,7 +367,7 @@ test.each([
     (v) => {
       v.runs[1].artifactSha256 = '2'.repeat(64);
     },
-    'Unknown artifact in run candidate-22.13.0.',
+    'Unknown artifact in run candidate.local.node22.13.0.pinned.',
   ],
   [
     'removed inventory method',
@@ -453,25 +466,25 @@ test.each([
     (v) => {
       v.runs[0].node = '24.1.0';
     },
-    'Unreviewed runtime in run baseline-22.13.0.',
+    'Unreviewed runtime in run baseline.local.node22.13.0.pinned.',
   ],
   [
     'wrong PDP bytes',
     (v) => {
       v.runs[0].pdp.digest = `sha256:${baselineHash}`;
     },
-    'Unreviewed PDP in run baseline-22.13.0.',
+    'Unreviewed PDP in run baseline.local.node22.13.0.pinned.',
   ],
   [
     'extra run on an unreviewed PDP',
-    (v, e) => {
+    (v) => {
       const extra = structuredClone(v.runs[1]);
-      extra.id = 'candidate-extra';
+      extra.id = localRunId('candidate', extra.node, 'current');
+      extra.pdp.roles = ['current'];
       extra.pdp.digest = `sha256:${'9'.repeat(64)}`;
-      e.requirements.runIds.push(extra.id);
       v.runs.push(extra);
     },
-    'Unreviewed PDP in run candidate-extra.',
+    'Unreviewed PDP in run candidate.local.node22.13.0.current.',
   ],
   [
     'undated current image',
@@ -491,8 +504,10 @@ test.each([
     'offline service evidence',
     (v) => {
       v.runs[0].target = 'offline';
+      v.runs[0].id = 'baseline.offline.node22.13.0';
+      v.ab.cases[0].baselineRunId = v.runs[0].id;
     },
-    'Run baseline-22.13.0: offline phase claims service proof.',
+    'Run baseline.offline.node22.13.0: offline phase claims service proof.',
   ],
   [
     'missing execution',
@@ -555,7 +570,7 @@ test.each([
   [
     'A/B runtime mismatch',
     (v) => {
-      v.ab.cases[0].baselineRunId = 'baseline-24.0.0';
+      v.ab.cases[0].baselineRunId = 'baseline.local.node24.0.0.pinned';
     },
     'A/B ab.users.edge-values: missing or different artifact/runtime/PDP cells.',
   ],
@@ -573,6 +588,10 @@ test.each([
       e.requirements.abCaseIds = [wire.id];
       for (const entry of v.ab.cases) entry.id = wire.id;
       for (const run of v.runs.filter((row) => row.artifactSha256 === baselineHash)) {
+        const offlineId = `baseline.offline.node${run.node}`;
+        for (const entry of v.ab.cases.filter((row) => row.baselineRunId === run.id))
+          entry.baselineRunId = offlineId;
+        run.id = offlineId;
         run.target = 'offline';
         run.phaseResults = run.phaseResults.filter((row) => row.kind === 'wire');
         run.caseResults = [{ ...wire, phaseId: 'wire.users', status: 'PASSED', assertions: 8 }];
@@ -592,49 +611,49 @@ test.each([
     (v) => {
       v.runs[0].setupErrorCount++;
     },
-    'Run baseline-22.13.0: setup or cleanup is incomplete.',
+    'Run baseline.local.node22.13.0.pinned: setup or cleanup is incomplete.',
   ],
   [
     'cleanup error',
     (v) => {
       v.runs[0].cleanupErrorCount++;
     },
-    'Run baseline-22.13.0: setup or cleanup is incomplete.',
+    'Run baseline.local.node22.13.0.pinned: setup or cleanup is incomplete.',
   ],
   [
     'unverified cleanup',
     (v) => {
       v.runs[0].cleanup.verified--;
     },
-    'Run baseline-22.13.0: setup or cleanup is incomplete.',
+    'Run baseline.local.node22.13.0.pinned: setup or cleanup is incomplete.',
   ],
   [
     'unexecuted cleanup',
     (v) => {
       v.runs[0].cleanup.completed--;
     },
-    'Run baseline-22.13.0: setup or cleanup is incomplete.',
+    'Run baseline.local.node22.13.0.pinned: setup or cleanup is incomplete.',
   ],
   [
     'registered cleanup never completed',
     (v) => {
       v.runs[1].cleanup = { registered: 2, completed: 1, verified: 1 };
     },
-    'Run candidate-22.13.0: setup or cleanup is incomplete.',
+    'Run candidate.local.node22.13.0.pinned: setup or cleanup is incomplete.',
   ],
   [
     'unreachable backend',
     (v) => {
       v.runs[0].phaseResults[0].status = 'INVALID';
     },
-    'baseline-22.13.0/api.users: INVALID.',
+    'baseline.local.node22.13.0.pinned/api.users: INVALID.',
   ],
   [
     'not run',
     (v) => {
       v.runs[0].caseResults[0].status = 'NOT_RUN';
     },
-    'baseline-22.13.0/ab.users.edge-values: NOT_RUN.',
+    'baseline.local.node22.13.0.pinned/ab.users.edge-values: NOT_RUN.',
   ],
   [
     'duplicate run',
@@ -867,7 +886,7 @@ test('package presence assertions cannot replace HTTP behavior evidence', () => 
     for (const inventory of [v.inventory, expected.inventory])
       inventory.methods.push({ name, caseIds: [presence.id] });
     v.sdk.inventorySha256 = digest(canonicalReleaseInventory(v.inventory));
-    for (const run of v.runs.filter((row) => row.id.startsWith('candidate-'))) {
+    for (const run of v.runs.filter((row) => row.id.startsWith('candidate.local.'))) {
       run.phaseResults.push({
         id: 'package.users',
         kind: 'package',
@@ -921,6 +940,13 @@ test.each([
       e.requirements.pdps.pop();
     },
     'Reviewed PDP matrix must contain pinned and current identities.',
+  ],
+  [
+    'reversed PDP order',
+    (_v, e) => {
+      e.requirements.pdps.reverse();
+    },
+    'Reviewed PDP matrix must list pinned, then current.',
   ],
   [
     'missing method level',
@@ -1196,7 +1222,7 @@ test('reviewed capability phases grant no fixture setup case credit', async () =
           : [...new Set(caseResults.map((entry) => entry.phaseId))];
       return {
         ...fixture().evidence.runs[0],
-        id: `${role}.local.node${node}`,
+        id: localRunId(role, node, plan.pdps[0].role),
         node,
         artifactSha256: role === 'candidate' ? candidateHash : baselineHash,
         consumerLockSha256:
@@ -1226,8 +1252,8 @@ test('reviewed capability phases grant no fixture setup case credit', async () =
   evidence.ab.cases = plan.nodes.flatMap((node) =>
     plan.abCaseIds.map((id) => ({
       id,
-      baselineRunId: `baseline.local.node${node}`,
-      candidateRunId: `candidate.local.node${node}`,
+      baselineRunId: localRunId('baseline', node, plan.pdps[0].role),
+      candidateRunId: localRunId('candidate', node, plan.pdps[0].role),
       status: 'PASSED',
       assertions: 1,
     })),
@@ -1760,30 +1786,157 @@ test.each([86_400_000, -60_001])('current-image freshness boundary %s refuses re
   ]);
 });
 
-test('separate historical pinned and fresh current cells satisfy readiness', () => {
-  const { evidence, expected } = fixture();
-  expected.requirements.pdps.find((row) => row.role === 'pinned').resolvedAt = '2026-09-30';
-  const historical = evidence.runs
-    .filter((row) => row.target === 'local')
-    .map((run) => ({
-      ...structuredClone(run),
-      id: run.id + '-historical',
-      pdp: { ...run.pdp, roles: ['pinned'], resolvedAt: '2026-09-30' },
-    }));
-  for (const run of evidence.runs.filter((row) => row.target === 'local'))
-    run.pdp.roles = ['current'];
-  expected.requirements.runIds.push(...historical.map((run) => run.id));
-  evidence.runs.push(...historical);
-  evidence.ab.cases.push(
-    ...evidence.ab.cases.map((row) => ({
-      ...row,
-      baselineRunId: row.baselineRunId + '-historical',
-      candidateRunId: row.candidateRunId + '-historical',
+/** Replaces each shared local run with one run per reviewed PDP role, named by that role. */
+function separateRoleRuns(evidence, expected) {
+  const { nodes, pdps } = expected.requirements;
+  evidence.runs = evidence.runs.flatMap((run) =>
+    run.target === 'local'
+      ? pdps.map((pdp) => ({
+          ...structuredClone(run),
+          id: localRunId(
+            run.artifactSha256 === candidateHash ? 'candidate' : 'baseline',
+            run.node,
+            pdp.role,
+          ),
+          pdp: { ...run.pdp, digest: pdp.digest, roles: [pdp.role], resolvedAt: pdp.resolvedAt },
+        }))
+      : [run],
+  );
+  evidence.ab.cases = nodes.flatMap((node) =>
+    pdps.map((pdp) => ({
+      id: sharedCase.id,
+      baselineRunId: localRunId('baseline', node, pdp.role),
+      candidateRunId: localRunId('candidate', node, pdp.role),
+      status: 'PASSED',
+      assertions: 1,
     })),
   );
+}
+
+const runIdMessage = (id, expectedId) => `Run ${id} must be named ${expectedId}.`;
+
+test('one digest resolved on two dates passes as separate pinned and current runs', () => {
+  const { evidence, expected } = fixture();
+  expected.requirements.pdps.find((row) => row.role === 'pinned').resolvedAt = '2026-09-30';
+  separateRoleRuns(evidence, expected);
   const report = validateReleaseEvidence(evidence, expected);
   expect(report.incomplete).toEqual([]);
   expect(report.nodeReleaseReady).toBe(true);
+});
+
+test('the committed catalog accepts separate pinned and current runs per Node version', () => {
+  const plan = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../api-coverage/release-matrix.json'), 'utf8'),
+  );
+  expect(plan.runIds).toEqual(reviewedRunIds(plan.nodes));
+  const pinned = plan.pdps.find((row) => row.role === 'pinned');
+  const current = plan.pdps.find((row) => row.role === 'current');
+  expect(pinned.digest).not.toBe(current.digest);
+  expect(pinned.resolvedAt).not.toBe(current.resolvedAt);
+  const { evidence, expected } = fixture(plan.nodes);
+  expected.requirements.pdps = plan.pdps;
+  expected.requirements.runIds = plan.runIds;
+  expected.now = Date.parse(`${current.resolvedAt}T12:00:00Z`);
+  for (const run of evidence.runs.filter((row) => row.target === 'hosted-ci'))
+    run.pdp.observedAt = new Date(expected.now).toISOString();
+  receiveCloudRuns(evidence, expected);
+  separateRoleRuns(evidence, expected);
+  expect(evidence.runs.filter((run) => run.target === 'local')).toHaveLength(plan.nodes.length * 4);
+  expect(validateReleaseEvidence(evidence, expected)).toMatchObject({
+    exitCode: 0,
+    nodeReleaseReady: true,
+    releaseReady: true,
+    incomplete: [],
+  });
+});
+
+test.each([
+  [
+    'PDP role',
+    localRunId('candidate', '22.13.0', 'current'),
+    runIdMessage(
+      localRunId('candidate', '22.13.0', 'current'),
+      localRunId('candidate', '22.13.0', 'pinned'),
+    ),
+  ],
+  [
+    'artifact',
+    localRunId('baseline', '22.13.0', 'pinned'),
+    runIdMessage(
+      localRunId('candidate', '22.13.0', 'pinned'),
+      localRunId('baseline', '22.13.0', 'pinned'),
+    ),
+  ],
+  [
+    'runtime',
+    localRunId('candidate', '24.0.0', 'pinned'),
+    runIdMessage(
+      localRunId('candidate', '24.0.0', 'pinned'),
+      localRunId('candidate', '22.13.0', 'pinned'),
+    ),
+  ],
+])('a local run ID that names another %s cannot pass', (_name, other, message) => {
+  const { evidence, expected } = fixture();
+  separateRoleRuns(evidence, expected);
+  const first = evidence.runs.find(
+    (run) => run.id === localRunId('candidate', '22.13.0', 'pinned'),
+  );
+  const second = evidence.runs.find((run) => run.id === other);
+  [first.id, second.id] = [second.id, first.id];
+  const report = validateReleaseEvidence(evidence, expected);
+  expect(report).toMatchObject({ exitCode: 2, releaseReady: false });
+  expect(report.incomplete).toEqual([message]);
+});
+
+test('a local run cannot carry an offline run ID', () => {
+  const { evidence, expected } = fixture();
+  evidence.runs[1].id = 'candidate.offline.node22.13.0';
+  const report = validateReleaseEvidence(evidence, expected);
+  expect(report).toMatchObject({ exitCode: 2, releaseReady: false });
+  expect(report.incomplete).toEqual([
+    runIdMessage('candidate.offline.node22.13.0', localRunId('candidate', '22.13.0', 'pinned')),
+  ]);
+});
+
+test.each(['baseline.local.node22.13.0.current', 'candidate.offline.node22.13.0'])(
+  'an offline baseline run named %s cannot pass',
+  (id) => {
+    const { evidence, expected } = fixture();
+    const offline = structuredClone(evidence.runs[0]);
+    offline.target = 'offline';
+    offline.phaseResults = offline.phaseResults.filter((row) => row.id === 'wire.users');
+    offline.caseResults = offline.caseResults.filter((row) => row.phaseId === 'wire.users');
+    offline.id = 'baseline.offline.node22.13.0';
+    evidence.runs.push(offline);
+    expect(validateReleaseEvidence(evidence, expected)).toMatchObject({
+      exitCode: 0,
+      incomplete: [],
+    });
+    offline.id = id;
+    const report = validateReleaseEvidence(evidence, expected);
+    expect(report).toMatchObject({ exitCode: 2, releaseReady: false });
+    expect(report.incomplete).toEqual([runIdMessage(id, 'baseline.offline.node22.13.0')]);
+  },
+);
+
+test('a shared run covering both PDP roles is named by the first role in catalog order', () => {
+  const { evidence, expected } = fixture();
+  const local = evidence.runs.filter((run) => run.target === 'local');
+  for (const run of local) run.pdp.roles = ['current', 'pinned'];
+  expect(local[1].id).toBe(localRunId('candidate', '22.13.0', 'pinned'));
+  expect(validateReleaseEvidence(evidence, expected)).toMatchObject({
+    exitCode: 0,
+    incomplete: [],
+  });
+  local[1].id = localRunId('candidate', '22.13.0', 'current');
+  const report = validateReleaseEvidence(evidence, expected);
+  expect(report).toMatchObject({ exitCode: 2, releaseReady: false });
+  expect(report.incomplete).toEqual([
+    runIdMessage(
+      localRunId('candidate', '22.13.0', 'current'),
+      localRunId('candidate', '22.13.0', 'pinned'),
+    ),
+  ]);
 });
 
 test('one shared runtime record cannot claim two different reviewed resolution dates', () => {
