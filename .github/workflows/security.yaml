@@ -4,10 +4,12 @@ name: Security
 # was clean when it merged does not stay clean: advisories are published against versions that
 # already shipped. Pull requests and pushes are checked by ci.yaml (the candidate's dependency
 # scan and the secret-scan job). Findings never fail this workflow; a scan that did not complete,
-# a verified secret, or a Slack post that Slack refused does.
+# a verified secret, a Slack post that Slack refused, or an alert with no security webhook to post
+# it to does.
 on:
   schedule:
-    - cron: '0 9 * * 1,4' # Mondays and Thursdays 09:00 UTC
+    # Off the top of the hour, when GitHub delays or drops scheduled runs.
+    - cron: '17 9 * * 1,4' # Mondays and Thursdays 09:17 UTC
   workflow_dispatch: {}
 
 permissions: {}
@@ -50,6 +52,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Writes the count through scripts/github-output.mjs.
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
       - name: Install the pinned gitleaks release after checking its checksum
         env:
           GITLEAKS_VERSION: '8.30.1'
@@ -76,8 +84,13 @@ jobs:
         id: count
         run: |
           sarif="$RUNNER_TEMP/gitleaks.sarif"
-          findings="$(jq '[.runs[] | (.results // []) | length] | add // 0' "$sarif")"
-          echo "findings=$findings" >> "$GITHUB_OUTPUT"
+          FINDINGS="$(jq '[.runs[] | (.results // []) | length] | add // 0' "$sarif")"
+          export FINDINGS
+          node --input-type=module <<'NODE'
+          import { appendGithubOutput } from './scripts/github-output.mjs';
+          const value = process.env.FINDINGS;
+          appendGithubOutput({ file: process.env.GITHUB_OUTPUT, name: 'findings', value });
+          NODE
       - name: Upload the report to code scanning
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
@@ -103,6 +116,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Writes the count through scripts/github-output.mjs and runs the verified-secrets notice.
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
       - name: Install the pinned TruffleHog release after checking its checksum
         env:
           TRUFFLEHOG_VERSION: '3.100.1'
@@ -129,20 +148,19 @@ jobs:
           findings="$RUNNER_TEMP/trufflehog.jsonl"
           "$RUNNER_TEMP/trufflehog/trufflehog" git "file://$GITHUB_WORKSPACE" \
             --results=verified --json --no-update > "$findings"
-          count="$(jq --slurp length "$findings")"
-          echo "verified=$count" >> "$GITHUB_OUTPUT"
-          if [ "$count" -gt 0 ]; then
+          VERIFIED="$(jq --slurp length "$findings")"
+          export VERIFIED
+          node --input-type=module <<'NODE'
+          import { appendGithubOutput } from './scripts/github-output.mjs';
+          const value = process.env.VERIFIED;
+          appendGithubOutput({ file: process.env.GITHUB_OUTPUT, name: 'verified', value });
+          NODE
+          if [ "$VERIFIED" -gt 0 ]; then
             jq --raw-output 'if .Redacted == "" then "(no redacted form)" else .Redacted end' \
               "$findings"
           else
             echo 'TruffleHog verified no secrets in this repository history.'
           fi
-      - name: Set up Node.js
-        if: ${{ steps.scan.outputs.verified > 0 }}
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '24.24.0'
-          package-manager-cache: false
       - name: Post the verified-secrets notice to Slack
         if: ${{ steps.scan.outputs.verified > 0 }}
         env:
@@ -150,8 +168,9 @@ jobs:
           LOCATIONS_FILE: ${{ runner.temp }}/trufflehog.jsonl
           SECURITY_SLACK_WEBHOOK_URL: ${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}
         run: node scripts/slack-notify.ts
+      # Runs even when the notice failed, so the log still says to rotate each secret.
       - name: Fail on verified secrets
-        if: ${{ steps.scan.outputs.verified > 0 }}
+        if: ${{ !cancelled() && steps.scan.outputs.verified > 0 }}
         env:
           VERIFIED: ${{ steps.scan.outputs.verified }}
         run: |
@@ -216,6 +235,8 @@ jobs:
         with:
           name: dependabot-queue
           path: ${{ runner.temp }}/dependabot
+      # The notifier's exit code is the job's: a refused post, invalid input, or an alert with
+      # SECURITY_SLACK_WEBHOOK_URL unset fails the run, so it never ends green unreported.
       - name: Post the weekly security notice to Slack
         env:
           SLACK_NOTICE: weekly

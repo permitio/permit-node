@@ -115,6 +115,7 @@ function matrixEvidence(status) {
 }
 
 const reusableScan = workflow('dependency-security.yaml');
+const candidateScan = workflow('release-candidate.yaml').jobs['dependency-security'];
 const auditNodes = reusableScan.jobs.audit.strategy.matrix.node;
 const security = workflow('security.yaml');
 const { notify } = security.jobs;
@@ -135,7 +136,7 @@ test('every action in the security workflows is pinned to a SHA with a version c
 });
 
 test('the security workflow runs on Mondays and Thursdays and on dispatch', () => {
-  expect(security.on.schedule).toEqual([{ cron: '0 9 * * 1,4' }]);
+  expect(security.on.schedule).toEqual([{ cron: '17 9 * * 1,4' }]);
   expect(security.on).toHaveProperty('workflow_dispatch');
 });
 
@@ -147,11 +148,19 @@ test('the reusable dependency scan has no schedule, no dispatch and no Slack job
   expect(text).not.toContain('SLACK');
 });
 
-test('the candidate release gate calls the scan without the scheduled findings policy', () => {
-  const call = workflow('release-candidate.yaml').jobs['dependency-security'];
-  expect(call.with).toStrictEqual({
+test('every caller of the reusable scan must state its findings policy', () => {
+  const input = reusableScan.on.workflow_call.inputs['fail-on-findings'];
+  expect(input.type).toBe('boolean');
+  expect(input.required).toBe(true);
+  expect(input).not.toHaveProperty('default');
+});
+
+test('the candidate release gate calls the scan with fail-on-findings: true', () => {
+  expect(candidateScan.uses).toBe('./.github/workflows/dependency-security.yaml');
+  expect(candidateScan.with).toStrictEqual({
     'artifact-name': 'release-candidate',
     'artifact-sha256': '${{ needs.build-candidate.outputs.sha256 }}',
+    'fail-on-findings': true,
   });
 });
 
@@ -178,14 +187,17 @@ test('the gate needs only the scans and takes the findings policy from its calle
   expect(enforce.env.FAIL_ON_FINDINGS).toBe('${{ inputs.fail-on-findings }}');
 });
 
-test('a gate with findings fails only when the caller asks for it', () => {
+test('findings fail the candidate gate and pass the scheduled one', () => {
   const enforce = step(reusableScan.jobs.gate, 'Enforce the scan outcome');
   const findings = matrixEvidence('FAIL');
-
-  const failing = runScanStep(enforce, { FAIL_ON_FINDINGS: 'true' }, findings);
-  expect(failing.result.status).toBe(1);
-  const reporting = runScanStep(enforce, { FAIL_ON_FINDINGS: 'false' }, findings);
-  expect(reporting.result.status, reporting.result.stderr).toBe(0);
+  for (const [caller, expected] of [
+    [candidateScan, 1],
+    [security.jobs['dependency-security'], 0],
+  ]) {
+    const policy = String(caller.with['fail-on-findings']);
+    const { result } = runScanStep(enforce, { FAIL_ON_FINDINGS: policy }, findings);
+    expect(result.status, `fail-on-findings: ${policy}\n${result.stderr}`).toBe(expected);
+  }
 });
 
 test('a clean scan passes the gate whichever findings policy is set', () => {
@@ -250,6 +262,13 @@ test('the notice runs the TypeScript notifier on Node 24.24.0 with each job resu
     DEPENDABOT_FILE: '${{ runner.temp }}/dependabot/dependabot.json',
     SECURITY_SLACK_WEBHOOK_URL: '${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}',
   });
+});
+
+test('a notifier that exits non-zero fails the run, as an alert with no webhook does', () => {
+  const post = step(notify, 'Post the weekly security notice to Slack');
+  expect(notify).not.toHaveProperty('continue-on-error');
+  expect(post).not.toHaveProperty('continue-on-error');
+  expect(post).not.toHaveProperty('if');
 });
 
 test('a missing scan report or Dependabot queue does not stop the notice from running', () => {

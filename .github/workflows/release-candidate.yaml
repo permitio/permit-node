@@ -379,6 +379,8 @@ jobs:
     with:
       artifact-name: release-candidate
       artifact-sha256: ${{ needs.build-candidate.outputs.sha256 }}
+      # Fixable HIGH and CRITICAL findings block the candidate.
+      fail-on-findings: true
 
   candidate-ready:
     name: SDK candidate gates

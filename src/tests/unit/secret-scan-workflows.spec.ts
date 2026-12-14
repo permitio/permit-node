@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -148,6 +149,25 @@ function stubScanner(runnerTemp: string, name: string): string {
 
 function recordedArgs(path: string): string[] {
   return readFileSync(path, 'utf8').trimEnd().split('\n');
+}
+
+// Steps that record a count import scripts/github-output.mjs from the checkout they run in.
+function checkoutOutputScript(cwd: string): void {
+  mkdirSync(join(cwd, 'scripts'));
+  copyFileSync(join(root, 'scripts/github-output.mjs'), join(cwd, 'scripts/github-output.mjs'));
+}
+
+// Reads the step outputs that appendGithubOutput wrote; any other line in the file fails the test.
+function stepOutputs(file: string): Record<string, string> {
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  const outputs: Record<string, string> = {};
+  let parsed = '';
+  for (const match of text.matchAll(/^([\w-]+)<<(ghadelimiter_[0-9a-f]{32})\n(.*)\n\2\n/gmu)) {
+    outputs[match[1] ?? ''] = match[3] ?? '';
+    parsed += match[0];
+  }
+  expect(parsed).toBe(text);
+  return outputs;
 }
 
 // root, base and head commits, so a depth-2 clone holds base and head but is still shallow.
@@ -374,7 +394,7 @@ test('the CI gitleaks release is the version the prek hook freezes', () => {
 
 test('the security scans run twice a week and on dispatch, never on code events', () => {
   expect(history.on).toStrictEqual({
-    schedule: [{ cron: '0 9 * * 1,4' }],
+    schedule: [{ cron: '17 9 * * 1,4' }],
     workflow_dispatch: {},
   });
 });
@@ -438,11 +458,12 @@ test('gitleaks reports the full history as SARIF without failing and uploads it'
 });
 
 test.each([
-  ['two results', { runs: [{ results: [{}, {}] }] }, 'findings=2\n'],
-  ['a run without results', { runs: [{ tool: {} }] }, 'findings=0\n'],
-  ['no runs', { runs: [] }, 'findings=0\n'],
+  ['two results', { runs: [{ results: [{}, {}] }] }, '2'],
+  ['a run without results', { runs: [{ tool: {} }] }, '0'],
+  ['no runs', { runs: [] }, '0'],
 ])('the gitleaks count reads the SARIF results of %s', (_label, sarif, expected) => {
   const runnerTemp = temporary('permit-secret-history-count-');
+  checkoutOutputScript(runnerTemp);
   writeFileSync(join(runnerTemp, 'gitleaks.sarif'), JSON.stringify(sarif));
   const githubOutput = join(runnerTemp, 'github-output');
   const result = runStep(history, countStep, {
@@ -451,7 +472,19 @@ test.each([
     env: { GITHUB_OUTPUT: githubOutput },
   });
   expect(result.status, result.stderr).toBe(0);
-  expect(readFileSync(githubOutput, 'utf8')).toBe(expected);
+  expect(stepOutputs(githubOutput)).toStrictEqual({ findings: expected });
+});
+
+test.each([
+  ['gitleaks', historyGitleaks, countStep],
+  ['trufflehog', historyTrufflehog, scanVerifiedStep],
+])('the %s job sets up Node 24.24.0 before it records its count', (_id, job, counter) => {
+  const setup = stepOf(job, 'Set up Node.js');
+  expect(setup.if).toBeUndefined();
+  expect(setup.uses).toBe('actions/setup-node@820762786026740c76f36085b0efc47a31fe5020');
+  expect(setup.with).toStrictEqual({ 'node-version': '24.24.0', 'package-manager-cache': false });
+  const steps = job.steps ?? [];
+  expect(steps.indexOf(setup)).toBeLessThan(steps.indexOf(counter));
 });
 
 // Fixture values that look nothing like keys, so no secret scanner flags this file.
@@ -477,6 +510,7 @@ const verifiedFindings = [
 
 function runTrufflehog(output: string, status = 0) {
   const runnerTemp = temporary('permit-trufflehog-');
+  checkoutOutputScript(runnerTemp);
   const args = stubScanner(runnerTemp, 'trufflehog');
   const findings = join(runnerTemp, 'stub-findings');
   writeFileSync(findings, output);
@@ -492,15 +526,14 @@ function runTrufflehog(output: string, status = 0) {
       STUB_STATUS: String(status),
     },
   });
-  const outputs = existsSync(githubOutput) ? readFileSync(githubOutput, 'utf8') : '';
-  return { result, args, workspace, outputs };
+  return { result, args, workspace, outputs: stepOutputs(githubOutput) };
 }
 
 test('verified TruffleHog findings are counted and print only the Redacted field', () => {
   const lines = verifiedFindings.map((finding) => JSON.stringify(finding)).join('\n');
   const { result, args, workspace, outputs } = runTrufflehog(`${lines}\n`);
   expect(result.status, result.stderr).toBe(0);
-  expect(outputs).toBe('verified=2\n');
+  expect(outputs).toStrictEqual({ verified: '2' });
   expect(result.stdout.trimEnd().split('\n')).toStrictEqual([
     'redacted-canary',
     '(no redacted form)',
@@ -517,7 +550,9 @@ test('verified TruffleHog findings are counted and print only the Redacted field
   ]);
 });
 
-test('the job fails on verified secrets only after the notice step', () => {
+const verifiedNotice = stepOf(historyTrufflehog, 'Post the verified-secrets notice to Slack');
+
+test('verified secrets fail the job after the notice, even when the notice failed', () => {
   const runnerTemp = temporary('permit-trufflehog-fail-');
   const result = runStep(history, failVerifiedStep, {
     cwd: runnerTemp,
@@ -526,20 +561,32 @@ test('the job fails on verified secrets only after the notice step', () => {
   });
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('TruffleHog verified 2 live secret(s)');
+  expect(result.stderr).toContain('Rotate each one');
 
-  const notice = stepOf(historyTrufflehog, 'Post the verified-secrets notice to Slack');
-  expect(notice.if).toBe('${{ steps.scan.outputs.verified > 0 }}');
-  expect(failVerifiedStep.if).toBe(notice.if);
-  expect(notice.env?.['SLACK_NOTICE']).toBe('verified-secrets');
-  expect(notice.env?.['LOCATIONS_FILE']).toBe('${{ runner.temp }}/trufflehog.jsonl');
+  expect(verifiedNotice.if).toBe('${{ steps.scan.outputs.verified > 0 }}');
+  expect(failVerifiedStep.if).toBe('${{ !cancelled() && steps.scan.outputs.verified > 0 }}');
   const steps = historyTrufflehog.steps ?? [];
-  expect(steps.indexOf(notice)).toBeLessThan(steps.indexOf(failVerifiedStep));
+  expect(steps.indexOf(verifiedNotice)).toBeLessThan(steps.indexOf(failVerifiedStep));
+});
+
+test('the verified-secrets notice uses the security webhook and no step uploads the scan', () => {
+  expect(verifiedNotice.run).toBe('node scripts/slack-notify.ts');
+  expect(verifiedNotice.env).toStrictEqual({
+    SLACK_NOTICE: 'verified-secrets',
+    LOCATIONS_FILE: '${{ runner.temp }}/trufflehog.jsonl',
+    SECURITY_SLACK_WEBHOOK_URL: '${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}',
+  });
+  // The JSON lines hold Raw and RawV2, so no action in this job may publish or cache them.
+  const actions = (historyTrufflehog.steps ?? []).flatMap((step) =>
+    step.uses ? [step.uses.replace(/@.*/u, '')] : [],
+  );
+  expect(actions).toStrictEqual(['actions/checkout', 'actions/setup-node']);
 });
 
 test('a TruffleHog run without verified findings passes and counts none', () => {
   const { result, outputs } = runTrufflehog('');
   expect(result.status, result.stderr).toBe(0);
-  expect(outputs).toBe('verified=0\n');
+  expect(outputs).toStrictEqual({ verified: '0' });
   expect(result.stdout).toContain('TruffleHog verified no secrets');
 });
 

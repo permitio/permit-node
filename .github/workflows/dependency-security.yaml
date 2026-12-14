@@ -1,8 +1,9 @@
 name: Dependency security
 
-# The reusable dependency scan. release-candidate.yaml calls it for the candidate archive and
-# security.yaml calls it for the scheduled scan. Scheduled runs pass fail-on-findings: false, so
-# findings reach Slack through security.yaml while a scan that did not complete still fails.
+# The reusable dependency scan. release-candidate.yaml calls it for the candidate archive with
+# fail-on-findings: true, so fixable HIGH and CRITICAL findings block the candidate. security.yaml
+# calls it for the scheduled scan with fail-on-findings: false, so findings reach Slack through
+# security.yaml while a scan that did not complete still fails.
 
 on:
   workflow_call:
@@ -13,11 +14,12 @@ on:
       artifact-sha256:
         type: string
         default: ''
+      # Required with no default, so every caller states its findings policy.
       fail-on-findings:
         description: >-
           Whether fixable HIGH and CRITICAL findings fail the gate. An INVALID scan always fails.
         type: boolean
-        default: true
+        required: true
 
 permissions:
   contents: read
