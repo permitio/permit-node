@@ -113,7 +113,7 @@ test('only the isolated deploy job holds Pages and OIDC rights for this run arti
   expect(permissions).toStrictEqual({});
   expect(jobs.build.permissions).toStrictEqual({ contents: 'read' });
   expect(jobs.deploy.permissions).toStrictEqual({ pages: 'write', 'id-token': 'write' });
-  expect(jobs['notify-slack'].permissions).toStrictEqual({});
+  expect(jobs['notify-slack'].permissions).toStrictEqual({ contents: 'read' });
   const writers = Object.entries(jobs)
     .filter(([, job]) => Object.values(job.permissions ?? {}).includes('write'))
     .map(([id]) => id);

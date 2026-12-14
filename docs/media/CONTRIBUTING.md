@@ -169,13 +169,21 @@ limitations in the PR. Check [AGENTS.md][rules] for repository development rules
 
 Two repository secrets post to Slack, both through `scripts/slack-notify.ts`:
 
-- `SLACK_WEBHOOK_URL` posts to the R&D channel: a release (`node_sdk_publish.yaml`), a reference
-  deploy (`reference-pages.yaml`), a failed `CI` run on `main`, and API contract drift
-  (`api-contract-drift.yaml`).
-- `SECURITY_SLACK_WEBHOOK_URL` posts to the security channel: the weekly security scan and
-  verified secrets.
+- `SLACK_WEBHOOK_URL` posts one line to the R&D channel for each release
+  (`node_sdk_publish.yaml`), each reference deploy (`reference-pages.yaml`), a failed `CI` run on
+  `main`, and API contract drift (`api-contract-drift.yaml`). When it is not set, the run logs a
+  notice and posts nothing.
+- `SECURITY_SLACK_WEBHOOK_URL` posts to the security channel after the Monday and Thursday
+  security scan (`security.yaml`):
+  - an alert for a HIGH or CRITICAL advisory or a verified secret;
+  - a notice for anything else to look at: a MODERATE, LOW or UNKNOWN advisory, a gitleaks
+    finding, an open Dependabot pull request, or a scan that did not complete;
+  - no message when every scan completed with nothing to report. The run logs a notice instead.
 
-When a secret is not set, the notifier logs a notice and posts nothing.
+  TruffleHog also posts each verified secret's detector, file, line and commit, never the secret.
+  When `SECURITY_SLACK_WEBHOOK_URL` is not set, an alert fails the run with an error that names
+  the secret, and a notice leaves a warning. The verified-secrets message is skipped, and the
+  TruffleHog job still fails on the secret.
 
 ## Dependency security
 
@@ -220,11 +228,11 @@ lowest tree's overrides are retained. Do not add ignored advisory IDs, dependenc
 scanner suppression files to the repository.
 
 CI requires these checks on Node 22.13 and 24.0. `security.yaml` runs the same scan on Monday and
-Thursday at 09:00 UTC and on manual dispatch. It publishes the reports as downloadable evidence and
-does not fail on findings: one Slack message to `SECURITY_SLACK_WEBHOOK_URL` lists them. The run
-fails when a scan did not complete (INVALID), and when Slack rejects the message. With the secret
-unset the message is skipped and the run logs a notice. PR and release runs fail on fixable
-HIGH/CRITICAL findings directly.
+Thursday at 09:17 UTC and on manual dispatch. It publishes the reports as downloadable evidence and
+does not fail on findings: one Slack message to `SECURITY_SLACK_WEBHOOK_URL` lists them, as the
+Slack notifications section above describes. The run fails when a scan did not complete
+(INVALID), when Slack rejects the message, and when an alert finds the secret not set. PR and
+release runs fail on fixable HIGH/CRITICAL findings directly.
 The shared candidate security jobs scan the same versioned archive as the packed consumer jobs.
 Failed, skipped, cancelled or missing candidate gates prevent the publisher from running.
 npm Trusted Publishing requires Node >=22.14.0 and npm >=11.5.1; the release job validates
@@ -276,8 +284,9 @@ and reporting success.
 
 The Monday and Thursday security scan (`security.yaml`, also run by manual dispatch) uploads a
 redacted gitleaks SARIF report of every branch and tag to code scanning without failing. TruffleHog
-fails the run only when it verifies a live secret; the Slack message names each one's file, line and
-commit and gives only its redacted value. TruffleHog verifies a candidate by signing in with it.
+fails the run only when it verifies a live secret. The run log prints only each secret's redacted
+form, and the Slack alert names its detector, file, line and commit, never the secret. TruffleHog
+verifies a candidate by signing in with it.
 Both scanners and the CI secret scan run release binaries pinned by version and SHA-256, which
 Dependabot does not update: change a version and its checksum together, and keep the CI gitleaks
 version equal to the frozen prek hook.

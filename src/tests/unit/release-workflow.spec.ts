@@ -814,27 +814,32 @@ test('a candidate that failed before producing a version names the release tag',
   expect(fields).toMatchObject({
     subject: 'release v3.0.0',
     result: 'failure',
-    details: 'the candidate job did not succeed',
+    details: 'the candidate job did not succeed: candidate failure, publish skipped',
   });
 });
 
-const publishedDetails = 'npm dist-tag latest, https://www.npmjs.com/package/permitio/v/3.0.0';
-
 test.each([
-  ['success', 'failure', 'failure', 'the publish job did not succeed'],
-  ['success', 'skipped', 'failure', 'the publish job did not succeed'],
-  ['failure', 'skipped', 'failure', 'the candidate job did not succeed'],
-  ['cancelled', 'skipped', 'failure', 'the candidate job did not succeed'],
-  ['success', 'success', 'success', publishedDetails],
-])('candidate %s and publish %s give result %s', (candidate, publish, result, details) => {
-  expect(
-    runNotifyStep(notifyRelease(), {
-      ...publishedRelease,
-      CANDIDATE_RESULT: candidate,
-      PUBLISH_RESULT: publish,
-    }),
-  ).toMatchObject({ subject: 'release 3.0.0', result, details });
-});
+  ['success', 'failure', 'publish'],
+  ['success', 'skipped', 'publish'],
+  ['success', 'cancelled', 'publish'],
+  ['failure', 'skipped', 'candidate'],
+  ['cancelled', 'skipped', 'candidate'],
+])(
+  'candidate %s and publish %s fail the release and name the %s job',
+  (candidate, publish, job) => {
+    expect(
+      runNotifyStep(notifyRelease(), {
+        ...publishedRelease,
+        CANDIDATE_RESULT: candidate,
+        PUBLISH_RESULT: publish,
+      }),
+    ).toMatchObject({
+      subject: 'release 3.0.0',
+      result: 'failure',
+      details: `the ${job} job did not succeed: candidate ${candidate}, publish ${publish}`,
+    });
+  },
+);
 
 test('only the release notification job reads the Slack webhook secret', () => {
   const workflow = readFileSync(join(root, '.github/workflows/node_sdk_publish.yaml'), 'utf8');
@@ -847,7 +852,20 @@ test('only the release notification job reads the Slack webhook secret', () => {
   expect(jobs['notify-slack'].if).toBe(
     "${{ !cancelled() && github.repository == 'permitio/permit-node' }}",
   );
-  expect(jobs['notify-slack'].permissions).toStrictEqual({});
+});
+
+test('the publish job accepts a tagged main commit that main has moved past', () => {
+  expect(
+    workflowStep(
+      'node_sdk_publish.yaml',
+      'publish_node_sdk',
+      "Require the tagged commit's CI check to have passed",
+    ),
+  ).toStrictEqual({
+    name: "Require the tagged commit's CI check to have passed",
+    env: { GITHUB_TOKEN: '${{ github.token }}' },
+    run: 'node scripts/check-commit-ci.mjs',
+  });
 });
 
 test('the release job publishes the dist-tag its notice reads', () => {
@@ -889,22 +907,56 @@ type StepRecord = {
   name?: string;
   uses?: string;
   with?: Record<string, unknown>;
+  env?: Record<string, string>;
   run?: string;
 };
 
-test.each([
-  ['node_sdk_publish.yaml', 'Post the release result'],
-  ['reference-pages.yaml', 'Post the reference publication result'],
-])('%s notifies from a checkout without credentials on Node 24.24.0', (file, stepName) => {
-  const { jobs } = parse(readFileSync(join(root, '.github/workflows', file), 'utf8'));
-  const steps: StepRecord[] = jobs['notify-slack'].steps;
-  const checkout = steps.findIndex((step) => step.uses?.startsWith('actions/checkout@'));
-  const setup = steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
-  const notify = steps.findIndex((step) => step.name === stepName);
+type JobRecord = {
+  permissions?: Record<string, string>;
+  env?: Record<string, string>;
+  steps: StepRecord[];
+};
 
-  expect(steps[checkout]?.with?.['persist-credentials']).toBe(false);
-  expect(steps[setup]?.with?.['node-version']).toBe('24.24.0');
-  expect(checkout).toBeLessThan(setup);
-  expect(setup).toBeLessThan(notify);
-  expect(steps[notify]?.run).toContain('node scripts/slack-notify.ts');
-});
+const notifyJobs: [file: string, jobId: string, stepName: string][] = [
+  ['node_sdk_publish.yaml', 'notify-slack', 'Post the release result'],
+  ['reference-pages.yaml', 'notify-slack', 'Post the reference publication result'],
+  ['api-contract-drift.yaml', 'notify-failure', 'Post the contract drift failure'],
+];
+
+function notifyJob(file: string, jobId: string): JobRecord {
+  const { jobs } = parse(readFileSync(join(root, '.github/workflows', file), 'utf8'));
+  return jobs[jobId];
+}
+
+test.each(notifyJobs)(
+  '%s %s notifies from a read-only checkout without credentials on Node 24.24.0',
+  (file, jobId, stepName) => {
+    const { permissions, steps } = notifyJob(file, jobId);
+    const checkout = steps.findIndex((step) => step.uses?.startsWith('actions/checkout@'));
+    const setup = steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
+    const notify = steps.findIndex((step) => step.name === stepName);
+
+    expect(permissions).toStrictEqual({ contents: 'read' });
+    expect(steps[checkout]?.with?.['persist-credentials']).toBe(false);
+    expect(steps[setup]?.with?.['node-version']).toBe('24.24.0');
+    expect(checkout).toBeLessThan(setup);
+    expect(setup).toBeLessThan(notify);
+    expect(steps[notify]?.run).toContain('node scripts/slack-notify.ts');
+  },
+);
+
+test.each(notifyJobs)(
+  '%s %s gives the Slack webhook only to its post step',
+  (file, jobId, stepName) => {
+    const job = notifyJob(file, jobId);
+    const readers = job.steps
+      .filter((step) => JSON.stringify(step).includes('secrets.SLACK_WEBHOOK_URL'))
+      .map((step) => step.name);
+
+    expect(JSON.stringify(job.env ?? {})).not.toContain('SLACK_WEBHOOK_URL');
+    expect(readers).toStrictEqual([stepName]);
+    expect(job.steps.find((step) => step.name === stepName)?.env?.['SLACK_WEBHOOK_URL']).toBe(
+      '${{ secrets.SLACK_WEBHOOK_URL }}',
+    );
+  },
+);

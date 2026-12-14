@@ -70,9 +70,8 @@ jobs:
     if: ${{ !cancelled() && needs.published-contracts.result == 'failure' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,6 +85,7 @@ jobs:
       - name: Post the contract drift failure
         env:
           SLACK_NOTICE: rnd
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           SUBJECT: API contract drift
           RESULT: failure
           DETAILS: Published contracts changed or could not be inspected

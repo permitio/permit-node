@@ -328,6 +328,13 @@ test('the CI failure notice goes to the R&D channel through the TypeScript notif
   });
 });
 
+test('the CI aggregate checks out the notifier with only the workflow contents: read', () => {
+  expect(workflow('ci.yaml').permissions).toStrictEqual({ contents: 'read' });
+  expect(aggregate.permissions).toBeUndefined();
+  expect(aggregate.steps[0].uses).toMatch(/^actions\/checkout@[\da-f]{40}$/u);
+  expect(aggregate.steps[0].with['persist-credentials']).toBe(false);
+});
+
 test('drift sends a failure notice only when the published-contracts job fails', () => {
   const drift = workflow('api-contract-drift.yaml');
   const failureJob = drift.jobs['notify-failure'];
@@ -337,10 +344,11 @@ test('drift sends a failure notice only when the published-contracts job fails',
   expect(failureJob.if).toBe(
     "${{ !cancelled() && needs.published-contracts.result == 'failure' }}",
   );
-  expect(failureJob.env.SLACK_WEBHOOK_URL).toBe('${{ secrets.SLACK_WEBHOOK_URL }}');
+  expect(failureJob.env).toBeUndefined();
   expect(post.run).toBe('node scripts/slack-notify.ts');
   expect(post.env).toStrictEqual({
     SLACK_NOTICE: 'rnd',
+    SLACK_WEBHOOK_URL: '${{ secrets.SLACK_WEBHOOK_URL }}',
     SUBJECT: 'API contract drift',
     RESULT: 'failure',
     DETAILS: 'Published contracts changed or could not be inspected',

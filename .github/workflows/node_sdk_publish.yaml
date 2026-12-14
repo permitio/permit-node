@@ -18,16 +18,17 @@ defaults:
 
 jobs:
   # Posts one R&D line for every release outcome, including blocked and failed runs. It holds no
-  # OIDC, attestation or contents rights, and only this job reads the Slack webhook.
+  # OIDC or attestation rights, only contents: read to check out the notifier, and only its post
+  # step reads the Slack webhook.
   notify-slack:
     name: Post release result to Slack
     needs: [candidate, publish_node_sdk]
     if: ${{ !cancelled() && github.repository == 'permitio/permit-node' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
     env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
       RELEASE_TAG: ${{ github.event.release.tag_name }}
       RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
       CANDIDATE_RESULT: ${{ needs.candidate.result }}
@@ -46,6 +47,7 @@ jobs:
       - name: Post the release result
         env:
           SLACK_NOTICE: rnd
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: |
           # A candidate that failed before producing a version leaves it empty, so the tag names it.
           version=${RELEASE_VERSION:-$RELEASE_TAG}
@@ -60,7 +62,8 @@ jobs:
               failed=publish
             fi
             export RESULT=failure
-            export DETAILS="the $failed job did not succeed"
+            export DETAILS="the $failed job did not succeed: candidate $CANDIDATE_RESULT,"
+            DETAILS+=" publish $PUBLISH_RESULT"
           fi
           node scripts/slack-notify.ts
 
