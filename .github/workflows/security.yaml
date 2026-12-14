@@ -2,9 +2,9 @@ name: Security
 
 # The scheduled security scans of the default branch and their one Slack notice. A lockfile that
 # was clean when it merged does not stay clean: advisories are published against versions that
-# already shipped. Pull requests and pushes are checked by ci.yaml (the audit and secret-scan
-# jobs). Findings never fail this workflow; a scan that did not complete, a verified secret, or a
-# Slack post that Slack refused does.
+# already shipped. Pull requests and pushes are checked by ci.yaml (the candidate's dependency
+# scan and the secret-scan job). Findings never fail this workflow; a scan that did not complete,
+# a verified secret, or a Slack post that Slack refused does.
 on:
   schedule:
     - cron: '0 9 * * 1,4' # Mondays and Thursdays 09:00 UTC

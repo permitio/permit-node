@@ -23,9 +23,9 @@ permissions:
   contents: read
 
 env:
-  # The Node versions of jobs.audit.strategy.matrix.node; a test keeps the two lists equal. The
-  # report and the gate name each version's scan directories, so a leg that wrote no report is
-  # INVALID instead of being left out by a glob.
+  # The Node versions of jobs.audit.strategy.matrix.node; a test keeps this list and the one in
+  # security.yaml equal to the matrix. The gate and security.yaml's notice name each version's
+  # scan directories, so a leg that wrote no report is INVALID instead of being left out by a glob.
   SCANNED_NODE_VERSIONS: 22.13.0 24.0.0
 
 defaults:
@@ -63,7 +63,8 @@ jobs:
           version: v0.74.0
           cache: false
       - name: Audit before installing dependencies
-        # The gate job decides the outcome: a finding is reported, and an incomplete scan fails it.
+        # With fail-on-findings false the step goes on and the gate job decides: a finding is
+        # reported, and an incomplete scan fails it.
         continue-on-error: ${{ !inputs.fail-on-findings }}
         run: node scripts/audit-dependencies.mjs --locked-only --out security-preinstall
       - name: Install dependencies
