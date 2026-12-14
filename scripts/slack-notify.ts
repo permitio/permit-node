@@ -14,9 +14,10 @@
  * GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SHA and GITHUB_REF_NAME come
  * from the runner.
  *
- * Each run prints one ::notice:: or ::error:: line and exits 0 when it posted, had nothing to
- * post, or found no webhook; 1 when Slack refused the post or the webhook is not a Slack
- * webhook URL; 2 when an input is missing or invalid. The webhook is never printed.
+ * Each run prints one ::notice::, ::warning:: or ::error:: line. It exits 0 when it posted, had
+ * nothing to post, or found no webhook; 1 when Slack refused the post, the webhook is not a Slack
+ * webhook URL, or a weekly ALERT found no webhook; 2 when an input is missing or invalid. A weekly
+ * NOTICE that finds no webhook leaves a warning. The webhook is never printed.
  */
 
 import {
@@ -34,6 +35,7 @@ import {
   assess,
   buildVerifiedSecretsPayload,
   buildWeeklyPayload,
+  type Level,
   readSecretLocations,
   readWeeklyRun,
 } from '#scripts/slack/security.ts';
@@ -56,19 +58,35 @@ const NOTICES: Readonly<Record<Notice, { readonly secret: string; readonly label
   rnd: { secret: 'SLACK_WEBHOOK_URL', label: 'R&D notice' },
 };
 
-/** What to post, or why nothing is posted. */
+type AnnotationKind = 'notice' | 'warning' | 'error';
+
+/** How a run that finds no webhook ends: its log line's kind and its exit code. */
+interface Unposted {
+  readonly kind: AnnotationKind;
+  readonly code: 0 | 1;
+}
+
+const SKIPPED: Unposted = { kind: 'notice', code: 0 };
+
+/** An ALERT fails the run, so a missing secret cannot make a real alert disappear. */
+const WEEKLY_UNPOSTED: Readonly<Record<Exclude<Level, 'NOTHING'>, Unposted>> = {
+  ALERT: { kind: 'error', code: 1 },
+  NOTICE: { kind: 'warning', code: 0 },
+};
+
+/** What to post and how the run ends with no webhook, or why nothing is posted. */
 type Built =
-  | { readonly payload: SlackPayload; readonly posted: string }
+  | { readonly payload: SlackPayload; readonly posted: string; readonly unposted: Unposted }
   | { readonly nothing: string };
 
 /**
  * A workflow command, with the characters that would end it escaped.
  *
- * @param kind - notice or error.
+ * @param kind - notice, warning or error.
  * @param message - What happened.
  * @returns For example `::notice::Posted the R&D notice to Slack.`
  */
-function annotation(kind: 'notice' | 'error', message: string): string {
+function annotation(kind: AnnotationKind, message: string): string {
   const data = message.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
   return `::${kind}::${data}`;
 }
@@ -85,21 +103,27 @@ async function build(notice: Notice, io: Io): Promise<Built> {
   const context = runContext(io.env);
   const { label } = NOTICES[notice];
   if (notice === 'rnd') {
-    return { payload: buildRndPayload(context, readRndNotice(io.env)), posted: label };
+    const payload = buildRndPayload(context, readRndNotice(io.env));
+    return { payload, posted: label, unposted: SKIPPED };
   }
   if (notice === 'verified-secrets') {
     const locations = await readSecretLocations(io.env);
     if (locations.length === 0) {
       return { nothing: 'TruffleHog verified no secret, so no Slack message was posted.' };
     }
-    return { payload: buildVerifiedSecretsPayload(context, locations), posted: label };
+    const payload = buildVerifiedSecretsPayload(context, locations);
+    return { payload, posted: label, unposted: SKIPPED };
   }
   const run = await readWeeklyRun(io.env, context, io.now());
   const { level } = assess(run);
   if (level === 'NOTHING') {
     return { nothing: 'Nothing to report; no Slack message was posted.' };
   }
-  return { payload: buildWeeklyPayload(run), posted: `${label} (${level})` };
+  return {
+    payload: buildWeeklyPayload(run),
+    posted: `${label} (${level})`,
+    unposted: WEEKLY_UNPOSTED[level],
+  };
 }
 
 async function send(notice: Notice, built: Built, io: Io): Promise<number> {
@@ -110,8 +134,9 @@ async function send(notice: Notice, built: Built, io: Io): Promise<number> {
   const { secret, label } = NOTICES[notice];
   const raw = io.env[secret]?.trim() ?? '';
   if (raw === '') {
-    io.log(annotation('notice', `${secret} is not set, so the ${label} was not posted.`));
-    return 0;
+    const { kind, code } = built.unposted;
+    io.log(annotation(kind, `${secret} is not set, so the ${built.posted} was not posted.`));
+    return code;
   }
   const webhook = parseWebhookUrl(raw);
   if (webhook === null) {
@@ -133,7 +158,8 @@ async function send(notice: Notice, built: Built, io: Io): Promise<number> {
  * Builds the notice SLACK_NOTICE names and posts it.
  *
  * @param io - The environment, fetch, sleep, clock and log to use.
- * @returns The exit code: 0 posted, nothing to post or no webhook; 1 not posted; 2 bad input.
+ * @returns The exit code: 0 posted, nothing to post or no webhook; 1 not posted, or a weekly
+ *   ALERT with no webhook; 2 bad input.
  */
 export async function main(io: Io): Promise<number> {
   let label = 'Slack notice';

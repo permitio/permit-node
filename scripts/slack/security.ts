@@ -537,7 +537,8 @@ interface AuditFacts {
   readonly status: ScanStatus;
   readonly severe: readonly LaneFinding[];
   readonly other: readonly LaneFinding[];
-  readonly lanes: number;
+  /** Lanes that are not INVALID: only they can show that nothing was found. */
+  readonly completedLanes: number;
   readonly notCompleted: number;
   readonly invalidLanes: number;
   readonly complete: boolean;
@@ -558,7 +559,7 @@ function auditFacts(audit: WeeklyRun['audit']): AuditFacts {
     status,
     severe: findings.filter(({ finding }) => isSevere(finding)),
     other: findings.filter(({ finding }) => !isSevere(finding)),
-    lanes: lanes.length,
+    completedLanes: lanes.length - invalidLanes,
     notCompleted,
     invalidLanes,
     complete: status !== 'INVALID' && audit.result === 'success' && audit.reports.length > 0,
@@ -639,13 +640,6 @@ export function assess(run: WeeklyRun): Assessment {
 // ---------------------------------------------------------------------------
 // The weekly message
 
-const RESULT_ICON: Readonly<Record<JobResult, string>> = {
-  success: ':white_check_mark:',
-  failure: ':x:',
-  cancelled: ':warning:',
-  skipped: ':warning:',
-};
-
 function auditIcon(audit: AuditFacts): string {
   if (audit.severe.length > 0) {
     return ':rotating_light:';
@@ -666,8 +660,8 @@ function auditField(run: WeeklyRun, audit: AuditFacts): string {
     const packages = plural(packageCount(audit.other), 'package', 'packages');
     sentences.push(`Advisories below HIGH in ${packages}.`);
   }
-  if (audit.severe.length === 0 && audit.other.length === 0 && audit.lanes > 0) {
-    sentences.push(`No findings in ${plural(audit.lanes, 'lane', 'lanes')}.`);
+  if (audit.severe.length === 0 && audit.other.length === 0 && audit.completedLanes > 0) {
+    sentences.push(`No findings in ${plural(audit.completedLanes, 'lane', 'lanes')}.`);
   }
   if (audit.notCompleted > 0) {
     const total = run.audit.reports.length;
@@ -687,8 +681,9 @@ function trufflehogField(trufflehog: WeeklyRun['trufflehog']): string {
   if (verified !== null && verified > 0) {
     return (
       `:rotating_light: ${plural(verified, 'secret', 'secrets')} in the history still ` +
-      `${verified === 1 ? 'works' : 'work'}. Where each one is goes to this channel in its own ` +
-      'message, never to the public log. Revoke each one where it was issued.'
+      `${verified === 1 ? 'works' : 'work'}. Where each one is was posted to this channel in ` +
+      "its own message, never to the public log; the run's log says if that post failed. " +
+      'Revoke each one where it was issued.'
     );
   }
   if (verified === null) {
@@ -717,7 +712,7 @@ function trufflehogField(trufflehog: WeeklyRun['trufflehog']): string {
 function gitleaksField(gitleaks: WeeklyRun['gitleaks']): string {
   const { result, findings } = gitleaks;
   if (findings === null) {
-    return `${RESULT_ICON[result]} Not counted (job ${result}): the history was not scanned.`;
+    return `:warning: Not counted (job ${result}): the history was not scanned.`;
   }
   if (result !== 'success') {
     const found = findings === 0 ? 'No finding' : plural(findings, 'finding', 'findings');

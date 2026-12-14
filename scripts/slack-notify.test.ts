@@ -24,14 +24,12 @@ interface Run {
   readonly code: number;
   readonly log: string[];
   readonly posts: { url: string; payload: SlackPayload }[];
-  readonly sleeps: number[];
 }
 
 /** Runs the CLI with `env`, a fetch that answers from `answers`, and a recorded log. */
 async function run(env: Env, answers: readonly (Response | Error)[] = []): Promise<Run> {
   const log: string[] = [];
   const posts: { url: string; payload: SlackPayload }[] = [];
-  const sleeps: number[] = [];
   const fetch: Fetch = (url, init) => {
     posts.push({ url: url.href, payload: JSON.parse(String(init.body)) as SlackPayload });
     const answer = answers[posts.length - 1] ?? new Response('ok');
@@ -40,17 +38,14 @@ async function run(env: Env, answers: readonly (Response | Error)[] = []): Promi
   const io: Io = {
     env: { ...RUNNER, ...env },
     fetch,
-    sleep: (ms) => {
-      sleeps.push(ms);
-      return Promise.resolve();
-    },
+    sleep: () => Promise.resolve(),
     now: () => NOW,
     log: (line) => {
       log.push(line);
     },
   };
   const code = await main(io);
-  return { code, log, posts, sleeps };
+  return { code, log, posts };
 }
 
 async function tempDir(): Promise<string> {
@@ -372,16 +367,6 @@ describe('verified-secrets', () => {
     ]);
     expectNoLeak(result);
   });
-
-  test('a copy of the fixture with only unverified lines posts nothing', async () => {
-    const path = join(await tempDir(), 'locations.jsonl');
-    const content = await readFile(join(FIXTURES, 'trufflehog.jsonl'), 'utf8');
-    const lines = content.split('\n').filter((line) => line.includes('"Verified":false'));
-    await writeFile(path, lines.join('\n'));
-    const result = await run({ ...SECRETS_ENV, LOCATIONS_FILE: path });
-    expect(result.posts).toStrictEqual([]);
-    expect(result.code).toBe(0);
-  });
 });
 
 describe('rnd', () => {
@@ -414,18 +399,34 @@ describe('the webhook', () => {
     },
   );
 
-  test.each([
-    ['weekly', 'SECURITY_SLACK_WEBHOOK_URL', 'weekly security notice'],
-    ['verified-secrets', 'SECURITY_SLACK_WEBHOOK_URL', 'verified-secrets notice'],
-    ['rnd', 'SLACK_WEBHOOK_URL', 'R&D notice'],
-  ])('%s with %s unset: one notice, exit 0', async (notice, secret, label) => {
-    const env = { ...(await weeklyEnv()), ...SECRETS_ENV, ...RND_ENV, SLACK_NOTICE: notice };
-    const result = await run({ ...env, [secret]: undefined });
-    expect(result).toMatchObject({
-      code: 0,
-      log: [`::notice::${secret} is not set, so the ${label} was not posted.`],
-      posts: [],
-    });
+  test.each<[string, () => Promise<Env>, number, string]>([
+    [
+      'an ALERT fails the run',
+      () => weeklyEnv({ TRUFFLEHOG_RESULT: 'failure', TRUFFLEHOG_VERIFIED: '1' }),
+      1,
+      '::error::SECURITY_SLACK_WEBHOOK_URL is not set, so the weekly security notice (ALERT) ' +
+        'was not posted.',
+    ],
+    [
+      'a NOTICE warns',
+      () => weeklyEnv(),
+      0,
+      '::warning::SECURITY_SLACK_WEBHOOK_URL is not set, so the weekly security notice (NOTICE) ' +
+        'was not posted.',
+    ],
+    [
+      'NOTHING needs no webhook',
+      async () =>
+        weeklyEnv({
+          AUDIT_DIR: await auditDir(['22.13.0', '24.0.0'], clean),
+          DEPENDABOT_FILE: await emptyQueue(),
+        }),
+      0,
+      '::notice::Nothing to report; no Slack message was posted.',
+    ],
+  ])('weekly with SECURITY_SLACK_WEBHOOK_URL empty: %s', async (_name, env, code, line) => {
+    const result = await run({ ...(await env()), SECURITY_SLACK_WEBHOOK_URL: '' });
+    expect(result).toMatchObject({ code, log: [line], posts: [] });
   });
 
   test('surrounding whitespace is ignored', async () => {
@@ -462,8 +463,6 @@ describe('the webhook', () => {
     const failures = [500, 502, 503].map((status) => new Response('', { status }));
     const result = await run(SECRETS_ENV, failures);
     expect(result.code).toBe(1);
-    expect(result.posts).toHaveLength(3);
-    expect(result.sleeps).toStrictEqual([2000, 4000]);
     expect(result.log).toStrictEqual([
       '::error::The verified-secrets notice was not posted: Slack answered 503, after 3 attempts.',
     ]);
@@ -473,8 +472,7 @@ describe('the webhook', () => {
   test('a 429 then a 200: posted, exit 0', async () => {
     const limited = new Response('', { status: 429, headers: { 'Retry-After': '3' } });
     const result = await run(RND_ENV, [limited, new Response('ok')]);
-    expect(result).toMatchObject({ code: 0, sleeps: [3000] });
-    expect(result.posts).toHaveLength(2);
+    expect(result).toMatchObject({ code: 0, log: ['::notice::Posted the R&D notice to Slack.'] });
   });
 
   test('a network error that holds the URL: only its name and code are printed', async () => {

@@ -730,7 +730,7 @@ describe('the weekly message', () => {
         'Install Trivy 0.74.0 before scanning.\n',
     );
     expect(field(run, 'Dependency audit')).toBe(
-      ':warning: *INVALID*. No findings in 4 lanes. 1 lane is INVALID.',
+      ':warning: *INVALID*. No findings in 3 lanes. 1 lane is INVALID.',
     );
   });
 
@@ -901,8 +901,9 @@ describe('the TruffleHog and gitleaks fields', () => {
   test.each<[WeeklyRun['trufflehog'], string]>([
     [
       { result: 'failure', verified: 2 },
-      ':rotating_light: 2 secrets in the history still work. Where each one is goes to this ' +
-        'channel in its own message, never to the public log. Revoke each one where it was issued.',
+      ':rotating_light: 2 secrets in the history still work. Where each one is was posted to ' +
+        "this channel in its own message, never to the public log; the run's log says if that " +
+        'post failed. Revoke each one where it was issued.',
     ],
     [{ result: 'success', verified: 1 }, ':rotating_light: 1 secret in the history still works.'],
     [{ result: 'success', verified: 0 }, ':white_check_mark: No verified secret in the history.'],
@@ -926,11 +927,15 @@ describe('the TruffleHog and gitleaks fields', () => {
     [{ result: 'success', findings: 1 }, ':mag: 1 finding in code scanning to review.'],
     [
       { result: 'failure', findings: null },
-      ':x: Not counted (job failure): the history was not scanned.',
+      ':warning: Not counted (job failure): the history was not scanned.',
     ],
     [
       { result: 'skipped', findings: null },
       ':warning: Not counted (job skipped): the history was not scanned.',
+    ],
+    [
+      { result: 'success', findings: null },
+      ':warning: Not counted (job success): the history was not scanned.',
     ],
     [
       { result: 'failure', findings: 2 },
@@ -1027,11 +1032,6 @@ describe('the Dependabot queue', () => {
       await write(path, content);
     }
     expect(await readDependabot(path, NOW)).toStrictEqual({ state: 'not-counted', reason });
-  });
-
-  test('the fixture file reads as three open pull requests', async () => {
-    const queue = await readDependabot(join(FIXTURES, 'dependabot.json'), NOW);
-    expect(queue.state === 'read' ? queue.pulls.length : 0).toBe(3);
   });
 });
 

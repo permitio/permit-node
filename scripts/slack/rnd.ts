@@ -66,18 +66,20 @@ export function readRndNotice(env: Env): RndNotice {
 /**
  * Plain text made inert in Slack mrkdwn, with each bare https URL in it made a link. The text is
  * kept on one line, cut at 500 characters, and a final period is dropped so the notice can end
- * the sentence itself.
+ * the sentence itself. A URL that runs into the cut stays text, since its end is lost.
  *
  * @param details - Untrusted plain text.
  * @returns The escaped text with its links.
  */
 export function linkifyDetails(details: string): string {
-  const visible = cut(visibleText(details).replace(/\.$/u, ''), DETAILS_MAX_CHARS);
+  const whole = visibleText(details).replace(/\.$/u, '');
+  const visible = cut(whole, DETAILS_MAX_CHARS);
   const parts: string[] = [];
   let done = 0;
   for (const match of visible.matchAll(HTTPS_URL)) {
+    const runsIntoCut = visible !== whole && match.index + match[0].length === visible.length;
     const raw = match[0].replace(TRAILING_PUNCTUATION, '');
-    const url = parseHttps(raw);
+    const url = runsIntoCut ? null : parseHttps(raw);
     if (url !== null) {
       parts.push(escapeInline(visible.slice(done, match.index)), slackLink(url, escapeInline(raw)));
       done = match.index + raw.length;

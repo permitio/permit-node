@@ -177,4 +177,13 @@ describe('linkifyDetails', () => {
     expect(linkifyDetails('y'.repeat(600))).toBe(`${'y'.repeat(500)}…`);
     expect(linkifyDetails('')).toBe('');
   });
+
+  test('a URL that runs into the cut stays text: its end is lost', () => {
+    const lead = 'x'.repeat(480);
+    const url = `https://a.example/${'p'.repeat(40)}`;
+    expect(linkifyDetails(`${lead} ${url}`)).toBe(`${lead} https://a.example/p…`);
+    expect(linkifyDetails(`https://a.example/ok ${'y'.repeat(600)}`)).toBe(
+      `<https://a.example/ok|https://a.example/ok> ${'y'.repeat(479)}…`,
+    );
+  });
 });
