@@ -68,10 +68,25 @@ jobs:
     name: Notify Slack of contract drift
     needs: published-contracts
     if: ${{ !cancelled() && needs.published-contracts.result == 'failure' }}
-    uses: ./.github/workflows/notify-slack.yaml # zizmor: ignore[self-repository]
-    with:
-      subject: permit-node API contract drift
-      status: fail
-      summary: Published contracts changed or could not be inspected.
-    secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    env:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Post the contract drift failure
+        env:
+          SLACK_NOTICE: rnd
+          SUBJECT: API contract drift
+          RESULT: failure
+          DETAILS: Published contracts changed or could not be inspected
+        run: node scripts/slack-notify.ts

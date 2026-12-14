@@ -128,7 +128,7 @@ jobs:
         with:
           artifact_name: ${{ needs.build.outputs.artifact-name }}
 
-  # Posts one line for every publication outcome, including a rejected dispatch. It holds no
+  # Posts one R&D line for every publication outcome, including a rejected dispatch. It holds no
   # Pages or OIDC rights, and only this job reads the Slack webhook.
   notify-slack:
     name: Post reference publication result to Slack
@@ -143,22 +143,26 @@ jobs:
       GUARD_RESULT: ${{ needs.guard.result }}
       BUILD_RESULT: ${{ needs.build.result }}
       DEPLOY_RESULT: ${{ needs.deploy.result }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
       - name: Post the reference publication result
+        env:
+          SLACK_NOTICE: rnd
         run: |
-          if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
-            echo '::notice::SLACK_WEBHOOK_URL is not set, so the reference result was not posted.'
-            exit 0
-          fi
-          outcome=failure
+          export SUBJECT="reference pages ${COMMIT:0:7}"
+          export DETAILS="guard $GUARD_RESULT, build $BUILD_RESULT, deploy $DEPLOY_RESULT"
           if [[ "$GUARD_RESULT" == success && "$BUILD_RESULT" == success &&
                 "$DEPLOY_RESULT" == success ]]; then
-            outcome=success
+            export RESULT=success
+          else
+            export RESULT=failure
           fi
-          text="permit-node reference-pages ${COMMIT:0:7}: ${outcome}. guard ${GUARD_RESULT},"
-          text+=" build ${BUILD_RESULT}, deploy ${DEPLOY_RESULT}. ${RUN_URL}"
-          payload=$(jq -cn --arg text "$text" '{text: $text}')
-          curl --fail --silent --show-error --max-time 30 \
-            --header 'Content-Type: application/json' --data "$payload" \
-            "$SLACK_WEBHOOK_URL" > /dev/null
+          node scripts/slack-notify.ts

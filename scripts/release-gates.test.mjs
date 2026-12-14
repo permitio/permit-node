@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -151,49 +151,6 @@ test('the publish job reads full history and both tag checks before npm runs', (
 test('the publish job fails closed when origin/main is missing', () => {
   const { root, merged } = repositoryWithMainAndBranch({ withOriginMain: false });
   expect(publishAncestryStep(root, merged).status).not.toBe(0);
-});
-
-function slackReleaseText(tag) {
-  const directory = mkdtempSync(join(tmpdir(), 'release-slack-'));
-  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
-  const capture = join(directory, 'payload.json');
-  writeFileSync(
-    join(directory, 'curl'),
-    [
-      '#!/usr/bin/env bash',
-      'while [[ $# -gt 0 ]]; do',
-      '  if [[ "$1" == --data ]]; then printf "%s" "$2" > "$CAPTURE"; fi',
-      '  shift',
-      'done',
-      '',
-    ].join('\n'),
-    { mode: 0o755 },
-  );
-  const { jobs } = parse(readFileSync('.github/workflows/node_sdk_publish.yaml', 'utf8'));
-  const step = jobs['notify-slack'].steps.find(
-    (candidate) => candidate.name === 'Post the release result',
-  );
-  const run = spawnSync('bash', ['--noprofile', '--norc', '-euo', 'pipefail', '-c', step.run], {
-    encoding: 'utf8',
-    env: {
-      PATH: `${directory}:${process.env.PATH}`,
-      CAPTURE: capture,
-      SLACK_WEBHOOK_URL: 'https://hooks.example.test/release',
-      RELEASE_TAG: tag,
-      CANDIDATE_RESULT: 'success',
-      PUBLISH_RESULT: 'success',
-      RUN_URL: 'https://github.example.test/run/1',
-    },
-  });
-  expect(run.status).toBe(0);
-  return JSON.parse(readFileSync(capture, 'utf8')).text;
-}
-
-test('the Slack release line escapes mrkdwn control characters in the release tag', () => {
-  expect(slackReleaseText('v3.0.0<!channel> & <@U1>')).toBe(
-    'permit-node release v3.0.0&lt;!channel&gt; &amp; &lt;@U1&gt;: success. ' +
-      'candidate success, publish success. https://github.example.test/run/1',
-  );
 });
 
 test.each(['3.0.0', 'v3.0.0', 'v3.0.0+reviewed'])('permits reviewed tag %s', (tag) => {

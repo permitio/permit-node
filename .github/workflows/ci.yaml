@@ -886,19 +886,18 @@ jobs:
           GATE_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
           GATE_RESULTS: ${{ toJSON(needs) }}
         run: node scripts/check-release-gates.mjs
+      - name: Setup Node.js for the Slack notice
+        if: ${{ failure() && github.event_name == 'push' }}
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
       - name: Post the CI failure to Slack
         if: ${{ failure() && github.event_name == 'push' }}
         env:
+          SLACK_NOTICE: rnd
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          RUN_URL: >-
-            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
-            echo '::notice::SLACK_WEBHOOK_URL is not set, so the CI failure was not posted.'
-            exit 0
-          fi
-          text="permit-node CI: failure on main. A required gate failed. ${RUN_URL}"
-          payload=$(jq -cn --arg text "$text" '{text: $text}')
-          curl --fail --silent --show-error --max-time 30 \
-            --header 'Content-Type: application/json' --data "$payload" \
-            "$SLACK_WEBHOOK_URL" > /dev/null
+          SUBJECT: CI on main
+          RESULT: failure
+          DETAILS: A required gate failed
+        run: node scripts/slack-notify.ts

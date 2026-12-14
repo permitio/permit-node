@@ -725,22 +725,26 @@ function workflowStep(file: string, jobId: string, stepName: string) {
 }
 
 /**
- * Runs a Slack post step with a stub curl that records its arguments. When `serverRejects` is set,
- * the stub behaves like curl given a 4xx response: it exits 22 only when `--fail` is passed.
+ * Runs a notify step with its declared environment, plus the given values, and a stub `node` in
+ * place of the notifier. The stub records the arguments and the R&D notice fields it receives.
+ * The notifier's own behavior is tested with the notifier.
  */
-function runSlackStep(step: { run: string }, env: Record<string, string>, serverRejects = false) {
-  const cwd = mkdtempSync(join(tmpdir(), 'permit-slack-'));
+function runNotifyStep(
+  step: { run: string; env?: Record<string, string> },
+  env: Record<string, string>,
+): Record<string, string> {
+  const cwd = mkdtempSync(join(tmpdir(), 'permit-notify-'));
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
   const bin = join(cwd, 'bin');
   mkdirSync(bin);
-  const argsFile = join(cwd, 'curl-args');
+  const record = join(cwd, 'notifier-record');
   writeFileSync(
-    join(bin, 'curl'),
+    join(bin, 'node'),
     [
       '#!/bin/bash',
       'set -euo pipefail',
-      'printf "%s\\n" "$@" > "$CURL_ARGS_FILE"',
-      'if [[ "$CURL_SERVER_REJECTS" == 1 && " $* " == *" --fail "* ]]; then exit 22; fi',
+      'printf "args=%s\\nnotice=%s\\nsubject=%s\\nresult=%s\\ndetails=%s\\n" "$*" \\',
+      '  "$SLACK_NOTICE" "$SUBJECT" "$RESULT" "$DETAILS" > "$NOTIFIER_RECORD"',
       '',
     ].join('\n'),
     { mode: 0o755 },
@@ -750,70 +754,86 @@ function runSlackStep(step: { run: string }, env: Record<string, string>, server
     encoding: 'utf8',
     env: {
       PATH: bin + delimiter + process.env['PATH'],
-      CURL_ARGS_FILE: argsFile,
-      CURL_SERVER_REJECTS: serverRejects ? '1' : '0',
+      NOTIFIER_RECORD: record,
+      ...step.env,
       ...env,
     },
   });
-  const curlArgs = existsSync(argsFile) ? readFileSync(argsFile, 'utf8').split('\n') : undefined;
-  return { result, curlArgs };
+  expect(result.status, result.stderr).toBe(0);
+  const lines = readFileSync(record, 'utf8').trimEnd().split('\n');
+  return Object.fromEntries(
+    lines.map((line) => {
+      const separator = line.indexOf('=');
+      return [line.slice(0, separator), line.slice(separator + 1)];
+    }),
+  );
 }
 
-/** Returns the Slack text from the stub curl's `--data` argument. */
-function slackText(curlArgs: string[] | undefined): string {
-  if (!curlArgs) throw new Error('curl was not called');
-  const payload = curlArgs[curlArgs.indexOf('--data') + 1];
-  if (payload === undefined) throw new Error('curl was called without --data');
-  return JSON.parse(payload).text;
-}
-
-const releaseRunUrl = 'https://github.com/permitio/permit-node/actions/runs/1';
-const releaseEnv = {
-  SLACK_WEBHOOK_URL: 'https://hooks.slack.test/services/T/B/X',
+const notifyRelease = () =>
+  workflowStep('node_sdk_publish.yaml', 'notify-slack', 'Post the release result');
+const publishedRelease = {
   RELEASE_TAG: 'v3.0.0',
-  CANDIDATE_RESULT: 'failure',
-  PUBLISH_RESULT: 'skipped',
-  RUN_URL: releaseRunUrl,
+  RELEASE_VERSION: '3.0.0',
+  CANDIDATE_RESULT: 'success',
+  PUBLISH_RESULT: 'success',
+  DIST_TAG: 'latest',
 };
 
-test('a blocked release posts one line naming the failed gate and the run', () => {
-  const { result, curlArgs } = runSlackStep(
-    workflowStep('node_sdk_publish.yaml', 'notify-slack', 'Post the release result'),
-    releaseEnv,
-  );
-  expect(result.status, result.stderr).toBe(0);
-  expect(slackText(curlArgs)).toBe(
-    `permit-node release v3.0.0: failure. candidate failure, publish skipped. ${releaseRunUrl}`,
-  );
-  expect(curlArgs?.at(-2)).toBe(releaseEnv.SLACK_WEBHOOK_URL);
+test('a published release posts success with its npm dist-tag and package page', () => {
+  expect(runNotifyStep(notifyRelease(), publishedRelease)).toMatchObject({
+    args: 'scripts/slack-notify.ts',
+    notice: 'rnd',
+    subject: 'release 3.0.0',
+    result: 'success',
+    details: 'npm dist-tag latest, https://www.npmjs.com/package/permitio/v/3.0.0',
+  });
 });
 
-test('a fully successful release posts success', () => {
-  const { result, curlArgs } = runSlackStep(
-    workflowStep('node_sdk_publish.yaml', 'notify-slack', 'Post the release result'),
-    { ...releaseEnv, CANDIDATE_RESULT: 'success', PUBLISH_RESULT: 'success' },
-  );
-  expect(result.status, result.stderr).toBe(0);
-  expect(slackText(curlArgs)).toMatch(/^permit-node release v3\.0\.0: success\. /u);
+test('a prerelease posts its own dist-tag and version page', () => {
+  const fields = runNotifyStep(notifyRelease(), {
+    ...publishedRelease,
+    RELEASE_TAG: 'v3.0.0-rc.1',
+    RELEASE_VERSION: '3.0.0-rc.1',
+    DIST_TAG: 'rc',
+  });
+  expect(fields).toMatchObject({
+    subject: 'release 3.0.0-rc.1',
+    result: 'success',
+    details: 'npm dist-tag rc, https://www.npmjs.com/package/permitio/v/3.0.0-rc.1',
+  });
 });
 
-test('a rejected Slack post fails the release notification step', () => {
-  const { result } = runSlackStep(
-    workflowStep('node_sdk_publish.yaml', 'notify-slack', 'Post the release result'),
-    releaseEnv,
-    true,
-  );
-  expect(result.status).not.toBe(0);
+test('a candidate that failed before producing a version names the release tag', () => {
+  const fields = runNotifyStep(notifyRelease(), {
+    RELEASE_TAG: 'v3.0.0',
+    RELEASE_VERSION: '',
+    CANDIDATE_RESULT: 'failure',
+    PUBLISH_RESULT: 'skipped',
+    DIST_TAG: '',
+  });
+  expect(fields).toMatchObject({
+    subject: 'release v3.0.0',
+    result: 'failure',
+    details: 'the candidate job did not succeed',
+  });
 });
 
-test('a release without the webhook secret skips the post with a notice', () => {
-  const { result, curlArgs } = runSlackStep(
-    workflowStep('node_sdk_publish.yaml', 'notify-slack', 'Post the release result'),
-    { ...releaseEnv, SLACK_WEBHOOK_URL: '' },
-  );
-  expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain('::notice::SLACK_WEBHOOK_URL is not set');
-  expect(curlArgs).toBeUndefined();
+const publishedDetails = 'npm dist-tag latest, https://www.npmjs.com/package/permitio/v/3.0.0';
+
+test.each([
+  ['success', 'failure', 'failure', 'the publish job did not succeed'],
+  ['success', 'skipped', 'failure', 'the publish job did not succeed'],
+  ['failure', 'skipped', 'failure', 'the candidate job did not succeed'],
+  ['cancelled', 'skipped', 'failure', 'the candidate job did not succeed'],
+  ['success', 'success', 'success', publishedDetails],
+])('candidate %s and publish %s give result %s', (candidate, publish, result, details) => {
+  expect(
+    runNotifyStep(notifyRelease(), {
+      ...publishedRelease,
+      CANDIDATE_RESULT: candidate,
+      PUBLISH_RESULT: publish,
+    }),
+  ).toMatchObject({ subject: 'release 3.0.0', result, details });
 });
 
 test('only the release notification job reads the Slack webhook secret', () => {
@@ -830,34 +850,61 @@ test('only the release notification job reads the Slack webhook secret', () => {
   expect(jobs['notify-slack'].permissions).toStrictEqual({});
 });
 
-const referenceRunUrl = 'https://github.com/permitio/permit-node/actions/runs/2';
-const referenceEnv = {
-  SLACK_WEBHOOK_URL: 'https://hooks.slack.test/services/T/B/Y',
+test('the release job publishes the dist-tag its notice reads', () => {
+  const { jobs } = parse(workflow);
+  expect(jobs.publish_node_sdk.outputs).toStrictEqual({
+    'dist-tag': '${{ steps.dist-tag.outputs.tag }}',
+  });
+});
+
+const notifyReference = () =>
+  workflowStep('reference-pages.yaml', 'notify-slack', 'Post the reference publication result');
+const publishedReference = {
   COMMIT: '0123456789abcdef0123456789abcdef01234567',
   GUARD_RESULT: 'success',
   BUILD_RESULT: 'success',
-  DEPLOY_RESULT: 'failure',
-  RUN_URL: referenceRunUrl,
+  DEPLOY_RESULT: 'success',
 };
 
-test('a failed reference deploy posts one line with the short commit and the run', () => {
-  const { result, curlArgs } = runSlackStep(
-    workflowStep('reference-pages.yaml', 'notify-slack', 'Post the reference publication result'),
-    referenceEnv,
-  );
-  expect(result.status, result.stderr).toBe(0);
-  expect(slackText(curlArgs)).toBe(
-    'permit-node reference-pages 0123456: failure. guard success, build success, ' +
-      `deploy failure. ${referenceRunUrl}`,
-  );
+test('a published reference posts success with the short commit', () => {
+  expect(runNotifyStep(notifyReference(), publishedReference)).toMatchObject({
+    notice: 'rnd',
+    subject: 'reference pages 0123456',
+    result: 'success',
+    details: 'guard success, build success, deploy success',
+  });
 });
 
-test('a reference publication without the webhook secret skips the post with a notice', () => {
-  const { result, curlArgs } = runSlackStep(
-    workflowStep('reference-pages.yaml', 'notify-slack', 'Post the reference publication result'),
-    { ...referenceEnv, SLACK_WEBHOOK_URL: '' },
-  );
-  expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain('::notice::SLACK_WEBHOOK_URL is not set');
-  expect(curlArgs).toBeUndefined();
+test('a failed reference deploy posts failure with each job result', () => {
+  expect(
+    runNotifyStep(notifyReference(), { ...publishedReference, DEPLOY_RESULT: 'failure' }),
+  ).toMatchObject({
+    subject: 'reference pages 0123456',
+    result: 'failure',
+    details: 'guard success, build success, deploy failure',
+  });
+});
+
+type StepRecord = {
+  name?: string;
+  uses?: string;
+  with?: Record<string, unknown>;
+  run?: string;
+};
+
+test.each([
+  ['node_sdk_publish.yaml', 'Post the release result'],
+  ['reference-pages.yaml', 'Post the reference publication result'],
+])('%s notifies from a checkout without credentials on Node 24.24.0', (file, stepName) => {
+  const { jobs } = parse(readFileSync(join(root, '.github/workflows', file), 'utf8'));
+  const steps: StepRecord[] = jobs['notify-slack'].steps;
+  const checkout = steps.findIndex((step) => step.uses?.startsWith('actions/checkout@'));
+  const setup = steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
+  const notify = steps.findIndex((step) => step.name === stepName);
+
+  expect(steps[checkout]?.with?.['persist-credentials']).toBe(false);
+  expect(steps[setup]?.with?.['node-version']).toBe('24.24.0');
+  expect(checkout).toBeLessThan(setup);
+  expect(setup).toBeLessThan(notify);
+  expect(steps[notify]?.run).toContain('node scripts/slack-notify.ts');
 });

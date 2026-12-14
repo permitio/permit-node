@@ -17,7 +17,7 @@ defaults:
     shell: bash --noprofile --norc -euo pipefail {0}
 
 jobs:
-  # Posts one line for every release outcome, including blocked and failed runs. It holds no
+  # Posts one R&D line for every release outcome, including blocked and failed runs. It holds no
   # OIDC, attestation or contents rights, and only this job reads the Slack webhook.
   notify-slack:
     name: Post release result to Slack
@@ -29,29 +29,40 @@ jobs:
     env:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
       RELEASE_TAG: ${{ github.event.release.tag_name }}
+      RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
       CANDIDATE_RESULT: ${{ needs.candidate.result }}
       PUBLISH_RESULT: ${{ needs.publish_node_sdk.result }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      DIST_TAG: ${{ needs.publish_node_sdk.outputs.dist-tag }}
     steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
       - name: Post the release result
+        env:
+          SLACK_NOTICE: rnd
         run: |
-          if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
-            echo '::notice::SLACK_WEBHOOK_URL is not set, so the release result was not posted.'
-            exit 0
-          fi
-          outcome=failure
+          # A candidate that failed before producing a version leaves it empty, so the tag names it.
+          version=${RELEASE_VERSION:-$RELEASE_TAG}
+          export SUBJECT="release $version"
           if [[ "$CANDIDATE_RESULT" == success && "$PUBLISH_RESULT" == success ]]; then
-            outcome=success
+            npm_page="https://www.npmjs.com/package/permitio/v/$version"
+            export RESULT=success
+            export DETAILS="npm dist-tag $DIST_TAG, $npm_page"
+          else
+            failed=candidate
+            if [[ "$CANDIDATE_RESULT" == success ]]; then
+              failed=publish
+            fi
+            export RESULT=failure
+            export DETAILS="the $failed job did not succeed"
           fi
-          # Slack mrkdwn reads &, < and > as markup, so the tag is escaped first.
-          tag=$(jq -rn --arg tag "$RELEASE_TAG" \
-            '$tag | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")')
-          text="permit-node release ${tag}: ${outcome}. candidate ${CANDIDATE_RESULT},"
-          text+=" publish ${PUBLISH_RESULT}. ${RUN_URL}"
-          payload=$(jq -cn --arg text "$text" '{text: $text}')
-          curl --fail --silent --show-error --max-time 30 \
-            --header 'Content-Type: application/json' --data "$payload" \
-            "$SLACK_WEBHOOK_URL" > /dev/null
+          node scripts/slack-notify.ts
 
   candidate:
     permissions:
@@ -68,6 +79,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
+    outputs:
+      dist-tag: ${{ steps.dist-tag.outputs.tag }}
     permissions:
       contents: read
       checks: read # Reads the CI check run of the tagged commit

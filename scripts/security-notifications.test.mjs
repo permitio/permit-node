@@ -1,13 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +8,6 @@ import { expect, onTestFinished, test } from 'vitest';
 import { parse } from 'yaml';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const runUrl = 'https://github.com/permitio/permit-node/actions/runs/7';
-const webhook = 'https://hooks.slack.test/services/T/B/Z';
 
 /**
  * Loads a workflow file from the repository.
@@ -71,53 +61,6 @@ function runStep(target, env, prepare = () => {}) {
     },
   );
   return { result, cwd };
-}
-
-/**
- * Runs a workflow step's script with a stub curl that records its arguments. When
- * `serverRejects` is set, the stub behaves like curl given a 4xx response: it exits 22 only when
- * `--fail` is passed.
- *
- * @param {{ run: string }} postStep The parsed step.
- * @param {Record<string, string>} env The step environment.
- * @param {boolean} [serverRejects] Whether the stub Slack server rejects the post.
- * @returns {{ result: import('node:child_process').SpawnSyncReturns<string>, cwd: string,
- *   curlArgs: string[] | undefined }} The shell result, its directory and the curl arguments.
- */
-function runPostStep(postStep, env, serverRejects = false) {
-  const { result, cwd } = runStep(
-    postStep,
-    { CURL_SERVER_REJECTS: serverRejects ? '1' : '0', ...env },
-    (dir) =>
-      writeFileSync(
-        join(dir, 'bin', 'curl'),
-        [
-          '#!/bin/bash',
-          'set -euo pipefail',
-          'printf "%s\\n" "$@" > "$RUNNER_TEMP/curl-args"',
-          'if [[ "$CURL_SERVER_REJECTS" == 1 && " $* " == *" --fail "* ]]; then exit 22; fi',
-          '',
-        ].join('\n'),
-        { mode: 0o755 },
-      ),
-  );
-  const argsFile = join(cwd, 'curl-args');
-  const curlArgs = existsSync(argsFile) ? readFileSync(argsFile, 'utf8').split('\n') : undefined;
-  return { result, cwd, curlArgs };
-}
-
-/**
- * Returns the value that follows `--data` in the recorded curl arguments.
- *
- * @param {string[] | undefined} curlArgs The recorded arguments.
- * @returns {string} The `--data` value.
- * @throws {Error} When curl was not called or was called without `--data`.
- */
-function postedData(curlArgs) {
-  if (!curlArgs) throw new Error('curl was not called');
-  const data = curlArgs[curlArgs.indexOf('--data') + 1];
-  if (data === undefined) throw new Error('curl was called without --data');
-  return data;
 }
 
 /**
@@ -344,50 +287,45 @@ test('the Dependabot queue lists the open pull requests into a file for the noti
   expect(readFileSync(join(cwd, 'dependabot.json'), 'utf8')).toBe('[]\n');
 });
 
-test('the CI aggregate posts a push-only failure line after its gate step', () => {
+test('the CI aggregate posts a push-only failure on main after its gate step', () => {
   const gate = step(aggregate, 'Require candidate and backend checks to match the event');
+  const setup = step(aggregate, 'Setup Node.js for the Slack notice');
 
   expect(ciPost.if).toBe("${{ failure() && github.event_name == 'push' }}");
-  expect(ciPost.env.SLACK_WEBHOOK_URL).toBe('${{ secrets.SLACK_WEBHOOK_URL }}');
-  expect(aggregate.steps.indexOf(ciPost)).toBe(aggregate.steps.indexOf(gate) + 1);
+  expect(setup.if).toBe(ciPost.if);
+  expect(setup.with['node-version']).toBe('24.24.0');
+  expect(aggregate.steps.indexOf(setup)).toBeGreaterThan(aggregate.steps.indexOf(gate));
+  expect(aggregate.steps.indexOf(ciPost)).toBe(aggregate.steps.indexOf(setup) + 1);
 });
 
-test('a failed CI run on main posts one line naming CI and linking the run', () => {
-  const { result, curlArgs } = runPostStep(ciPost, { SLACK_WEBHOOK_URL: webhook, RUN_URL: runUrl });
-
-  expect(result.status, result.stderr).toBe(0);
-  expect(JSON.parse(postedData(curlArgs))).toEqual({
-    text: `permit-node CI: failure on main. A required gate failed. ${runUrl}`,
+test('the CI failure notice goes to the R&D channel through the TypeScript notifier', () => {
+  expect(ciPost.run).toBe('node scripts/slack-notify.ts');
+  expect(ciPost.env).toStrictEqual({
+    SLACK_NOTICE: 'rnd',
+    SLACK_WEBHOOK_URL: '${{ secrets.SLACK_WEBHOOK_URL }}',
+    SUBJECT: 'CI on main',
+    RESULT: 'failure',
+    DETAILS: 'A required gate failed',
   });
-  expect(curlArgs?.at(-2)).toBe(webhook);
 });
 
-test('a rejected CI failure post fails the step', () => {
-  const { result } = runPostStep(ciPost, { SLACK_WEBHOOK_URL: webhook, RUN_URL: runUrl }, true);
-
-  expect(result.status).not.toBe(0);
-});
-
-test('without the webhook the CI failure is not posted and a notice says so', () => {
-  const { result, curlArgs } = runPostStep(ciPost, { SLACK_WEBHOOK_URL: '', RUN_URL: runUrl });
-
-  expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain('::notice::SLACK_WEBHOOK_URL is not set');
-  expect(curlArgs).toBeUndefined();
-});
-
-test('drift sends a fail notification only when the published-contracts job fails', () => {
+test('drift sends a failure notice only when the published-contracts job fails', () => {
   const drift = workflow('api-contract-drift.yaml');
-  const notifyFailure = drift.jobs['notify-failure'];
+  const failureJob = drift.jobs['notify-failure'];
+  const post = step(failureJob, 'Post the contract drift failure');
 
-  expect(notifyFailure.needs).toBe('published-contracts');
-  expect(notifyFailure.if).toBe(
+  expect(failureJob.needs).toBe('published-contracts');
+  expect(failureJob.if).toBe(
     "${{ !cancelled() && needs.published-contracts.result == 'failure' }}",
   );
-  expect(notifyFailure.uses).toBe('./.github/workflows/notify-slack.yaml');
-  expect(notifyFailure.with.status).toBe('fail');
-  expect(notifyFailure.with.subject).toBe('permit-node API contract drift');
-  expect(notifyFailure.secrets.SLACK_WEBHOOK_URL).toBe('${{ secrets.SLACK_WEBHOOK_URL }}');
+  expect(failureJob.env.SLACK_WEBHOOK_URL).toBe('${{ secrets.SLACK_WEBHOOK_URL }}');
+  expect(post.run).toBe('node scripts/slack-notify.ts');
+  expect(post.env).toStrictEqual({
+    SLACK_NOTICE: 'rnd',
+    SUBJECT: 'API contract drift',
+    RESULT: 'failure',
+    DETAILS: 'Published contracts changed or could not be inspected',
+  });
 });
 
 test('the API coverage README names the owning team and the Slack alert', () => {

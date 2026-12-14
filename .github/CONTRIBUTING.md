@@ -167,16 +167,15 @@ limitations in the PR. Check [AGENTS.md][rules] for repository development rules
 
 ### Slack notifications
 
-`node_sdk_publish.yaml` and `reference-pages.yaml` each have a `notify-slack` job that posts one
-line to the `SLACK_WEBHOOK_URL` repository secret after every run, including blocked and failed
-runs, for example `permit-node release v3.0.0: failure. candidate failure, publish skipped.
-<run URL>`. In those workflows only that job reads the secret. The same
-secret receives one line when the `CI` aggregate fails on a push to `main` and when the scheduled
-API contract drift check fails. The dependency security report and the weekly security digest
-(`security-digest.yaml`: open Dependabot pull requests, flagging those open 14 days or more, and
-the PASS, FAIL or INVALID status of the report the last completed scan on `main` saved) go to the
-separate `SECURITY_SLACK_WEBHOOK_URL` secret. With a secret unset, the run logs a notice and posts
-nothing.
+Two repository secrets post to Slack, both through `scripts/slack-notify.ts`:
+
+- `SLACK_WEBHOOK_URL` posts to the R&D channel: a release (`node_sdk_publish.yaml`), a reference
+  deploy (`reference-pages.yaml`), a failed `CI` run on `main`, and API contract drift
+  (`api-contract-drift.yaml`).
+- `SECURITY_SLACK_WEBHOOK_URL` posts to the security channel: the weekly security scan and
+  verified secrets.
+
+When a secret is not set, the notifier logs a notice and posts nothing.
 
 ## Dependency security
 
