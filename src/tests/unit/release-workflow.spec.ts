@@ -224,10 +224,13 @@ NODE`,
 });
 
 test('the publish job runs only after the candidate succeeded', () => {
-  const { jobs } = parse(workflow) as { jobs: Record<string, { needs?: unknown; if?: string }> };
+  const { jobs } = parse(workflow) as {
+    jobs: Record<string, { needs?: unknown; if?: string; environment?: unknown }>;
+  };
   expect(jobs['publish_node_sdk']?.needs).toBe('candidate');
   // No status function in the condition, so a failed, cancelled or skipped candidate skips it.
   expect(jobs['publish_node_sdk']?.if).toBe("github.repository == 'permitio/permit-node'");
+  expect(jobs['publish_node_sdk']?.environment).toBe('production');
 });
 
 for (const distTag of ['latest', 'latest-2', 'rc']) {

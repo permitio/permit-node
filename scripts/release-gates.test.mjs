@@ -66,6 +66,27 @@ test.each([
   ),
 );
 
+const runCandidateGate = (results) =>
+  spawnSync(process.execPath, ['scripts/check-release-gates.mjs'], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, GATE_STAGE: 'candidate', GATE_RESULTS: JSON.stringify(results) },
+  });
+
+test.each(['failure', 'skipped', 'cancelled'])(
+  'the candidate gate CLI fails on docs %s',
+  (result) => {
+    const run = runCandidateGate({ ...good(), docs: { result } });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('Required candidate checks did not succeed: docs.');
+  },
+);
+
+test('the candidate gate CLI passes when every candidate check succeeded', () => {
+  const run = runCandidateGate(good());
+  expect(run.status).toBe(0);
+  expect(run.stdout).toContain('Required candidate checks passed.');
+});
+
 function repositoryWithMainAndBranch({ withOriginMain = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'permit-tag-main-'));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));

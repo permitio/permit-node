@@ -78,7 +78,8 @@ The release workflow normalizes semantic-version tags, including an optional `v`
 requires the resulting version to match the reviewed package version.
 Its production job downloads and revalidates the tested/scanned archive, then uses npm Trusted
 Publishing with lifecycle scripts disabled. It does not build, change the version or repack.
-Release candidates use the `rc` distribution tag.
+A stable release gets the `latest` dist-tag, or `latest-<major>` when it is older than the current
+`latest`; a prerelease gets its first identifier, which must be `alpha`, `beta` or `rc`.
 
 Release builds include a CycloneDX SBOM generated from the lockfile. Before npm publication, the
 publish job records two GitHub attestations for the archive: its build provenance and that SBOM.

@@ -52,7 +52,7 @@ jobs:
       - name: Require a successful CI check run and the current main head
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/check-commit-ci.mjs
+        run: node scripts/check-commit-ci.mjs --require-main-head
 
   build:
     name: Build the approved reference artifact

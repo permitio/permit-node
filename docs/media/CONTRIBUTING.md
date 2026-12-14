@@ -263,7 +263,8 @@ The scheduled security gate does not depend on Dependabot and continues to scan 
 ## CI and release
 
 The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path, cleanup
-and the secret scan to succeed. The secret scan runs gitleaks with `.gitleaks.toml` over the
+and the secret scan to succeed, and dependency review to succeed on pull requests and be skipped
+otherwise. The secret scan runs gitleaks with `.gitleaks.toml` over the
 commits the push or pull request adds, prints findings redacted, and fails when the checkout is
 shallow or lacks either end of that range. Candidate gates require lint, strict types, public docs,
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,

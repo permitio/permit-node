@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { requireCommitCi, requireMainHead } from '#scripts/check-commit-ci.mjs';
 
@@ -141,4 +143,69 @@ test('refuses an unreadable repository, SHA or token for the main head check', a
   await expect(headWith(fetchImpl, { sha: 'main' })).rejects.toThrow('full 40-character');
   await expect(headWith(fetchImpl, { token: '' })).rejects.toThrow('checks read access');
   expect(requests).toEqual([]);
+});
+
+const script = fileURLToPath(new URL('check-commit-ci.mjs', import.meta.url));
+const mainRef = `https://api.github.com/repos/${repository}/git/ref/heads/main`;
+// The CLI's fetch stub: CI passed, main is at STUB_MAIN_SHA, and it prints each URL on exit.
+const fetchStub =
+  'data:text/javascript,' +
+  encodeURIComponent(`
+const requests = [];
+globalThis.fetch = async (url) => {
+  requests.push(url);
+  const ci = { name: 'CI', status: 'completed', conclusion: 'success', app: { id: 15368 } };
+  const body = url.includes('/check-runs')
+    ? { check_runs: [ci] }
+    : { object: { sha: process.env.STUB_MAIN_SHA } };
+  return new Response(JSON.stringify(body), { status: 200 });
+};
+process.on('exit', () => console.log('requests=' + JSON.stringify(requests)));
+`);
+
+function runCli(args, mainSha = sha) {
+  return spawnSync(process.execPath, ['--import', fetchStub, script, ...args], {
+    encoding: 'utf8',
+    env: {
+      PATH: process.env['PATH'],
+      GITHUB_REPOSITORY: repository,
+      GITHUB_SHA: sha,
+      GITHUB_TOKEN: 'read-token',
+      STUB_MAIN_SHA: mainSha,
+    },
+    timeout: 10_000,
+  });
+}
+
+const requestsOf = (stdout) => JSON.parse(/^requests=(?<urls>.*)$/mu.exec(stdout).groups.urls);
+
+test('the CLI without --require-main-head checks CI and never reads the main ref', () => {
+  const result = runCli([], 'd'.repeat(40));
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain(`"CI" passed for ${sha}.`);
+  expect(requestsOf(result.stdout)).toEqual([
+    `https://api.github.com/repos/${repository}/commits/${sha}/check-runs?per_page=100&page=1`,
+  ]);
+});
+
+test('the CLI with --require-main-head passes when the commit is the head of main', () => {
+  const result = runCli(['--require-main-head']);
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain('"CI" passed and the commit is the head of main.');
+  expect(requestsOf(result.stdout).at(-1)).toBe(mainRef);
+});
+
+test('the CLI with --require-main-head refuses a commit that main has moved past', () => {
+  const newer = 'd'.repeat(40);
+  const result = runCli(['--require-main-head'], newer);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(`main is now at ${newer}, not ${sha}`);
+  expect(requestsOf(result.stdout)).toContain(mainRef);
+});
+
+test('the CLI refuses an unknown argument before any request', () => {
+  const result = runCli(['--require-main-heads']);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Unknown argument --require-main-heads;');
+  expect(requestsOf(result.stdout)).toEqual([]);
 });

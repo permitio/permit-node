@@ -90,16 +90,28 @@ function assertReadable({ repository, sha, token }) {
   if (!token) throw new Error('A token with checks read access is required.');
 }
 
+const requireMainHeadFlag = '--require-main-head';
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
+    const flags = process.argv.slice(2);
+    const unknown = flags.filter((flag) => flag !== requireMainHeadFlag);
+    if (unknown.length > 0)
+      throw new Error(
+        `Unknown argument ${unknown.join(' ')}; the only accepted one is ${requireMainHeadFlag}.`,
+      );
     const options = {
       repository: process.env['GITHUB_REPOSITORY'],
       sha: process.env['GITHUB_SHA'],
       token: process.env['GITHUB_TOKEN'],
     };
     await requireCommitCi(options);
-    await requireMainHead(options);
-    console.log(`"${requiredCheckName}" passed and the commit is the head of main.`);
+    if (flags.includes(requireMainHeadFlag)) {
+      await requireMainHead(options);
+      console.log(`"${requiredCheckName}" passed and the commit is the head of main.`);
+    } else {
+      console.log(`"${requiredCheckName}" passed for ${options.sha}.`);
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

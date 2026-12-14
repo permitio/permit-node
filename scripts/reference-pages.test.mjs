@@ -101,7 +101,7 @@ function dispatch(env = {}) {
 test('the guard holds checks read only and gates on CI after checking out the script', () => {
   expect(guardJob).toContain('    permissions:\n      checks: read\n    steps:');
   const checkout = guardJob.indexOf('Checkout the CI gate script');
-  const gate = guardJob.indexOf('run: node scripts/check-commit-ci.mjs');
+  const gate = guardJob.indexOf('run: node scripts/check-commit-ci.mjs --require-main-head\n');
   expect(checkout).toBeGreaterThan(guardJob.indexOf('Require trusted main'));
   expect(gate).toBeGreaterThan(checkout);
   const gateStep = guardJob.indexOf('Require a successful CI check run');
