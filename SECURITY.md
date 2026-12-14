@@ -78,8 +78,9 @@ own dependencies are ranges, so your installer picks those releases. CI scans th
 dependency tree, and installs of the packed archive at the lowest and the newest releases those
 ranges allow, with Trivy and pnpm audit: on every pull request and push to `main`, twice a week,
 and in the release workflow before it publishes to npm. A fixable HIGH or CRITICAL advisory that
-a permitio release can fix fails the scan, and the release workflow does not publish while the
-scan fails.
+a permitio release can fix fails the pull request, push and release scans, and the release
+workflow does not publish while the scan fails. The twice-weekly scan reports its findings to the
+maintainers and does not fail on them.
 
 To clear an advisory in a dependency of axios, pino or pino-pretty before the next permitio
 release, update it in your lockfile, if their ranges allow the fixed release. An advisory in
