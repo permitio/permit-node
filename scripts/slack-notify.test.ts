@@ -226,6 +226,44 @@ describe('weekly', () => {
     );
   });
 
+  test('downloads that failed: no audit folder and no queue file, each reported', async () => {
+    const runnerTemp = await tempDir();
+    const env = await weeklyEnv({
+      AUDIT_DIR: join(runnerTemp, 'audit'),
+      DEPENDABOT_FILE: join(runnerTemp, 'dependabot', 'dependabot.json'),
+    });
+    const result = await run(env);
+    expect(result.code).toBe(0);
+    expect(result.log).toStrictEqual([
+      '::notice::Posted the weekly security notice (NOTICE) to Slack.',
+    ]);
+    const json = JSON.stringify(result.posts[0]?.payload);
+    expect(json).toContain(':grey_question: Not counted: the pull request list is missing.');
+    for (const node of ['22.13.0', '24.0.0']) {
+      expect(json).toContain(
+        `*Dependency scan, Node ${node}*\\n` +
+          '`security-report` :warning: did not complete: report.json is missing.\\n' +
+          '`security-preinstall` :warning: did not complete: report.json is missing.',
+      );
+    }
+  });
+
+  test("one Node version's artifact missing: the other version's reports still count", async () => {
+    const runnerTemp = await tempDir();
+    const audit = await auditDir(['22.13.0']);
+    const env = await weeklyEnv({
+      AUDIT_DIR: audit,
+      DEPENDABOT_FILE: join(runnerTemp, 'dependabot', 'dependabot.json'),
+    });
+    const result = await run(env);
+    expect(result.code).toBe(0);
+    expect(result.posts[0]?.payload.text).toBe(
+      ':large_orange_diamond: Weekly security scan of permitio/permit-node: advisories below ' +
+        'HIGH in 3 packages, a Dependabot queue that was not counted, the dependency scan did ' +
+        'not complete.',
+    );
+  });
+
   test('a malformed report is reported as not completed', async () => {
     const env = await weeklyEnv({
       SCANNED_NODE_VERSIONS: '22.13.0',
@@ -375,6 +413,20 @@ describe('the webhook', () => {
       });
     },
   );
+
+  test.each([
+    ['weekly', 'SECURITY_SLACK_WEBHOOK_URL', 'weekly security notice'],
+    ['verified-secrets', 'SECURITY_SLACK_WEBHOOK_URL', 'verified-secrets notice'],
+    ['rnd', 'SLACK_WEBHOOK_URL', 'R&D notice'],
+  ])('%s with %s unset: one notice, exit 0', async (notice, secret, label) => {
+    const env = { ...(await weeklyEnv()), ...SECRETS_ENV, ...RND_ENV, SLACK_NOTICE: notice };
+    const result = await run({ ...env, [secret]: undefined });
+    expect(result).toMatchObject({
+      code: 0,
+      log: [`::notice::${secret} is not set, so the ${label} was not posted.`],
+      posts: [],
+    });
+  });
 
   test('surrounding whitespace is ignored', async () => {
     const result = await run({ ...RND_ENV, SLACK_WEBHOOK_URL: ` ${WEBHOOK}\n` });

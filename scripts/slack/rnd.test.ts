@@ -94,6 +94,32 @@ describe('the R&D line', () => {
     );
   });
 
+  test.each([
+    'npm dist-tag latest, https://www.npmjs.com/package/permitio/v/3.0.0',
+    'npm dist-tag latest, https://www.npmjs.com/package/permitio/v/3.0.0.',
+    'npm dist-tag latest, https://www.npmjs.com/package/permitio/v/3.0.0 ',
+  ])(
+    'details that end with a bare URL: the period after it stays out of the link (%j)',
+    (details) => {
+      const npm = 'https://www.npmjs.com/package/permitio/v/3.0.0';
+      expect(line({ subject: 'release 3.0.0', details })).toBe(
+        ':white_check_mark: permit-node release 3.0.0: success. npm dist-tag latest, ' +
+          `<${npm}|${npm}>. ${RUN_LINK}`,
+      );
+    },
+  );
+
+  test.each([
+    ['(see https://a.example/x)', '(see <https://a.example/x|https://a.example/x>).'],
+    ['see https://a.example/x!', 'see <https://a.example/x|https://a.example/x>!.'],
+    ['see https://a.example/x;', 'see <https://a.example/x|https://a.example/x>;.'],
+    ['"https://a.example/x"', '"<https://a.example/x|https://a.example/x>".'],
+  ])('trailing punctuation after a URL stays out of the link: %j', (details, expected) => {
+    expect(line({ details })).toBe(
+      `:white_check_mark: permit-node CI on main: success. ${expected} ${RUN_LINK}`,
+    );
+  });
+
   test("DETAILS_URL takes the run link's place", () => {
     const detailsUrl = new URL('https://github.com/permitio/permit-node/issues/9?a=1&b=2');
     expect(line({ result: 'failure', detailsUrl })).toBe(
