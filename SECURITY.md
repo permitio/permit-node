@@ -20,17 +20,14 @@ the release that has the fix. Please keep the issue private until then.
 
 ## Supported versions
 
-Bug fixes, security fixes and new features go to the latest minor version. The last 2.x
-version, 2.7.x, also gets security fixes, and only those, for 12 months after 3.0.0's release
-date. They are released from a `release/2.x` branch made from the 2.7.7 tag, with an npm
-provenance attestation. The GitHub attestations and the dependency scan described below cover 3.x
-releases only. Security fixes include dependency updates for advisories rated HIGH or above.
+Bug fixes, security fixes and new features go to the latest 3.x minor version. 2.x and earlier
+versions get no fixes, security fixes included: to get a fix, move to 3.x. Security fixes include
+dependency updates for advisories rated HIGH or above.
 
-| Version            | Supported                                |
-| ------------------ | ---------------------------------------- |
-| 3.x (latest minor) | Yes                                      |
-| 2.7.x              | Security fixes for 12 months after 3.0.0 |
-| < 2.7              | No                                       |
+| Version            | Supported |
+| ------------------ | --------- |
+| 3.x (latest minor) | Yes       |
+| < 3.0              | No        |
 
 permitio 3.0 requires Node.js 22.13.0 or later. To move from 2.x, see the
 [migration guide][migration].
