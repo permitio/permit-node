@@ -60,6 +60,8 @@ Both runtime entry points expose named exports. The ESM declarations re-export t
 so TypeScript sees one set of types, but each bundle defines its own runtime classes; see
 <a href="#logging-and-errors">Logging and errors</a> for matching errors across the two. Dependency security
 scans the same archive on both Node floors.</p>
+<p>To release, create a GitHub Release. The release workflow then runs the candidate's tests, builds
+the archive, scans its dependencies and publishes it to npm with trusted publishing.</p>
 <p>The release workflow normalizes semantic-version tags, including an optional <code>v</code> prefix, and
 requires the resulting version to match the reviewed package version.
 Its production job downloads and revalidates the tested/scanned archive, then uses npm Trusted
@@ -76,17 +78,8 @@ verifies the provenance with <code>gh attestation verify</code>. To verify an ar
 A usable inherited ID is kept; unusable or blank IDs receive a generated UUID. Other inherited
 headers and caller defaults remain unchanged. OPA and control-plane requests keep their existing
 header behavior. This requires no additional configuration.</p>
-<p><strong>Publication is currently unavailable.</strong> The schema 2 Node release validator requires exact local
-and hosted evidence, all reviewed runtime/case/phase cells, quality/security jobs, migration
-comparisons and verified cleanup. The owned cloud producer checks both packed entries on all five
-Node runtimes; PR fixture checks are separate from publication acceptance. Two requirements remain
-pending: the backend rollout of the required user-attribute support, and the handoff of the exact
-local evidence. Acceptance against the target shared by all five Permit SDKs stays unavailable.
-Work that waits on a shared contract and UI, and bulk operation counts, are deferred; neither erases
-the required Node proof. See <a href="media/RELEASE-EVIDENCE.md">Packed release evidence</a> for the
-exact contract and limits.</p>
 <p>Repository check, production approval, release tag and npm publisher settings require the separate
-owner rollout described in <a href="media/CONTRIBUTING.md">Contributing</a>. Workflow
+owner setup described in <a href="media/CONTRIBUTING.md">Contributing</a>. Workflow
 source alone does not configure those protections. Actual merge, tag creation and publication
 also require separate authorization.</p>
 <p>See <a href="media/CONTRIBUTING.md">Contributing</a> for scan commands and reports.</p>

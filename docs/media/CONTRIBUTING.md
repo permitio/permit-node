@@ -160,7 +160,7 @@ After an authorized deployment succeeds, use the workflow's deployed URL to fetc
 and their navigation at that URL. Record this hosted verification before claiming the intended
 commit is published; local builds and green CI do not establish the hosted site's identity.
 The existing site is `https://permitio.github.io/permit-node/`. This rollout does not change npm
-publisher settings or bypass npm's separate publication acceptance.
+publisher settings or publish to npm.
 
 Keep changes focused, preserve supported runtime behavior, and describe validation and remaining
 limitations in the PR. Check [AGENTS.md][rules] for repository development rules.
@@ -169,8 +169,8 @@ limitations in the PR. Check [AGENTS.md][rules] for repository development rules
 
 `node_sdk_publish.yaml` and `reference-pages.yaml` each have a `notify-slack` job that posts one
 line to the `SLACK_WEBHOOK_URL` repository secret after every run, including blocked and failed
-runs, for example `permit-node release v3.0.0: failure. candidate success, publication-acceptance
-failure, publish skipped. <run URL>`. In those workflows only that job reads the secret. The same
+runs, for example `permit-node release v3.0.0: failure. candidate failure, publish skipped.
+<run URL>`. In those workflows only that job reads the secret. The same
 secret receives one line when the `CI` aggregate fails on a push to `main` and when the scheduled
 API contract drift check fails. The dependency security report and the weekly security digest
 (`security-digest.yaml`: open Dependabot pull requests, flagging those open 14 days or more, and
@@ -260,13 +260,12 @@ pnpm exec oxfmt skills/permit-node-3-migration/compiler-lock.yaml
 
 The scheduled security gate does not depend on Dependabot and continues to scan all five trees.
 
-## Release gate rollout
+## CI and release
 
 The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path, cleanup
-and the secret scan to succeed, and the cloud legs to succeed on same-repo runs or be skipped on
-fork and Dependabot runs. The secret scan runs gitleaks with `.gitleaks.toml` over the commits the
-push or pull request adds, prints findings redacted, and fails when the checkout is shallow or
-lacks either end of that range. Candidate gates require lint, strict types, public docs,
+and the secret scan to succeed. The secret scan runs gitleaks with `.gitleaks.toml` over the
+commits the push or pull request adds, prints findings redacted, and fails when the checkout is
+shallow or lacks either end of that range. Candidate gates require lint, strict types, public docs,
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,
 the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
@@ -282,27 +281,13 @@ TruffleHog verifies a candidate by signing in with it. Both scanners and the CI 
 release binaries pinned by version and SHA-256, which Dependabot does not update: change a version
 and its checksum together, and keep the CI gitleaks version equal to the frozen prek hook.
 
-The trusted cloud aggregate separately requires all five reviewed Node runtimes, both packed
-entries,
-all four published PDP operations and verified owned cleanup. Forks and Dependabot cannot execute
-trusted cloud setup. A successful PR cloud run does not establish publication readiness.
-"Re-run failed jobs" reuses the earlier attempt's passing cloud cells only while they are less
-than 24 hours old; after that, `SDK cloud required checks` refuses them, so re-run all jobs.
-
+To release, create a GitHub Release. `node_sdk_publish.yaml` runs the shared candidate, which
+tests, builds and scans the archive, then publishes that archive to npm with trusted publishing.
 The publisher receives the archive from the same workflow run. Its SHA-256, metadata and committed
 source identity must match before npm executes. The tagged commit must also be on `main`, and every
-check run named `CI` on that commit must have completed with success. Computed Node publication
-acceptance also requires quality and security gates, exact local and trusted hosted evidence,
-migration comparisons, persisted inline user-role and async-copy proof, verified cleanup and
-backend rollout PER-16954.
-The exact local-evidence handoff and rollout remain unavailable until approved and proven. The
-shared five-SDK target remains UNAVAILABLE/PER-16345. Curtain Call is blocked on the shared
-Curtain Call contract and UI (PER-16430, PER-16431); its machine label stays
-OWNER_DEFERRED/PER-16574. Bulk counts are OWNER_DEFERRED/PER-9298. No dispatch flag or manual
-boolean replaces proof.
+check run named `CI` on that commit must have completed with success.
 
-Owner steps for the release path are not applied yet. Each one needs a separate owner approval
-and runs only after the publication acceptance blockers above are cleared:
+Owner steps for the release path are not applied yet. Each one needs a separate owner approval:
 
 1. Protect the `production` environment: required reviewers from the R&D team, self-review
    prevented, admin bypass off, and deployments limited to release tags (`[0-9]*` and `v[0-9]*`).

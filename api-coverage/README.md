@@ -95,7 +95,7 @@ only the documented envelope.
 reference. The full provenance, including alias proof and unavailable capability statuses, is
 also pinned in `baseline.json`. Reviewed schema repairs and unspecified bulk-result limitations
 remain documented in [the OpenAPI guide](../openapi/README.md), with source defects tracked by
-PER-16342 and bulk placeholders by PER-9298.
+PER-16342.
 
 The pinned image mounts the same facts router under `/facts` and the hidden compatibility
 prefix `/v2/facts/{proj_id}/{env_id}`. Only exact method/suffix matches receive container alias
@@ -111,7 +111,7 @@ separate reviewed evidence. [PER-20914](https://linear.app/permit/issue/PER-2091
 an approved future-PDP contract as a reviewed source inventory. PER-16568 adds complete
 authorized-user discovery to the published container/cloud route and role-derived tenant
 discovery to the container route. The cloud contract now also publishes user-tenants; that
-route stays deferred because the hosted-cloud proof matrix has no case for it. PER-16568
+route stays deferred because no reviewed cloud test covers it. PER-16568
 retains all-tenants behavior; future deprecation communication belongs to PER-16015. Object
 filtering composes the supported bulk operation and adds no server route.
 
@@ -146,11 +146,3 @@ issue in the baseline-change PR. A failed run posts one line to Slack when the r
 `SLACK_WEBHOOK_URL` secret is set; without it, the run logs a notice and GitHub's workflow failure
 notifications, job summary and retained artifact remain. No automated ticket creation or
 cross-SDK owner service is configured by this change.
-
-## Packed release evidence
-
-[The release-evidence contract](RELEASE-EVIDENCE.md) validates a separate compatibility harness's
-allowlisted observations against the exact candidate package, official released baseline, clean
-source inventory, and reviewed runtime/case matrix. It does not start services. Package/wire/API/PDP
-proof remain distinct, and missing execution remains INVALID. This command's local PASS never
-resolves the unavailable shared parity target or approves npm publication.

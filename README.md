@@ -71,6 +71,9 @@ so TypeScript sees one set of types, but each bundle defines its own runtime cla
 [Logging and errors](#logging-and-errors) for matching errors across the two. Dependency security
 scans the same archive on both Node floors.
 
+To release, create a GitHub Release. The release workflow then runs the candidate's tests, builds
+the archive, scans its dependencies and publishes it to npm with trusted publishing.
+
 The release workflow normalizes semantic-version tags, including an optional `v` prefix, and
 requires the resulting version to match the reviewed package version.
 Its production job downloads and revalidates the tested/scanned archive, then uses npm Trusted
@@ -91,18 +94,8 @@ A usable inherited ID is kept; unusable or blank IDs receive a generated UUID. O
 headers and caller defaults remain unchanged. OPA and control-plane requests keep their existing
 header behavior. This requires no additional configuration.
 
-**Publication is currently unavailable.** The schema 2 Node release validator requires exact local
-and hosted evidence, all reviewed runtime/case/phase cells, quality/security jobs, migration
-comparisons and verified cleanup. The owned cloud producer checks both packed entries on all five
-Node runtimes; PR fixture checks are separate from publication acceptance. Two requirements remain
-pending: the backend rollout of the required user-attribute support, and the handoff of the exact
-local evidence. Acceptance against the target shared by all five Permit SDKs stays unavailable.
-Work that waits on a shared contract and UI, and bulk operation counts, are deferred; neither erases
-the required Node proof. See [Packed release evidence](api-coverage/RELEASE-EVIDENCE.md) for the
-exact contract and limits.
-
 Repository check, production approval, release tag and npm publisher settings require the separate
-owner rollout described in [Contributing](.github/CONTRIBUTING.md). Workflow
+owner setup described in [Contributing](.github/CONTRIBUTING.md). Workflow
 source alone does not configure those protections. Actual merge, tag creation and publication
 also require separate authorization.
 
