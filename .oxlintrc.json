@@ -62,7 +62,7 @@
   },
   "overrides": [
     {
-      "files": ["src/**/*.ts", "scripts/**/*.mjs", "tools/**/*.mjs"],
+      "files": ["src/**/*.ts", "scripts/**/*.mjs", "scripts/**/*.ts", "tools/**/*.mjs"],
       "rules": {
         "no-restricted-imports": [
           "error",

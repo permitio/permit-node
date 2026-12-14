@@ -30,7 +30,12 @@ const serialBackend: ProjectOptions = {
 };
 
 const projects: TestProjectInlineConfiguration[] = [
-  { test: { name: 'codegen', include: ['scripts/check-codegen.spec.mjs', 'scripts/*.test.mjs'] } },
+  {
+    test: {
+      name: 'codegen',
+      include: ['scripts/check-codegen.spec.mjs', 'scripts/*.test.mjs', 'scripts/**/*.test.ts'],
+    },
+  },
   {
     test: {
       name: 'unit',
