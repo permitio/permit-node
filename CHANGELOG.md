@@ -12,7 +12,7 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - **C3**: Remove six former dependencies (`@bitauth/libauth`, `axios-retry`, `lodash`,
   `path-to-regexp`, `require-in-the-middle`, `url-parse`); consumers that import them must
   declare them.
-- The three runtime dependencies are exact pins: axios 1.22.0, pino 10.4.0 and pino-pretty 10.3.1.
+- The three runtime dependencies are exact pins: axios 1.22.0, pino 10.4.0 and pino-pretty 13.2.0.
   axios 1.22.0 requires follow-redirects 1.16.2 or later, so an application lock can no longer
   resolve the 1.16.0 and 1.16.1 releases that GHSA-mrwp-f3q8-3g9p affects. Later axios patch and
   minor releases come through the weekly Dependabot `runtime-dependencies` group and reach
@@ -20,6 +20,8 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - pino moves from 8 to 10. The SDK's JSON log lines are the same with both. The exported API
   classes, such as `UsersApi`, take a pino `Logger`, so TypeScript code that passes its own logger
   to one needs pino 9.8.0 or later. A logger from an older pino still works at run time.
+- pino-pretty moves from 10 to 13. Pretty output (`log.json: false`) removes terminal control
+  characters from messages and stack traces, such as an escape sequence in a PDP reply.
 - **A1**: Remove all 29 flat API methods in favor of grouped clients. The 14 user and tenant
   replacements follow `proxyFactsViaPdp` and the facts sync timeout settings; the flat methods
   always used `apiUrl`. The `listTenants(page)` replacement passes `perPage: 30` to keep the 2.x
