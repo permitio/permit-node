@@ -8,6 +8,7 @@ import {
   parseRetryAfter,
   resolveRetryConfig,
   RETRYABLE_STATUS_CODES,
+  retryConditionError,
 } from '#src/utils/retry';
 
 // Helper to create mock AxiosError
@@ -28,6 +29,11 @@ function createAxiosError(status?: number): AxiosError {
   }
 
   return error;
+}
+
+/** The default decision for an Axios error, as the transport asks for it. */
+function decide(error: AxiosError): boolean {
+  return defaultRetryCondition(retryConditionError(error, 'get'));
 }
 
 // ============================================
@@ -54,7 +60,7 @@ for (const code of [
   'ERR_NETWORK',
 ]) {
   it(`defaultRetryCondition classifies transient network code ${code}`, () => {
-    expect(defaultRetryCondition(new AxiosError('network', code))).toBe(true);
+    expect(decide(new AxiosError('network', code))).toBe(true);
   });
 }
 
@@ -67,74 +73,74 @@ for (const code of [
   'ENOTFOUND',
 ]) {
   it(`defaultRetryCondition does not classify missing/permanent code ${code} as transient`, () => {
-    expect(defaultRetryCondition(new AxiosError('failure', code))).toBe(false);
+    expect(decide(new AxiosError('failure', code))).toBe(false);
   });
 }
 
 it('defaultRetryCondition keeps cancellation nonretryable without a code', () => {
   const error = new CanceledError('stop');
   delete error.code;
-  expect(defaultRetryCondition(error)).toBe(false);
+  expect(decide(error)).toBe(false);
 });
 
 it('defaultRetryCondition returns true for 408 Request Timeout', () => {
   const error = createAxiosError(408);
-  expect(defaultRetryCondition(error)).toBe(true);
+  expect(decide(error)).toBe(true);
 });
 
 it('defaultRetryCondition returns true for 429 Too Many Requests', () => {
   const error = createAxiosError(429);
-  expect(defaultRetryCondition(error)).toBe(true);
+  expect(decide(error)).toBe(true);
 });
 
 it('defaultRetryCondition returns true for 500 Internal Server Error', () => {
   const error = createAxiosError(500);
-  expect(defaultRetryCondition(error)).toBe(true);
+  expect(decide(error)).toBe(true);
 });
 
 it('defaultRetryCondition returns true for 502 Bad Gateway', () => {
   const error = createAxiosError(502);
-  expect(defaultRetryCondition(error)).toBe(true);
+  expect(decide(error)).toBe(true);
 });
 
 it('defaultRetryCondition returns true for 503 Service Unavailable', () => {
   const error = createAxiosError(503);
-  expect(defaultRetryCondition(error)).toBe(true);
+  expect(decide(error)).toBe(true);
 });
 
 it('defaultRetryCondition returns true for 504 Gateway Timeout', () => {
   const error = createAxiosError(504);
-  expect(defaultRetryCondition(error)).toBe(true);
+  expect(decide(error)).toBe(true);
 });
 
 it('defaultRetryCondition returns false for 400 Bad Request', () => {
   const error = createAxiosError(400);
-  expect(defaultRetryCondition(error)).toBe(false);
+  expect(decide(error)).toBe(false);
 });
 
 it('defaultRetryCondition returns false for 401 Unauthorized', () => {
   const error = createAxiosError(401);
-  expect(defaultRetryCondition(error)).toBe(false);
+  expect(decide(error)).toBe(false);
 });
 
 it('defaultRetryCondition returns false for 403 Forbidden', () => {
   const error = createAxiosError(403);
-  expect(defaultRetryCondition(error)).toBe(false);
+  expect(decide(error)).toBe(false);
 });
 
 it('defaultRetryCondition returns false for 404 Not Found', () => {
   const error = createAxiosError(404);
-  expect(defaultRetryCondition(error)).toBe(false);
+  expect(decide(error)).toBe(false);
 });
 
 it('defaultRetryCondition returns false for 422 Unprocessable Entity', () => {
   const error = createAxiosError(422);
-  expect(defaultRetryCondition(error)).toBe(false);
+  expect(decide(error)).toBe(false);
 });
 
 it('defaultRetryCondition returns false for 200 OK', () => {
   const error = createAxiosError(200);
-  expect(defaultRetryCondition(error)).toBe(false);
+  expect(decide(error)).toBe(false);
 });
 
 // ============================================

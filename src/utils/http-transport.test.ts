@@ -300,7 +300,10 @@ test('rejects a nonboolean custom retry result instead of allowing a truthy valu
     { ...policy, retryCondition: () => 'true' },
   ]);
   const client = createOwnedTransport({ caller, logger, name: 'test', retry: invalid });
-  await expect(client.get('/error')).rejects.toThrow('expected a boolean');
+  const error = await rejectionOf(client.get('/error'));
+  expect(error).toBeInstanceOf(TypeError);
+  expect(error.message).toBe('Invalid retry.retryCondition result: expected a boolean.');
+  expect(error).not.toHaveProperty('cause');
 });
 
 test('ignores malformed Retry-After values and keeps the original exhausted error', async () => {
