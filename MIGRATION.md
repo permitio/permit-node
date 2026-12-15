@@ -151,7 +151,7 @@ register an unused transform. Two additional removed root exports are covered un
 - Flat `syncUser()` returned the record; grouped `users.sync()` returns `{ user, created }`.
 - Flat `assignConditionSetRule()` returned an array; grouped `conditionSetRules.create()` returns
   one record. Existing grouped create already had this shape; it now rejects an empty success body
-  instead of returning `undefined`.
+  instead of returning `undefined`. From 3.1.0 every GET, POST, PUT and PATCH call does so.
 - Every grouped method typed `Promise<void>` resolves `undefined`. Five of them returned the
   response body in 2.x, although their type said void: `users.unassignRole()`,
   `roleAssignments.unassign()`, `relationshipTuples.delete()`, `conditionSetRules.delete()` and
@@ -331,7 +331,8 @@ A `checks` value that is not an array rejects with `PermitError` in either mode.
 
 `PermitApiError` is named and non-generic. `originalError` is a detached bounded Axios snapshot,
 not the caller's thrown object. `request` is `undefined`; response data and formatted error bodies
-are `unknown`. Narrow them before reading fields. Use `status`, `code` and safe cause metadata.
+are `unknown`. Narrow them before reading fields. Use `status`, `code` and safe cause metadata, and
+from 3.1.0 `errorCode`, the API's own code.
 Do not rely on sockets, hooks, raw headers/bodies, identity, stacks or private server messages.
 Descriptions remove credentials at any length, and request values shorter than 8 characters where
 they stand as a whole word, except in a connection failure's own description. Tests and alerts

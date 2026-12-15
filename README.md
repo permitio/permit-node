@@ -339,20 +339,33 @@ error class sets it to its own name (`PermitError`, `PermitConnectionError`,
 `PermitPDPStatusError`, `PermitApiError`, `PermitContextError` or `PermitContextChangeError`).
 The name is only the most specific class, so a connection-failure check must accept both
 `PermitConnectionError` and `PermitPDPStatusError`. `code` holds the Axios or transport failure
-code, not the error class.
+code, not the error class. The API's own code is `errorCode` on `PermitApiError`.
 
 REST failures throw named `PermitApiError` errors.
 The SDK accepts `message`, `detail` (including validation-error arrays), and text error bodies;
 missing descriptions fall back to the HTTP status or transport failure. `status`, `code` and a
 detached safe `cause` retain failure metadata. API-key scope failures use `PermitContextError`
-with the same safe metadata.
+with the same safe metadata. When `status` is undefined, no answer arrived, so a write may or may
+not have been done.
+
+`PermitApiError` also has what the API says about the failure: `errorCode` (compare it with
+`ApiErrorCode`), `errorId` to quote to Permit support, `title`, `supportLink`, `additionalInfo` and,
+for a request the API could not validate, `validationErrors` with the `loc`, `msg` and `type` of the
+first 8 invalid fields. Each is undefined when the API did not send it, and for an HTTP 400 from
+`userInvites.approve()`. `title`, `additionalInfo` and `validationErrors` can name objects of your
+environment, so the error's JSON form and the SDK's logs leave them out.
+
+A successful answer that is not valid JSON, such as a proxy's HTML page, also throws
+`PermitApiError`, with the answer's `status` and the code `ERR_BAD_RESPONSE`. The body is not shown.
+What your own `axiosInstance` makes of an answer, with a transform, an interceptor or a
+`responseType`, is not checked.
 
 These are deliberate 3.0 error-property changes. `PermitApiError.originalError` is a detached Axios
 snapshot; `response.data` and `formattedAxiosError.error` have type `unknown` after redaction.
 `PermitApiError` no longer takes a response-body type parameter; narrow the sanitized data
 before use.
 `request` is always undefined. Snapshots omit request bodies, parameters, socket objects, hooks,
-original stacks and raw causes. Response diagnostics keep only `message`, `detail`, `msg`,
+original stacks and raw causes. `response.data` keeps only `message`, `detail`, `msg`,
 `error_code`, `code` and `errors`; nested values, item counts and text lengths are bounded.
 Request header values remain redacted except known protocol/SDK headers. Response header values
 are redacted except content type, content length and retry timing. URLs lose their user
@@ -394,7 +407,8 @@ error policy instead of ignoring it. Per-call `timeout: 0` disables the timeout.
 With `throwOnError: false`, failures, including an invalid resource string, return `false` for
 `check`, one `false` per input for `bulkCheck`, `{}` for `getUserPermissions`, and `[]` for
 `checkAllTenants`. The first three methods also accept per-call error-policy overrides;
-`checkAllTenants` uses the SDK setting.
+`checkAllTenants` uses the SDK setting. The SDK logs each of these failures once, at the `error`
+level.
 
 ## PDP discovery and object filtering
 
