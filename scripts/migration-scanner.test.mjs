@@ -954,7 +954,8 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     );
     expect(report.findings.filter(({ id }) => id === 'C1' || id === 'P1')).toEqual([]);
     expect(report.limitations.join('\n')).toContain(
-      'TypeScript, pino and lockfile versions are not checked, nor are deno.json or import map pins',
+      'TypeScript, pino and lockfile versions are not checked, nor are deno.json or import ' +
+        'map pins',
     );
   });
 
