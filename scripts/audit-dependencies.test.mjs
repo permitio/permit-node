@@ -1089,12 +1089,12 @@ test('only the runtime lane leaves out the development dependencies of the works
   ]);
 });
 
-/** Lists the locked production packages of a part of this repository's workspace. */
 test('the lock inventory names an aliased package as Trivy does', () => {
   const devDependencies = { 'child-1': { from: 'child', version: '1.0.0' } };
   expect(parseInventory(response([{ devDependencies }]))).toStrictEqual(['child@1.0.0']);
 });
 
+/** Lists the locked production packages of a part of this repository's workspace. */
 function productionPackages(...scope) {
   const args = [...scope, 'list', '--prod', '--lockfile-only', '--depth', 'Infinity', '--json'];
   return parseInventory(spawnSync('pnpm', args, { encoding: 'utf8' }));

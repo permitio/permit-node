@@ -18,6 +18,7 @@
 CI retains the 22.13.0 and 24.0.0 floors and tests current releases of Node 22, 24 and 26.
 The package provides both
 CommonJS (<code>require</code>) and ES module (<code>import</code>) entry points.</p>
+<p>TypeScript projects need TypeScript 5.3 or newer.</p>
 <h2 id="installation" class="tsd-anchor-link">Installation<a href="#installation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <pre><code><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-0">install</span><span class="hl-1"> </span><span class="hl-0">permitio</span>
 </code><button>Copy</button></pre>
@@ -55,7 +56,8 @@ package metadata and file allowlist, and records its archive hash and source ide
 quality checks cover lint, strict types, local unit/tooling tests, generated contracts, workflow
 security, and external packed ESM/CommonJS customers on Node 22.13.0, 24.0.0, and current
 Node 22, 24 and 26 releases. The customer
-fixtures also compile with TypeScript 6 and 7 under Node16, NodeNext and Bundler resolution.
+fixtures also compile with TypeScript 5.3, 5.9, 6 and 7 under Node16, NodeNext and Bundler
+resolution.
 Both runtime entry points expose named exports. The ESM declarations re-export the CommonJS ones,
 so TypeScript sees one set of types, but each bundle defines its own runtime classes; see
 <a href="#logging-and-errors">Logging and errors</a> for matching errors across the two. Dependency security
