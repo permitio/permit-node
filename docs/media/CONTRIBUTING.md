@@ -419,16 +419,6 @@ in the queue, GitHub cancels the second without a Slack message.
   because the npm Trusted Publisher binds it.
 - The "Release tags" ruleset lets only administrators create, change or delete those tags.
 
-Two settings are still open. Each one needs an owner's approval:
-
-1. Turn on "Prevent self-review" for `production`. Until then, whoever creates a release can also
-   approve it.
-2. Make `CI` a required status check in the `main` ruleset, the only branch ruleset. Until then, a
-   pull request can merge while `CI` fails. First see a successful `CI` check run from the GitHub
-   Actions app (integration ID 15368) on a fork pull request and on a same-repository pull request.
-   Then add `CI`, bound to that app, and keep every other rule and setting. Then confirm that a pull
-   request whose `CI` check is missing or failing cannot merge.
-
 Before an authorized release, an npm package owner must verify that the active Trusted Publisher
 binds `permitio/permit-node`, `node_sdk_publish.yaml` and `production`, with publication permission
 and appropriate account protection. Provenance on a previously published version does not prove the
