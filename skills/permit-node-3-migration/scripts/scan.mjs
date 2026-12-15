@@ -509,6 +509,8 @@ export async function scan(directory, options = {}) {
         'shebang they are excluded.',
       `No rule detects ${NOT_DETECTED.join(', ')}; review those IDs manually. ` +
         'N1–N3 are optional additions, not required migrations.',
+      'C1 findings cover only Node versions, and P1 findings only the permitio requirement. ' +
+        'TypeScript, pino and lockfile versions are not checked; review them manually.',
     ],
   };
   let root;

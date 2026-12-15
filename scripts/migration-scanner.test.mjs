@@ -938,6 +938,25 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     expect(report.limitations.join('\n')).toContain(NOT_DETECTED.join(', '));
   });
 
+  it('says that it does not check the TypeScript and pino versions', async () => {
+    const report = await scan(
+      await project({
+        'package.json': JSON.stringify({
+          engines: { node: '>=22.13.0' },
+          dependencies: { permitio: '^3.0.0', pino: '8.21.0' },
+          devDependencies: { typescript: '5.2.2' },
+        }),
+        'customer.ts':
+          "import { pino } from 'pino'; import { Permit, UsersApi } from 'permitio';" +
+          " const permit = new Permit({ token: 't' }); new UsersApi(permit.config, pino());",
+      }),
+    );
+    expect(report.findings.filter(({ id }) => id === 'C1' || id === 'P1')).toEqual([]);
+    expect(report.limitations.join('\n')).toContain(
+      'TypeScript, pino and lockfile versions are not checked',
+    );
+  });
+
   it('exits 2 with a clear message instead of loading an ancestor compiler', async () => {
     const bare = join(decoyRoot, 'bare-skill');
     await copySkill(bare);
