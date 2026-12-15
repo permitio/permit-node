@@ -1,9 +1,8 @@
 # Migrating to Permit Node SDK 3.0
 
-This guide describes the upcoming 3.0 behavior. The reviewed candidate identifies itself as
-3.0.0 and remains unpublished. Check the official release before
-changing production requirements. Compare your actual installed 2.x version: some fixes were already
-present in recent 2.x source. Stable IDs below are shared with the scanner and release notes.
+This guide describes the 3.0 behavior. Compare your actual installed 2.x version: some fixes were
+already present in recent 2.x source. Stable IDs below are shared with the scanner and the
+changelog.
 
 The inventory compares the official npm 2.7.5 package and the reviewed main source separately.
 Published 2.7.5 already had root CJS/ESM exports and the 29 flat methods, but no SDK retry options.
@@ -13,8 +12,8 @@ Statements about retained retry or routing behavior refer to reviewed main, not 
 
 ### P1 — Dependency and lock
 
-After 3.0 is released, update the direct `permitio` requirement and regenerate the application lock
-with your package manager. Check every workspace, deployment image and independent consumer. Review
+Update the direct `permitio` requirement to 3.0 and regenerate the application lock with your
+package manager. Check every workspace, deployment image and independent consumer. Review
 transitive pins rather than assuming a successful install migrated application behavior.
 
 The SDK pins axios 1.22.0, pino 8.21.0 and pino-pretty 10.3.1, but their own ranges let an existing

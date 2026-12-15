@@ -293,7 +293,7 @@ describe('packed customer migration tooling', () => {
     expect(result.stdout).toBe('');
   });
 
-  it('keeps all stable IDs in the guide, skill reference and unreleased notes', async () => {
+  it('keeps all stable IDs in the guide, skill reference and changelog', async () => {
     const docs = await Promise.all(
       ['MIGRATION.md', 'CHANGELOG.md', 'skills/permit-node-3-migration/references/changes.md'].map(
         (name) => readFile(join(repo, name), 'utf8'),

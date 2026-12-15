@@ -1,11 +1,10 @@
 # Changelog
 
-## Unreleased — 3.0
+## 3.0.0
 
-These changes describe the unpublished 3.0.0 candidate; they do not announce a release.
 See [the migration guide](MIGRATION.md) for affected callers, actions and retained behavior.
 
-- **P1**: Upgrade the direct dependency and application lock after the 3.0 publication.
+- **P1**: Upgrade the direct dependency and application lock.
 - **C1**: Support Node `>=22.13.0`.
 - **C2**: Preserve named CommonJS/ESM imports and loader-specific declarations;
   review internal paths.
@@ -103,8 +102,7 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   The correction is on the server; the SDK needs no change.
 - Export the `IResourceRelationsApi` and `IResourceRolesApi` interfaces and their public contracts,
   plus missing method input/result types. `ApiContextLevel` and `PermitContextChangeError` are also
-  named root exports. Generate linked group reference pages and validate local reference targets;
-  building documentation does not publish the candidate.
+  named root exports. Generate linked group reference pages and validate local reference targets.
 - Export the types that exported types reference, so each has a reference page: `ILoggerConfig`,
   `IMultiTenancyConfig`, `TenantPermissions`, `ResourcePermissions`, the pagination and
   role-assignment list helpers, and 25 generated models, including the `AuditLogEngine`,
