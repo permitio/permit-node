@@ -56,12 +56,18 @@ export interface IPermitConfig {
   /**
    * Configures the absolute HTTP(S) PDP base URL. It starts with `http://` or `https://` (any
    * case) and has no whitespace, control character, backslash, query or fragment component.
+   *
+   * A user name or password in it is sent as Basic auth in place of the API key, so a PDP answers
+   * 401. Only `useOpa` checks can use one, for an OPA server behind Basic auth.
    */
   readonly pdp: string;
 
   /**
    * Configures the absolute HTTP(S) REST base URL. It starts with `http://` or `https://` (any
    * case) and has no whitespace, control character, backslash, query or fragment component.
+   *
+   * A user name or password in it is sent as Basic auth in place of the API key, so REST calls
+   * fail with 401. The SDK logs a warning when such a client is created.
    */
   readonly apiUrl: string;
 

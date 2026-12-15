@@ -217,6 +217,15 @@ export class Permit implements IPermitClient {
     this.enforcer = new Enforcer(this.config, this.logger);
     this.elements = new ElementsClient(restConfig, this.logger);
 
+    const apiUrl = new URL(this.config.apiUrl);
+    if (apiUrl.username !== '' || apiUrl.password !== '') {
+      this.logger.warn(
+        { apiUrl: apiUrl.origin },
+        'apiUrl has a user name or password, which replaces the API key: every REST API call ' +
+          'will fail with HTTP 401. Remove the user name and password from apiUrl.',
+      );
+    }
+
     // Where the SDK sends requests, and nothing else: never the token or other settings. Origins
     // only, since a base URL's path can hold a value that a later request marks private.
     const pdp = new URL(this.config.pdp);
