@@ -2,6 +2,7 @@ import axios, {
   AxiosError,
   AxiosHeaders,
   type AxiosRequestConfig,
+  type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { constants } from 'node:os';
@@ -714,6 +715,45 @@ export function diagnosticErrorDetails(snapshot: AxiosError<unknown>): Readonly<
 }
 
 /**
+ * Makes the failure for a 2xx answer whose body is not JSON. The body is left out of it: a cut-off
+ * answer holds personal data that cannot be told from a description.
+ *
+ * @param response - The answer.
+ * @returns An Axios error with the code that Axios gives a body it cannot parse.
+ */
+export function invalidJsonError(response: AxiosResponse<unknown>): AxiosError<unknown> {
+  return new AxiosError<unknown>(
+    invalidJsonMessage(response.status),
+    AxiosError.ERR_BAD_RESPONSE,
+    response.config,
+    undefined,
+    { ...response, data: undefined },
+  );
+}
+
+function invalidJsonMessage(status: number): string {
+  return (
+    `The answer with HTTP status ${status} is not valid JSON. Check the apiUrl and pdp addresses, ` +
+    'and that no proxy replaces or cuts off the answer.'
+  );
+}
+
+/** Whether a failure is an {@link invalidJsonError}, or a snapshot of one. */
+function isInvalidJsonError(
+  error: AxiosError<unknown>,
+  status: number | undefined,
+): status is number {
+  return (
+    status !== undefined &&
+    status >= 200 &&
+    status <= 299 &&
+    error.code === AxiosError.ERR_BAD_RESPONSE &&
+    error.response !== undefined &&
+    error.response.data === undefined
+  );
+}
+
+/**
  * Accepts only actual HTTP status values for errors and structured request logs.
  *
  * @param value - Untrusted status supplied by a response or caller adapter.
@@ -798,6 +838,7 @@ function failureDescription(error: unknown, secrets: SecretContext): string | un
     const description = bodyMessage(diagnosticBody(error.response?.data, secrets));
     if (description && description !== REDACTED) return diagnosticText(description, secrets);
     const { status } = diagnosticMetadata(error, secrets);
+    if (isInvalidJsonError(error, status)) return invalidJsonMessage(status);
     if (status !== undefined) return `Permit API request failed with HTTP ${status}.`;
   }
   if (error instanceof Error && typeof error.message === 'string' && error.message.trim()) {

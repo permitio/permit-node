@@ -43,7 +43,6 @@ describe('ResourceRelationsApi (unit)', () => {
       ['an object without data', {}],
       ['a non-array data field', { data: 'owner', total_count: 1, page_count: 1 }],
       ['a null body', null],
-      ['a text body', 'not a relation list'],
     ])('rejects %s instead of returning undefined', async (_name, body) => {
       rest.resolveWith(body);
 
@@ -55,6 +54,17 @@ describe('ResourceRelationsApi (unit)', () => {
       expect((error as PermitApiError).message).toContain(
         'Listing resource relations returned neither a relation array nor a page of relations',
       );
+    });
+
+    it('rejects a text body as an answer that is not JSON', async () => {
+      rest.resolveWith('not a relation list');
+
+      await expect(
+        permit.api.resourceRelations.list({ resourceKey: RESOURCE }),
+      ).rejects.toMatchObject({
+        name: 'PermitApiError',
+        message: expect.stringContaining('is not valid JSON'),
+      });
     });
 
     it('forwards page and perPage as wire params', async () => {

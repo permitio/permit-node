@@ -210,6 +210,7 @@ export class Permit implements IPermitClient {
             ),
           },
           name: 'API',
+          requireJson: true,
         }),
       },
       'token',

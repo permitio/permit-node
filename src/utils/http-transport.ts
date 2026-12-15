@@ -1,9 +1,11 @@
 import axios, {
   type AxiosDefaults,
+  AxiosError,
   type AxiosInstance,
   type AxiosRequestConfig,
   type AxiosRequestTransformer,
   type AxiosResponse,
+  type AxiosResponseTransformer,
   CanceledError,
   type InternalAxiosRequestConfig,
   isAxiosError,
@@ -15,6 +17,7 @@ import {
   diagnosticRequestSecrets,
   diagnosticStatus,
   diagnosticUrl,
+  invalidJsonError,
   recordDiagnosticSecrets,
   withoutShortValues,
 } from '#src/utils/diagnostics';
@@ -33,6 +36,8 @@ interface TransportOptions {
   retry: IResolvedRetryConfig;
   name: string;
   defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers'>;
+  /** Rejects a 2xx answer that is not JSON. A transport without it leaves that to its caller. */
+  requireJson?: boolean;
 }
 
 /**
@@ -111,12 +116,35 @@ function waitForRetry(
   });
 }
 
-/** Axios takes one request transform, a list of them, or none. */
-function transformList(
-  transforms: AxiosRequestConfig['transformRequest'],
-): AxiosRequestTransformer[] {
+/** Axios takes one transform, a list of them, or none. */
+function transformList<T extends AxiosRequestTransformer | AxiosResponseTransformer>(
+  transforms: T | T[] | undefined,
+): T[] {
   if (Array.isArray(transforms)) return transforms;
   return transforms ? [transforms] : [];
+}
+
+/**
+ * Whether a 2xx answer is not the JSON that every REST call expects. Only text that reached the SDK
+ * as it was sent is judged: a value that the caller's own transform, interceptor or `responseType`
+ * made is the caller's.
+ *
+ * @param response - The answer, after the caller's whole pipeline.
+ * @param sent - The body before the caller's response transforms; undefined when they were replaced.
+ * @param method - Upper-case request method. Only a DELETE may have an empty answer: each REST
+ *   method that returns nothing is one.
+ * @returns Whether the answer must be rejected.
+ */
+function isInvalidJson(response: AxiosResponse<unknown>, sent: unknown, method: string): boolean {
+  if (typeof sent !== 'string' || response.data !== sent) return false;
+  if (response.status < 200 || response.status > 299) return false;
+  if (sent.trim() === '') return method !== 'DELETE';
+  try {
+    JSON.parse(sent);
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 function clearDefaultBasicAuth(this: InternalAxiosRequestConfig, data: unknown): unknown {
@@ -169,6 +197,11 @@ async function dispatch(
   const canRetry = retry.enabled && retry.retryMethods.includes(method);
   let retries = 0;
   let cancellationConfig = forward;
+  let sentBody: unknown;
+  const keepSentBody = (body: unknown) => {
+    sentBody = body;
+    return body;
+  };
   try {
     while (true) {
       throwIfCancelled(forward);
@@ -180,34 +213,26 @@ async function dispatch(
         ...transformList(options.caller.defaults.transformRequest),
         clearDefaultBasicAuth,
       ];
+      if (options.requireJson) {
+        sentBody = undefined;
+        forward.transformResponse = [
+          keepSentBody,
+          ...transformList(options.caller.defaults.transformResponse),
+        ];
+      }
       if (debug) {
         options.logger.debug(
           { transport: options.name, method, url: requestUrl() },
           `Sending HTTP request: ${method} ${requestUrl()}`,
         );
       }
+      let response: AxiosResponse;
       try {
         // Plain headers let a caller's other Axios module instance merge its live defaults.
-        const response = await options.caller.request({
+        response = await options.caller.request({
           ...forward,
           headers: { ...forward.headers },
         });
-        if (debug) {
-          const status = diagnosticStatus(response.status);
-          options.logger.debug(
-            {
-              transport: options.name,
-              method,
-              url: requestUrl(),
-              status,
-            },
-            `Received HTTP response: ${method} ${requestUrl()}, status: ${status ?? 'unknown'}`,
-          );
-        }
-        // The SDK reports an accepted response with an unexpected status or body as an error.
-        recordDiagnosticSecrets(response, callerCredentials);
-        recordDiagnosticSecrets(response, diagnosticCallerSecrets(options.caller.defaults));
-        return response;
       } catch (error) {
         throwIfCancelled(forward);
         if (isAxiosError(error) && error.config) cancellationConfig = error.config;
@@ -244,13 +269,42 @@ async function dispatch(
         const remaining = Math.floor(timeLimit - (performance.now() - started));
         if (remaining < 1) throw error;
         if (remaining !== Infinity) forward.timeout = remaining;
+        continue;
       }
+      if (debug) {
+        const status = diagnosticStatus(response.status);
+        options.logger.debug(
+          {
+            transport: options.name,
+            method,
+            url: requestUrl(),
+            status,
+          },
+          `Received HTTP response: ${method} ${requestUrl()}, status: ${status ?? 'unknown'}`,
+        );
+      }
+      // The SDK reports an accepted response with an unexpected status or body as an error.
+      recordDiagnosticSecrets(response, callerCredentials);
+      recordDiagnosticSecrets(response, diagnosticCallerSecrets(options.caller.defaults));
+      if (options.requireJson && isInvalidJson(response, sentBody, method)) {
+        throw invalidJsonError(response);
+      }
+      return response;
     }
   } catch (error) {
-    recordDiagnosticSecrets(error, requestPrivacy());
+    // Axios itself rejects the answer when the caller turned its silentJSONParsing option off.
+    const failure =
+      options.requireJson &&
+      isAxiosError(error) &&
+      error.code === AxiosError.ERR_BAD_RESPONSE &&
+      error.response &&
+      isInvalidJson(error.response, sentBody, method)
+        ? invalidJsonError(error.response)
+        : error;
+    recordDiagnosticSecrets(failure, requestPrivacy());
     // A retry sends the caller's defaults as they are then, so the current ones are kept out too.
-    recordDiagnosticSecrets(error, diagnosticCallerSecrets(options.caller.defaults));
-    throw error;
+    recordDiagnosticSecrets(failure, diagnosticCallerSecrets(options.caller.defaults));
+    throw failure;
   }
 }
 
