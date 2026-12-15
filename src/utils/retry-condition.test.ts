@@ -265,7 +265,7 @@ test.each([
   expect(error.response).toStrictEqual({ status: 429, headers });
 });
 
-test('an error an adapter built without a code or config still gives the request method', async () => {
+test('an adapter error without a code or config still gives the request method', async () => {
   expect(await receivedFrom(() => new AxiosError('failed'))).toStrictEqual({
     config: { method: 'get' },
   });
