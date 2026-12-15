@@ -10,4 +10,6 @@ set -euo pipefail
 
 permission=$(gh api "repos/${GITHUB_REPOSITORY:?}/collaborators/${PR_AUTHOR:?}/permission" \
   --jq '.permission')
-echo "permission=${permission}" >>"${GITHUB_OUTPUT:-/dev/null}"
+delimiter="output-$(openssl rand -hex 16)"
+printf 'permission<<%s\n%s\n%s\n' "${delimiter}" "${permission}" "${delimiter}" \
+  >>"${GITHUB_OUTPUT:-/dev/null}"
