@@ -73,6 +73,19 @@ const invalidOptions: [string, unknown][] = [
   ['invalid PDP retry callback', { pdpRetry: { retryCondition: marker } }],
 ];
 
+test.each([
+  [{ retry: { maxRetries: -1 } }, 'Invalid retry.maxRetries'],
+  [{ pdpRetry: { maxRetries: -1 } }, 'Invalid pdpRetry.maxRetries'],
+  [{ pdpRetry: { enabled: 1 } }, 'Invalid pdpRetry.enabled'],
+  [{ pdpRetry: { maxDelay: -1 } }, 'Invalid pdpRetry.maxDelay'],
+  [{ pdpRetry: { backoffMultiplier: 0 } }, 'Invalid pdpRetry.backoffMultiplier'],
+  [{ pdpRetry: { retryCondition: 1 } }, 'Invalid pdpRetry.retryCondition'],
+  [{ pdpRetry: { retryMethods: 'GET' } }, 'Invalid pdpRetry.retryMethods'],
+  [{ pdpRetry: null }, 'Invalid pdpRetry configuration'],
+])('names the retry option that is invalid in %j', (options, message) => {
+  expect(() => Reflect.construct(Permit, [{ token: 'test-token', ...options }])).toThrow(message);
+});
+
 test.each(invalidOptions)('rejects %s before creating a logger or transport', (_name, value) => {
   const logger = vi.spyOn(LoggerFactory, 'createLogger');
   const transport = vi.spyOn(axios, 'create');

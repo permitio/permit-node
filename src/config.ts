@@ -317,8 +317,8 @@ export const ConfigFactory = {
     if (options.opaAxiosInstance !== undefined) {
       axiosOption(options.opaAxiosInstance, 'opaAxiosInstance');
     }
-    const retry = snapshotRetry(options.retry);
-    const pdpRetry = snapshotRetry(options.pdpRetry);
+    const retry = snapshotRetry(options.retry, 'retry');
+    const pdpRetry = snapshotRetry(options.pdpRetry, 'pdpRetry');
     const apiContext =
       options.apiContext === undefined ? new ApiContext() : snapshotApiContext(options.apiContext);
     return Object.freeze(
@@ -486,8 +486,9 @@ function axiosOption(value: unknown, name: string): void {
 
 function snapshotRetry(
   value: IRetryConfig | false | undefined,
+  option: 'retry' | 'pdpRetry',
 ): Readonly<IRetryConfig> | false | undefined {
-  resolveRetryConfig(value);
+  resolveRetryConfig(value, option);
   if (value === false || value === undefined) return value;
   return Object.freeze({
     ...value,

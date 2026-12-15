@@ -344,10 +344,12 @@ export function calculateRetryDelay(
  * Resolve user-provided retry config with defaults
  *
  * @param userConfig - User-provided retry configuration or false to disable
+ * @param option - The client option that holds it, which a validation error names
  * @returns Resolved configuration with all defaults applied
  */
 export function resolveRetryConfig(
   userConfig: IRetryConfig | false | undefined,
+  option: 'retry' | 'pdpRetry' = 'retry',
 ): IResolvedRetryConfig {
   // No retry config (undefined) or explicit `false` => retries are off.
   // Return a fresh object with a cloned retryMethods array so callers can
@@ -360,7 +362,7 @@ export function resolveRetryConfig(
     };
   }
 
-  validateRetryConfig(userConfig);
+  validateRetryConfig(userConfig, option);
   // Providing a retry config object opts you in, unless `enabled: false` is set.
   const retryMethods = userConfig.retryMethods ?? DEFAULT_RETRY_CONFIG.retryMethods;
   return {
@@ -390,20 +392,20 @@ const httpMethods = new Set([
   'CONNECT',
 ]);
 
-function validateRetryConfig(config: IRetryConfig): void {
+function validateRetryConfig(config: IRetryConfig, option: string): void {
   if (config === null || typeof config !== 'object' || Array.isArray(config)) {
-    throw new TypeError('Invalid retry configuration: use an options object or false.');
+    throw new TypeError(`Invalid ${option} configuration: use an options object or false.`);
   }
   for (const key of ['enabled', 'respectRetryAfter'] as const) {
     if (config[key] !== undefined && typeof config[key] !== 'boolean') {
-      throw new TypeError(`Invalid retry.${key}: expected a boolean.`);
+      throw new TypeError(`Invalid ${option}.${key}: expected a boolean.`);
     }
   }
   if (
     config.maxRetries !== undefined &&
     (!Number.isSafeInteger(config.maxRetries) || config.maxRetries < 0)
   ) {
-    throw new TypeError('Invalid retry.maxRetries: expected a nonnegative safe integer.');
+    throw new TypeError(`Invalid ${option}.maxRetries: expected a nonnegative safe integer.`);
   }
   for (const key of ['retryDelay', 'maxDelay'] as const) {
     const value = config[key];
@@ -412,7 +414,7 @@ function validateRetryConfig(config: IRetryConfig): void {
       (!Number.isFinite(value) || value < 0 || value > maximumTimerDelay)
     ) {
       throw new TypeError(
-        `Invalid retry.${key}: expected milliseconds between 0 and ${maximumTimerDelay}.`,
+        `Invalid ${option}.${key}: expected milliseconds between 0 and ${maximumTimerDelay}.`,
       );
     }
   }
@@ -420,10 +422,14 @@ function validateRetryConfig(config: IRetryConfig): void {
     config.backoffMultiplier !== undefined &&
     (!Number.isFinite(config.backoffMultiplier) || config.backoffMultiplier < 1)
   ) {
-    throw new TypeError('Invalid retry.backoffMultiplier: expected a finite number of at least 1.');
+    throw new TypeError(
+      `Invalid ${option}.backoffMultiplier: expected a finite number of at least 1.`,
+    );
   }
   if (config.retryCondition !== undefined && typeof config.retryCondition !== 'function') {
-    throw new TypeError('Invalid retry.retryCondition: expected a function returning a boolean.');
+    throw new TypeError(
+      `Invalid ${option}.retryCondition: expected a function returning a boolean.`,
+    );
   }
   if (
     config.retryMethods !== undefined &&
@@ -432,6 +438,6 @@ function validateRetryConfig(config: IRetryConfig): void {
         (method) => typeof method !== 'string' || !httpMethods.has(method.toUpperCase()),
       ))
   ) {
-    throw new TypeError('Invalid retry.retryMethods: expected an array of HTTP method names.');
+    throw new TypeError(`Invalid ${option}.retryMethods: expected an array of HTTP method names.`);
   }
 }
