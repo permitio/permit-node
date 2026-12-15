@@ -17,8 +17,8 @@ package manager. Check every workspace, deployment image and independent consume
 transitive pins rather than assuming a successful install migrated application behavior.
 
 Deno, Bun and browser code can pin the version outside `package.json`. Update import specifiers
-such as `npm:permitio@2` and `https://esm.sh/permitio@2`, and the `permitio` entries in
-`deno.json` and import maps.
+such as `npm:permitio@2`, `permitio@2` (Bun) and `https://esm.sh/permitio@2`, and the
+`permitio` entries in `deno.json` and import maps.
 
 The SDK pins axios 1.22.0, pino 10.4.0 and pino-pretty 13.2.0, but their own ranges let an existing
 lock keep older transitive versions. axios 1.22.0 requires follow-redirects 1.16.2 or later, so a
@@ -221,7 +221,7 @@ pins. `permit.config.axiosInstance` and `permit.config.opaAxiosInstance` always 
 types, so TypeScript rejects them where the `AxiosInstance` of another version is expected. Use your
 own reference to the instance there.
 
-Unset `PERMIT_LOG_JSON` now selects JSON lines. Explicit `log.json: false` produced JSON in 2.x
+Unset `PERMIT_LOG_JSON` still selects JSON lines. Explicit `log.json: false` produced JSON in 2.x
 and now selects pretty output. Environment value `false` also selects pretty output; case and
 surrounding whitespace are ignored. Update log parsers, or explicitly set `log.json: true`.
 Pretty output writes synchronously on the calling thread; blocked stdout can delay the application.
@@ -281,7 +281,7 @@ class with safe `statusCode`/`responseBody`; transport failures have safe cause/
 Stop matching raw/private error text or assuming raw request/body identity is retained.
 
 ```ts
-// Before (2.x): the connection branch ran only for transport failures.
+// Before (2.x): check() threw PermitConnectionError for HTTP failures too.
 import { Permit, PermitConnectionError, PermitPDPStatusError } from 'permitio';
 
 declare const permit: Permit;
