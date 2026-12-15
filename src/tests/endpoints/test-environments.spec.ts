@@ -58,7 +58,10 @@ function deleteTestProject(client: Permit): Promise<void> {
   return cleanUp({
     [`project ${TEST_PROJECT.key}`]: () => client.api.projects.delete(TEST_PROJECT.key),
     [`verify project ${TEST_PROJECT.key} absent`]: () =>
-      expectNotFound(client.api.projects.get(TEST_PROJECT.key), `project ${TEST_PROJECT.key}`),
+      expectNotFound(
+        () => client.api.projects.get(TEST_PROJECT.key),
+        `project ${TEST_PROJECT.key}`,
+      ),
   });
 }
 
@@ -69,7 +72,10 @@ function deleteCreatedEnvironments(client: Permit, targetProjectKey: string): Pr
     steps[`environment ${key} in project ${targetProjectKey}`] = () =>
       client.api.environments.delete(targetProjectKey, key);
     steps[`verify environment ${key} absent`] = () =>
-      expectNotFound(client.api.environments.get(targetProjectKey, key), `environment ${key}`);
+      expectNotFound(
+        () => client.api.environments.get(targetProjectKey, key),
+        `environment ${key}`,
+      );
   }
   return cleanUp(steps);
 }

@@ -575,14 +575,15 @@ afterAll(async () => {
     [`resource ${folder.key}`]: () => permit.api.resources.delete(folder.key),
     [`resource ${account.key}`]: () => permit.api.resources.delete(account.key),
   });
+  const { api } = permit;
   for (const user of usersToCreate) {
-    await expectNotFound(permit.api.users.get(user.key), `user ${user.key}`);
+    await expectNotFound(() => api.users.get(user.key), `user ${user.key}`);
   }
   for (const tenant of tenantsToCreate) {
-    await expectNotFound(permit.api.tenants.get(tenant.key), `tenant ${tenant.key}`);
+    await expectNotFound(() => api.tenants.get(tenant.key), `tenant ${tenant.key}`);
   }
   for (const resource of resourcesToCreate) {
-    await expectNotFound(permit.api.resources.get(resource.key), `resource ${resource.key}`);
+    await expectNotFound(() => api.resources.get(resource.key), `resource ${resource.key}`);
   }
 });
 

@@ -2,6 +2,7 @@ import type pino from 'pino';
 
 import { type IPermitClient, Permit, PermitApiError } from '#src/index';
 import { LoggerFactory } from '#src/logger';
+import { waitFor } from '#src/tests/helpers/wait-for';
 
 export interface TestClient {
   permit: IPermitClient;
@@ -87,20 +88,28 @@ export async function cleanUp(steps: Record<string, () => Promise<unknown>>): Pr
 }
 
 /**
- * Resolves when `read` fails with a 404. Rejects when it succeeds, because the entity still
- * exists, or when it fails with any other error.
+ * Resolves once `read` fails with a 404. The API can still return an entity shortly after it
+ * confirmed the delete, so the read is repeated for up to 30 seconds (see {@link waitFor}). Rejects
+ * when the entity still exists after that, or at once on an error that waiting cannot change.
  *
- * @param read - A request for one entity, such as `permit.api.users.get(key)`.
+ * @param read - Requests one entity, such as `() => permit.api.users.get(key)`.
  * @param description - Names the entity in the failure message.
  */
-export async function expectNotFound(read: Promise<unknown>, description: string): Promise<void> {
-  try {
-    await read;
-  } catch (error) {
-    if (isApiStatus(error, 404)) {
-      return;
+export async function expectNotFound(
+  read: () => Promise<unknown>,
+  description: string,
+): Promise<void> {
+  const isGone = async (): Promise<boolean> => {
+    try {
+      await read();
+      return false;
+    } catch (error) {
+      if (isApiStatus(error, 404)) return true;
+      throw error;
     }
-    throw error;
-  }
-  throw new Error(`${description} still exists`);
+  };
+  await waitFor(isGone, (gone) => gone, {
+    message: `${description} still exists`,
+    describe: () => 'the API returned it',
+  });
 }
