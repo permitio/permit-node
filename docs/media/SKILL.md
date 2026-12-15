@@ -68,7 +68,10 @@ Extensionless files whose shebang starts Node, tsx, ts-node, Bun or Deno, direct
 An `npm:` specifier such as `npm:permitio@2` counts as the package it names. A dependency that
 any scanned `package.json` aliases to permitio (`"permitio-v2": "npm:permitio@^2.7.5"`) counts as
 permitio in every scanned file, and a URL import whose path names `permitio` or
-`permitio@<version>` counts as its root entry. Unsupported
+`permitio@<version>` counts as its root entry. P1 reports an `npm:` specifier or URL whose
+version is not a 3.x range, such as `npm:permitio@2`, `https://esm.sh/permitio@^2.7.5` or a
+dist-tag like `beta`. It does not report one with no version, `*` or `latest`: that loads the
+newest release, or the one an import map or `package.json` pins. Unsupported
 Vue/Svelte/Astro/MDX sources, HTML with an inline script (any `<script>` without `src` and with a
 nonblank body, except JSON data, import maps and speculation rules), files over the size limit
 (2 MiB by default, `--max-file-bytes <n>`), parse/read errors, escaped/broken links, an expired
@@ -92,10 +95,11 @@ omits pnpm-lock.yaml. These prerequisite writes happen inside the copied skill, 
    retry semantics. The scanner has no rule for A4, W1, W4, W5 or W6; review those by hand. For
    W4, search for `retryCondition`: the function no longer receives the Axios error, and must return
    `true` or `false`.
-   For C1 and P1 the scanner checks only Node versions and the `permitio` requirement. Check the
-   rest of those two sections by hand: TypeScript 5.3 or later, pino 9.8.0 or later where
-   TypeScript code passes its own logger to an API class, and the dependency versions in the
-   application lock.
+   For C1 and P1 the scanner checks only Node versions and the `permitio` version in
+   `package.json` and in import specifiers. Check the rest of those two sections by hand:
+   TypeScript 5.3 or later, pino 9.8.0 or later where TypeScript code passes its own logger to an
+   API class, the dependency versions in the application lock, and `permitio` versions pinned in
+   `deno.json` or an import map, which the scanner does not read.
    REVIEW_REQUIRED findings need source inspection and focused behavioral tests, not guessed
    automated replacements. Clarify business intent only when it cannot be inferred.
 4. Regenerate the application lock for the actual available release, compile its real CJS/ESM

@@ -385,7 +385,7 @@ describe('customer migration scanner', () => {
   it('detects old dependency and runtime metadata separately from source', async () => {
     const report = await scan(
       await project({
-        'customer.ts': 'const value = 1;',
+        'customer.ts': "import { Permit } from 'npm:permitio';",
         'package.json': JSON.stringify({
           dependencies: { permitio: '^2.7.5' },
           engines: { node: '>=18' },
@@ -897,6 +897,7 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     ["import type { LoDashStatic } from 'lodash';", {}, []],
     ["export type { LoDashStatic } from 'lodash';", {}, []],
     ["import type merge = require('lodash/merge');", {}, []],
+    ["let _: import('lodash').LoDashStatic;", {}, []],
     ["import { type LoDashStatic } from 'lodash';", {}, ['lodash']],
     ["import _ from 'npm:lodash@4.17.21';", {}, ['lodash']],
   ])('reviews former transitive package use: %s', async (source, extra, packages) => {
@@ -953,7 +954,7 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     );
     expect(report.findings.filter(({ id }) => id === 'C1' || id === 'P1')).toEqual([]);
     expect(report.limitations.join('\n')).toContain(
-      'TypeScript, pino and lockfile versions are not checked',
+      'TypeScript, pino and lockfile versions are not checked, nor are deno.json or import map pins',
     );
   });
 
@@ -1338,6 +1339,95 @@ describe('customer migration scanner false-clean and missed-file cases', () => {
     expect(report.findings.filter((item) => item.id === 'C2')).toEqual([
       expect.objectContaining({ path: 'deep.ts' }),
     ]);
+    expect(report.findings.filter((item) => item.id === 'P1')).toEqual([
+      expect.objectContaining({
+        path: 'bin/deno-tool',
+        line: 2,
+        column: 24,
+        observed: 'npm:permitio@2',
+      }),
+      expect.objectContaining({
+        path: 'deep.ts',
+        line: 1,
+        column: 19,
+        observed: 'npm:/permitio@2.7.0/build/openapi',
+      }),
+    ]);
+  });
+
+  it.each([
+    ['tool.ts', "import { Permit } from 'npm:permitio@2';"],
+    ['tool.ts', "import { Permit } from 'https://esm.sh/permitio@2';"],
+    ['tool.ts', "import type { Permit } from 'npm:permitio@^2.7.5';"],
+    ['tool.ts', "export { Permit } from 'https://unpkg.com/permitio@2.7.5/build/index.mjs';"],
+    ['tool.ts', "const { Permit } = await import('npm:permitio@2');"],
+    ['tool.ts', "const { Permit } = require('npm:permitio@2');"],
+    ['tool.ts', "import SDK = require('npm:permitio@2');"],
+    ['tool.ts', "let permit: import('npm:permitio@2').Permit;"],
+    [
+      'tool.mjs',
+      "import { createRequire } from 'node:module';\n" +
+        "const { Permit } = createRequire(import.meta.url)('npm:permitio@2');",
+    ],
+    ['tool.js', "/** @type {import('npm:permitio@2').Permit} */\nlet permit;"],
+    [
+      'tool.js',
+      "/** @import { Permit } from 'npm:permitio@2' */\n/** @param {Permit} p */\nfunction f(p) {}",
+    ],
+  ])('reports an old version pinned in a specifier once, in %s: %s', async (file, source) => {
+    const report = await scan(await project({ [file]: source }));
+    const [, observed] = /'((?:npm|https):[^']*permitio@[^']*)'/u.exec(source);
+    const before = source.slice(0, source.indexOf(`'${observed}'`)).split('\n');
+    expect(report.status).toBe('COMPLETE');
+    expect(report.findings.filter((item) => item.id === 'P1')).toEqual([
+      {
+        id: 'P1',
+        path: file,
+        line: before.length,
+        column: before.at(-1).length + 1,
+        classification: 'REVIEW_REQUIRED',
+        action: 'Update and verify the permitio 3.0 version this specifier loads.',
+        observed,
+      },
+    ]);
+  });
+
+  it('ignores JSDoc imports in TypeScript, where the compiler does not read them', async () => {
+    const report = await scan(
+      await project({ 'tool.ts': "/** @import { Permit } from 'npm:permitio@2' */\nlet x = 1;" }),
+    );
+    expect(report.findings).toEqual([]);
+  });
+
+  it.each([
+    ['@2', true],
+    ['@%5E2.7.5', true],
+    ['@>=2', true],
+    ['@2 || 3', true],
+    ['@4', true],
+    ['@3.0.0-rc.1', true],
+    ['@beta', true],
+    ['@%zz', true],
+    ['@3', false],
+    ['@3.0', false],
+    ['@^3', false],
+    ['@~3.1', false],
+    ['@3.0.0', false],
+    ['@%5E3.1.0', false],
+    ['@3.0.0&external=pino', false],
+    ['', false],
+    ['@', false],
+    ['@*', false],
+    ['@latest', false],
+  ])('decides whether a specifier ending in permitio%s needs review: %s', async (pin, review) => {
+    const specifiers = [`npm:permitio${pin}`, `https://esm.sh/permitio${pin}`];
+    const report = await scan(
+      await project({ 'tool.ts': specifiers.map((item) => `import '${item}';`).join('\n') }),
+    );
+    expect(report.status).toBe('COMPLETE');
+    expect(report.findings.map(({ id, observed }) => [id, observed])).toEqual(
+      review ? specifiers.map((item) => ['P1', item]) : [],
+    );
   });
 
   it.each([
@@ -1429,6 +1519,9 @@ describe('customer migration scanner false-clean and missed-file cases', () => {
     expect(report.findings).toContainEqual(
       expect.objectContaining({ id: 'A1', line: 2, classification: 'MECHANICAL' }),
     );
+    expect(report.findings.filter((item) => item.id === 'P1')).toEqual([
+      expect.objectContaining({ line: 1, observed: /'(https:.*)'/u.exec(load)[1] }),
+    ]);
   });
 
   it.each([

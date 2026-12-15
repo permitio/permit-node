@@ -16,6 +16,10 @@ Update the direct `permitio` requirement to 3.0 and regenerate the application l
 package manager. Check every workspace, deployment image and independent consumer. Review
 transitive pins rather than assuming a successful install migrated application behavior.
 
+Deno, Bun and browser code can pin the version outside `package.json`. Update import specifiers
+such as `npm:permitio@2` and `https://esm.sh/permitio@2`, and the `permitio` entries in
+`deno.json` and import maps.
+
 The SDK pins axios 1.22.0, pino 10.4.0 and pino-pretty 13.2.0, but their own ranges let an existing
 lock keep older transitive versions. axios 1.22.0 requires follow-redirects 1.16.2 or later, so a
 lock that holds 1.16.0 or 1.16.1 (HIGH: GHSA-q3jh-wrc6-jgq8, GHSA-8r9p-f939-6h3c,

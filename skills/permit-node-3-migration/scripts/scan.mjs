@@ -220,6 +220,44 @@ function moduleName(specifier) {
   return specifier.replace(/^npm:\/?((?:@[^/@]+\/)?[^/@]+)(?:@[^/]*)?/u, '$1');
 }
 
+function decoded(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    // Not valid percent-encoding, so no valid version either: the caller reviews it as written.
+    return text;
+  }
+}
+
+/**
+ * The version an `npm:` specifier or a URL names for permitio: `npm:permitio@%5E2.7.5/x` and
+ * `https://esm.sh/permitio@^2.7.5` name `^2.7.5`. esm.sh also takes options after the version,
+ * as in `permitio@3.0.0&external=pino`.
+ *
+ * @param {string} specifier - A specifier that loads the SDK.
+ * @returns {string | undefined} The version, or undefined when the specifier names none.
+ */
+function pinnedVersion(specifier) {
+  for (const segment of URL.parse(specifier)?.pathname.split('/') ?? []) {
+    const version = /^(?:npm:)?permitio@([^&]+)/u.exec(decoded(segment))?.[1];
+    if (version) return version;
+  }
+  return undefined;
+}
+
+/**
+ * Whether a specifier's version needs review: anything but a 3.x range. `*` and `latest` ask for
+ * the newest release, as a specifier without a version does, so they do not hold an old one.
+ *
+ * @param {string | undefined} version - The version, range or dist-tag a specifier names.
+ * @returns {boolean} True when the version can load a release other than 3.x.
+ */
+function pinNeedsReview(version) {
+  if (version === undefined || version === 'latest') return false;
+  const range = semver.validRange(version);
+  return range !== '*' && (range === null || !semver.subset(range, '3.x'));
+}
+
 const NODE_MODULE = new Set(['module', 'node:module']);
 
 /**
@@ -285,8 +323,9 @@ function packageName(specifier) {
   return name.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
 }
 
-/** Whether an import or export is erased at compile time: `import type`, `export type`. */
+/** Whether a module reference is erased at compile time: `import type`, `import('x').T`. */
 function typeOnly(node) {
+  if (ts.isImportTypeNode(node)) return true;
   if (ts.isImportDeclaration(node)) return node.importClause?.isTypeOnly === true;
   return (ts.isExportDeclaration(node) || ts.isImportEqualsDeclaration(node)) && node.isTypeOnly;
 }
@@ -509,8 +548,9 @@ export async function scan(directory, options = {}) {
         'shebang they are excluded.',
       `No rule detects ${NOT_DETECTED.join(', ')}; review those IDs manually. ` +
         'N1–N3 are optional additions, not required migrations.',
-      'C1 findings cover only Node versions, and P1 findings only the permitio requirement. ' +
-        'TypeScript, pino and lockfile versions are not checked; review them manually.',
+      'C1 findings cover only Node versions, and P1 findings only the permitio version in ' +
+        'package.json and in import specifiers. TypeScript, pino and lockfile versions are not ' +
+        'checked, nor are deno.json or import map pins; review them manually.',
     ],
   };
   let root;
@@ -989,17 +1029,41 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       createsRequire(unwrap(declarations[0].initializer))
     );
   }
-  function add(node, id, action, classification = 'REVIEW_REQUIRED') {
+  /** The expression that names the module a node loads or takes types from. */
+  function moduleSpecifier(node) {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isJSDocImportTag(node)) {
+      return node.moduleSpecifier;
+    }
+    if (ts.isImportEqualsDeclaration(node)) {
+      return ts.isExternalModuleReference(node.moduleReference)
+        ? node.moduleReference.expression
+        : undefined;
+    }
+    if (ts.isImportTypeNode(node)) return node.argument.literal;
+    return ts.isCallExpression(node) &&
+      (requireFunction(node.expression) || node.expression.kind === ts.SyntaxKind.ImportKeyword)
+      ? node.arguments[0]
+      : undefined;
+  }
+  function location(node) {
     const source = node.getSourceFile();
     const at = source.getLineAndCharacterOfPosition(node.getStart(source));
-    finding(report, {
-      id,
-      action,
-      classification,
-      path: pathOf(source.fileName),
-      line: at.line + 1,
-      column: at.character + 1,
-    });
+    return { path: pathOf(source.fileName), line: at.line + 1, column: at.character + 1 };
+  }
+  function add(node, id, action, classification = 'REVIEW_REQUIRED') {
+    finding(report, { id, action, classification, ...location(node) });
+  }
+  function inspectPin(node) {
+    const specifier = literal(node);
+    if (sdkPath(specifier) && pinNeedsReview(pinnedVersion(specifier))) {
+      finding(report, {
+        id: 'P1',
+        action: 'Update and verify the permitio 3.0 version this specifier loads.',
+        classification: 'REVIEW_REQUIRED',
+        ...location(node),
+        observed: specifier,
+      });
+    }
   }
   function bind(name, origin, initializer) {
     if (ts.isIdentifier(name)) {
@@ -1022,18 +1086,17 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         reason: ts.flattenDiagnosticMessageText(error.messageText, ' '),
       });
     }
+    // The compiler reads JSDoc imports only in JavaScript, and forEachChild never visits JSDoc.
+    const readsJsDoc = (source.flags & ts.NodeFlags.JavaScriptFile) !== 0;
     visit(source, (node) => {
-      const specifier =
-        ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
-          ? literal(node.moduleSpecifier)
-          : ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)
-            ? literal(node.moduleReference.expression)
-            : ts.isCallExpression(node) &&
-                (requireFunction(node.expression) ||
-                  node.expression.kind === ts.SyntaxKind.ImportKeyword)
-              ? literal(node.arguments[0])
-              : undefined;
-      const dependency = packageName(specifier);
+      if (readsJsDoc) {
+        for (const comment of node.jsDoc ?? []) {
+          visit(comment, (tag) => inspectPin(moduleSpecifier(tag)));
+        }
+      }
+      const specifier = moduleSpecifier(node);
+      inspectPin(specifier);
+      const dependency = packageName(literal(specifier));
       if (FORMER_TRANSITIVE.has(dependency) && !typeOnly(node)) {
         const declaredAs = declaration(source.fileName, dependency);
         if (declaredAs === undefined) {
