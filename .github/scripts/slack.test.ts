@@ -19,7 +19,6 @@ import {
   SLACK_MAX_RETRY_AFTER_MS,
   SlackFormatError,
   type SlackPayload,
-  SlackPostError,
   TRUNCATED,
   truncate,
   UPSTREAM_REPOSITORY,
@@ -411,10 +410,9 @@ describe("postToSlack", () => {
 
   it("does not repeat a body that is not one of Slack's codes", async () => {
     const { posting } = post([new Response(`<html>${WEBHOOK}</html>`, { status: 404 })]);
-    await assert.rejects(posting, (error: unknown) => {
-      assert.ok(error instanceof SlackPostError);
-      assert.ok(!error.message.includes("hooks.slack.com"));
-      return true;
+    await assert.rejects(posting, {
+      name: "SlackPostError",
+      message: "Slack answered 404. Check the THE_SECRET secret.",
     });
   });
 
