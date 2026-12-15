@@ -72,6 +72,9 @@
     "typescript/consistent-indexed-object-style": "off",
     "typescript/method-signature-style": "off",
     "unicorn/no-null": "off",
+    // An explicit undefined argument is deliberate: the parameter is required, or the test is
+    // about passing undefined. A redundant `return undefined` is still reported.
+    "unicorn/no-useless-undefined": ["warn", { "checkArguments": false }],
     // Preferences this codebase does not follow: literal numbers, conditional expressions, object
     // keys in wire or reading order, early `continue`, `(await call()).data`, constructor
     // parameter properties, axios and typescript through their default export, and no size caps on

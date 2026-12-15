@@ -141,7 +141,6 @@ test('empty arrays omit entries and unspecified query/sort remain service defaul
   const { permit, calls } = wire();
   await permit.api.auditLogs.list({ users: [], resources: [], page: 2, perPage: 3 });
   expect(calls[0]?.url).toBe(`${prefix}?page=2&per_page=3`);
-  // oxlint-disable-next-line unicorn/no-useless-undefined -- the explicit undefined is under test
   await permit.api.auditLogs.list(undefined);
   expect(calls[1]?.url).toBe(`${prefix}?page=1&per_page=100`);
 });

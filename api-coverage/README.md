@@ -108,7 +108,7 @@ exceptions fail the gate.
 `factsSyncHeaders` in `sources.json` names the PDP source file that reads `X-Wait-Timeout` and
 `X-Timeout-Policy`, with the values it accepts, because no PDP OpenAPI document defines them.
 `src/tests/unit/wait-for-sync.spec.ts` fails when the SDK sends other names or policies than that
-record, and `src/tests/e2e/local_facts.e2e.spec.ts` fails when a running PDP stops reading them.
+record, and `src/tests/e2e/local-facts.e2e.spec.ts` fails when a running PDP stops reading them.
 
 The cloud schema lacks container-only routes such as all-tenants. A method's
 presence in one source never establishes support in another. Future and moving-latest PDPs need

@@ -306,7 +306,6 @@ it('calculateRetryDelay ignores Retry-After when disabled', () => {
 // ============================================
 
 it('resolveRetryConfig returns defaults when config is undefined', () => {
-  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required
   const resolved = resolveRetryConfig(undefined);
 
   expect(resolved.enabled).toBe(false);
@@ -331,7 +330,6 @@ it('resolveRetryConfig normalizes retry methods to uppercase', () => {
 });
 
 it('resolveRetryConfig returns a copy that does not mutate the default', () => {
-  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required
   const resolved = resolveRetryConfig(undefined);
   resolved.retryMethods.push('PATCH');
 

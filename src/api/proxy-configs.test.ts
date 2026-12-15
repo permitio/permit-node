@@ -180,7 +180,6 @@ test('snapshots nested write bodies and pagination before asynchronous scope che
   expect(calls[2]?.url).toBe(`${prefix}?page=2&per_page=3`);
   await permit.api.proxyConfigs.list({ page: 0, perPage: 0 });
   expect(calls[3]?.url).toBe(`${prefix}?page=0&per_page=0`);
-  // oxlint-disable-next-line unicorn/no-useless-undefined -- the explicit undefined is under test
   await permit.api.proxyConfigs.list(undefined);
   expect(calls[4]?.url).toBe(`${prefix}?page=1&per_page=100`);
 });
