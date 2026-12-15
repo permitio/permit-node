@@ -733,8 +733,8 @@ export function invalidJsonError(response: AxiosResponse<unknown>): AxiosError<u
 
 function invalidJsonMessage(status: number): string {
   return (
-    `The answer with HTTP status ${status} is not valid JSON. Check the apiUrl and pdp addresses, ` +
-    'and that no proxy replaces or cuts off the answer.'
+    `The answer with HTTP status ${status} is not valid JSON. Check the apiUrl and pdp ` +
+    'addresses, and that no proxy replaces or cuts off the answer.'
   );
 }
 

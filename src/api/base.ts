@@ -56,8 +56,8 @@ export interface FormattedAxiosError {
  * valid JSON. Match it with `instanceof`, or by its `name` across module formats.
  *
  * `errorCode`, `errorId`, `title`, `supportLink`, `additionalInfo` and `validationErrors` are what
- * the API's error body says; each is undefined when the body does not have it. Known credentials and
- * request values are removed from them, as from the message, and read `[REDACTED]`.
+ * the API's error body says; each is undefined when the body does not have it. Known credentials
+ * and request values are removed from them, as from the message, and read `[REDACTED]`.
  */
 export class PermitApiError extends Error {
   /** Detached, bounded copy of the failed Axios request. */

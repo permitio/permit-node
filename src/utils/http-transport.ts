@@ -130,7 +130,8 @@ function transformList<T extends AxiosRequestTransformer | AxiosResponseTransfor
  * made is the caller's.
  *
  * @param response - The answer, after the caller's whole pipeline.
- * @param sent - The body before the caller's response transforms; undefined when they were replaced.
+ * @param sent - The body before the caller's response transforms; undefined when they were
+ *   replaced.
  * @param method - Upper-case request method. Only a DELETE may have an empty answer: each REST
  *   method that returns nothing is one.
  * @returns Whether the answer must be rejected.
