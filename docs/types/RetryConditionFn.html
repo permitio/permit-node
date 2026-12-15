@@ -12,7 +12,8 @@
 <h1>Type Alias RetryConditionFn</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">RetryConditionFn</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">error</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/IRetryConditionError.html" class="tsd-signature-type tsd-kind-interface">IRetryConditionError</a><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Decides whether a failed request is retried. Receives an <a href="../interfaces/IRetryConditionError.html" class="tsd-kind-interface">IRetryConditionError</a>, not the
-Axios error, and returns <code>true</code> to retry.</p>
+Axios error, and returns <code>true</code> to retry or <code>false</code> not to. Any other result, such as <code>undefined</code>
+or a Promise, fails the request.</p>
 </div>
 <div class="tsd-type-declaration">
 <h4>Type Declaration</h4>

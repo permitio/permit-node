@@ -73,10 +73,14 @@ ignored and the backoff applies.</p>
 <div class="tsd-signature"><span class="tsd-kind-property">retryCondition</span><span class="tsd-signature-symbol">?:</span> <a href="../types/RetryConditionFn.html" class="tsd-signature-type tsd-kind-type-alias">RetryConditionFn</a></div>
 <div class="tsd-comment tsd-typography"><p>Custom function to determine if a request should be retried.
 If not provided, retries recognized transient network errors and retryable status codes.
-Cancellation, invalid request configuration and unsafe REST methods cannot be overridden.</p>
+Cancellation, invalid request configuration, unsafe REST methods and a used-up timeout cannot
+be overridden.</p>
 <p>The function receives an <a href="IRetryConditionError.html" class="tsd-kind-interface">IRetryConditionError</a>: <code>code</code>, <code>response.status</code>, the
 <code>retry-after</code> response header and <code>config.method</code>. It is not the Axios error, so it holds no
 API key, URL or body, and <code>axios.isAxiosError()</code> returns <code>false</code> for it.</p>
+<p>The function must return <code>true</code> or <code>false</code>. For any other result, such as <code>undefined</code> or the
+Promise of an <code>async</code> function, the request fails and its error says that a boolean was
+expected, not why the request failed.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="retrydelay"><code class="tsd-tag">Optional</code><span>retry<wbr/>Delay</span><a href="#retrydelay" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
