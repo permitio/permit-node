@@ -283,13 +283,18 @@ test('the Dependabot queue gives the number of open pull requests and the oldest
   expect(result.status, result.stderr).toBe(0);
   expect(args).toMatch(/^pr list --repo permitio\/permit-node --app dependabot --state open /u);
   expect(args).toContain('--json createdAt');
-  expect(outputs).toBe('open=3\noldest_days=9\n');
+  // A random delimiter, so no value can end its output early and add another.
+  expect(outputs).toMatch(
+    /^open<<(?<end>output-[\da-f]{32})\n3\n\k<end>\noldest_days<<\k<end>\n9\n\k<end>\n$/u,
+  );
 });
 
 test('an empty Dependabot queue has no oldest age', () => {
   const { result, outputs } = countQueue('[]');
   expect(result.status, result.stderr).toBe(0);
-  expect(outputs).toBe('open=0\noldest_days=\n');
+  expect(outputs).toMatch(
+    /^open<<(?<end>output-[\da-f]{32})\n0\n\k<end>\noldest_days<<\k<end>\n\n\k<end>\n$/u,
+  );
 });
 
 test('a Dependabot queue that cannot be read fails the count and gives no outputs', () => {
