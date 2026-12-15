@@ -162,12 +162,10 @@ export class ConditionSetRulesApi extends BasePermitApi implements IConditionSet
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
-      return (
-        await this.setRules.unassignSetPermissions({
-          ...this.config.apiContext.environmentContext,
-          conditionSetRuleRemove: rule,
-        })
-      ).data;
+      await this.setRules.unassignSetPermissions({
+        ...this.config.apiContext.environmentContext,
+        conditionSetRuleRemove: rule,
+      });
     } catch (err) {
       this.handleApiError(err);
     }

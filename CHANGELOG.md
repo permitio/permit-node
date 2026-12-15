@@ -30,7 +30,8 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   pages. The `listRoles()` and `getAssignedRoles(user, tenant)` replacements return up to 100 rows
   on page 1, where the flat methods sent no pagination and got the API's default of 30.
 - **A2**: Remove getMethods, five legacy exports, and ApiContext.level.
-- **A3**: Adapt page/sync/rule results; reject empty rule creation and return void on unassign.
+- **A3**: Adapt page/sync/rule results; reject empty rule creation. Unassigning a role and deleting
+  a relationship tuple, a condition-set rule or a role derivation return nothing.
 - **A4**: Allow omitted/partial condition filters; permission filters use the action key/ID.
 - **F1**: Validate effective constructor options and default unset logging format to JSON.
   `pdp` and `apiUrl` must start with `http://` or `https://` (any case) and contain no backslash,

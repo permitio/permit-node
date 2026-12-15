@@ -265,12 +265,10 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
-      return (
-        await this.relationshipTuples.deleteRelationshipTuple({
-          ...this.config.apiContext.environmentContext,
-          relationshipTupleDelete: tuple,
-        })
-      ).data;
+      await this.relationshipTuples.deleteRelationshipTuple({
+        ...this.config.apiContext.environmentContext,
+        relationshipTupleDelete: tuple,
+      });
     } catch (err) {
       this.handleApiError(err);
     }

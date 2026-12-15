@@ -229,8 +229,13 @@ describe('ResourceRolesApi (unit)', () => {
       it('DELETEs the derivation rule from the role implicit-grants path', async () => {
         rest.resolveWith({});
 
-        await permit.api.resourceRoles.deleteRoleDerivation(RESOURCE, 'editor', rule);
+        const result = await permit.api.resourceRoles.deleteRoleDerivation(
+          RESOURCE,
+          'editor',
+          rule,
+        );
 
+        expect(result).toBeUndefined();
         expect(rest.last?.method).toBe('DELETE');
         expect(rest.last?.path).toBe(DERIVATION);
         expect(rest.last?.data).toEqual(rule);

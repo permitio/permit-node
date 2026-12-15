@@ -528,14 +528,12 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
-      return (
-        await this.roleDerivations.deleteImplicitGrant({
-          ...this.config.apiContext.environmentContext,
-          resourceId: resourceKey,
-          roleId: roleKey,
-          derivedRoleRuleDelete: derivationRule,
-        })
-      ).data;
+      await this.roleDerivations.deleteImplicitGrant({
+        ...this.config.apiContext.environmentContext,
+        resourceId: resourceKey,
+        roleId: roleKey,
+        derivedRoleRuleDelete: derivationRule,
+      });
     } catch (err) {
       this.handleApiError(err);
     }

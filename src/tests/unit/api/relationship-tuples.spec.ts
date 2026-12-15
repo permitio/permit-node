@@ -96,8 +96,9 @@ describe('RelationshipTuplesApi (unit)', () => {
     it('DELETEs with the tuple as the request body', async () => {
       rest.resolveWith({});
 
-      await permit.api.relationshipTuples.delete(tuple);
+      const result = await permit.api.relationshipTuples.delete(tuple);
 
+      expect(result).toBeUndefined();
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(COLLECTION);
       expect(rest.last?.data).toEqual(tuple);

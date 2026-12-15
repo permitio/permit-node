@@ -105,8 +105,9 @@ describe('ConditionSetRulesApi (unit)', () => {
     it('DELETEs the collection with the rule as the request body', async () => {
       rest.resolveWith({});
 
-      await permit.api.conditionSetRules.delete(rule);
+      const result = await permit.api.conditionSetRules.delete(rule);
 
+      expect(result).toBeUndefined();
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(COLLECTION);
       expect(rest.last?.data).toEqual(rule);

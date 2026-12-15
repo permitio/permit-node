@@ -148,11 +148,10 @@ register an unused transform. Two additional removed root exports are covered un
 - Flat `assignConditionSetRule()` returned an array; grouped `conditionSetRules.create()` returns
   one record. Existing grouped create already had this shape; it now rejects an empty success body
   instead of returning `undefined`.
-- Grouped deletes/unassignments are typed `Promise<void>`: use completion, not response body,
-  status or headers. Only `users.unassignRole()` and `roleAssignments.unassign()` now explicitly
-  resolve `undefined`; they were declared void in 2.x but returned bodies. Other unchanged void
-  wrappers can expose empty Axios response text for HTTP 204; do not require identical empty
-  runtime values or treat them as substantive results.
+- Every grouped method typed `Promise<void>` resolves `undefined`. Five of them returned the
+  response body in 2.x, although their type said void: `users.unassignRole()`,
+  `roleAssignments.unassign()`, `relationshipTuples.delete()`, `conditionSetRules.delete()` and
+  `resourceRoles.deleteRoleDerivation()`. Remove any code that reads their result.
 - `users.getAssignedRoles()` is typed like `roleAssignments.list()`: a runtime or optional boolean
   `includeTotalCount` or `detailed` gives the union of both result shapes. `Array.isArray(result)`
   narrows only `includeTotalCount`, because both `detailed` shapes are arrays. For `detailed`,
