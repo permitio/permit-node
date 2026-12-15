@@ -52,7 +52,8 @@ export interface IRetryConditionError {
 
 /**
  * Decides whether a failed request is retried. Receives an {@link IRetryConditionError}, not the
- * Axios error, and returns `true` to retry.
+ * Axios error, and returns `true` to retry or `false` not to. Any other result, such as `undefined`
+ * or a Promise, fails the request.
  */
 export type RetryConditionFn = (error: IRetryConditionError) => boolean;
 
@@ -99,6 +100,10 @@ export interface IRetryConfig {
    * The function receives an {@link IRetryConditionError}: `code`, `response.status`, the
    * `retry-after` response header and `config.method`. It is not the Axios error, so it holds no
    * API key, URL or body, and `axios.isAxiosError()` returns `false` for it.
+   *
+   * The function must return `true` or `false`. For any other result, such as `undefined` or the
+   * Promise of an `async` function, the request fails and its error says that a boolean was
+   * expected, not why the request failed.
    */
   retryCondition?: RetryConditionFn;
 

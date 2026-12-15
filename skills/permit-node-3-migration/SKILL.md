@@ -90,7 +90,8 @@ omits pnpm-lock.yaml. These prerequisite writes happen inside the copied skill, 
    with closures. Review A3 results, T1 tenant/model data, and T2 bulk persistence expectations.
 3. Review F1/F2 ownership, E1/E2 errors/logging, and W1–W6 policy, hooks, wire and
    retry semantics. The scanner has no rule for A4, W1, W4, W5 or W6; review those by hand. For
-   W4, search for `retryCondition`: the function no longer receives the Axios error.
+   W4, search for `retryCondition`: the function no longer receives the Axios error, and must return
+   `true` or `false`.
    REVIEW_REQUIRED findings need source inspection and focused behavioral tests, not guessed
    automated replacements. Clarify business intent only when it cannot be inferred.
 4. Regenerate the application lock for the actual available release, compile its real CJS/ESM

@@ -127,7 +127,9 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   Axios error, whose `config.headers` hold the API key. It has `code`, `response.status`,
   `response.headers['retry-after']` and `config.method`, under the same names as before, and
   nothing else. Update a function that reads another field, calls `axios.isAxiosError()` or types
-  its parameter as `AxiosError`. 2.7.6 and 2.7.7 passed the Axios error.
+  its parameter as `AxiosError`. The function must return `true` or `false`: any other result, such
+  as `undefined` or a Promise, fails the request. 2.7.6 and 2.7.7 passed the Axios error, accepted
+  any result and awaited a Promise.
 - **W4**: A PDP retry stops when less than a millisecond of the timeout budget is left, instead of
   sending its last attempt with no timeout.
 - **W4**: A `Retry-After` longer than `maxDelay` stops retrying and throws the response's error (a

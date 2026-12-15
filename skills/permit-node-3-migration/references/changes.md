@@ -442,8 +442,8 @@ an all-tenant query. Update wire mocks and custom proxy expectations; keep autho
 
 Retries are opt-in, as on reviewed main; published 2.7.5 had no SDK retry options. `maxRetries`
 counts retries after the initial attempt. SDK REST POST/PATCH
-writes are excluded even if listed; cancellation, invalid configuration and a non-boolean custom
-predicate are not made safe by a retry condition. PDP/OPA authorization POST can retry when enabled.
+writes are excluded even if listed. A cancelled request or an invalid configuration is not retried,
+whatever a retry condition returns. PDP/OPA authorization POST can retry when enabled.
 Caller-owned retries/redirects remain the caller's responsibility.
 
 The default retry condition retries a response-less error only for `ERR_NETWORK`, `ECONNRESET`,
@@ -462,12 +462,18 @@ A custom `retryCondition` no longer receives the Axios error, which 2.7.6 and 2.
   arrived;
 - `config.method`.
 
-A function that reads only these needs no change, unless its parameter is typed as `AxiosError`:
-remove that type or use `IRetryConditionError`. TypeScript reports every other field. JavaScript
-does not: `message`, the top-level `status`, `config.url`, `response.data` and other response
-headers are now `undefined`, and `axios.isAxiosError()` returns `false`, so the function can decide
-differently or throw. Decide from `code` and `response.status` instead, and use `pdpRetry` for a
-rule that applies to PDP calls only.
+A function that reads only these and returns `true` or `false` needs no change, unless its
+parameter is typed as `AxiosError`: remove that type or use `IRetryConditionError`. TypeScript
+reports every other field. JavaScript does not: `message`, the top-level `status`, `config.url`,
+`response.data` and other response headers are now `undefined`, and `axios.isAxiosError()` returns
+`false`, so the function can decide differently or throw. Decide from `code` and `response.status`
+instead, and use `pdpRetry` for a rule that applies to PDP calls only.
+
+The function must return `true` or `false`. 2.7.6 and 2.7.7 accepted any value and awaited a
+Promise. In 3.0 any other result fails the request, and the error says
+`Invalid retry.retryCondition result: expected a boolean.` instead of why the request failed. Two
+common cases are an `async` function, and `error.response && error.response.status === 503`, which
+gives `undefined` when no response arrived; write `error.response?.status === 503` instead.
 
 ```ts
 // Before (2.x): the function received the Axios error and read its message.
