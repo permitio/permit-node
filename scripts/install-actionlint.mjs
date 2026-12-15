@@ -44,7 +44,7 @@ export async function installActionlint({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const destination = process.argv[2];
+  const [destination] = process.argv.slice(2);
   if (!destination) throw new Error('Usage: node scripts/install-actionlint.mjs <directory>');
   console.log(await installActionlint({ destination }));
 }

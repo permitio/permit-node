@@ -87,7 +87,7 @@ export function addedLines(diff) {
   if (lines.at(-1) === '') lines.pop();
   for (const line of lines) {
     if (oldLeft > 0 || newLeft > 0) {
-      const marker = line[0];
+      const [marker] = line;
       if (marker === '\\') continue;
       if (marker === '+' || marker === ' ') {
         if (marker === '+') added?.add(next);

@@ -29,7 +29,7 @@ export function generatorOptions(root) {
     throw new Error('Generator typeMappings must preserve unique JSON arrays with set: Array.');
   }
   for (const key of ['apiPackage', 'modelPackage']) {
-    if (!/^[a-z][a-z0-9-]*$/iu.test(config.additionalProperties?.[key] ?? '')) {
+    if (!/^[A-Za-z][A-Za-z0-9-]*$/u.test(config.additionalProperties?.[key] ?? '')) {
       throw new Error(`Generator ${key} must be a single directory name.`);
     }
   }
@@ -220,10 +220,10 @@ export function repairPropertyDescriptions(output, modelDirectory, input) {
       'superseded_by_direct_role',
       'data-generator-lib-schemas-schema-opal-data-derivation-settings',
     ],
-    ...['GroupAssignment', 'GroupCreate', 'GroupReadSchema'].map((model) => [
-      model,
+    ...['GroupAssignment', 'GroupCreate', 'GroupReadSchema'].map((groupModel) => [
+      groupModel,
       'group_instance_key',
-      model.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`).slice(1),
+      groupModel.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`).slice(1),
     ]),
     ['TenantBlockRead', 'attributes', 'tenant-block-read'],
   ]) {
@@ -285,6 +285,15 @@ export async function verifyGeneratorArtifact(root) {
   return pin;
 }
 
+/** Keeps the first and the last 8 KiB of a longer diagnostic. */
+function truncated(text) {
+  const limit = 16 * 1024;
+  if (text.length <= limit) return text;
+  const start = text.slice(0, limit / 2);
+  const end = text.slice(-limit / 2);
+  return `${start}\n[output truncated]\n${end}`;
+}
+
 /**
  * Generates a prepared local schema with validation enabled and rejects unexpected warnings.
  *
@@ -336,19 +345,11 @@ export async function generateOpenApi({ root, input, output }) {
         `OpenAPI generator ${pin} exceeded its 10 MiB output limit (ENOBUFS); ` +
         'inspect the captured diagnostics and reduce generator output.';
     }
-    const diagnosticLimit = 16 * 1024;
-    for (const [stream, output] of [
+    for (const [stream, text] of [
       ['stdout', result.stdout ?? ''],
       ['stderr', result.stderr ?? ''],
     ]) {
-      if (output.length === 0) continue;
-      const diagnostic =
-        output.length > diagnosticLimit
-          ? `${output.slice(0, diagnosticLimit / 2)}\n[output truncated]\n${output.slice(
-              -diagnosticLimit / 2,
-            )}`
-          : output;
-      message += `\n${stream}:\n${diagnostic}`;
+      if (text.length > 0) message += `\n${stream}:\n${truncated(text)}`;
     }
     throw new Error(message, { cause: result.error });
   }

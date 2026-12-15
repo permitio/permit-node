@@ -154,7 +154,7 @@ export function normalizeOpenApi(root = process.cwd()) {
     const changes = imports.organizeImports({ type: 'file', fileName: file }, {}, {});
     for (const change of changes) {
       let text = readFileSync(change.fileName, 'utf8');
-      for (const edit of [...change.textChanges].toReversed()) {
+      for (const edit of change.textChanges.toReversed()) {
         text =
           text.slice(0, edit.span.start) +
           edit.newText +
@@ -180,10 +180,9 @@ export function normalizeOpenApi(root = process.cwd()) {
       { cwd: root, encoding: 'utf8', stdio: 'pipe' },
     );
   } catch (cause) {
+    const output = `${cause.stdout ?? ''}${cause.stderr ?? ''}`;
     throw new Error(
-      `Generated source failed the TypeScript 7 SDK check; fix the generator output.\n${String(
-        cause.stdout ?? '',
-      )}${String(cause.stderr ?? '')}`,
+      `Generated source failed the TypeScript 7 SDK check; fix the generator output.\n${output}`,
       { cause },
     );
   }

@@ -50,11 +50,8 @@ export async function requireCommitCi({ repository, sha, token, fetchImpl = fetc
     (run) => run.status !== 'completed' || run.conclusion !== 'success',
   );
   if (unsuccessful.length > 0) {
-    throw new Error(
-      `"${requiredCheckName}" for ${sha} has not succeeded: ${unsuccessful
-        .map((run) => `${run.status}/${run.conclusion ?? 'none'}`)
-        .join(', ')}.`,
-    );
+    const states = unsuccessful.map((run) => `${run.status}/${run.conclusion ?? 'none'}`);
+    throw new Error(`"${requiredCheckName}" for ${sha} has not succeeded: ${states.join(', ')}.`);
   }
 }
 

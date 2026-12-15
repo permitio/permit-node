@@ -22,7 +22,7 @@ export function recordReleaseIdentity({ identityFile, output }) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const identityFile = process.argv[2];
+  const [identityFile] = process.argv.slice(2);
   if (!identityFile) throw new Error('Usage: node scripts/release-identity-output.mjs <identity>');
   recordReleaseIdentity({ identityFile, output: process.env['GITHUB_OUTPUT'] });
 }

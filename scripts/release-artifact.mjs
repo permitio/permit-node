@@ -185,9 +185,8 @@ export function validatePackageSurface(archive, manifest) {
   }
   requireValid(
     archive.packedBytes <= packedByteLimit,
-    `Packed package is ${archive.packedBytes} bytes, over its ${packedByteLimit}-byte limit. ${
-      raiseHint
-    }`,
+    `Packed package is ${archive.packedBytes} bytes, ` +
+      `over its ${packedByteLimit}-byte limit. ${raiseHint}`,
   );
   const unpackedBytes = checked(
     'tar',
@@ -199,9 +198,8 @@ export function validatePackageSurface(archive, manifest) {
   ).length;
   requireValid(
     unpackedBytes <= unpackedByteLimit,
-    `Unpacked package is ${unpackedBytes} bytes, over its ${unpackedByteLimit}-byte limit. ${
-      raiseHint
-    }`,
+    `Unpacked package is ${unpackedBytes} bytes, ` +
+      `over its ${unpackedByteLimit}-byte limit. ${raiseHint}`,
   );
   return archive;
 }

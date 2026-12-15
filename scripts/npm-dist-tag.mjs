@@ -34,16 +34,17 @@ export function parseVersion(version) {
   return { core, prerelease: match[4] === undefined ? [] : match[4].split('.') };
 }
 
+function compareValues(left, right) {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
 function compareIdentifiers(left, right) {
   const leftNumeric = /^\d+$/u.test(left);
   const rightNumeric = /^\d+$/u.test(right);
-  if (leftNumeric && rightNumeric) {
-    const a = BigInt(left);
-    const b = BigInt(right);
-    return a === b ? 0 : a < b ? -1 : 1;
-  }
+  if (leftNumeric && rightNumeric) return compareValues(BigInt(left), BigInt(right));
   if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1;
-  return left === right ? 0 : left < right ? -1 : 1;
+  return compareValues(left, right);
 }
 
 /** Compares two versions by SemVer 2.0.0 precedence; build metadata is ignored. */
@@ -55,9 +56,9 @@ export function compareVersions(left, right) {
     if (a.core[index] !== b.core[index]) return a.core[index] < b.core[index] ? -1 : 1;
   }
   // A version without a prerelease ranks above the same core with one.
-  if (a.prerelease.length === 0 || b.prerelease.length === 0) {
-    return a.prerelease.length === b.prerelease.length ? 0 : a.prerelease.length > 0 ? -1 : 1;
-  }
+  const aHasPrerelease = a.prerelease.length > 0;
+  const bHasPrerelease = b.prerelease.length > 0;
+  if (aHasPrerelease !== bHasPrerelease) return aHasPrerelease ? -1 : 1;
   for (let index = 0; index < Math.max(a.prerelease.length, b.prerelease.length); index++) {
     if (a.prerelease[index] === undefined) return -1;
     if (b.prerelease[index] === undefined) return 1;

@@ -70,6 +70,12 @@ function validateServers(servers, context) {
   }
 }
 
+function operationLifecycle(operation) {
+  if (operation.deprecated) return 'deprecated';
+  const text = [...(operation.tags ?? []), operation.summary ?? ''].join(' ');
+  return /\bEAP\b/u.test(text) ? 'EAP' : 'GA';
+}
+
 /** Enumerates supported OpenAPI structures; empty or unsupported route inputs cannot pass. */
 export function specInventory(spec, source) {
   if (
@@ -119,10 +125,11 @@ export function specInventory(spec, source) {
         if (!isMap(response) || (status !== 'default' && !/^[1-5][0-9X]{2}$/u.test(status))) {
           throw new Error(`${source}: invalid response map for ${method} ${path}.`);
         }
-        for (const field of ['headers', 'content']) {
-          if (response[field] !== undefined && !isMap(response[field])) {
-            throw new Error(`${source}: invalid response ${field} for ${method} ${path}.`);
-          }
+        const invalidField = ['headers', 'content'].find(
+          (field) => response[field] !== undefined && !isMap(response[field]),
+        );
+        if (invalidField) {
+          throw new Error(`${source}: invalid response ${invalidField} for ${method} ${path}.`);
         }
       }
       if (operation.parameters !== undefined && !Array.isArray(operation.parameters)) {
@@ -140,19 +147,13 @@ export function specInventory(spec, source) {
         }
       }
       ids.add(operation.operationId);
-      const tags = operation.tags ?? [];
-      const lifecycle = operation.deprecated
-        ? 'deprecated'
-        : /\bEAP\b/u.test([...tags, operation.summary ?? ''].join(' '))
-          ? 'EAP'
-          : 'GA';
       operations.push({
         source,
         method: method.toUpperCase(),
         path,
         id: operation.operationId,
-        tags,
-        lifecycle,
+        tags: operation.tags ?? [],
+        lifecycle: operationLifecycle(operation),
         contract: contractShape({
           parameters: [...(item.parameters ?? []), ...(operation.parameters ?? [])],
           requestBody: operation.requestBody ?? null,
@@ -244,14 +245,16 @@ export function loadContractSources(root) {
   return { provenance, sources };
 }
 
+function withoutSource(route) {
+  return Object.fromEntries(Object.entries(route).filter(([key]) => key !== 'source'));
+}
+
 /** Captures route, signature and model semantics without unstable source line numbers. */
 export function sdkSnapshot(sdk) {
-  const route = (value) =>
-    Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'source'));
   return canonical({
     exports: sdk.exports,
     generated: Object.fromEntries(
-      sdk.generated.map((entry) => [entry.generatedMethod, route(entry)]),
+      sdk.generated.map((entry) => [entry.generatedMethod, withoutSource(entry)]),
     ),
     methods: Object.fromEntries(
       [...sdk.methods, ...sdk.helpers].map((entry) => [
@@ -270,7 +273,7 @@ export function sdkSnapshot(sdk) {
                     path: call.path,
                     supporting: call.supporting ?? false,
                   }
-                : route(call),
+                : withoutSource(call),
             )
             .toSorted((a, b) => compareStrings(routeKey(a), routeKey(b))),
         },
@@ -379,6 +382,57 @@ function sdkFailure(difference, exported) {
   };
 }
 
+/** How an SDK call reaches a published operation, or null when it does not. */
+function matchMode({ source, operation, method, call, aliases }) {
+  if (
+    (source === 'control-plane' && !call.target) ||
+    (source.startsWith('pdp-') && call.target === 'pdp')
+  ) {
+    return routeKey(call) === routeKey(operation) ? source : null;
+  }
+  if (
+    source === 'pdp-container' &&
+    method.factsProxy &&
+    !call.supporting &&
+    !call.target &&
+    call.path.startsWith(`${aliases.from}/`)
+  ) {
+    const path = aliases.to + call.path.slice(aliases.from.length);
+    return call.method === operation.method && path === operation.path
+      ? 'container-facts-compatibility-alias'
+      : null;
+  }
+  return null;
+}
+
+/** Lists the SDK methods that call a published operation, directly or in support. */
+function operationCallers({ source, operation, sdk, aliases }) {
+  const methods = [];
+  const supporting = [];
+  for (const method of sdk.methods) {
+    for (const call of method.routes) {
+      const mode = matchMode({ source, operation, method, call, aliases });
+      if (mode) {
+        (call.supporting ? supporting : methods).push({
+          name: method.name,
+          deprecated: method.deprecated,
+          mode,
+          source: method.source,
+        });
+      }
+    }
+  }
+  return { methods, supporting };
+}
+
+function operationCoverage({ methods, supporting, generated }) {
+  if (methods.length > 0) {
+    return methods.every((method) => method.deprecated) ? 'deprecated-only' : 'exposed';
+  }
+  if (supporting.length > 0) return 'supporting-only';
+  return generated ? 'generated-only' : 'missing';
+}
+
 /** Builds operation evidence without turning source/type checks into backend execution claims. */
 export function coverageReport({ sdk, sources, provenance, decisions, baseline }) {
   if (
@@ -430,55 +484,19 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
           reason: 'Operation lifecycle changed; review the decision.',
         });
       }
-      const methods = [];
-      const supporting = [];
-      for (const method of sdk.methods) {
-        for (const call of method.routes) {
-          let matches = false;
-          let mode = 'control-plane';
-          if (source === 'control-plane' && !call.target) {
-            matches = routeKey(call) === routeKey(operation);
-          } else if (source.startsWith('pdp-') && call.target === 'pdp') {
-            matches = routeKey(call) === routeKey(operation);
-            mode = source;
-          } else if (
-            source === 'pdp-container' &&
-            method.factsProxy &&
-            !call.supporting &&
-            !call.target &&
-            call.path.startsWith(`${aliases.from}/`)
-          ) {
-            const path = aliases.to + call.path.slice(aliases.from.length);
-            matches = call.method === operation.method && path === operation.path;
-            mode = 'container-facts-compatibility-alias';
-          }
-          if (matches) {
-            (call.supporting ? supporting : methods).push({
-              name: method.name,
-              deprecated: method.deprecated,
-              mode,
-              source: method.source,
-            });
-          }
-        }
-      }
-      const exposed = methods.length > 0;
-      if (exposed && decision?.action === 'exclude') {
+      const { methods, supporting } = operationCallers({ source, operation, sdk, aliases });
+      if (methods.length > 0 && decision?.action === 'exclude') {
         failures.push({
           kind: 'stale-exclusion',
           path: key,
           reason: 'The excluded operation now has a public SDK method.',
         });
       }
-      const coverage = exposed
-        ? methods.every((method) => method.deprecated)
-          ? 'deprecated-only'
-          : 'exposed'
-        : supporting.length > 0
-          ? 'supporting-only'
-          : source === 'control-plane' && generated.has(routeKey(operation))
-            ? 'generated-only'
-            : 'missing';
+      const coverage = operationCoverage({
+        methods,
+        supporting,
+        generated: source === 'control-plane' && generated.has(routeKey(operation)),
+      });
       rows.push({
         ...operation,
         contract: undefined,

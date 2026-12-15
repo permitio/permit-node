@@ -195,8 +195,11 @@ export function evaluateTestReport(report, { root, expectedFiles, env = {} }) {
   ) {
     errors.push('Native report counts are missing or inconsistent');
   }
+  let status = 'PASS';
+  if (errors.length > 0) status = 'FAIL';
+  else if (limitations.length > 0) status = 'PARTIAL';
   return {
-    status: errors.length > 0 ? 'FAIL' : limitations.length > 0 ? 'PARTIAL' : 'PASS',
+    status,
     executed,
     executedByProject,
     limitations,

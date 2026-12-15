@@ -1,7 +1,7 @@
 import { lstat, open, readdir, readFile, realpath } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 // The compiler and semver come only from this skill's own node_modules, at the exact versions its
@@ -13,10 +13,13 @@ let ts;
 let semver;
 
 /** A missing or foreign scanner prerequisite: an installation failure, never a clean scan. */
-export class PrerequisiteError extends Error {}
+export class PrerequisiteError extends Error {
+  name = 'PrerequisiteError';
+}
 
 let prerequisites;
 
+/** The version of package `name` that contains `entry`, or undefined when none does. */
 async function packageVersion(entry, name, own) {
   for (let directory = dirname(entry); directory.startsWith(own); directory = dirname(directory)) {
     let manifest;
@@ -27,7 +30,6 @@ async function packageVersion(entry, name, own) {
     }
     if (manifest?.name === name) return manifest.version;
   }
-  return;
 }
 
 /**
@@ -87,8 +89,7 @@ export function loadPrerequisites() {
     if (loaded.typescript?.version !== pins.typescript) {
       throw new PrerequisiteError('The loaded TypeScript compiler does not match its pin.');
     }
-    ts = loaded.typescript;
-    semver = loaded.semver;
+    ({ typescript: ts, semver } = loaded);
   })();
   return prerequisites;
 }
@@ -247,7 +248,6 @@ function pinnedVersion(specifier) {
     const version = /^(?:npm:)?permitio@([^&]+)/u.exec(decoded(segment))?.[1];
     if (version) return version;
   }
-  return;
 }
 
 /**
@@ -299,8 +299,7 @@ function literal(node) {
 
 function member(node) {
   if (ts.isPropertyAccessExpression(node)) return node.name.text;
-  if (ts.isElementAccessExpression(node)) return literal(node.argumentExpression);
-  return;
+  return ts.isElementAccessExpression(node) ? literal(node.argumentExpression) : undefined;
 }
 
 function imported(name) {
@@ -312,8 +311,7 @@ function imported(name) {
   if (['IPermitConfig', 'IPermitOptions'].includes(name)) return 'config-type';
   if (['PermitApiError', 'PermitContextError'].includes(name)) return 'error-type';
   if (name === 'PermitConnectionError') return 'connection-error-type';
-  if (name === 'PermitPDPStatusError') return 'status-error-type';
-  return;
+  return name === 'PermitPDPStatusError' ? 'status-error-type' : undefined;
 }
 
 /** The origin of an instance of an imported SDK type: every error class yields an error. */
@@ -350,13 +348,8 @@ function property(origin, key) {
   }
   if (origin === 'settings') return 'settings';
   if (origin.startsWith('group:')) return `method:${origin.slice(6)}.${key}`;
-  if (
-    origin === 'error' &&
-    ['response', 'originalError', 'request', 'formattedAxiosError'].includes(key)
-  ) {
-    return 'error';
-  }
-  return;
+  const errorDetail = ['response', 'originalError', 'request', 'formattedAxiosError'];
+  return origin === 'error' && errorDetail.includes(key) ? 'error' : undefined;
 }
 
 function sdkHandle(origin) {
@@ -396,20 +389,26 @@ function setsPerPage(argument) {
   );
 }
 
+/** The key a binding element reads, or undefined for a computed key or a nested array item. */
+function bindingKey({ name, propertyName }) {
+  if (propertyName) return literal(propertyName) ?? propertyName.text;
+  return ts.isIdentifier(name) ? name.text : undefined;
+}
+
 /** The outermost `&&` or `||` expression a node is an operand of, through `(...)` and `!`. */
 function logicalRoot(node) {
   let root;
-  for (let { parent } = node; parent; parent = parent.parent) {
+  for (let outer = node.parent; outer; outer = outer.parent) {
     if (
-      ts.isBinaryExpression(parent) &&
+      ts.isBinaryExpression(outer) &&
       [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken].includes(
-        parent.operatorToken.kind,
+        outer.operatorToken.kind,
       )
     ) {
-      root = parent;
+      root = outer;
     } else if (
-      !ts.isParenthesizedExpression(parent) &&
-      !(ts.isPrefixUnaryExpression(parent) && parent.operator === ts.SyntaxKind.ExclamationToken)
+      !ts.isParenthesizedExpression(outer) &&
+      !(ts.isPrefixUnaryExpression(outer) && outer.operator === ts.SyntaxKind.ExclamationToken)
     ) {
       break;
     }
@@ -516,7 +515,9 @@ function hasInlineScript(html) {
   return false;
 }
 
-class DeadlineError extends Error {}
+class DeadlineError extends Error {
+  name = 'DeadlineError';
+}
 
 /**
  * Scans supported customer files without executing code or changing the project.
@@ -642,7 +643,7 @@ export async function scan(directory, options = {}) {
       }
       let size;
       try {
-        size = (await lstat(full)).size;
+        ({ size } = await lstat(full));
       } catch (error) {
         report.failures.push({ path: name, reason: `Cannot read: ${error.code}` });
         continue;
@@ -737,9 +738,14 @@ export async function scan(directory, options = {}) {
   return finish(report);
 }
 
+function exitCode(report) {
+  if (report.failures.length > 0) return 2;
+  return report.findings.length > 0 ? 1 : 0;
+}
+
 function finish(report) {
   report.status = report.failures.length === 0 ? 'COMPLETE' : 'INCOMPLETE';
-  report.exitCode = report.failures.length > 0 ? 2 : report.findings.length > 0 ? 1 : 0;
+  report.exitCode = exitCode(report);
   return report;
 }
 
@@ -838,36 +844,42 @@ async function metadata(full, name, report, declared, aliases) {
   }
 }
 
+/** The Node image tags a Dockerfile builds from, and each source too dynamic to read. */
+function dockerfilePins(text) {
+  const pins = [];
+  const stageNames = new Set();
+  for (const stage of text.matchAll(/^\s*FROM\s+([^\r\n]+)$/gimu)) {
+    let source = stage[1].trim();
+    const platform = /^--platform=([^\s]+)\s+/u.exec(source);
+    if (platform) {
+      if (!/^[a-z][a-z0-9_]*\/[a-z0-9_]+(?:\/[a-z0-9_]+)?$/u.test(platform[1])) {
+        pins.push(source);
+        continue;
+      }
+      source = source.slice(platform[0].length);
+    }
+    const instruction = /^([^\s]+)(?:\s+AS\s+([A-Za-z0-9_.-]+))?(?:\s+#.*)?$/iu.exec(source);
+    const image = instruction?.[1];
+    if (!image || image.startsWith('--') || /[$\\]/u.test(image)) {
+      pins.push(source);
+      continue;
+    }
+    const node = /^(?:docker\.io\/)?(?:library\/)?node(?::(.*)|@.*)?$/u.exec(image);
+    if (node && !stageNames.has(image.toLowerCase())) pins.push(node[1] ?? image);
+    if (instruction[2]) stageNames.add(instruction[2].toLowerCase());
+  }
+  return pins;
+}
+
 async function runtimePin(full, name, report) {
   try {
     const value = (await readFile(full, 'utf8')).trim();
     report.scanned.push(name);
-    const pins = [];
-    if (name.endsWith('Dockerfile')) {
-      const aliases = new Set();
-      for (const stage of value.matchAll(/^\s*FROM\s+([^\r\n]+)$/gimu)) {
-        let source = stage[1].trim();
-        const platform = /^--platform=([^\s]+)\s+/u.exec(source);
-        if (platform) {
-          if (!/^[a-z][a-z0-9_]*\/[a-z0-9_]+(?:\/[a-z0-9_]+)?$/u.test(platform[1])) {
-            pins.push(source);
-            continue;
-          }
-          source = source.slice(platform[0].length);
-        }
-        const instruction = /^([^\s]+)(?:\s+AS\s+([A-Za-z0-9_.-]+))?(?:\s+#.*)?$/iu.exec(source);
-        const image = instruction?.[1];
-        if (!image || image.startsWith('--') || /[$\\]/u.test(image)) {
-          pins.push(source);
-          continue;
-        }
-        const node = /^(?:docker\.io\/)?(?:library\/)?node(?::(.*)|@.*)?$/u.exec(image);
-        if (node && !aliases.has(image.toLowerCase())) pins.push(node[1] ?? image);
-        if (instruction[2]) aliases.add(instruction[2].toLowerCase());
-      }
-    } else if (name.endsWith('.tool-versions')) {
-      for (const pin of value.matchAll(/^nodejs\s+([^\s]+)/gmu)) pins.push(pin[1]);
-    } else pins.push(value);
+    let pins = [value];
+    if (name.endsWith('Dockerfile')) pins = dockerfilePins(value);
+    else if (name.endsWith('.tool-versions')) {
+      pins = [...value.matchAll(/^nodejs\s+([^\s]+)/gmu)].map((match) => match[1]);
+    }
     for (const pin of pins) {
       const match = /^v?(\d+\.\d+\.\d+)([^@]*)(?:@(sha256:[a-f0-9]{64}))?$/u.exec(pin);
       const dockerSuffix =
@@ -918,7 +930,8 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
   host.writeFile = () => {
     throw new Error('Read-only scanner cannot emit files.');
   };
-  host.resolveModuleNames = (names) => names.map(() => {});
+  // The compiler needs one entry per name; undefined leaves that module unresolved.
+  host.resolveModuleNames = (names) => Array.from({ length: names.length });
   const program = ts.createProgram(
     [...files.keys()],
     {
@@ -945,7 +958,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
     display.get(fileName) ?? relative(root, fileName).split(sep).join('/');
   // How package.json files in the file's directory and its ancestors up to the root declare it:
   // 'runtime' when any lists it outside devDependencies, else 'development' when any lists it.
-  function declaration(fileName, dependency) {
+  function declaredKind(fileName, dependency) {
     let found;
     for (let directory = dirname(fileName); within(root, directory);) {
       const kind = declared.get(directory)?.get(dependency);
@@ -1007,14 +1020,10 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         ? imported((declaration.propertyName ?? declaration.name).text)
         : undefined;
     }
-    const tag = ts.isNamespaceImport(declaration)
-      ? declaration.parent.parent
-      : ts.isImportClause(declaration)
-        ? declaration.parent
-        : undefined;
-    if (!tag || !ts.isJSDocImportTag(tag) || !sdkPath(literal(tag.moduleSpecifier))) {
-      return;
-    }
+    let tag;
+    if (ts.isNamespaceImport(declaration)) tag = declaration.parent.parent;
+    else if (ts.isImportClause(declaration)) tag = declaration.parent;
+    if (!tag || !ts.isJSDocImportTag(tag) || !sdkPath(literal(tag.moduleSpecifier))) return;
     return ts.isNamespaceImport(declaration) ? 'module' : 'client-type';
   }
   /** Whether a call makes a require function with node:module's createRequire. */
@@ -1091,14 +1100,8 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
     callback(node);
     ts.forEachChild(node, (child) => visit(child, callback));
   }
-  for (const source of sources) {
-    checkDeadline();
-    for (const error of source.parseDiagnostics) {
-      report.failures.push({
-        path: pathOf(source.fileName),
-        reason: ts.flattenDiagnosticMessageText(error.messageText, ' '),
-      });
-    }
+  /** Records what a file loads and binds; origins are resolved once all files are read. */
+  function collectBindings(source) {
     // The compiler reads JSDoc imports only in JavaScript, and forEachChild never visits JSDoc.
     const readsJsDoc = (source.flags & ts.NodeFlags.JavaScriptFile) !== 0;
     visit(source, (node) => {
@@ -1111,7 +1114,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       inspectPin(specifier);
       const dependency = packageName(literal(specifier));
       if (FORMER_TRANSITIVE.has(dependency) && !typeOnly(node)) {
-        const declaredAs = declaration(source.fileName, dependency);
+        const declaredAs = declaredKind(source.fileName, dependency);
         if (declaredAs === undefined) {
           add(
             node,
@@ -1196,13 +1199,22 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       }
       if (
         ts.isBinaryExpression(node) &&
-        node.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword
+        node.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword &&
+        ERROR_TYPES.has(symbols.get(symbol(node.right)))
       ) {
-        if (ERROR_TYPES.has(symbols.get(symbol(node.right)))) {
-          guards.set(symbol(node.left), 'error');
-        }
+        guards.set(symbol(node.left), 'error');
       }
     });
+  }
+  for (const source of sources) {
+    checkDeadline();
+    for (const error of source.parseDiagnostics) {
+      report.failures.push({
+        path: pathOf(source.fileName),
+        reason: ts.flattenDiagnosticMessageText(error.messageText, ' '),
+      });
+    }
+    collectBindings(source);
   }
   let changed = true;
   while (changed) {
@@ -1244,12 +1256,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
     const owner = node.parent.parent;
     const origin = expression(owner.initializer, seen) ?? typeOrigin(owner.type, seen);
     if (origin || !ts.isBindingElement(owner)) return origin;
-    const key = owner.propertyName
-      ? (literal(owner.propertyName) ?? owner.propertyName.text)
-      : ts.isIdentifier(owner.name)
-        ? owner.name.text
-        : undefined;
-    return property(bindingOwnerOrigin(owner, seen), key);
+    return property(bindingOwnerOrigin(owner, seen), bindingKey(owner));
   }
   // A result that never reached a cycle cut does not depend on `seen`, so it is cached per symbol.
   const origins = new Map();
@@ -1281,10 +1288,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       origin ??= jsDocImportOrigin(declaration);
       if (declaration.initializer) origin ??= expression(declaration.initializer, next);
       if (ts.isBindingElement(declaration)) {
-        const name = declaration.propertyName
-          ? (literal(declaration.propertyName) ?? declaration.propertyName.text)
-          : declaration.name.text;
-        origin ??= property(bindingOwnerOrigin(declaration, next), name);
+        origin ??= property(bindingOwnerOrigin(declaration, next), bindingKey(declaration));
       }
     }
     const assigned = (assignments.get(key) ?? []).map((value) => expression(value, next));
@@ -1341,18 +1345,16 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       return property(origin, key) ?? declarationOrigin(symbol(node.name), seen);
     }
     if (ts.isNewExpression(node)) return instance(expression(node.expression, seen));
-    if (ts.isCallExpression(node)) {
-      if (
-        requireFunction(node.expression) ||
-        node.expression.kind === ts.SyntaxKind.ImportKeyword
-      ) {
-        if (sdkPath(literal(node.arguments[0]))) return 'module';
-      }
-      const kind = expression(node.expression, seen);
-      if (kind === 'flat:getMethods') return 'api';
-      if (kind?.startsWith('method:')) return `result:${RESULTS[kind.slice(7)] ?? 'record'}`;
+    if (!ts.isCallExpression(node)) return;
+    if (
+      (requireFunction(node.expression) || node.expression.kind === ts.SyntaxKind.ImportKeyword) &&
+      sdkPath(literal(node.arguments[0]))
+    ) {
+      return 'module';
     }
-    return;
+    const kind = expression(node.expression, seen);
+    if (kind === 'flat:getMethods') return 'api';
+    return kind?.startsWith('method:') ? `result:${RESULTS[kind.slice(7)] ?? 'record'}` : undefined;
   }
   function inspectMember(node, origin, key) {
     if (origin === 'ambiguous' || (origin && key === undefined)) {
@@ -1433,9 +1435,28 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       }
     }
   }
+  function inspectClientOption(item) {
+    if (ts.isSpreadAssignment(item)) {
+      add(item, 'F1', 'Review spread constructor options and effective validation.');
+      return;
+    }
+    if (!ts.isPropertyAssignment(item) && !ts.isShorthandPropertyAssignment(item)) return;
+    const key = literal(item.name) ?? item.name.getText();
+    // A shorthand property's value is the variable of the same name.
+    const initializer = ts.isPropertyAssignment(item) ? item.initializer : item.name;
+    if (key === 'opaAxiosInstance') {
+      add(item, 'W2', 'Review OPA hooks/transforms: request data is JSON text.');
+    } else if (['token', 'pdp', 'apiUrl'].includes(key)) {
+      const value = literal(initializer);
+      if (value === '' || (value !== undefined && /\s/u.test(value))) {
+        add(item, 'F1', 'Replace invalid empty/whitespace constructor values.');
+      }
+    } else if (key === 'log') inspectLogOption(initializer);
+  }
   // instanceof checks against the PDP error classes, in source order.
   const errorChecks = [];
-  for (const source of sources) {
+  /** Adds a file's findings; needs the bindings of every file. */
+  function inspect(source) {
     visit(source, (node) => {
       if (
         ts.isBinaryExpression(node) &&
@@ -1497,14 +1518,9 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       }
       if (ts.isBindingElement(node)) {
         const origin = bindingOwnerOrigin(node);
-        const key = node.propertyName
-          ? (literal(node.propertyName) ?? node.propertyName.text)
-          : ts.isIdentifier(node.name)
-            ? node.name.text
-            : undefined;
         if (node.dotDotDotToken && origin) {
           add(node, 'A1', 'Permit-derived rest binding requires manual review.');
-        } else inspectMember(node, origin, key);
+        } else inspectMember(node, origin, bindingKey(node));
       }
       if (
         ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) &&
@@ -1519,9 +1535,9 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
           node.expression.kind === ts.SyntaxKind.ImportKeyword &&
           sdkPath(literal(node.arguments[0]))
         ) {
-          let { parent } = node;
-          while (parent && ts.isParenthesizedExpression(parent)) parent = parent.parent;
-          if (!parent || !ts.isAwaitExpression(parent)) {
+          let outer = node.parent;
+          while (outer && ts.isParenthesizedExpression(outer)) outer = outer.parent;
+          if (!outer || !ts.isAwaitExpression(outer)) {
             add(node, 'A1', 'SDK import promise escapes local bindings; review its consumers.');
           }
         }
@@ -1570,23 +1586,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         if (options && !ts.isObjectLiteralExpression(options)) {
           add(options, 'F1', 'Review effective constructor options and environment values.');
         } else {
-          for (const item of options?.properties ?? []) {
-            if (ts.isSpreadAssignment(item)) {
-              add(item, 'F1', 'Review spread constructor options and effective validation.');
-            } else if (ts.isPropertyAssignment(item) || ts.isShorthandPropertyAssignment(item)) {
-              const key = literal(item.name) ?? item.name.getText();
-              // A shorthand property's value is the variable of the same name.
-              const initializer = ts.isPropertyAssignment(item) ? item.initializer : item.name;
-              if (key === 'opaAxiosInstance') {
-                add(item, 'W2', 'Review OPA hooks/transforms: request data is JSON text.');
-              } else if (['token', 'pdp', 'apiUrl'].includes(key)) {
-                const value = literal(initializer);
-                if (value === '' || (value !== undefined && /\s/u.test(value))) {
-                  add(item, 'F1', 'Replace invalid empty/whitespace constructor values.');
-                }
-              } else if (key === 'log') inspectLogOption(initializer);
-            }
-          }
+          for (const item of options?.properties ?? []) inspectClientOption(item);
         }
       }
       // Any throwOnError value but a literal true, a shorthand property included, may be false.
@@ -1596,15 +1596,15 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         node.initializer?.kind !== ts.SyntaxKind.TrueKeyword &&
         sdkFiles.has(node.getSourceFile().fileName)
       ) {
+        const subject =
+          node.initializer?.kind === ts.SyntaxKind.FalseKeyword
+            ? 'throwOnError: false'
+            : 'Review the effective throwOnError value: false';
         add(
           node,
           'E1',
-          `${
-            node.initializer?.kind === ts.SyntaxKind.FalseKeyword
-              ? 'throwOnError: false returns'
-              : 'Review the effective throwOnError value: false returns'
-          } denial fallbacks (false, one false per bulk input, {} or []); do not read them as ` +
-            `policy denials of a healthy request.`,
+          `${subject} returns denial fallbacks (false, one false per bulk input, {} or []); ` +
+            'do not read them as policy denials of a healthy request.',
         );
       }
       if (
@@ -1661,6 +1661,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       }
     });
   }
+  for (const source of sources) inspect(source);
   // PermitPDPStatusError now extends PermitConnectionError, so a connection check that runs
   // before any status check on the same value also catches status failures.
   for (const check of errorChecks) {
@@ -1707,6 +1708,10 @@ const USAGE =
   'Usage: node scripts/scan.mjs [--max-file-bytes <n>] [--deadline-ms <n>] ' +
   '<customer-project-directory>\n';
 
+function numberOption(value) {
+  return value === undefined ? undefined : Number(value);
+}
+
 if (executable === self) {
   let parsed;
   try {
@@ -1723,10 +1728,9 @@ if (executable === self) {
   } catch {
     parsed = undefined;
   }
-  const limit = (value) => (value === undefined ? undefined : Number(value));
   const options = parsed && {
-    maxFileBytes: limit(parsed.values['max-file-bytes']),
-    deadlineMs: limit(parsed.values['deadline-ms']),
+    maxFileBytes: numberOption(parsed.values['max-file-bytes']),
+    deadlineMs: numberOption(parsed.values['deadline-ms']),
   };
   if (parsed?.values.help) {
     process.stdout.write(USAGE);

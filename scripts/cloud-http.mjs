@@ -12,6 +12,28 @@ function parseReplyBody(text, status) {
   }
 }
 
+async function readReplyText(body) {
+  if (!body) return '';
+  const chunks = [];
+  let size = 0;
+  const reader = body.getReader();
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 1024 * 1024) {
+        await reader.cancel();
+        throw new Error('Cloud HTTP response exceeds its size limit.');
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
 /**
  * Creates a bounded public HTTP boundary with explicit credential ownership and no raw diagnostics.
  * @param options - Trusted step-only credential and the fetch network boundary.
@@ -60,26 +82,7 @@ export function cloudControlRequest({ credential, fetch: fetchBoundary = globalT
       if (!Number.isInteger(response.status) || response.status < 100 || response.status > 599) {
         throw new Error('Invalid cloud HTTP response status.');
       }
-      const chunks = [];
-      let size = 0;
-      if (response.body) {
-        const reader = response.body.getReader();
-        try {
-          for (;;) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            size += value.byteLength;
-            if (size > 1024 * 1024) {
-              await reader.cancel();
-              throw new Error('Cloud HTTP response exceeds its size limit.');
-            }
-            chunks.push(Buffer.from(value));
-          }
-        } finally {
-          reader.releaseLock();
-        }
-      }
-      const text = Buffer.concat(chunks).toString('utf8');
+      const text = await readReplyText(response.body);
       return {
         status: response.status,
         body: parseReplyBody(text, response.status),

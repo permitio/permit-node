@@ -6,11 +6,15 @@ import ts from '@permitio/compiler-tools';
 const verbs = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options']);
 const printer = ts.createPrinter({ removeComments: true });
 const print = (node) => printer.printNode(ts.EmitHint.Unspecified, node, node.getSourceFile());
-export const compareStrings = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 const privateMember = (node) =>
   node.modifiers?.some((modifier) =>
     [ts.SyntaxKind.PrivateKeyword, ts.SyntaxKind.ProtectedKeyword].includes(modifier.kind),
   );
+
+export function compareStrings(left, right) {
+  if (left < right) return -1;
+  return left > right ? 1 : 0;
+}
 
 function visit(node, callback) {
   callback(node);
@@ -26,7 +30,7 @@ function propertyName(node) {
 
 /** Sorts object keys without changing array order or literal values. */
 export function canonical(value) {
-  if (Array.isArray(value)) return value.map(canonical);
+  if (Array.isArray(value)) return value.map((entry) => canonical(entry));
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value)
@@ -59,6 +63,11 @@ function signature(node, checker) {
         ),
     generics: node.typeParameters?.map(print) ?? [],
   };
+}
+
+/** The value expression of `name: value`, or the variable a shorthand `name` reads. */
+function propertyValue(property) {
+  return ts.isShorthandPropertyAssignment(property) ? property.name : property.initializer;
 }
 
 function staticPath(expression) {
@@ -107,6 +116,70 @@ export function extractSdk(root) {
     file.fileName.includes(`${sep}openapi${sep}api${sep}`)
       ? name
       : `${relative(root, file.fileName).split(sep).join('/')}:${name}`;
+  function recordMemberInitializers(statement) {
+    for (const member of statement.members) {
+      const isConstructor = ts.isConstructorDeclaration(member);
+      if (!isConstructor && !(ts.isPropertyDeclaration(member) && member.initializer)) continue;
+      const name = isConstructor ? 'constructor' : print(member.name);
+      const isStatic = member.modifiers?.some(
+        (modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword,
+      );
+      const qualifiedName = `${isStatic ? 'static:' : ''}${name}`;
+      const key = `${location(member).file}:${statement.name.text}.${qualifiedName}`;
+      initializationShapes[key] = digest(print(member));
+    }
+  }
+  function recordModelValues(statement) {
+    for (const declaration of statement.declarationList.declarations) {
+      if (declaration.initializer) {
+        modelShapes[`value:${propertyName(declaration.name)}`] = print(declaration.initializer);
+      }
+    }
+  }
+  function recordGeneratedRoute(className, property) {
+    if (!ts.isPropertyAssignment(property) || !ts.isArrowFunction(property.initializer)) {
+      throw new Error(`Unsupported generated operation in ${className}.`);
+    }
+    let path;
+    let method;
+    let body;
+    visit(property.initializer.body, (node) => {
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+        if (node.name.text === 'localVarPath') path = staticPath(node.initializer);
+        if (node.name.text === 'localVarRequestOptions') {
+          const field = node.initializer?.properties?.find(
+            (entry) => entry.name && propertyName(entry.name) === 'method',
+          );
+          if (field?.initializer && ts.isStringLiteralLike(field.initializer)) {
+            method = field.initializer.text;
+          }
+        }
+      }
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === 'serializeDataIfNeeded'
+      ) {
+        body = print(node.arguments[0]);
+      }
+    });
+    if (!path?.startsWith('/') || !verbs.has(method?.toLowerCase())) {
+      throw new Error(`Missing generated HTTP route for ${className}.${property.name.text}.`);
+    }
+    const key = `${className}.${propertyName(property.name)}`;
+    if (generated.has(key)) throw new Error(`Duplicate generated method ${key}.`);
+    const route = {
+      method,
+      path,
+      body: body ?? null,
+      implementationSha256: digest(print(property.initializer.body)),
+      input: signature(property.initializer, checker),
+      source: location(property),
+      generatedMethod: key,
+    };
+    generated.set(key, route);
+    leaves.set(property.initializer, route);
+  }
   for (const file of files) {
     if (
       file.fileName.includes(`${sep}openapi${sep}`) &&
@@ -122,29 +195,14 @@ export function extractSdk(root) {
           authoredClassShapes[`${location(statement).file}:${statement.name.text}`] = digest(
             print(statement),
           );
-          for (const member of statement.members) {
-            if (
-              ts.isConstructorDeclaration(member) ||
-              (ts.isPropertyDeclaration(member) && member.initializer)
-            ) {
-              const name = ts.isConstructorDeclaration(member) ? 'constructor' : print(member.name);
-              const isStatic = member.modifiers?.some(
-                (m) => m.kind === ts.SyntaxKind.StaticKeyword,
-              );
-              const qualifiedName = `${isStatic ? 'static:' : ''}${name}`;
-              const key = `${location(member).file}:${statement.name.text}.${qualifiedName}`;
-              initializationShapes[key] = digest(print(member));
-            }
-          }
+          recordMemberInitializers(statement);
         }
       }
       const generatedModel = file.fileName.includes(`${sep}openapi${sep}types${sep}`);
       const generatedRequest = file.fileName.includes(`${sep}openapi${sep}api${sep}`);
-      const shapes = generatedModel
-        ? modelShapes
-        : generatedRequest
-          ? generatedRequestShapes
-          : authoredShapes;
+      let shapes = authoredShapes;
+      if (generatedModel) shapes = modelShapes;
+      else if (generatedRequest) shapes = generatedRequestShapes;
       if (generatedModel || generatedRequest || !file.fileName.includes(`${sep}openapi${sep}`)) {
         if (ts.isFunctionDeclaration(statement) && statement.body && statement.name) {
           functionShapes[shapeKey(file, statement.name.text)] = {
@@ -169,11 +227,7 @@ export function extractSdk(root) {
             type: print(statement.type),
           };
         } else if (generatedModel && ts.isVariableStatement(statement)) {
-          for (const declaration of statement.declarationList.declarations) {
-            if (declaration.initializer) {
-              shapes[`value:${propertyName(declaration.name)}`] = print(declaration.initializer);
-            }
-          }
+          recordModelValues(statement);
         }
       }
       if (!ts.isVariableStatement(statement)) continue;
@@ -197,48 +251,7 @@ export function extractSdk(root) {
           throw new Error(`Cannot extract parameter creator ${className}.`);
         }
         for (const property of returned.expression.properties) {
-          if (!ts.isPropertyAssignment(property) || !ts.isArrowFunction(property.initializer)) {
-            throw new Error(`Unsupported generated operation in ${className}.`);
-          }
-          let path;
-          let method;
-          let body;
-          visit(property.initializer.body, (node) => {
-            if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
-              if (node.name.text === 'localVarPath') path = staticPath(node.initializer);
-              if (node.name.text === 'localVarRequestOptions') {
-                const field = node.initializer?.properties?.find(
-                  (entry) => entry.name && propertyName(entry.name) === 'method',
-                );
-                if (field?.initializer && ts.isStringLiteralLike(field.initializer)) {
-                  method = field.initializer.text;
-                }
-              }
-            }
-            if (
-              ts.isCallExpression(node) &&
-              ts.isIdentifier(node.expression) &&
-              node.expression.text === 'serializeDataIfNeeded'
-            ) {
-              body = print(node.arguments[0]);
-            }
-          });
-          if (!path?.startsWith('/') || !verbs.has(method?.toLowerCase())) {
-            throw new Error(`Missing generated HTTP route for ${className}.${property.name.text}.`);
-          }
-          const key = `${className}.${propertyName(property.name)}`;
-          if (generated.has(key)) throw new Error(`Duplicate generated method ${key}.`);
-          const route = {
-            method,
-            path,
-            body: body ?? null,
-            implementationSha256: digest(print(property.initializer.body)),
-            input: signature(property.initializer, checker),
-            source: location(property),
-            generatedMethod: key,
-          };
-          generated.set(key, route);
-          leaves.set(property.initializer, route);
+          recordGeneratedRoute(className, property);
         }
       }
     }
@@ -298,7 +311,7 @@ export function extractSdk(root) {
       ) {
         return false;
       }
-      construction = construction.arguments[0];
+      [construction] = construction.arguments;
     }
     return (
       ts.isNewExpression(construction) &&
@@ -369,12 +382,10 @@ export function extractSdk(root) {
   }
   for (const clazz of authored) {
     visit(clazz, (node) => {
-      const configuration =
-        ts.isNewExpression(node) && node.expression.getText() === 'Configuration'
-          ? node.arguments?.[0]
-          : ts.isCallExpression(node)
-            ? configurationOptions(node)
-            : undefined;
+      let configuration;
+      if (ts.isNewExpression(node) && node.expression.getText() === 'Configuration') {
+        configuration = node.arguments?.[0];
+      } else if (ts.isCallExpression(node)) configuration = configurationOptions(node);
       if (configuration) {
         const base = configuration.properties?.find(
           (property) => property.name && propertyName(property.name) === 'basePath',
@@ -394,7 +405,7 @@ export function extractSdk(root) {
           factory.name?.text === 'createOwnedTransport' &&
           location(factory).file === 'src/utils/http-transport.ts';
         if (!ownedTransport && node.right.expression.getText() !== 'axios.create') return;
-        let options = node.right.arguments[0];
+        let [options] = node.right.arguments;
         if (ownedTransport) {
           if (!options || !ts.isObjectLiteralExpression(options)) {
             throw new Error('SDK transport options must be a checked object literal.');
@@ -478,7 +489,7 @@ export function extractSdk(root) {
     throw new Error(`Unresolved HTTP ${receiver ? 'receiver' : 'route'}: ${print(expression)}.`);
   }
   function nativeJsonInput(expression) {
-    if (
+    const isNative =
       ts.isCallExpression(expression) &&
       expression.arguments.length === 1 &&
       ts.isPropertyAccessExpression(expression.expression) &&
@@ -489,11 +500,8 @@ export function extractSdk(root) {
         .getSymbolAtLocation(expression.expression.expression)
         ?.declarations?.some((declaration) =>
           program.isSourceFileDefaultLibrary(declaration.getSourceFile()),
-        )
-    ) {
-      return expression.arguments[0];
-    }
-    return;
+        );
+    return isNative ? expression.arguments[0] : undefined;
   }
   function requestBody(expression) {
     const nativeInput = nativeJsonInput(expression);
@@ -538,13 +546,11 @@ export function extractSdk(root) {
           (ts.isPropertyAssignment(entry) || ts.isShorthandPropertyAssignment(entry)) &&
           propertyName(entry.name) === name,
       );
-    const input = (entry) =>
-      ts.isShorthandPropertyAssignment(entry) ? entry.name : entry.initializer;
     const data = property('data');
     const params = property('params');
     return {
-      body: data ? requestBody(input(data)) : null,
-      query: params ? print(input(params)) : null,
+      body: data ? requestBody(propertyValue(data)) : null,
+      query: params ? print(propertyValue(params)) : null,
     };
   }
   function routesFor(method, seen = new Set()) {
@@ -684,8 +690,8 @@ export function extractSdk(root) {
         signature: signature(method, checker),
         publicSignatures: type
           .getCallSignatures()
-          .map((entry) =>
-            checker.signatureToString(entry, undefined, ts.TypeFormatFlags.NoTruncation),
+          .map((overload) =>
+            checker.signatureToString(overload, undefined, ts.TypeFormatFlags.NoTruncation),
           ),
         factsProxy:
           factsProxy(clazz) &&
@@ -710,13 +716,13 @@ export function extractSdk(root) {
     ) {
       throw new Error(`Root export ${symbol.getName()} must resolve to a declaration in src/.`);
     }
-    const keys = new Set(
+    const [key, ...otherKeys] = new Set(
       declarations.map((node) => shapeKey(node.getSourceFile(), target.getName())),
     );
-    if (keys.size !== 1) {
+    if (otherKeys.length > 0) {
       throw new Error(`Root export ${symbol.getName()} is declared in more than one file.`);
     }
-    rootExports[symbol.getName()] = [...keys][0];
+    rootExports[symbol.getName()] = key;
   }
   const permit = authored.find((clazz) => clazz.name.text === 'Permit');
   if (!permit) throw new Error('Public Permit entry point is missing.');

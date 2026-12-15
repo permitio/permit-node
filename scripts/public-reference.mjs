@@ -30,7 +30,7 @@ export function auditPublicExports(root) {
   const target = (symbol) =>
     symbol?.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   const exports = checker.getExportsOfModule(module);
-  const symbols = new Set(exports.map(target));
+  const symbols = new Set(exports.map((symbol) => target(symbol)));
   const required = new Map();
   const visited = new Set();
   const prefix = resolve(root, 'src') + sep;
@@ -114,17 +114,14 @@ export function auditPublicExports(root) {
   }));
   const missing = contracts.filter((contract) => !contract.exported);
   if (missing.length > 0) {
-    throw new Error(
-      `Public root contracts are missing: ${missing
-        .map((item) => `${item.name} (${item.sites.join(', ')})`)
-        .join('; ')}`,
-    );
+    const names = missing.map((item) => `${item.name} (${item.sites.join(', ')})`);
+    throw new Error(`Public root contracts are missing: ${names.join('; ')}`);
   }
   return { exports: exports.map((symbol) => symbol.name).toSorted(), contracts, groups };
 }
 
 function attributes(text, name) {
-  const expression = new RegExp(`(?:^|\\s)(?:${name})\\s*=\\s*(["'])(.*?)\\1`, 'gi');
+  const expression = new RegExp(`(?:^|\\s)(?:${name})\\s*=\\s*(["'])(.*?)\\1`, 'giu');
   return [...text.matchAll(expression)].map((match) =>
     match[2].replaceAll(/&(?:amp|quot|#39);/gu, (entity) => {
       if (entity === '&amp;') return '&';
@@ -148,7 +145,8 @@ export function checkReferenceLinks(output, groups) {
   const script = read('assets/navigation.js');
   const encoded = script.match(/^window\.navigationData\s*=\s*("[^"]+")\s*;?\s*$/u)?.[1];
   if (!encoded) throw new Error('Generated TypeDoc navigation data is unreadable.');
-  const navigation = JSON.parse(inflateSync(Buffer.from(JSON.parse(encoded), 'base64')));
+  const compressed = Buffer.from(JSON.parse(encoded), 'base64');
+  const navigation = JSON.parse(inflateSync(compressed));
   const paths = new Set();
   function collect(items) {
     for (const item of items) {
@@ -177,7 +175,7 @@ export function checkReferenceLinks(output, groups) {
   for (const file of files) {
     const current = resolve(root, file);
     for (const value of attributes(read(file), 'href|src')) {
-      if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/iu.test(value)) continue;
+      if (/^(?:[A-Za-z][A-Za-z\d+.-]*:|\/\/)/u.test(value)) continue;
       const url = new URL(value, pathToFileURL(current));
       const target = fileURLToPath(url);
       const path = relative(root, target);
@@ -191,7 +189,8 @@ export function checkReferenceLinks(output, groups) {
       }
       if (url.hash) {
         if (!fragments.has(target)) {
-          fragments.set(target, new Set(attributes(readFileSync(target, 'utf8'), 'id|name')));
+          const anchors = attributes(readFileSync(target, 'utf8'), 'id|name');
+          fragments.set(target, new Set(anchors));
         }
         if (!fragments.get(target).has(decodeURIComponent(url.hash.slice(1)))) {
           throw new Error(`${file}: missing local fragment ${value}`);

@@ -12,7 +12,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { normalizeOpenApi } from '#scripts/normalize-openapi.mjs';
 import { generateOpenApi } from '#scripts/openapi-generator.mjs';
@@ -57,7 +56,7 @@ export async function regenerateOpenApi(root, check = false) {
     // The staged target contains only generated source; repository exclusions must not hide it.
     writeFileSync(formatConfig, JSON.stringify({ ...formatter, ignorePatterns: [] }));
     writeFileSync(input, JSON.stringify(spec));
-    async function generate(name) {
+    const generate = async (name) => {
       const stage = join(work, name);
       const generated = join(stage, 'generated');
       const files = await generateOpenApi({ root, input, output: generated });
@@ -84,7 +83,7 @@ export async function regenerateOpenApi(root, check = false) {
         readdirSync(models).filter((file) => file.endsWith('.ts')),
       );
       return output;
-    }
+    };
     const first = await generate('first');
     const committed = join(root, 'src/openapi');
     if (check) {

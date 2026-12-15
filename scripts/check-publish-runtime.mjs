@@ -1,6 +1,5 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 function meetsStableFloor(version, floor) {
   if (
@@ -12,7 +11,7 @@ function meetsStableFloor(version, floor) {
     return false;
   }
   const parts = version.split('+')[0].split('.').map(Number);
-  if (!parts.every(Number.isSafeInteger)) return false;
+  if (!parts.every((part) => Number.isSafeInteger(part))) return false;
   for (let index = 0; index < floor.length; index++) {
     if (parts[index] !== floor[index]) return parts[index] > floor[index];
   }

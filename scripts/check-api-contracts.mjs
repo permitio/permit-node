@@ -58,13 +58,9 @@ export async function inspectContracts({ root, live = false, fetcher = fetch }) 
       if (record.url) sources[record.name] = await fetchInventory(record, fetcher);
     }
   }
-  const report = coverageReport({
-    sdk: extractSdk(root),
-    sources,
-    provenance,
-    baseline,
-    decisions: JSON.parse(readFileSync(join(root, 'api-coverage/decisions.json'), 'utf8')),
-  });
+  const sdk = extractSdk(root);
+  const decisions = JSON.parse(readFileSync(join(root, 'api-coverage/decisions.json'), 'utf8'));
+  const report = coverageReport({ sdk, sources, provenance, baseline, decisions });
   return {
     ...report,
     mode: live ? 'public-source-drift' : 'reviewed-local-inventory',
@@ -164,7 +160,8 @@ export async function main(
   console.log(`API contract evidence: ${report.integrity}; report: ${join(output, 'report.md')}`);
   if (report.integrity === 'INVALID') console.error(report.error);
   if (report.integrity === 'FAIL') console.error(report.failures.map(failureLine).join('\n'));
-  return report.integrity === 'PASS' ? 0 : report.integrity === 'FAIL' ? 1 : 2;
+  if (report.integrity === 'PASS') return 0;
+  return report.integrity === 'FAIL' ? 1 : 2;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

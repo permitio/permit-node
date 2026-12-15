@@ -11,7 +11,6 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 
 export const TRIVY_VERSION = '0.74.0';
@@ -97,7 +96,7 @@ export function parseTrivy(result, roots, expectedPackages) {
   requireValid(data.SchemaVersion === 2 && Array.isArray(data.Results), 'Trivy omitted results.');
   const reports = data.Results.filter((entry) => entry.Type === 'pnpm');
   requireValid(reports.length === 1, 'Trivy must scan exactly one pnpm lockfile.');
-  const report = reports[0];
+  const [report] = reports;
   requireValid(
     Array.isArray(report.Packages) && report.Packages.length > 0,
     'Trivy scanned no packages.',
@@ -200,7 +199,8 @@ export function summarize(lanes) {
         ),
     );
   const fail = lanes.some((lane) => lane.scans.some((scan) => scan.findings.some(blocked)));
-  return invalid ? 'INVALID' : fail ? 'FAIL' : 'PASS';
+  if (invalid) return 'INVALID';
+  return fail ? 'FAIL' : 'PASS';
 }
 
 function command(binary, args, cwd) {
@@ -272,7 +272,7 @@ export function parseInventory(result) {
       }
     }
   }
-  projects.forEach(visit);
+  for (const project of projects) visit(project);
   requireValid(packages.size > 0, 'pnpm lock inventory scanned no registry packages.');
   return [...packages].toSorted();
 }
@@ -399,6 +399,10 @@ function patchedBy(version, fixedVersions, semver) {
     );
 }
 
+/**
+ * The first newer compatible release of an SDK pin that drops the vulnerable dependency or
+ * requires a patched version of it, or undefined when there is none.
+ */
 function raisedFloor(edge, finding, tree, semver) {
   const at = edge.parent.lastIndexOf('@');
   const [name, version] = [edge.parent.slice(0, at), edge.parent.slice(at + 1)];
@@ -422,7 +426,6 @@ function raisedFloor(edge, finding, tree, semver) {
       return `${name}@${candidate}`;
     }
   }
-  return;
 }
 
 /**
@@ -553,6 +556,13 @@ function scanSkill({ read, out, scratch }) {
   }
 }
 
+function floorNote(finding) {
+  if (finding.consumerRisk) {
+    return `; UNRESOLVED CONSUMER RISK: ${finding.consumerRisk.join(', ')}`;
+  }
+  return finding.raiseFloor ? `; raise the floor with ${finding.raiseFloor}` : '';
+}
+
 function markdown(report) {
   const lines = [
     `# Dependency security: ${report.status}`,
@@ -580,27 +590,107 @@ function markdown(report) {
         `- ${scan.scanner}: ${scan.packageCount} packages, ${scan.findings.length} findings.`,
       );
       if (scan.severityCounts) {
-        lines.push(
-          `  - Registry totals (including meta-vulnerabilities): ${JSON.stringify(
-            scan.severityCounts,
-          )}`,
-        );
+        const totals = JSON.stringify(scan.severityCounts);
+        lines.push(`  - Registry totals (including meta-vulnerabilities): ${totals}`);
       }
       for (const finding of scan.findings) {
-        const floor = finding.consumerRisk
-          ? `; UNRESOLVED CONSUMER RISK: ${finding.consumerRisk.join(', ')}`
-          : finding.raiseFloor
-            ? `; raise the floor with ${finding.raiseFloor}`
-            : '';
+        const versions = finding.versions.join(', ');
         lines.push(
-          `  - ${finding.severity.toUpperCase()} ${finding.package}@${finding.versions.join(', ')}: ` +
-            `${finding.id}; fix: ${finding.fixedVersions || 'not available'}; ${finding.url}${floor}`,
+          `  - ${finding.severity.toUpperCase()} ${finding.package}@${versions}: ` +
+            `${finding.id}; fix: ${finding.fixedVersions || 'not available'}; ` +
+            `${finding.url}${floorNote(finding)}`,
         );
       }
     }
     lines.push('');
   }
   return lines.join('\n');
+}
+
+/**
+ * Scans a fresh consumer of the packed SDK. `lowest` forces the lowest version that every
+ * transitive range allows; otherwise the consumer gets the newest versions.
+ */
+async function scanConsumer({
+  name,
+  lowest,
+  packed,
+  packedRoots,
+  packageManager,
+  artifact,
+  out,
+  scratch,
+}) {
+  const cwd = join(scratch, `${name}-consumer`);
+  mkdirSync(cwd);
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({
+      private: true,
+      name: `permit-security-${name}`,
+      version: '1.0.0',
+      packageManager,
+      dependencies: { [packed.name]: `file:${artifact}` },
+    }),
+  );
+  let lane;
+  try {
+    let settings =
+      'packages: []\nignoreScripts: true\nminimumReleaseAge: 1440\n' +
+      'autoInstallPeers: false\nresolutionMode: highest\n';
+    let tree;
+    let classify;
+    if (lowest) {
+      // Loaded here so --locked-only still runs before dependencies are installed.
+      const { default: semver } = await import('semver');
+      const registry = checked('pnpm', ['config', 'get', 'registry'], cwd).trim();
+      tree = await resolveLowestTree(packedRoots, registryPackuments(registry), semver);
+      classify = (findings) => classifyLowestFindings(findings, tree, semver);
+      writeFileSync(
+        join(out, `${name}-tree.json`),
+        JSON.stringify({ overrides: tree.overrides, edges: tree.edges }, null, 2),
+      );
+      const forced = Object.entries(tree.overrides);
+      if (forced.length > 0) {
+        settings += 'overrides:\n';
+        for (const [selector, version] of forced) {
+          settings += `  ${JSON.stringify(selector)}: ${JSON.stringify(version)}\n`;
+        }
+      }
+    }
+    writeFileSync(join(cwd, 'pnpm-workspace.yaml'), settings);
+    // Resolve a lockfile without installing packages or running lifecycle scripts.
+    checked(
+      'pnpm',
+      ['install', '--lockfile-only', '--ignore-scripts', '--prod', '--no-frozen-lockfile'],
+      cwd,
+    );
+    copyFileSync(join(cwd, 'pnpm-lock.yaml'), join(out, `${name}-pnpm-lock.yaml`));
+    lane = scanLane({
+      name,
+      cwd,
+      roots: { [packed.name]: packed.version },
+      prod: true,
+      out,
+      scratch,
+      classify,
+    });
+    const sdk = `${packed.name}@${packed.version}`;
+    const resolved = lane.expectedPackages.filter((id) => id !== sdk);
+    if (tree && !isDeepStrictEqual(resolved, tree.packages)) {
+      lane.status = 'INVALID';
+      lane.errors.push('The minimum consumer lock differs from the computed lowest tree.');
+    }
+    if (lane.status === 'PASS') {
+      checked('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts', '--prod'], cwd);
+    }
+    return lane;
+  } catch (error) {
+    if (!lane) return { name, status: 'INVALID', scans: [], errors: [error.message] };
+    lane.status = 'INVALID';
+    lane.errors.push(error.message);
+    return lane;
+  }
 }
 
 /**
@@ -680,76 +770,17 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
         ['minimum-runtime', true],
         ['newest-runtime', false],
       ]) {
-        const cwd = join(scratch, `${name}-consumer`);
-        mkdirSync(cwd);
-        writeFileSync(
-          join(cwd, 'package.json'),
-          JSON.stringify({
-            private: true,
-            name: `permit-security-${name}`,
-            version: '1.0.0',
-            packageManager: manifest.packageManager,
-            dependencies: { [packed.name]: `file:${artifact}` },
-          }),
-        );
-        try {
-          let settings =
-            'packages: []\nignoreScripts: true\nminimumReleaseAge: 1440\n' +
-            'autoInstallPeers: false\nresolutionMode: highest\n';
-          let tree;
-          let classify;
-          if (lowest) {
-            // Loaded here so --locked-only still runs before dependencies are installed.
-            const { default: semver } = await import('semver');
-            const registry = checked('pnpm', ['config', 'get', 'registry'], cwd).trim();
-            tree = await resolveLowestTree(packedRoots, registryPackuments(registry), semver);
-            classify = (findings) => classifyLowestFindings(findings, tree, semver);
-            writeFileSync(
-              join(out, `${name}-tree.json`),
-              JSON.stringify({ overrides: tree.overrides, edges: tree.edges }, null, 2),
-            );
-            const forced = Object.entries(tree.overrides);
-            if (forced.length > 0) {
-              settings += 'overrides:\n';
-              for (const [selector, version] of forced) {
-                settings += `  ${JSON.stringify(selector)}: ${JSON.stringify(version)}\n`;
-              }
-            }
-          }
-          writeFileSync(join(cwd, 'pnpm-workspace.yaml'), settings);
-          // Resolve a lockfile without installing packages or running lifecycle scripts.
-          checked(
-            'pnpm',
-            ['install', '--lockfile-only', '--ignore-scripts', '--prod', '--no-frozen-lockfile'],
-            cwd,
-          );
-          copyFileSync(join(cwd, 'pnpm-lock.yaml'), join(out, `${name}-pnpm-lock.yaml`));
-          const lane = scanLane({
-            name,
-            cwd,
-            roots: { [packed.name]: packed.version },
-            prod: true,
-            out,
-            scratch,
-            classify,
-          });
-          report.lanes.push(lane);
-          const sdk = `${packed.name}@${packed.version}`;
-          const resolved = lane.expectedPackages.filter((id) => id !== sdk);
-          if (tree && !isDeepStrictEqual(resolved, tree.packages)) {
-            lane.status = 'INVALID';
-            lane.errors.push('The minimum consumer lock differs from the computed lowest tree.');
-          }
-          if (lane.status === 'PASS') {
-            checked('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts', '--prod'], cwd);
-          }
-        } catch (error) {
-          const lane = report.lanes.find((entry) => entry.name === name);
-          if (lane) {
-            lane.status = 'INVALID';
-            lane.errors.push(error.message);
-          } else report.lanes.push({ name, status: 'INVALID', scans: [], errors: [error.message] });
-        }
+        const lane = await scanConsumer({
+          name,
+          lowest,
+          packed,
+          packedRoots,
+          packageManager: manifest.packageManager,
+          artifact,
+          out,
+          scratch,
+        });
+        report.lanes.push(lane);
       }
     }
     requireValid(report.lanes.length === (lockedOnly ? 3 : 5), 'Not every required lane ran.');

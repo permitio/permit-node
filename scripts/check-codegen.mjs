@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
 import { generateOpenApi, generatorOptions } from '#scripts/openapi-generator.mjs';
 import { assertModelShapes } from '#scripts/openapi-shapes.mjs';
@@ -21,7 +20,8 @@ try {
   pin = JSON.parse(readFileSync(join(root, 'openapitools.json'), 'utf8'))['generator-cli']?.version;
   output = mkdtempSync(join(root, 'node_modules/.codegen-'));
   const input = join(output, 'input.json');
-  writeFileSync(input, JSON.stringify(prepareOpenApi(JSON.parse(readFileSync(fixture, 'utf8')))));
+  const source = JSON.parse(readFileSync(fixture, 'utf8'));
+  writeFileSync(input, JSON.stringify(prepareOpenApi(source)));
   const generated = join(output, 'generated');
   await generateOpenApi({ root, input, output: generated });
   const types = join(generated, generatorOptions(root).additionalProperties.modelPackage);

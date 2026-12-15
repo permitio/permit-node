@@ -15,6 +15,11 @@ import { pathToFileURL } from 'node:url';
 const marker = 'reference-source.json';
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+function comparePaths(left, right) {
+  if (left.path < right.path) return -1;
+  return left.path > right.path ? 1 : 0;
+}
+
 /** Binds the actual reference files to the checked-out commit and the uploading workflow run. */
 export function bindReference({
   root,
@@ -85,7 +90,7 @@ export function bindReference({
   if (!files.some((file) => file.path === 'index.html')) {
     throw new Error('Reference artifact has no index.html; rebuild the public documentation.');
   }
-  files.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
+  files.sort(comparePaths);
   const identity = {
     schema: 1,
     repository,
