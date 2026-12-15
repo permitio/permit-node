@@ -21,7 +21,7 @@ const permitDeclaration = 'declare const permit: Permit;';
 // noPropertyAccessFromIndexSignature: it only restricts how example code itself reads index
 // signatures, and the examples use the customary `process.env.PERMIT_API_KEY`.
 const compilerOptions = {
-  target: 'ES2023',
+  target: 'ES2022',
   module: 'NodeNext',
   moduleResolution: 'NodeNext',
   strict: true,

@@ -17,7 +17,11 @@ import ts from '@permitio/compiler-tools';
 import { inspectReleaseArchive, validatePackageSurface } from '#scripts/release-artifact.mjs';
 import { evaluateTestReport } from '#scripts/test-report.mjs';
 
-function checked(command, args, { cwd, env = process.env, timeout = 120_000 } = {}) {
+function checked(
+  command,
+  args,
+  { cwd, env = process.env, timeout = 120_000, name = command } = {},
+) {
   const result = spawnSync(command, args, {
     cwd,
     env,
@@ -27,11 +31,18 @@ function checked(command, args, { cwd, env = process.env, timeout = 120_000 } = 
   });
   if (result.error || result.status !== 0 || result.signal) {
     throw new Error(
-      `${command} consumer check failed: ${result.error?.message ?? result.stderr + result.stdout}`,
+      `${name} consumer check failed: ${result.error?.message ?? result.stderr + result.stdout}`,
     );
   }
   return result.stdout;
 }
+
+// TypeScript 7 builds the SDK. 5.3 is the minimum that README.md states, and 5.9 is the last 5.x.
+const compilerPackages = [
+  'node_modules/typescript',
+  'tools/compiler/node_modules/typescript-5.3',
+  'tools/compiler/node_modules/typescript-5.9',
+];
 
 /**
  * Reads a migration guide's TypeScript examples in order. A block whose first line is
@@ -100,7 +111,10 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
       writeFileSync(join(consumer, file), example.code);
       return file;
     });
-    const compiler = join(root, 'node_modules/typescript/bin/tsc');
+    const compilers = compilerPackages.map((path) => ({
+      tsc: join(root, path, 'bin/tsc'),
+      version: JSON.parse(readFileSync(join(root, path, 'package.json'), 'utf8')).version,
+    }));
     const modes = [];
     for (const [module, moduleResolution] of [
       ['Node16', 'Node16'],
@@ -117,7 +131,8 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
           : ['consumer.cts', 'types.cts', 'mixed.mts', 'public-reference.cts']),
       ];
       const options = {
-        target: 'ES2023',
+        // TypeScript 5.3 has no ES2023 target.
+        target: 'ES2022',
         module,
         moduleResolution,
         strict: true,
@@ -134,7 +149,11 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
       };
       const config = join(consumer, 'tsconfig.json');
       writeFileSync(config, JSON.stringify({ compilerOptions: options, files }));
-      checked(process.execPath, [compiler, '-p', config], { cwd: consumer });
+      for (const { tsc, version } of compilers)
+        checked(process.execPath, [tsc, '-p', config], {
+          cwd: consumer,
+          name: `TypeScript ${version} ${moduleResolution}`,
+        });
       const program = ts.createProgram(
         files.map((file) => join(consumer, file)),
         ts.convertCompilerOptionsFromJson(options, consumer).options,
@@ -232,6 +251,7 @@ console.log('PACKED_LOADERS_PASS');
       artifactSha256: inspected.sha256,
       version: inspected.manifest.version,
       modes,
+      typescript: [...compilers.map(({ version }) => version), ts.version],
       loaders: ['import', 'require'],
       migration,
     };
