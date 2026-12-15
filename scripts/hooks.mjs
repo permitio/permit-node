@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /**
  * Lists shared settings that Git applies to every worktree once extensions.worktreeConfig is on.
@@ -58,6 +58,6 @@ export function installHooks(cwd = process.cwd()) {
   git('config', '--worktree', 'core.hooksPath', join(installation, 'hooks'));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   installHooks();
 }

@@ -12,6 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { normalizeOpenApi } from '#scripts/normalize-openapi.mjs';
 import { generateOpenApi } from '#scripts/openapi-generator.mjs';
@@ -111,7 +112,7 @@ export async function regenerateOpenApi(root, check = false) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const args = process.argv.slice(2);
     if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {

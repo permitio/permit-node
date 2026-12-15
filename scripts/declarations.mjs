@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import ts from '@permitio/compiler-tools';
 
@@ -160,7 +161,7 @@ export function widenAxiosInstanceTypes(directory) {
   writeFileSync(file, text);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   rewriteDeclarationAliases('build');
   widenAxiosInstanceTypes('build');
 }

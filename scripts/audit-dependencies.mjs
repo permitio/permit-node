@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
+import { pathToFileURL } from 'node:url';
 
 export const TRIVY_VERSION = '0.74.0';
 const SKILL = 'skills/permit-node-3-migration';
@@ -844,7 +845,7 @@ export function gateExitCode({ dirs }) {
   return code;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const { values, positionals } = parseArgs({
       allowPositionals: true,

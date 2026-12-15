@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 function meetsStableFloor(version, floor) {
   if (
@@ -28,7 +29,7 @@ export function checkPublishingRuntime({ node, npm }) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const result = spawnSync('npm', ['--version'], { encoding: 'utf8' });
   if (result.error || result.status !== 0) {
     throw new Error('Cannot verify bundled npm for Trusted Publishing.', { cause: result.error });
