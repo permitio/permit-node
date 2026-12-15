@@ -26,5 +26,5 @@ export interface OperationApprovalDetails {
   /**
    * element config id or key that the user is requesting operation approval from
    */
-  element_config_id?: string;
+  element_config_id?: string | null;
 }

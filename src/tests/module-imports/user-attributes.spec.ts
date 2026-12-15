@@ -81,8 +81,9 @@ api.create({ key: 'department' });
 api.create({ ...create, type: 'unsupported-kind' });
 // @ts-expect-error Schema definitions do not accept individual user values.
 api.create({ ...create, attributes: { department: 'engineering' } });
-// @ts-expect-error The committed description does not accept null.
 api.create({ ...create, description: null });
+// @ts-expect-error An attribute type is never null.
+api.create({ ...create, type: null });
 // @ts-expect-error Exact optional metadata rejects explicit undefined.
 api.update('attribute', { description: undefined });
 // @ts-expect-error An attribute PATCH does not rename its key.

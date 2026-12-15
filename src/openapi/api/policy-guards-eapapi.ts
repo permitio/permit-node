@@ -276,7 +276,7 @@ export const PolicyGuardsEAPApiAxiosParamCreator = function (configuration?: Con
       };
     },
     /**
-     * Delete a Policy guard scope.
+     * Delete a Policy guard scope.  No environment of the organization stays guarded: an organization has at most one scope, so none is left to guard them.
      * @summary Delete Policy Guard Scope
      * @param {string} policyGuardScopeId Either the unique id of the policy_guard_scope, or the URL-friendly key of the policy_guard_scope (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
@@ -682,7 +682,7 @@ export const PolicyGuardsEAPApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Delete a Policy guard scope.
+     * Delete a Policy guard scope.  No environment of the organization stays guarded: an organization has at most one scope, so none is left to guard them.
      * @summary Delete Policy Guard Scope
      * @param {string} policyGuardScopeId Either the unique id of the policy_guard_scope, or the URL-friendly key of the policy_guard_scope (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
@@ -924,7 +924,7 @@ export const PolicyGuardsEAPApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Delete a Policy guard scope.
+     * Delete a Policy guard scope.  No environment of the organization stays guarded: an organization has at most one scope, so none is left to guard them.
      * @summary Delete Policy Guard Scope
      * @param {PolicyGuardsEAPApiDeletePolicyGuardScopeRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1213,7 +1213,7 @@ export class PolicyGuardsEAPApi extends BaseAPI {
   }
 
   /**
-   * Delete a Policy guard scope.
+   * Delete a Policy guard scope.  No environment of the organization stays guarded: an organization has at most one scope, so none is left to guard them.
    * @summary Delete Policy Guard Scope
    * @param {PolicyGuardsEAPApiDeletePolicyGuardScopeRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

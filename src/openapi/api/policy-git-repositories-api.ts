@@ -31,7 +31,7 @@ import type { PolicyRepoCreate, PolicyRepoRead, ProjectRead } from '../types';
 export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration?: Configuration) {
   return {
     /**
-     * Disable the currently active policy repo, this action means to turn off the gitops feature. If there is no active policy repo, this action will do nothing.
+     * Makes the given policy repo the project\'s active one, the source of the policy its environments\' PDPs run. The repo must be valid.
      * @summary Activate Policy Repo
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} repoId Either the unique id of the policy repo, or the URL-friendly key of the policy repo (i.e: the \&quot;slug\&quot;).
@@ -138,7 +138,7 @@ export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration
       };
     },
     /**
-     * Deletes an environment and all its related data.
+     * Deletes a policy repository. Its project, when this is its active repository, goes back to Permit\'s policy.
      * @summary Delete Policy Repo
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} repoId Either the unique id of the policy repo, or the URL-friendly key of the policy repo (i.e: the \&quot;slug\&quot;).
@@ -400,7 +400,7 @@ export const PolicyGitRepositoriesApiFp = function (configuration?: Configuratio
   const localVarAxiosParamCreator = PolicyGitRepositoriesApiAxiosParamCreator(configuration);
   return {
     /**
-     * Disable the currently active policy repo, this action means to turn off the gitops feature. If there is no active policy repo, this action will do nothing.
+     * Makes the given policy repo the project\'s active one, the source of the policy its environments\' PDPs run. The repo must be valid.
      * @summary Activate Policy Repo
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} repoId Either the unique id of the policy repo, or the URL-friendly key of the policy repo (i.e: the \&quot;slug\&quot;).
@@ -462,7 +462,7 @@ export const PolicyGitRepositoriesApiFp = function (configuration?: Configuratio
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Deletes an environment and all its related data.
+     * Deletes a policy repository. Its project, when this is its active repository, goes back to Permit\'s policy.
      * @summary Delete Policy Repo
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} repoId Either the unique id of the policy repo, or the URL-friendly key of the policy repo (i.e: the \&quot;slug\&quot;).
@@ -626,7 +626,7 @@ export const PolicyGitRepositoriesApiFactory = function (
   const localVarFp = PolicyGitRepositoriesApiFp(configuration);
   return {
     /**
-     * Disable the currently active policy repo, this action means to turn off the gitops feature. If there is no active policy repo, this action will do nothing.
+     * Makes the given policy repo the project\'s active one, the source of the policy its environments\' PDPs run. The repo must be valid.
      * @summary Activate Policy Repo
      * @param {PolicyGitRepositoriesApiActivatePolicyRepoRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -656,7 +656,7 @@ export const PolicyGitRepositoriesApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Deletes an environment and all its related data.
+     * Deletes a policy repository. Its project, when this is its active repository, goes back to Permit\'s policy.
      * @summary Delete Policy Repo
      * @param {PolicyGitRepositoriesApiDeletePolicyRepoRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -840,7 +840,7 @@ export interface PolicyGitRepositoriesApiListPolicyReposRequest {
  */
 export class PolicyGitRepositoriesApi extends BaseAPI {
   /**
-   * Disable the currently active policy repo, this action means to turn off the gitops feature. If there is no active policy repo, this action will do nothing.
+   * Makes the given policy repo the project\'s active one, the source of the policy its environments\' PDPs run. The repo must be valid.
    * @summary Activate Policy Repo
    * @param {PolicyGitRepositoriesApiActivatePolicyRepoRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -872,7 +872,7 @@ export class PolicyGitRepositoriesApi extends BaseAPI {
   }
 
   /**
-   * Deletes an environment and all its related data.
+   * Deletes a policy repository. Its project, when this is its active repository, goes back to Permit\'s policy.
    * @summary Delete Policy Repo
    * @param {PolicyGitRepositoriesApiDeletePolicyRepoRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

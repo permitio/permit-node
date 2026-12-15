@@ -22,6 +22,10 @@ import {
 import { createMockPermit, MOCK_API_ORIGIN } from '#src/tests/helpers/mock-api';
 
 type DefaultDetailedPage = PaginatedResultResourceInstanceDetailedRead;
+interface GeneratedUserResult {
+  user: GeneratedUser;
+  created: boolean;
+}
 
 interface Attributes {
   readonly category: 'research';
@@ -30,36 +34,43 @@ interface Attributes {
 }
 
 it('default read models remain bidirectionally compatible with generated contracts', () => {
-  expectTypeOf<UserRead>().toEqualTypeOf<GeneratedUser>();
-  expectTypeOf<TenantRead>().toEqualTypeOf<GeneratedTenant>();
-  expectTypeOf<ResourceInstanceRead>().toEqualTypeOf<GeneratedInstance>();
-  expectTypeOf<ResourceInstanceDetailedRead>().toEqualTypeOf<GeneratedDetailed>();
-  expectTypeOf<PaginatedResultUserRead>().toEqualTypeOf<GeneratedUserPage>();
-  expectTypeOf<PaginatedResultTenantRead>().toEqualTypeOf<GeneratedTenantPage>();
-  expectTypeOf<DefaultDetailedPage>().toEqualTypeOf<GeneratedDetailedPage>();
-  expectTypeOf<ICreateOrUpdateUserResult>().toEqualTypeOf<{
-    user: GeneratedUser;
-    created: boolean;
-  }>();
-  expectTypeOf<UserRead<Attributes>['attributes']>().toEqualTypeOf<Attributes | undefined>();
-  expectTypeOf<TenantRead<Attributes>['attributes']>().toEqualTypeOf<Attributes | undefined>();
+  expectTypeOf<UserRead>().toExtend<GeneratedUser>();
+  expectTypeOf<GeneratedUser>().toExtend<UserRead>();
+  expectTypeOf<TenantRead>().toExtend<GeneratedTenant>();
+  expectTypeOf<GeneratedTenant>().toExtend<TenantRead>();
+  expectTypeOf<ResourceInstanceRead>().toExtend<GeneratedInstance>();
+  expectTypeOf<GeneratedInstance>().toExtend<ResourceInstanceRead>();
+  expectTypeOf<ResourceInstanceDetailedRead>().toExtend<GeneratedDetailed>();
+  expectTypeOf<GeneratedDetailed>().toExtend<ResourceInstanceDetailedRead>();
+  expectTypeOf<PaginatedResultUserRead>().toExtend<GeneratedUserPage>();
+  expectTypeOf<GeneratedUserPage>().toExtend<PaginatedResultUserRead>();
+  expectTypeOf<PaginatedResultTenantRead>().toExtend<GeneratedTenantPage>();
+  expectTypeOf<GeneratedTenantPage>().toExtend<PaginatedResultTenantRead>();
+  expectTypeOf<DefaultDetailedPage>().toExtend<GeneratedDetailedPage>();
+  expectTypeOf<GeneratedDetailedPage>().toExtend<DefaultDetailedPage>();
+  expectTypeOf<ICreateOrUpdateUserResult>().toExtend<GeneratedUserResult>();
+  expectTypeOf<GeneratedUserResult>().toExtend<ICreateOrUpdateUserResult>();
+  expectTypeOf<UserRead<Attributes>['attributes']>().toEqualTypeOf<Attributes | null | undefined>();
+  expectTypeOf<TenantRead<Attributes>['attributes']>().toEqualTypeOf<
+    Attributes | null | undefined
+  >();
   expectTypeOf<ResourceInstanceRead<Attributes>['attributes']>().toEqualTypeOf<
-    Attributes | undefined
+    Attributes | null | undefined
   >();
   expectTypeOf<ResourceInstanceDetailedRead<Attributes>['attributes']>().toEqualTypeOf<
-    Attributes | undefined
+    Attributes | null | undefined
   >();
   expectTypeOf<PaginatedResultUserRead<Attributes>['data'][number]['attributes']>().toEqualTypeOf<
-    Attributes | undefined
+    Attributes | null | undefined
   >();
   expectTypeOf<
     PaginatedResultResourceInstanceDetailedRead<Attributes>['data'][number]['attributes']
-  >().toEqualTypeOf<Attributes | undefined>();
+  >().toEqualTypeOf<Attributes | null | undefined>();
   expectTypeOf<PaginatedResultTenantRead<Attributes>['data'][number]['attributes']>().toEqualTypeOf<
-    Attributes | undefined
+    Attributes | null | undefined
   >();
   expectTypeOf<ICreateOrUpdateUserResult<Attributes>['user']['attributes']>().toEqualTypeOf<
-    Attributes | undefined
+    Attributes | null | undefined
   >();
 });
 

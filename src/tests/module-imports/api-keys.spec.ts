@@ -81,7 +81,7 @@ const project: sdk.ProjectRead | null | undefined = row.project;
 const environment: sdk.EnvironmentRead | null | undefined = row.env;
 const member: sdk.OrgMemberRead | null | undefined = row.created_by_member;
 declare const page: sdk.PaginatedResultAPIKeyRead;
-const counts: [number, number | null | undefined] = [page.total_count, page.page_count];
+const counts: [number, number | undefined] = [page.total_count, page.page_count];
 declare const discovered: sdk.APIKeyScopeRead;
 const scopeIds: [string, string | null | undefined, string | null | undefined] = [
   discovered.organization_id, discovered.project_id, discovered.environment_id,
@@ -107,16 +107,13 @@ if (discovered.environment_id != null) discovered.environment_id.toUpperCase();
 const nullOrganization: sdk.APIKeyScopeRead = { organization_id: null };
 // @ts-expect-error Optional scope fields do not accept explicit undefined.
 const undefinedScope: sdk.APIKeyScopeRead = { organization_id: 'org', project_id: undefined };
-// @ts-expect-error Creation input is not widened by read-scope nullability.
-api.create({ organization_id: 'org', project_id: null });
+api.create({ organization_id: 'org', project_id: null, environment_id: null, name: null });
 const nullRecord: sdk.APIKeyRead = {
   organization_id: 'org', owner_type: sdk.APIKeyOwnerType.Member, id: 'id', created_at: 'created',
-  project_id: null, environment_id: null, object_type: null, access_level: null,
-  name: null, secret: null, created_by_member: null, last_used_at: null, env: null, project: null,
+  project_id: null, environment_id: null, name: null, secret: null,
+  created_by_member: null, last_used_at: null, env: null, project: null,
 };
-const nullPage: sdk.PaginatedResultAPIKeyRead = {
-  data: [nullRecord], total_count: 1, page_count: null,
-};
+const nullPage: sdk.PaginatedResultAPIKeyRead = { data: [nullRecord], total_count: 1 };
 // @ts-expect-error Required owner_type stays nonnullable.
 const nullOwner: sdk.APIKeyRead = { ...nullRecord, owner_type: null };
 // @ts-expect-error Required organization_id stays nonnullable.
@@ -141,16 +138,8 @@ if (row.environment_id !== undefined) {
   row.environment_id.toUpperCase();
 }
 if (row.environment_id != null) row.environment_id.toUpperCase();
-if (row.object_type !== undefined) {
-  // @ts-expect-error An undefined-only guard still permits a null object_type.
-  row.object_type.toUpperCase();
-}
-if (row.object_type != null) row.object_type.toUpperCase();
-if (row.access_level !== undefined) {
-  // @ts-expect-error An undefined-only guard still permits a null access_level.
-  row.access_level.toUpperCase();
-}
-if (row.access_level != null) row.access_level.toUpperCase();
+if (row.object_type !== undefined) row.object_type.toUpperCase();
+if (row.access_level !== undefined) row.access_level.toUpperCase();
 if (row.name !== undefined) {
   // @ts-expect-error An undefined-only guard still permits a null name.
   row.name.toUpperCase();
@@ -181,11 +170,7 @@ if (row.project !== undefined) {
   void row.project.id;
 }
 if (row.project != null) void row.project.id;
-if (page.page_count !== undefined) {
-  // @ts-expect-error An undefined-only guard still permits a null page count.
-  page.page_count.toFixed();
-}
-if (page.page_count != null) page.page_count.toFixed();
+if (page.page_count !== undefined) page.page_count.toFixed();
 // @ts-expect-error A nullable response credential must be narrowed before configuring a client.
 new sdk.Permit({ token: row.secret });
 // @ts-expect-error Creation requires the public organization ID.

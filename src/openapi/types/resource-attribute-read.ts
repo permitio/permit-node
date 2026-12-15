@@ -21,7 +21,7 @@ export interface ResourceAttributeRead {
   /**
    * An optional longer description of what this attribute respresents in your system
    */
-  description?: string;
+  description?: string | null;
   /**
    * A URL-friendly name of the attribute (i.e: slug). You will be able to query later using this key instead of the id (UUID) of the attribute.
    */

@@ -19,7 +19,7 @@ export interface DetailedAuditLogModel {
   id: string;
   raw_data: RawData1;
   timestamp: string;
-  created_at?: string | null;
+  created_at?: string;
   query?: string | null;
   user_key?: string | null;
   user_email?: string | null;
@@ -36,5 +36,5 @@ export interface DetailedAuditLogModel {
   input?: any;
   result?: any;
   context?: any;
-  objects?: AuditLogObjectsModel | null;
+  objects?: AuditLogObjectsModel;
 }

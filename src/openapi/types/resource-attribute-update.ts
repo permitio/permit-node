@@ -21,5 +21,5 @@ export interface ResourceAttributeUpdate {
   /**
    * An optional longer description of what this attribute respresents in your system
    */
-  description?: string;
+  description?: string | null;
 }

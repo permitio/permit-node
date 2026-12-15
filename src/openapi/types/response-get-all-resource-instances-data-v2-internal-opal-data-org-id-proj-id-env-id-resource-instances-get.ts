@@ -11,7 +11,7 @@
  */
 
 // May contain unused imports in some cases
-import type { DataGeneratorLibSchemasSchemaOpalDataResourceInstanceAttributeData } from './data-generator-lib-schemas-schema-opal-data-resource-instance-attribute-data';
+import type { ResourceInstanceAttributeData } from './resource-instance-attribute-data';
 
 export type ResponseGetAllResourceInstancesDataV2InternalOpalDataOrgIdProjIdEnvIdResourceInstancesGet =
-  { [key: string]: DataGeneratorLibSchemasSchemaOpalDataResourceInstanceAttributeData };
+  { [key: string]: ResourceInstanceAttributeData };

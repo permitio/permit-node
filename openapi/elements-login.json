@@ -77,22 +77,22 @@
     "EmbeddedLoginRequestOutput": {
       "properties": {
         "error": {
-          "type": "string",
+          "anyOf": [{ "type": "string" }, { "type": "null" }],
           "title": "Error",
           "description": "If the login request failed, this field will contain the error message"
         },
         "error_code": {
-          "type": "integer",
+          "anyOf": [{ "type": "integer" }, { "type": "null" }],
           "title": "Error Code",
           "description": "If the login request failed, this field will contain the error code"
         },
         "token": {
-          "type": "string",
+          "anyOf": [{ "type": "string" }, { "type": "null" }],
           "title": "Token",
           "description": "The auth token that lets your users login into permit elements"
         },
         "extra": {
-          "type": "string",
+          "anyOf": [{ "type": "string" }, { "type": "null" }],
           "title": "Extra",
           "description": "Extra data that you can pass to the login request"
         },
@@ -102,7 +102,7 @@
           "description": "The full URL to which the user should be redirected in order to complete the login process"
         },
         "element_bearer_token": {
-          "type": "string",
+          "anyOf": [{ "type": "string" }, { "type": "null" }],
           "title": "Element Bearer Token",
           "description": "The bearer token that lets your users login into permit elements"
         }

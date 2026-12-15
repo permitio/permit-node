@@ -19,7 +19,7 @@ export interface WebhookCreateWithElements {
   /**
    * An optional bearer token to use to authenticate the request
    */
-  bearer_token?: string;
+  bearer_token?: string | null;
 }
 
 export const WebhookCreateWithElementsTypeEnum = {

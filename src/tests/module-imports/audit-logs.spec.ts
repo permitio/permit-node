@@ -57,12 +57,12 @@ type Results=[Assert<Equal<Awaited<typeof listed>,sdk.LimitedPaginatedResultAudi
 declare const page:sdk.LimitedPaginatedResultAuditLogModel;
 const rows:sdk.AuditLogModel[]=page.data;
 const counts:number[]=[page.total_count,page.pagination_count];
-const pages:number|null|undefined=page.page_count;
+const pages:number|undefined=page.page_count;
 declare const detail:sdk.DetailedAuditLogModel;
 const raw:sdk.RawData=detail.raw_data;
 const numbered:sdk.RawData1=detail.raw_data;
-const listRaw:sdk.RawData|null|undefined=rows[0]?.raw_data;
-const objects:sdk.AuditLogObjectsModel|null|undefined=detail.objects;
+const listRaw:sdk.RawData|undefined=rows[0]?.raw_data;
+const objects:sdk.AuditLogObjectsModel|undefined=detail.objects;
 const opa:sdk.OPAEngineDecisionLog={decision_id:'id',labels:{id:'opa',version:'1'},
   timestamp:'date',path:'permit/allow',metrics:{}};
 const avp:sdk.AVPEngineDecisionLog={timestamp:'date',tenant:'east',input:{},result:{}};
@@ -70,8 +70,13 @@ const generic:sdk.GenericEngineDecisionLog={timestamp:'date',decision:false};
 const dummy:sdk.DummyEngineModel={};
 const branches:sdk.RawData[]=[opa,avp,generic,dummy];
 if ('metrics' in raw) { const metrics=raw.metrics; void metrics; }
-// @ts-expect-error The engine tag is optional and dummy branches overlap it.
-if (raw.engine==='OPA') { const metrics=raw.metrics; void metrics; }
+// @ts-expect-error Generic records have no metrics, so reading them needs a guard.
+void raw.metrics;
+// Dummy records share the tag and accept undeclared fields, so metrics stays untyped.
+if (raw.engine==='OPA') {
+  const untyped:Assert<Equal<typeof raw.metrics,any>>=true;
+  void untyped;
+}
 // @ts-expect-error Optional rows cannot be indexed without checking presence.
 const first:sdk.AuditLogModel=page.data[0];
 // @ts-expect-error Optional detail objects are not guaranteed.
@@ -113,12 +118,12 @@ api.waitForSync(5);
 api.elements.list();
 
 const nullRow: sdk.AuditLogModel = {id:'id',timestamp:'date',org_id:'org',
-  project_id:'project',env_id:'environment',raw_data:null,created_at:null,query:null,
+  project_id:'project',env_id:'environment',query:null,
   user_key:null,user_email:null,user_name:null,resource_type:null,tenant:null,action:null,
   decision:null,reason:null,pdp_config_id:null};
-const nullObjects: sdk.AuditLogObjectsModel = {id:null,organization_object:null,
+const nullObjects: sdk.AuditLogObjectsModel = {organization_object:null,
   project_object:null,environment_object:null,pdp_config_object:null,user_object:null,
-  action_object:null,resource_type_object:null,tenant_object:null,created_at:null};
+  action_object:null,resource_type_object:null,tenant_object:null};
 const nestedObjects: sdk.AuditLogObjectsModel = {
   organization_object:{id:'id',key:'key',name:null},
   project_object:{id:'id',key:'key',name:null},
@@ -130,19 +135,18 @@ const nestedObjects: sdk.AuditLogObjectsModel = {
     created_at:'date',updated_at:'date'},
   tenant_object:{id:'id',key:'key',name:null,attributes:null,created_at:'date',updated_at:'date'},
 };
-const nullDetail: sdk.DetailedAuditLogModel = {...nullRow,raw_data:{engine:null},objects:null};
+const nullDetail: sdk.DetailedAuditLogModel = {...nullRow,raw_data:{engine:null}};
 const nestedNullDetail: sdk.DetailedAuditLogModel = {...nullDetail,objects:nestedObjects,
-  raw_data:{...opa,engine:null,metrics:{timer_rego_input_parse_ns:null,
+  raw_data:{...opa,metrics:{timer_rego_input_parse_ns:null,
     timer_rego_query_parse_ns:null,timer_rego_query_compile_ns:null,timer_rego_query_eval_ns:null,
     timer_rego_module_parse_ns:null,timer_rego_module_compile_ns:null,
     timer_server_handler_ns:null}}};
-const nullAvp: sdk.AVPEngineDecisionLog = {...avp,engine:null,process_time_ms:null};
-const nullGeneric: sdk.GenericEngineDecisionLog = {...generic,engine:null,decision_id:null,
-  process_time_ms:null,query:null,user_key:null,user_email:null,user_name:null,action:null,
-  resource_type:null,tenant:null};
-const nullDummy: sdk.DummyEngineModel = {engine:null,timestamp:null};
+const nullAvp: sdk.AVPEngineDecisionLog = {...avp,process_time_ms:null};
+const nullGeneric: sdk.GenericEngineDecisionLog = {...generic,query:null,user_key:null,
+  user_email:null,user_name:null,action:null,resource_type:null,tenant:null};
+const nullDummy: sdk.DummyEngineModel = {engine:null};
 const nullPage: sdk.LimitedPaginatedResultAuditLogModel = {
-  data:[nullRow],total_count:0,pagination_count:0,page_count:null};
+  data:[nullRow],total_count:0,pagination_count:0};
 // @ts-expect-error Required detail raw_data remains non-nullable.
 const nullRaw: sdk.DetailedAuditLogModel = {...nullDetail,raw_data:null};
 // @ts-expect-error Required audit identifiers remain non-nullable.
@@ -176,7 +180,7 @@ api.list({resources:[null]});
 api.list({timestampFrom:null});
 // @ts-expect-error Request sort remains non-nullable.
 api.list({sortBy:null});
-// @ts-expect-error Optional list raw data requires a null guard.
+// @ts-expect-error Optional list raw data requires a presence check.
 const guaranteedListRaw: sdk.RawData = nullRow.raw_data;
 // @ts-expect-error Optional metric values require a null guard.
 const guaranteedMetric: number = opa.metrics.timer_rego_query_eval_ns;

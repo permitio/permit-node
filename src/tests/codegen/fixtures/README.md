@@ -9,9 +9,12 @@ Run `pnpm test:codegen` for local Java-free regression tests and `pnpm check:cod
 fixture generation with Java 17. The fixture guard uses the same `openapi/generator.json`, pinned
 7.25.0 generator, union templates, checked source corrections and tuple repair as production.
 It validates the prepared OpenAPI document, completion metadata and all model shapes, including
-11 historical property canaries. Temporary output is removed after success or failure.
+12 property canaries. Temporary output is removed after success or failure.
 
-The original fixture remains unchanged so generator upgrades retain a stable comparison point.
+The fixture stays as captured, so generator upgrades keep a stable comparison point. The only other
+edits are four invalid schemas written in their valid form, because production no longer needs to
+correct them: the two-item `OPALUpdateCallback.callbacks` entry, and `secret` in the three
+`ProxyConfig` models.
 The current production snapshot, provenance, corrections, known generator diagnostics and refresh
 procedure are documented in [openapi/README.md](../../../../openapi/README.md). Production
 regeneration is separately checked twice for determinism and against committed output with

@@ -90,7 +90,7 @@ const defaultInstance: Promise<sdk.ResourceInstanceRead[]> = instances.list();
 const defaultDetailed: Promise<sdk.PaginatedResultResourceInstanceDetailedRead> =
   instances.listDetailed();
 declare const defaultRead: sdk.UserRead;
-const defaultAttributes: object | undefined = defaultRead.attributes;
+const defaultAttributes: object | null | undefined = defaultRead.attributes;
 const access: 'reader' | 'owner' | undefined = user.attributes?.access;
 const note: string | null | undefined = user.attributes?.note;
 const score: number | undefined = user.attributes?.score;
@@ -100,15 +100,16 @@ const requiredRelationships = detailed.relationships;
 const optionalRelationships = instance.relationships;
 declare const synced: sdk.ICreateOrUpdateUserResult<UserAttributes>;
 const created: boolean = synced.created;
-const syncedAttributes: UserAttributes | undefined = synced.user.attributes;
+const syncedAttributes: UserAttributes | null | undefined = synced.user.attributes;
 declare const page: sdk.PaginatedResultUserRead<UserAttributes>;
 const total: number = page.total_count;
 const pageCount: number | undefined = page.page_count;
-const nestedUser: UserAttributes | undefined = page.data[0]?.attributes;
+const nestedUser: UserAttributes | null | undefined = page.data[0]?.attributes;
 declare const memberPage: Awaited<typeof members>;
-const nestedMember: UserAttributes | undefined = memberPage.data[0]?.attributes;
+const nestedMember: UserAttributes | null | undefined = memberPage.data[0]?.attributes;
 declare const detailedResult: Awaited<typeof detailedPage>;
-const nestedInstance: InstanceAttributes | undefined = detailedResult.data[0]?.attributes;
+const nestedInstance: InstanceAttributes | null | undefined =
+  detailedResult.data[0]?.attributes;
 declare const withoutUserAttributes: Omit<sdk.UserRead<UserAttributes>, 'attributes'>;
 const optionalUser: sdk.UserRead<UserAttributes> = withoutUserAttributes;
 declare const withoutTenantAttributes: Omit<sdk.TenantRead<TenantAttributes>, 'attributes'>;
@@ -132,8 +133,9 @@ users.get<null>('alice');
 users.get<undefined>('alice');
 // @ts-expect-error Optional attributes cannot be explicitly undefined in exact optional mode.
 const undefinedAttributes: sdk.UserRead<UserAttributes> = { ...user, attributes: undefined };
-// @ts-expect-error Attributes remain non-null at the top level.
 const nullAttributes: sdk.UserRead<UserAttributes> = { ...user, attributes: null };
+// @ts-expect-error Attributes can be null, so an undefined check is not enough.
+const uncheckedAttributes: UserAttributes | undefined = user.attributes;
 const badLiteral: sdk.UserRead<UserAttributes> = {
   ...user,
   // @ts-expect-error Selected shapes preserve literal fields.
@@ -181,7 +183,8 @@ void [userReads, userPage, synchronized, tenantReads, tenantList, member, member
   requiredRelationships, optionalRelationships, created, syncedAttributes, total,
   pageCount, nestedUser, nestedMember, nestedInstance, optionalUser, optionalTenant,
   optionalInstance, union, roles, roleUnion, undefinedAttributes,
-  nullAttributes, badLiteral, missingMember, genericWrite, schemaRead, noRelationships];
+  nullAttributes, uncheckedAttributes, badLiteral, missingMember, genericWrite,
+  schemaRead, noRelationships];
 `;
 test('strict consumers preserve attribute shapes on all 22 result paths', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'permit-attribute-generics-types-'));

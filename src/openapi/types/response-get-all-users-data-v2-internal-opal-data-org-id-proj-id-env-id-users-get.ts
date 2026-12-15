@@ -11,8 +11,8 @@
  */
 
 // May contain unused imports in some cases
-import type { DataGeneratorLibSchemasSchemaOpalDataUserData } from './data-generator-lib-schemas-schema-opal-data-user-data';
+import type { UserData } from './user-data';
 
 export type ResponseGetAllUsersDataV2InternalOpalDataOrgIdProjIdEnvIdUsersGet = {
-  [key: string]: DataGeneratorLibSchemasSchemaOpalDataUserData;
+  [key: string]: UserData;
 };

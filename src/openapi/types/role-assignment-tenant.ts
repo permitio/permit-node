@@ -14,5 +14,5 @@ export interface RoleAssignmentTenant {
   id: string;
   key: string;
   name: string;
-  attributes?: object;
+  attributes?: { [key: string]: any } | null;
 }

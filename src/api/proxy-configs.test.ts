@@ -164,7 +164,7 @@ test('snapshots nested write bodies and pagination before asynchronous scope che
   };
   const expected = structuredClone(patch),
     update = permit.api.proxyConfigs.update(key, patch);
-  assert(typeof patch.secret === 'object');
+  assert(typeof patch.secret === 'object' && patch.secret !== null);
   patch.secret['X-Secret'] = 'after';
   patch.mapping_rules![0]!.should_delete = true;
   await update;

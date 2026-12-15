@@ -18,7 +18,7 @@ import type { MappingRule } from './mapping-rule';
 import type { Secret } from './secret';
 
 export interface ProxyConfigCreate {
-  secret: Secret;
+  secret: Secret | null;
   /**
    * Proxy Config is set to enable the Permit Proxy to make proxied requests as part of the Frontend AuthZ.
    */
@@ -34,5 +34,5 @@ export interface ProxyConfigCreate {
   /**
    * Proxy config auth mechanism will define the authentication mechanism that will be used to authenticate the request.  Bearer injects the secret into the Authorization header as a Bearer token,  Basic injects the secret into the Authorization header as a Basic user:password,  Headers injects plain headers into the request.
    */
-  auth_mechanism?: AuthMechanism;
+  auth_mechanism?: AuthMechanism | null;
 }

@@ -26,6 +26,7 @@ import {
 } from '../common';
 import type { Configuration } from '../configuration';
 import type {
+  EdgePDPKeyRead,
   PDPConfigRead,
   PDPDataRefreshRequest,
   PDPDataRefreshResponse,
@@ -148,12 +149,62 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       };
     },
     /**
+     * Exchanges an organization or project API key for the environment\'s edge PDP key.  An edge PDP started with an organization or project API key and an active environment calls this at boot, then boots with the returned key as if it had been given it.
+     * @summary Get an environment\'s edge PDP key
+     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    getEdgePdpKey: async (
+      projId: string,
+      envId: string,
+      options: RawAxiosRequestConfig = {},
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'projId' is not null or undefined
+      assertParamExists('getEdgePdpKey', 'projId', projId);
+      // verify required parameter 'envId' is not null or undefined
+      assertParamExists('getEdgePdpKey', 'envId', envId);
+      const localVarPath = `/v2/pdps/edge-key/{proj_id}/{env_id}`
+        .replace('{proj_id}', encodePathSegment('getEdgePdpKey', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getEdgePdpKey', 'envId', envId));
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication HTTPBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
      * Gets the configuration values for the PDP container with id `pdp_id`.  The config values returned are considered \"overrides\", meaning they are overriding any default values given to the container by the user.
      * @summary Get PDP configuration
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} pdpId The unique id of the pdp
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -161,7 +212,7 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       projId: string,
       envId: string,
       pdpId: string,
-      xShardID?: number,
+      xShardID?: number | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
@@ -337,14 +388,14 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
      * @summary Refresh data for all PDPs in the environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {PDPDataRefreshRequest} [pDPDataRefreshRequest]
+     * @param {PDPDataRefreshRequest | null} [pDPDataRefreshRequest]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     refreshEnvironmentPdpData: async (
       projId: string,
       envId: string,
-      pDPDataRefreshRequest?: PDPDataRefreshRequest,
+      pDPDataRefreshRequest?: PDPDataRefreshRequest | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
@@ -396,7 +447,7 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} pdpId The unique id of the pdp
-     * @param {PDPDataRefreshRequest} [pDPDataRefreshRequest]
+     * @param {PDPDataRefreshRequest | null} [pDPDataRefreshRequest]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -404,7 +455,7 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       projId: string,
       envId: string,
       pdpId: string,
-      pDPDataRefreshRequest?: PDPDataRefreshRequest,
+      pDPDataRefreshRequest?: PDPDataRefreshRequest | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
@@ -454,7 +505,7 @@ export const PolicyDecisionPointsApiAxiosParamCreator = function (configuration?
       };
     },
     /**
-     * Rotates the API key of the PDP container with id `pdp_id`.  The rotation of the API key revokes the old API key and issues a new API key to the PDP.  For the per-environment PDP v3 credentials row this rotates the environment\'s NATS credentials instead of minting a token: every EdgePDP in the environment is revoked and fresh bootstrap credentials are minted (PER-15666). That runs as an awaited Celery task, so this call can take up to `NATS_ROTATION_TIMEOUT_SECONDS`.
+     * Rotates the API key of the PDP container with id `pdp_id`.  The rotation of the API key revokes the old API key and issues a new API key to the PDP.  For the per-environment Nexus PDP credentials row this rotates the environment\'s NATS credentials instead of minting a token: every EdgePDP in the environment is revoked and fresh bootstrap credentials are minted (PER-15666). That runs as an awaited Celery task, so this call can take up to `NATS_ROTATION_TIMEOUT_SECONDS`.
      * @summary Rotate PDP API Key
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -586,12 +637,42 @@ export const PolicyDecisionPointsApiFp = function (configuration?: Configuration
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
+     * Exchanges an organization or project API key for the environment\'s edge PDP key.  An edge PDP started with an organization or project API key and an active environment calls this at boot, then boots with the returned key as if it had been given it.
+     * @summary Get an environment\'s edge PDP key
+     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    async getEdgePdpKey(
+      projId: string,
+      envId: string,
+      options?: RawAxiosRequestConfig,
+    ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EdgePDPKeyRead>> {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.getEdgePdpKey(
+        projId,
+        envId,
+        options,
+      );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['PolicyDecisionPointsApi.getEdgePdpKey']?.[localVarOperationServerIndex]
+          ?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
      * Gets the configuration values for the PDP container with id `pdp_id`.  The config values returned are considered \"overrides\", meaning they are overriding any default values given to the container by the user.
      * @summary Get PDP configuration
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} pdpId The unique id of the pdp
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -599,7 +680,7 @@ export const PolicyDecisionPointsApiFp = function (configuration?: Configuration
       projId: string,
       envId: string,
       pdpId: string,
-      xShardID?: number,
+      xShardID?: number | null,
       options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<RemoteConfig>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.getPdpConfigValues(
@@ -696,14 +777,14 @@ export const PolicyDecisionPointsApiFp = function (configuration?: Configuration
      * @summary Refresh data for all PDPs in the environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {PDPDataRefreshRequest} [pDPDataRefreshRequest]
+     * @param {PDPDataRefreshRequest | null} [pDPDataRefreshRequest]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async refreshEnvironmentPdpData(
       projId: string,
       envId: string,
-      pDPDataRefreshRequest?: PDPDataRefreshRequest,
+      pDPDataRefreshRequest?: PDPDataRefreshRequest | null,
       options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<PDPDataRefreshResponse>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.refreshEnvironmentPdpData(
@@ -731,7 +812,7 @@ export const PolicyDecisionPointsApiFp = function (configuration?: Configuration
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} pdpId The unique id of the pdp
-     * @param {PDPDataRefreshRequest} [pDPDataRefreshRequest]
+     * @param {PDPDataRefreshRequest | null} [pDPDataRefreshRequest]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -739,7 +820,7 @@ export const PolicyDecisionPointsApiFp = function (configuration?: Configuration
       projId: string,
       envId: string,
       pdpId: string,
-      pDPDataRefreshRequest?: PDPDataRefreshRequest,
+      pDPDataRefreshRequest?: PDPDataRefreshRequest | null,
       options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<PDPDataRefreshResponse>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.refreshPdpData(
@@ -762,7 +843,7 @@ export const PolicyDecisionPointsApiFp = function (configuration?: Configuration
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Rotates the API key of the PDP container with id `pdp_id`.  The rotation of the API key revokes the old API key and issues a new API key to the PDP.  For the per-environment PDP v3 credentials row this rotates the environment\'s NATS credentials instead of minting a token: every EdgePDP in the environment is revoked and fresh bootstrap credentials are minted (PER-15666). That runs as an awaited Celery task, so this call can take up to `NATS_ROTATION_TIMEOUT_SECONDS`.
+     * Rotates the API key of the PDP container with id `pdp_id`.  The rotation of the API key revokes the old API key and issues a new API key to the PDP.  For the per-environment Nexus PDP credentials row this rotates the environment\'s NATS credentials instead of minting a token: every EdgePDP in the environment is revoked and fresh bootstrap credentials are minted (PER-15666). That runs as an awaited Celery task, so this call can take up to `NATS_ROTATION_TIMEOUT_SECONDS`.
      * @summary Rotate PDP API Key
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -846,6 +927,21 @@ export const PolicyDecisionPointsApiFactory = function (
           requestParameters.pdpId,
           options,
         )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Exchanges an organization or project API key for the environment\'s edge PDP key.  An edge PDP started with an organization or project API key and an active environment calls this at boot, then boots with the returned key as if it had been given it.
+     * @summary Get an environment\'s edge PDP key
+     * @param {PolicyDecisionPointsApiGetEdgePdpKeyRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    getEdgePdpKey(
+      requestParameters: PolicyDecisionPointsApiGetEdgePdpKeyRequest,
+      options?: RawAxiosRequestConfig,
+    ): AxiosPromise<EdgePDPKeyRead> {
+      return localVarFp
+        .getEdgePdpKey(requestParameters.projId, requestParameters.envId, options)
         .then((request) => request(axios, basePath));
     },
     /**
@@ -952,7 +1048,7 @@ export const PolicyDecisionPointsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Rotates the API key of the PDP container with id `pdp_id`.  The rotation of the API key revokes the old API key and issues a new API key to the PDP.  For the per-environment PDP v3 credentials row this rotates the environment\'s NATS credentials instead of minting a token: every EdgePDP in the environment is revoked and fresh bootstrap credentials are minted (PER-15666). That runs as an awaited Celery task, so this call can take up to `NATS_ROTATION_TIMEOUT_SECONDS`.
+     * Rotates the API key of the PDP container with id `pdp_id`.  The rotation of the API key revokes the old API key and issues a new API key to the PDP.  For the per-environment Nexus PDP credentials row this rotates the environment\'s NATS credentials instead of minting a token: every EdgePDP in the environment is revoked and fresh bootstrap credentials are minted (PER-15666). That runs as an awaited Celery task, so this call can take up to `NATS_ROTATION_TIMEOUT_SECONDS`.
      * @summary Rotate PDP API Key
      * @param {PolicyDecisionPointsApiRotatePdpApiKeyRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1015,6 +1111,21 @@ export interface PolicyDecisionPointsApiEnableDebugAuditLogsRequest {
 }
 
 /**
+ * Request parameters for getEdgePdpKey operation in PolicyDecisionPointsApi.
+ */
+export interface PolicyDecisionPointsApiGetEdgePdpKeyRequest {
+  /**
+   * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+   */
+  readonly projId: string;
+
+  /**
+   * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+   */
+  readonly envId: string;
+}
+
+/**
  * Request parameters for getPdpConfigValues operation in PolicyDecisionPointsApi.
  */
 export interface PolicyDecisionPointsApiGetPdpConfigValuesRequest {
@@ -1033,7 +1144,7 @@ export interface PolicyDecisionPointsApiGetPdpConfigValuesRequest {
    */
   readonly pdpId: string;
 
-  readonly xShardID?: number;
+  readonly xShardID?: number | null;
 }
 
 /**
@@ -1092,7 +1203,7 @@ export interface PolicyDecisionPointsApiRefreshEnvironmentPdpDataRequest {
    */
   readonly envId: string;
 
-  readonly pDPDataRefreshRequest?: PDPDataRefreshRequest;
+  readonly pDPDataRefreshRequest?: PDPDataRefreshRequest | null;
 }
 
 /**
@@ -1114,7 +1225,7 @@ export interface PolicyDecisionPointsApiRefreshPdpDataRequest {
    */
   readonly pdpId: string;
 
-  readonly pDPDataRefreshRequest?: PDPDataRefreshRequest;
+  readonly pDPDataRefreshRequest?: PDPDataRefreshRequest | null;
 }
 
 /**
@@ -1180,6 +1291,22 @@ export class PolicyDecisionPointsApi extends BaseAPI {
         requestParameters.pdpId,
         options,
       )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * Exchanges an organization or project API key for the environment\'s edge PDP key.  An edge PDP started with an organization or project API key and an active environment calls this at boot, then boots with the returned key as if it had been given it.
+   * @summary Get an environment\'s edge PDP key
+   * @param {PolicyDecisionPointsApiGetEdgePdpKeyRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws If a required parameter is missing.
+   */
+  public getEdgePdpKey(
+    requestParameters: PolicyDecisionPointsApiGetEdgePdpKeyRequest,
+    options?: RawAxiosRequestConfig,
+  ) {
+    return PolicyDecisionPointsApiFp(this.configuration)
+      .getEdgePdpKey(requestParameters.projId, requestParameters.envId, options)
       .then((request) => request(this.axios, this.basePath));
   }
 
@@ -1292,7 +1419,7 @@ export class PolicyDecisionPointsApi extends BaseAPI {
   }
 
   /**
-   * Rotates the API key of the PDP container with id `pdp_id`.  The rotation of the API key revokes the old API key and issues a new API key to the PDP.  For the per-environment PDP v3 credentials row this rotates the environment\'s NATS credentials instead of minting a token: every EdgePDP in the environment is revoked and fresh bootstrap credentials are minted (PER-15666). That runs as an awaited Celery task, so this call can take up to `NATS_ROTATION_TIMEOUT_SECONDS`.
+   * Rotates the API key of the PDP container with id `pdp_id`.  The rotation of the API key revokes the old API key and issues a new API key to the PDP.  For the per-environment Nexus PDP credentials row this rotates the environment\'s NATS credentials instead of minting a token: every EdgePDP in the environment is revoked and fresh bootstrap credentials are minted (PER-15666). That runs as an awaited Celery task, so this call can take up to `NATS_ROTATION_TIMEOUT_SECONDS`.
    * @summary Rotate PDP API Key
    * @param {PolicyDecisionPointsApiRotatePdpApiKeyRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

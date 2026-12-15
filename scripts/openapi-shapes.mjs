@@ -18,73 +18,63 @@ const FREE_FORM = new Set([
   'opaengine-decision-log.ts:input',
   'opaengine-decision-log.ts:result',
   'opalhttp-fetcher-config.ts:data',
+  'validation-error.ts:input',
+]);
+// Models whose schema accepts undeclared properties, so an index signature is their real shape.
+const OPEN_MODELS = new Set([
+  'avpengine-decision-log.ts',
+  'dummy-engine-model.ts',
+  'opaengine-decision-log.ts',
+  'opalabels.ts',
+  'opametrics.ts',
 ]);
 const EXPECTED = {
-  'task-result-environment-read.ts:task_id': 'string',
-  'task-result-environment-read.ts:status': 'TaskStatus',
-  'task-result-environment-read.ts:result': 'EnvironmentRead|null',
-  'task-result-environment-read.ts:error': 'ErrorDetails|null',
-  'apikey-read.ts:organization_id': 'string',
-  'apikey-read.ts:owner_type': 'APIKeyOwnerType',
-  'apikey-read.ts:id': 'string',
-  'apikey-read.ts:created_at': 'string',
-  'apikey-read.ts:project_id': 'string|null',
-  'apikey-read.ts:environment_id': 'string|null',
-  'apikey-read.ts:object_type': 'MemberAccessObj|null',
-  'apikey-read.ts:access_level': 'MemberAccessLevel|null',
-  'apikey-read.ts:name': 'string|null',
-  'apikey-read.ts:secret': 'string|null',
-  'apikey-read.ts:created_by_member': 'OrgMemberRead|null',
-  'apikey-read.ts:last_used_at': 'string|null',
-  'apikey-read.ts:env': 'EnvironmentRead|null',
-  'apikey-read.ts:project': 'ProjectRead|null',
-  'paginated-result-apikey-read.ts:data': 'Array<APIKeyRead>',
-  'paginated-result-apikey-read.ts:total_count': 'number',
-  'paginated-result-apikey-read.ts:page_count': 'number|null',
-
-  'apikey-scope-read.ts:organization_id': 'string',
-  'apikey-scope-read.ts:project_id': 'string|null',
-  'apikey-scope-read.ts:environment_id': 'string|null',
   'monthly-usage.ts:monthly_tenants': 'Array<string>',
   'role-create.ts:key': 'string',
-  'role-create.ts:extends': 'Array<string>',
-  'resource-role-create.ts:extends': 'Array<string>',
   'group-assign-user.ts:tenant': 'string',
   'tenant-obj.ts:id': 'string',
   'user-obj.ts:id': 'string',
   'action-obj.ts:id': 'string',
+};
+// One field for each form of nullable schema, and each field that openapi-source.mjs adapts.
+const PRODUCTION_EXPECTED = {
+  'role-create.ts:extends': 'Array<string>|null',
+  'resource-role-create.ts:extends': 'Array<string>|null',
+  'role-read.ts:description': 'string|null',
+  'role-read.ts:granted_to': 'DerivedRoleBlockRead|null',
+  'role-assignment-detailed-read.ts:resource_instance': 'RoleAssignmentResourceInstance|null',
+  'relationship-tuple-read.ts:subject_details': 'ResourceInstanceBlockRead|null',
+  'proxy-config-read.ts:secret': 'Secret|null',
+  'resource-read.ts:roles': '{[key:string]:ResourceRoleRead}',
+  'resource-create.ts:roles': '{[key:string]:RoleBlockEditable}|null',
+  'resource-create.ts:relations': '{[key:string]:string}|null',
+  'resource-replace.ts:roles': '{[key:string]:RoleBlockEditable}|null',
+  'resource-replace.ts:relations': '{[key:string]:string}|null',
+  'resource-update.ts:roles': '{[key:string]:RoleBlockEditable}|null',
+  'resource-update.ts:relations': '{[key:string]:string}|null',
+  'jsonpatch-action.ts:value': 'any',
+};
+const FIXTURE_EXPECTED = {
+  'role-create.ts:extends': 'Array<string>',
+  'resource-role-create.ts:extends': 'Array<string>',
   'codegen-probe.ts:nullable_string': 'string|null',
   'codegen-probe.ts:nullable_any_of': 'string|null',
   'codegen-probe.ts:nullable_ref': 'CodegenProbeInner|null',
   'codegen-probe.ts:nullable_array': 'Array<number>|null',
 };
 
-const OPTIONAL = {
-  'task-result-environment-read.ts:task_id': false,
-  'task-result-environment-read.ts:status': false,
-  'task-result-environment-read.ts:result': true,
-  'task-result-environment-read.ts:error': true,
-  'apikey-read.ts:organization_id': false,
-  'apikey-read.ts:owner_type': false,
-  'apikey-read.ts:id': false,
-  'apikey-read.ts:created_at': false,
-  'apikey-read.ts:project_id': true,
-  'apikey-read.ts:environment_id': true,
-  'apikey-read.ts:object_type': true,
-  'apikey-read.ts:access_level': true,
-  'apikey-read.ts:name': true,
-  'apikey-read.ts:secret': true,
-  'apikey-read.ts:created_by_member': true,
-  'apikey-read.ts:last_used_at': true,
-  'apikey-read.ts:env': true,
-  'apikey-read.ts:project': true,
-  'paginated-result-apikey-read.ts:data': false,
-  'paginated-result-apikey-read.ts:total_count': false,
-  'paginated-result-apikey-read.ts:page_count': true,
+// The historical document describes a free-form object, the current one a free-form dictionary.
+const FIXTURE_DATA_UNION = 'Array<JSONPatchAction>|Array<any>|object';
 
-  'apikey-scope-read.ts:organization_id': false,
-  'apikey-scope-read.ts:project_id': true,
-  'apikey-scope-read.ts:environment_id': true,
+const OPTIONAL = {
+  'monthly-usage.ts:monthly_tenants': true,
+  'role-create.ts:key': false,
+  'role-create.ts:extends': true,
+  'resource-role-create.ts:extends': true,
+  'group-assign-user.ts:tenant': false,
+  'tenant-obj.ts:id': false,
+  'user-obj.ts:id': false,
+  'action-obj.ts:id': false,
 };
 
 // Every multi-branch alias that openapi/templates/modelAnyOf.mustache emits, compared exactly.
@@ -95,12 +85,15 @@ const UNIONS = {
     'AVPEngineDecisionLog|DummyEngineModel|GenericEngineDecisionLog|OPAEngineDecisionLog',
   'roles.ts': 'Array<ResourceRoleRead>|PaginatedResultResourceRoleRead',
   'roles1.ts': 'Array<RoleRead>|PaginatedResultRoleRead',
-  'environment-object.ts': 'EnvironmentObj|object',
-  'organization-object.ts': 'OrganizationObj|object',
-  'pdp-config-object.ts': 'PdpConfigObj|object',
-  'project-object.ts': 'ProjectObj|object',
-  'data.ts': 'Array<JSONPatchAction>|Array<any>|object',
+  'environment-object.ts': 'EnvironmentObj|{[key:string]:any}',
+  'organization-object.ts': 'OrganizationObj|{[key:string]:any}',
+  'pdp-config-object.ts': 'PdpConfigObj|{[key:string]:any}',
+  'project-object.ts': 'ProjectObj|{[key:string]:any}',
+  'data.ts': 'Array<JSONPatchAction>|Array<any>|{[key:string]:any}',
+  'issuer.ts': 'Array<string>|string',
+  'audience.ts': 'Array<string>|string',
   'location-inner.ts': 'number|string',
+  'mapping-rules-value-inner-value.ts': 'number|string',
   'settings-value.ts': 'boolean|number|string',
   'response-get-all-data-v2-internal-opal-data-org-id-proj-id-env-id-get.ts':
     'DataGeneratorLibSchemasSchemaOpalDataFullData|PermitBackendSchemasSchemaOpalDataFullData',
@@ -114,6 +107,8 @@ const UNIONS = {
     'Array<RelationshipTupleRead>|PaginatedResultRelationshipTupleRead',
   'response-list-roles-v2-schema-proj-id-env-id-roles-get.ts':
     'Array<RoleRead>|PaginatedResultRoleRead',
+  'response-list-group-v2-schema-proj-id-env-id-groups-get.ts':
+    'Array<GroupRead>|PaginatedResultGroupRead',
   'response-list-resource-instances-v2-facts-proj-id-env-id-resource-instances-get.ts':
     'Array<ResourceInstanceRead>|PaginatedResultResourceInstanceRead',
   'response-list-resources-v2-schema-proj-id-env-id-resources-get.ts':
@@ -155,6 +150,7 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
   const optionalProperties = new Map();
   const aliases = new Map();
   const problems = [];
+  const dataUnion = fixture ? FIXTURE_DATA_UNION : UNIONS['data.ts'];
   for (const file of files) {
     const source = ts.createSourceFile(
       file,
@@ -173,7 +169,7 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
       if (
         ts.isTypeAliasDeclaration(declaration) &&
         containsAny(declaration.type) &&
-        !(file === 'data.ts' && aliases.get(file) === UNIONS['data.ts'])
+        !(file === 'data.ts' && aliases.get(file) === dataUnion)
       ) {
         problems.push(`${file}: unexpected any in type alias ${declaration.name.text}`);
       }
@@ -181,7 +177,11 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
       if (declaration.members.length === 0 && !declaration.heritageClauses?.length)
         problems.push(`${file}: empty interface loses its schema`);
       for (const member of declaration.members) {
-        if (ts.isIndexSignatureDeclaration(member) && containsAny(member.type)) {
+        if (
+          ts.isIndexSignatureDeclaration(member) &&
+          containsAny(member.type) &&
+          (fixture || !OPEN_MODELS.has(file))
+        ) {
           problems.push(`${file}: unexpected top-level any index signature`);
         }
         if (!ts.isPropertySignature(member)) continue;
@@ -195,8 +195,8 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
     }
   }
   let shapes = 0;
-  for (const [key, expected] of Object.entries(EXPECTED)) {
-    if (key.startsWith('codegen-probe.ts:') && !fixture) continue;
+  const expectations = { ...EXPECTED, ...(fixture ? FIXTURE_EXPECTED : PRODUCTION_EXPECTED) };
+  for (const [key, expected] of Object.entries(expectations)) {
     shapes += 1;
     if (properties.get(key) !== expected) {
       problems.push(`${key}: expected ${expected}, got ${properties.get(key) ?? 'missing'}`);

@@ -14,5 +14,5 @@ export interface AccessRequestReviewDeny {
   /**
    * comment provided by the reviewer_user_id
    */
-  reviewer_comment?: string;
+  reviewer_comment?: string | null;
 }

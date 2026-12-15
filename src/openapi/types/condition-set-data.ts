@@ -16,7 +16,7 @@ import type { ConditionSetType } from './condition-set-type';
 /**
  * This is the data of a specific condition set in the system
  */
-export interface DataGeneratorLibSchemasSchemaOpalDataConditionSetData {
+export interface ConditionSetData {
   /**
    * The type of the condition set.
    */

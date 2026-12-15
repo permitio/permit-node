@@ -25,7 +25,7 @@ export interface PolicyGuardRuleCreate {
   /**
    * The key of the role.
    */
-  role_key?: string;
+  role_key?: string | null;
   /**
    * The key of the action.
    */
@@ -33,9 +33,9 @@ export interface PolicyGuardRuleCreate {
   /**
    * The resource set that the permission will be applied to.
    */
-  resource_set?: ConditionSet;
+  resource_set?: ConditionSet | null;
   /**
    * The user set that the permission will be applied to.
    */
-  user_set?: ConditionSet;
+  user_set?: ConditionSet | null;
 }

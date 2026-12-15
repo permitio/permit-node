@@ -35,19 +35,19 @@ export interface OrgMemberReadWithGrants {
   /**
    * Name of this user
    */
-  name?: string;
+  name?: string | null;
   /**
    * First name of the user
    */
-  given_name?: string;
+  given_name?: string | null;
   /**
    * Last name of the user
    */
-  family_name?: string;
+  family_name?: string | null;
   /**
    * URL to picture, photo, or avatar of the user that controls this account.
    */
-  picture?: string;
+  picture?: string | null;
   /**
    * Whether or not this user has special access to permit.io organizations
    */
@@ -67,7 +67,7 @@ export interface OrgMemberReadWithGrants {
   /**
    * Last date and time this user logged in (ISO_8601 format).
    */
-  last_login?: string;
+  last_login?: string | null;
   /**
    * Last IP address from which this user logged in.
    */
@@ -77,10 +77,10 @@ export interface OrgMemberReadWithGrants {
    */
   logins_count?: number;
   identities: Array<IdentityRead>;
-  invite?: InviteRead;
+  invite?: InviteRead | null;
   /**
    * Custom permit.io dashboard settings, such as preferred theme, etc.
    */
-  settings: object;
+  settings: { [key: string]: any };
   grants: Array<Permission>;
 }

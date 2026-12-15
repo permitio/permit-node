@@ -25,7 +25,7 @@ export interface AccessRequestList {
   /**
    * Optional business justification provided by the user requesting access
    */
-  reason?: string;
+  reason?: string | null;
   /**
    * Unique id of the access request
    */
@@ -53,16 +53,16 @@ export interface AccessRequestList {
   /**
    * optional id of the user that is requesting the access
    */
-  requesting_user_id?: string;
+  requesting_user_id?: string | null;
   /**
    * when the access request was reviewed
    */
-  reviewed_at?: string;
+  reviewed_at?: string | null;
   type?: RequestType;
   /**
    * comment provided by the reviewer_user_id
    */
-  reviewer_comment?: string;
+  reviewer_comment?: string | null;
   /**
    * current status of the access request
    */
@@ -70,17 +70,17 @@ export interface AccessRequestList {
   /**
    * Optional id of the user who review the access request
    */
-  reviewer_user_id?: string;
+  reviewer_user_id?: string | null;
   /**
    * email of the user that is requesting the access
    */
-  requesting_user_email?: string;
+  requesting_user_email?: string | null;
   /**
    * first name of the user that is requesting the access
    */
-  requesting_user_first_name?: string;
+  requesting_user_first_name?: string | null;
   /**
    * last name of the user that is requesting the access
    */
-  requesting_user_last_name?: string;
+  requesting_user_last_name?: string | null;
 }

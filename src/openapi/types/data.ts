@@ -13,4 +13,4 @@
 // May contain unused imports in some cases
 import type { JSONPatchAction } from './jsonpatch-action';
 
-export type Data = Array<JSONPatchAction> | Array<any> | object;
+export type Data = Array<JSONPatchAction> | Array<any> | { [key: string]: any };

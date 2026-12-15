@@ -81,7 +81,7 @@ export const ProjectsApiAxiosParamCreator = function (configuration?: Configurat
       };
     },
     /**
-     * Deletes the project and all its related data.
+     * Deletes the project and all its related data.  A project with an environment protected by a policy guard is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the policy guard scope, or deletes the scope (creating one first if the organization has none).
      * @summary Delete Project
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
@@ -319,7 +319,7 @@ export const ProjectsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Deletes the project and all its related data.
+     * Deletes the project and all its related data.  A project with an environment protected by a policy guard is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the policy guard scope, or deletes the scope (creating one first if the organization has none).
      * @summary Delete Project
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
@@ -451,7 +451,7 @@ export const ProjectsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Deletes the project and all its related data.
+     * Deletes the project and all its related data.  A project with an environment protected by a policy guard is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the policy guard scope, or deletes the scope (creating one first if the organization has none).
      * @summary Delete Project
      * @param {ProjectsApiDeleteProjectRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -588,7 +588,7 @@ export class ProjectsApi extends BaseAPI {
   }
 
   /**
-   * Deletes the project and all its related data.
+   * Deletes the project and all its related data.  A project with an environment protected by a policy guard is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the policy guard scope, or deletes the scope (creating one first if the organization has none).
    * @summary Delete Project
    * @param {ProjectsApiDeleteProjectRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

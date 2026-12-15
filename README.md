@@ -567,10 +567,9 @@ the control plane even when `proxyFactsViaPdp` is enabled and have no `waitForSy
 `permit.api.auditLogs.list` and `get` read the selected environment's authorization audit logs
 through the control-plane API, including when `proxyFactsViaPdp` is enabled. List returns the full
 `LimitedPaginatedResultAuditLogModel` envelope with `data`, `total_count`, `pagination_count` and
-optional nullable `page_count`. Get takes a log UUID and returns `DetailedAuditLogModel`,
-including its
-required `raw_data` and optional nullable `objects`. Successful results preserve all received
-decision data, including nullable optional fields and nested objects.
+optional `page_count`. Get takes a log UUID and returns `DetailedAuditLogModel`, including its
+required `raw_data` and optional `objects`. Successful results preserve all received decision
+data, including `null` fields and nested objects.
 
 ```typescript
 import { AuditLogQueryType, AuditLogSortKey, Permit } from 'permitio';
@@ -608,11 +607,12 @@ The SDK defaults to page 1/perPage 100; the REST omission default is 1/30 and ma
 is 100. Reads do not auto-paginate or promise an atomic list/detail snapshot. The exported
 `AuditLogModel`, `DetailedAuditLogModel`, `RawData`, `OPAEngineDecisionLog`,
 `AVPEngineDecisionLog`, `GenericEngineDecisionLog`, `DummyEngineModel` and `AuditLogObjectsModel`
-preserve the published read schemas, including optional nullable engine tags and metrics.
-Engine tags overlap the dummy branch, so guard properties
-before using engine-specific fields. Named REST/context failures reject, including unavailable
-records; there is no empty-page fallback. Audit replay, deletion, Elements and `waitForSync`
-are outside this read API. Record availability and retention remain service responsibilities.
+preserve the published read schemas, including optional engine tags and metrics that can be `null`.
+Guard properties before using engine-specific fields. OPA, AVP and dummy records can carry fields
+that the schema does not declare, so `raw_data.metrics` has type `any` after the guard. Named
+REST/context failures reject, including unavailable records; there is no empty-page fallback. Audit
+replay, deletion, Elements and `waitForSync` are outside this read API. Record availability and
+retention remain service responsibilities.
 
 ## User lists
 
@@ -735,15 +735,14 @@ environment IDs, record scope, access level, owner type and name are optional. T
 these values without replacing them from selected context. List accepts only `objectType`,
 `projId`, `page` and `perPage`; its defaults are 1/100, while REST defaults are 1/30 with a
 maximum page size of 100. It returns the complete `PaginatedResultAPIKeyRead` envelope,
-including required `total_count` and optional nullable `page_count`, without automatic
-pagination.
+including required `total_count` and optional `page_count`, without automatic pagination.
 
 Record operations accept API-key IDs, not names or credential strings; rotation's published ID
 is a UUID. `APIKeyRead` retains all received metadata and its optional nullable `secret`.
 A successful response may omit the secret or return null; the SDK does not recover it from
 earlier inputs or responses.
 `getScope()` returns `APIKeyScopeRead` directly without initializing or changing selected API
-context. Optional record scope, name, enum, timestamp and nested metadata fields also allow null.
+context. Optional record IDs, name, last-use time and nested metadata fields also allow null.
 The organization ID is required; project/environment IDs may be omitted or null.
 Use a null-and-undefined guard before treating those optional IDs as strings.
 
@@ -829,11 +828,28 @@ A dynamic or optional boolean flag produces a union of the array and page types;
 `Array.isArray(result)` before reading page metadata. The attribute type is optional and remains
 a caller assertion of server data. `waitForSync()` clones support the same flag and types.
 
+## Null values in results
+
+The API returns `null` in many optional fields that have no value, and the result types say where.
+Compare with `== null`, which is true for both `null` and `undefined`:
+
+```typescript
+const role = await permit.api.roles.get('editor');
+const label = role.description == null ? role.name : role.description;
+
+const alice = await permit.api.users.get('alice');
+const allowed = await permit.check(alice, 'read', 'document');
+console.log(label, allowed);
+```
+
+You can pass a user from the API to `permit.check()` and the other checks. The SDK leaves a `null`
+`email` or `attributes` out of the request.
+
 ## Attribute types
 
 User, tenant and resource-instance reads accept an optional per-call attribute type. The default
-is `object`, and `attributes` remains optional. This type describes the server data you expect;
-it does not validate responses or infer attributes from write requests.
+is `object`, and `attributes` remains optional and can be `null`. This type describes the server
+data you expect; it does not validate responses or infer attributes from write requests.
 
 ```typescript
 interface UserAttributes {

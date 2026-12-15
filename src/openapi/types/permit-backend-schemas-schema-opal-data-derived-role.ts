@@ -19,7 +19,7 @@ import type { PermitBackendSchemasSchemaOpalDataDerivedRoleRule } from './permit
  * This is the data of a specific derived role in the system
  */
 export interface PermitBackendSchemasSchemaOpalDataDerivedRole {
-  conditions?: string;
+  conditions?: string | null;
   /**
    * Settings for the derived role.
    */

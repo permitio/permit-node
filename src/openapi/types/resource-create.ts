@@ -29,11 +29,11 @@ export interface ResourceCreate {
   /**
    * The [URN](https://en.wikipedia.org/wiki/Uniform_Resource_Name) (Uniform Resource Name) of the resource
    */
-  urn?: string;
+  urn?: string | null;
   /**
    * An optional longer description of what this resource respresents in your system
    */
-  description?: string;
+  description?: string | null;
   /**
    *          A actions definition block, typically contained within a resource type definition block.         The actions represents the ways you can interact with a protected resource.
    */
@@ -41,20 +41,20 @@ export interface ResourceCreate {
   /**
    * optional dictionary of key-value pairs that can be used to store arbitrary metadata about this resource. This metadata can be used to filter resource using query parameters with attr_ prefix
    */
-  type_attributes?: object;
+  type_attributes?: { [key: string]: any } | null;
   /**
    * Attributes that each resource of this type defines, and can be used in your ABAC policies.
    */
-  attributes?: { [key: string]: AttributeBlockEditable };
+  attributes?: { [key: string]: AttributeBlockEditable } | null;
   /**
    * Roles defined on this resource. The key is the role name, and the value contains the role properties such as granted permissions, base roles, etc.
    */
-  roles?: { [key: string]: RoleBlockEditable };
+  roles?: { [key: string]: RoleBlockEditable } | null;
   /**
    * Relations to other resources. The key is the relation key, and the value is the related resource.
    */
-  relations?: { [key: string]: string };
-  v1compat_path?: string;
-  v1compat_type?: string;
-  v1compat_name?: string;
+  relations?: { [key: string]: string } | null;
+  v1compat_path?: string | null;
+  v1compat_type?: string | null;
+  v1compat_name?: string | null;
 }

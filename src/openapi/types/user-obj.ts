@@ -19,7 +19,7 @@ export interface UserObj {
   email?: string | null;
   first_name?: string | null;
   last_name?: string | null;
-  attributes?: object | null;
+  attributes?: { [key: string]: any } | null;
   roles?: Array<RelationshipTupleObj> | null;
   assigned_roles?: Array<string> | null;
   created_at: string;

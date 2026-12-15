@@ -29,5 +29,5 @@ export interface JSONPatchAction {
   /**
    * source location in json
    */
-  from?: string;
+  from?: string | null;
 }

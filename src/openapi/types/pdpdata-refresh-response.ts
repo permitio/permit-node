@@ -12,7 +12,7 @@
 
 export interface PDPDataRefreshResponse {
   /**
-   * The id of the generated OPAL DataUpdate. It is injected as the X-Permit-Update-Id header and surfaced in PDP/OPAL logs for correlation. Because the refresh is a full-data reload (dst_path=\"\"), the PDP confirms it by advancing PDPInstance.current_data_date once the new bundle is fetched and saved (most_recent_data_fetch_id is only set for scoped/delta updates).
+   * The id of this refresh. It is injected as the X-Permit-Update-Id header on every entry for correlation, and is the OPAL DataUpdate id of a refresh of one PDP. A refresh of several PDPs is published as one DataUpdate per PDP, each with only that PDP\'s entry and an id of its own (in OPAL logs and the relay\'s tracked messages), derived from this id and the PDP\'s topic; the backend\'s \'Manual data refresh ... goes out as one update per PDP\' log lines list each PDP\'s update id. Because the refresh is a full-data reload (dst_path=\"\"), the PDP confirms it by advancing PDPInstance.current_data_date once the new bundle is fetched and saved (most_recent_data_fetch_id is only set for scoped/delta updates).
    */
   update_id: string;
   /**

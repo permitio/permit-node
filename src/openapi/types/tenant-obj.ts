@@ -14,7 +14,7 @@ export interface TenantObj {
   id: string;
   key: string;
   name?: string | null;
-  attributes?: object | null;
+  attributes?: { [key: string]: any } | null;
   created_at: string;
   updated_at: string;
 }

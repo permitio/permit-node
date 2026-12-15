@@ -25,16 +25,16 @@ export { type ResourceInstanceCreate, type ResourceInstanceUpdate } from '#src/o
 export interface ResourceInstanceRead<
   Attributes extends object = object,
 > extends GeneratedResourceInstanceRead {
-  /** Attribute values retain the caller's declared shape when present. */
-  attributes?: Attributes;
+  /** Attribute values in the caller's declared shape, or null when the instance has none. */
+  attributes?: Attributes | null;
 }
 
 /** A detailed instance retains its required relationships and caller-declared attributes. */
 export interface ResourceInstanceDetailedRead<
   Attributes extends object = object,
 > extends GeneratedResourceInstanceDetailedRead {
-  /** Attribute values retain the caller's declared shape when present. */
-  attributes?: Attributes;
+  /** Attribute values in the caller's declared shape, or null when the instance has none. */
+  attributes?: Attributes | null;
 }
 
 /** The full detailed page with the same attribute shape on each returned instance. */

@@ -29,9 +29,9 @@ export interface TaskResultPolicyGuardScopeRead {
   /**
    * The result of the task when the task finished.
    */
-  result?: PolicyGuardScopeRead;
+  result?: PolicyGuardScopeRead | null;
   /**
    * The error details when the task failed.
    */
-  error?: ErrorDetails;
+  error?: ErrorDetails | null;
 }

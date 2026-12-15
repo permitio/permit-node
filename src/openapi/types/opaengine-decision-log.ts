@@ -16,7 +16,9 @@ import type { OPALabels } from './opalabels';
 import type { OPAMetrics } from './opametrics';
 
 export interface OPAEngineDecisionLog {
-  engine?: OPAEngineDecisionLogEngineEnum | null;
+  [key: string]: any;
+
+  engine?: OPAEngineDecisionLogEngineEnum;
   decision_id: string;
   labels: OPALabels;
   timestamp: string;

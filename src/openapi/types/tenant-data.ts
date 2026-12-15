@@ -13,13 +13,10 @@
 /**
  * This is the data of a specific tenant in the system
  */
-export interface DataGeneratorLibSchemasSchemaOpalDataTenantData {
-  /**
-   * @deprecated
-   */
-  roleAssignments?: { [key: string]: Array<string> };
+export interface TenantData {
+  roleAssignments?: { [key: string]: Array<string> } | null;
   /**
    * Key-Value mapping of the attributes of the tenant. The key is the attribute key and the value is the attribute value.
    */
-  attributes: object;
+  attributes: { [key: string]: any } | null;
 }

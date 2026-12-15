@@ -14,9 +14,9 @@ export interface OrganizationUpdate {
   /**
    * The name of the organization, usually it\'s your company\'s name.
    */
-  name?: string;
+  name?: string | null;
   /**
    * the settings for this project
    */
-  settings?: object;
+  settings?: { [key: string]: any } | null;
 }

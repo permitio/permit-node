@@ -223,9 +223,9 @@ export const ResourceInstancesApiAxiosParamCreator = function (configuration?: C
      * @summary List Resource Instances
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [resource] The resource key or id to filter by
-     * @param {Array<string>} [search] The resource instance key or id to filter by (supports multi-value like this url?search&#x3D;key-1&amp;search&#x3D;key-2). Each value also matches partially against the key (case-insensitive), so a single value may match multiple instances — mind &#x60;per_page&#x60; when batching. Use the &#x60;/detailed&#x60; route when you have exact keys.
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [resource] The resource key or id to filter by
+     * @param {Array<string> | null} [search] The resource instance key or id to filter by (supports multi-value like this url?search&#x3D;key-1&amp;search&#x3D;key-2). Each value also matches partially against the key (case-insensitive), so a single value may match multiple instances — mind &#x60;per_page&#x60; when batching. Use the &#x60;/detailed&#x60; route when you have exact keys.
      * @param {boolean} [detailed] If true, will return the relationships of the resource instance.
      * @param {boolean} [includeTotalCount] Include total count in response(will make the request slower)
      * @param {number} [page] Page number of the results to fetch, starting at 1.
@@ -236,9 +236,9 @@ export const ResourceInstancesApiAxiosParamCreator = function (configuration?: C
     listResourceInstances: async (
       projId: string,
       envId: string,
-      tenant?: string,
-      resource?: string,
-      search?: Array<string>,
+      tenant?: string | null,
+      resource?: string | null,
+      search?: Array<string> | null,
       detailed?: boolean,
       includeTotalCount?: boolean,
       page?: number,
@@ -315,9 +315,9 @@ export const ResourceInstancesApiAxiosParamCreator = function (configuration?: C
      * @summary List Resource Instances Detailed
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [resource] The resource key or id to filter by
-     * @param {Array<string>} [search] The resource instance key or id to filter by, matched exactly (supports multi-value like this url?search&#x3D;key-1&amp;search&#x3D;key-2). Split larger key sets into successive requests of at most 100 values each.
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [resource] The resource key or id to filter by
+     * @param {Array<string> | null} [search] The resource instance key or id to filter by, matched exactly (supports multi-value like this url?search&#x3D;key-1&amp;search&#x3D;key-2). Split larger key sets into successive requests of at most 100 values each.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
@@ -326,9 +326,9 @@ export const ResourceInstancesApiAxiosParamCreator = function (configuration?: C
     listResourceInstancesDetailed: async (
       projId: string,
       envId: string,
-      tenant?: string,
-      resource?: string,
-      search?: Array<string>,
+      tenant?: string | null,
+      resource?: string | null,
+      search?: Array<string> | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -577,9 +577,9 @@ export const ResourceInstancesApiFp = function (configuration?: Configuration) {
      * @summary List Resource Instances
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [resource] The resource key or id to filter by
-     * @param {Array<string>} [search] The resource instance key or id to filter by (supports multi-value like this url?search&#x3D;key-1&amp;search&#x3D;key-2). Each value also matches partially against the key (case-insensitive), so a single value may match multiple instances — mind &#x60;per_page&#x60; when batching. Use the &#x60;/detailed&#x60; route when you have exact keys.
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [resource] The resource key or id to filter by
+     * @param {Array<string> | null} [search] The resource instance key or id to filter by (supports multi-value like this url?search&#x3D;key-1&amp;search&#x3D;key-2). Each value also matches partially against the key (case-insensitive), so a single value may match multiple instances — mind &#x60;per_page&#x60; when batching. Use the &#x60;/detailed&#x60; route when you have exact keys.
      * @param {boolean} [detailed] If true, will return the relationships of the resource instance.
      * @param {boolean} [includeTotalCount] Include total count in response(will make the request slower)
      * @param {number} [page] Page number of the results to fetch, starting at 1.
@@ -590,9 +590,9 @@ export const ResourceInstancesApiFp = function (configuration?: Configuration) {
     async listResourceInstances(
       projId: string,
       envId: string,
-      tenant?: string,
-      resource?: string,
-      search?: Array<string>,
+      tenant?: string | null,
+      resource?: string | null,
+      search?: Array<string> | null,
       detailed?: boolean,
       includeTotalCount?: boolean,
       page?: number,
@@ -634,9 +634,9 @@ export const ResourceInstancesApiFp = function (configuration?: Configuration) {
      * @summary List Resource Instances Detailed
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [resource] The resource key or id to filter by
-     * @param {Array<string>} [search] The resource instance key or id to filter by, matched exactly (supports multi-value like this url?search&#x3D;key-1&amp;search&#x3D;key-2). Split larger key sets into successive requests of at most 100 values each.
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [resource] The resource key or id to filter by
+     * @param {Array<string> | null} [search] The resource instance key or id to filter by, matched exactly (supports multi-value like this url?search&#x3D;key-1&amp;search&#x3D;key-2). Split larger key sets into successive requests of at most 100 values each.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
@@ -645,9 +645,9 @@ export const ResourceInstancesApiFp = function (configuration?: Configuration) {
     async listResourceInstancesDetailed(
       projId: string,
       envId: string,
-      tenant?: string,
-      resource?: string,
-      search?: Array<string>,
+      tenant?: string | null,
+      resource?: string | null,
+      search?: Array<string> | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -944,17 +944,17 @@ export interface ResourceInstancesApiListResourceInstancesRequest {
   /**
    * The tenant key or id to filter by
    */
-  readonly tenant?: string;
+  readonly tenant?: string | null;
 
   /**
    * The resource key or id to filter by
    */
-  readonly resource?: string;
+  readonly resource?: string | null;
 
   /**
    * The resource instance key or id to filter by (supports multi-value like this url?search&#x3D;key-1&amp;search&#x3D;key-2). Each value also matches partially against the key (case-insensitive), so a single value may match multiple instances — mind &#x60;per_page&#x60; when batching. Use the &#x60;/detailed&#x60; route when you have exact keys.
    */
-  readonly search?: Array<string>;
+  readonly search?: Array<string> | null;
 
   /**
    * If true, will return the relationships of the resource instance.
@@ -994,17 +994,17 @@ export interface ResourceInstancesApiListResourceInstancesDetailedRequest {
   /**
    * The tenant key or id to filter by
    */
-  readonly tenant?: string;
+  readonly tenant?: string | null;
 
   /**
    * The resource key or id to filter by
    */
-  readonly resource?: string;
+  readonly resource?: string | null;
 
   /**
    * The resource instance key or id to filter by, matched exactly (supports multi-value like this url?search&#x3D;key-1&amp;search&#x3D;key-2). Split larger key sets into successive requests of at most 100 values each.
    */
-  readonly search?: Array<string>;
+  readonly search?: Array<string> | null;
 
   /**
    * Page number of the results to fetch, starting at 1.

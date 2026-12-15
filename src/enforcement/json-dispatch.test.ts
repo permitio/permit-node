@@ -3,7 +3,7 @@ import { deepStrictEqual } from 'node:assert';
 import axios, { AxiosError } from 'axios';
 import { vi } from 'vitest';
 
-import { Permit, PermitError } from '#src/index';
+import { type IUser, Permit, PermitError, type UserRead } from '#src/index';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 import { type Context } from '#src/utils/context';
 
@@ -92,6 +92,85 @@ it.each(operations)(
     });
     deepStrictEqual(pdp.requests[0]?.body, operation.body);
     expect(JSON.stringify({ context, resource })).toBe(before);
+  },
+);
+
+const readUser: UserRead = {
+  key: 'alice',
+  id: 'user-id',
+  organization_id: 'org',
+  project_id: 'project',
+  environment_id: 'environment',
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+};
+const url = 'https://example.test/document';
+const userOperations: {
+  method: string;
+  response: unknown;
+  run: (permit: Permit, user: IUser) => Promise<unknown>;
+  sentUser: (body: any) => unknown;
+}[] = [
+  {
+    method: 'check',
+    response: { allow: true },
+    run: (permit, user) => permit.check(user, 'read', 'document'),
+    sentUser: (body) => body.user,
+  },
+  {
+    method: 'bulkCheck',
+    response: { allow: [{ allow: true }] },
+    run: (permit, user) => permit.bulkCheck([{ user, action: 'read', resource: 'document' }]),
+    sentUser: (body) => body[0].user,
+  },
+  {
+    method: 'checkAllTenants',
+    response: { allowed_tenants: [] },
+    run: (permit, user) => permit.checkAllTenants(user, 'read', 'document'),
+    sentUser: (body) => body.user,
+  },
+  {
+    method: 'checkUrl',
+    response: { allow: true },
+    run: (permit, user) => permit.checkUrl(user, 'GET', url),
+    sentUser: (body) => body.user,
+  },
+  {
+    method: 'getUserPermissions',
+    response: {},
+    run: (permit, user) => permit.getUserPermissions(user),
+    sentUser: (body) => body.user,
+  },
+  {
+    method: 'getUserTenants',
+    response: [],
+    run: (permit, user) => permit.getUserTenants(user),
+    sentUser: (body) => body.user,
+  },
+];
+
+it.each(userOperations)(
+  '$method accepts a user read from the API and leaves out its null email and attributes',
+  async ({ response, run, sentUser }) => {
+    const pdp = await startPdp({ status: 200, body: response });
+    const permit = new Permit({ ...options, pdp: pdp.url });
+    const attributes = { department: 'legal', manager: null };
+    for (const [user, sent] of [
+      [{ email: null, attributes: null }, {}],
+      [{ email: null, attributes }, { attributes }],
+      [{ email: 'alice@example.test', attributes: null }, { email: 'alice@example.test' }],
+      [
+        { email: '', attributes: {} },
+        { email: '', attributes: {} },
+      ],
+    ] as const) {
+      const input = { ...readUser, ...user };
+      const before = structuredClone(input);
+      await run(permit, input);
+      expect(sentUser(pdp.requests.at(-1)?.body)).toStrictEqual({ ...readUser, ...sent });
+      expect(input).toStrictEqual(before);
+    }
+    expect(pdp.requests).toHaveLength(4);
   },
 );
 

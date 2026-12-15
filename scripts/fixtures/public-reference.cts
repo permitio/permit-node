@@ -65,7 +65,6 @@ async function userAttributeSchema(client: SDK.IPermitApi): Promise<void> {
   const page: { data: SDK.ResourceAttributeRead[] } = await definitions.list();
   // @ts-expect-error The public update contract does not allow a key change.
   void definitions.update(created.id, { key: 'changed' });
-  // @ts-expect-error Schema description is not nullable.
   void definitions.update(created.id, { description: null });
   // @ts-expect-error Schema has no facts synchronization operation.
   void definitions.waitForSync(5);
@@ -244,7 +243,7 @@ async function proxyConfigurations(client: SDK.IPermitApi): Promise<void> {
   const changed: SDK.ProxyConfigRead = await api.update(created.key, patch);
   const listed: SDK.ProxyConfigRead[] = await api.list({ page: 1, perPage: 7 });
   const deleted: void = await api.delete(created.id);
-  const secret: SDK.Secret = got.secret;
+  const secret: SDK.Secret | null = got.secret;
   // @ts-expect-error Proxy creation requires key, name and secret.
   void api.create({ key: 'payments', name: 'Payments' });
   // @ts-expect-error Secret dictionaries contain strings.
@@ -285,7 +284,7 @@ async function apiKeyManagement(client: SDK.IPermitApi): Promise<void> {
   const deleted: void = await api.delete(rotated.id);
   const scope: SDK.APIKeyScopeRead = await api.getScope();
   const secret: string | null | undefined = got.secret;
-  const counts: [number, number | null | undefined] = [page.total_count, page.page_count];
+  const counts: [number, number | undefined] = [page.total_count, page.page_count];
   const ids: [string, string | null | undefined, string | null | undefined] = [
     scope.organization_id,
     scope.project_id,
@@ -313,7 +312,6 @@ async function apiKeyManagement(client: SDK.IPermitApi): Promise<void> {
   if (scope.environment_id != null) scope.environment_id.toUpperCase();
   // @ts-expect-error The organization ID remains required and nonnullable.
   const invalidScope: SDK.APIKeyScopeRead = { organization_id: null };
-  // @ts-expect-error Creation input is not widened by scope-response nullability.
   void api.create({ organization_id: 'org', environment_id: null });
   void [organizationScope, projectScope, invalidScope];
   const nullableRecord: SDK.APIKeyRead = {
@@ -323,8 +321,6 @@ async function apiKeyManagement(client: SDK.IPermitApi): Promise<void> {
     created_at: 'created',
     project_id: null,
     environment_id: null,
-    object_type: null,
-    access_level: null,
     name: null,
     secret: null,
     created_by_member: null,
@@ -335,7 +331,6 @@ async function apiKeyManagement(client: SDK.IPermitApi): Promise<void> {
   const nullablePage: SDK.PaginatedResultAPIKeyRead = {
     data: [nullableRecord],
     total_count: 1,
-    page_count: null,
   };
   if (got.secret !== undefined) {
     // @ts-expect-error Excluding undefined still leaves a nullable secret.
@@ -345,13 +340,9 @@ async function apiKeyManagement(client: SDK.IPermitApi): Promise<void> {
     // @ts-expect-error Excluding undefined still leaves a nullable nested project.
     void got.project.id;
   }
-  if (page.page_count !== undefined) {
-    // @ts-expect-error Excluding undefined still leaves a nullable page count.
-    page.page_count.toFixed();
-  }
   if (got.secret != null) got.secret.toUpperCase();
   if (got.project != null) void got.project.id;
-  if (page.page_count != null) page.page_count.toFixed();
+  if (page.page_count !== undefined) page.page_count.toFixed();
   // @ts-expect-error Required key record IDs stay nonnullable.
   const nullId: SDK.APIKeyRead = { ...got, id: null };
   // @ts-expect-error Required list totals stay nonnullable.
@@ -398,11 +389,11 @@ async function auditLogs(client: SDK.IPermitApi) {
       const duration: number | null | undefined = raw.metrics.timer_rego_query_eval_ns;
       void duration;
     }
-    const objects: SDK.AuditLogObjectsModel | null | undefined = detail.objects;
-    const count: number | null | undefined = page.page_count;
+    const objects: SDK.AuditLogObjectsModel | undefined = detail.objects;
+    const count: number | undefined = page.page_count;
     void [objects, count];
-    // @ts-expect-error The optional engine tag does not exclude the dummy union branch.
-    if (raw.engine === 'OPA') void raw.metrics;
+    // @ts-expect-error Generic records have no metrics, so reading them needs a guard.
+    void raw.metrics;
   }
   // @ts-expect-error User filters require repeated arrays, not CSV strings.
   void api.list({ users: 'alice,bob' });
@@ -554,3 +545,39 @@ async function asynchronousEnvironmentCopy(client: SDK.IPermitApi): Promise<void
   ];
 }
 void asynchronousEnvironmentCopy;
+
+async function nullableResults(client: SDK.IPermitClient): Promise<void> {
+  const role = await client.api.roles.get('editor');
+  const [assignment] = await client.api.roleAssignments.list({ user: 'alice' });
+  const [tuple] = await client.api.relationshipTuples.list({ subject: 'user:alice' });
+  const user = await client.api.users.get('alice');
+  if (!assignment || !tuple) return;
+  if (role.description !== undefined) {
+    // @ts-expect-error A role without a description has null, not undefined.
+    role.description.toUpperCase();
+  }
+  if (assignment.resource_instance !== undefined) {
+    // @ts-expect-error A tenant role assignment has no resource instance, so it is null.
+    assignment.resource_instance.toUpperCase();
+  }
+  if (tuple.subject_details !== undefined) {
+    // @ts-expect-error A tuple without loaded details has null.
+    void tuple.subject_details.key;
+  }
+  if (user.attributes !== undefined) {
+    // @ts-expect-error A user without attributes can have null.
+    Object.keys(user.attributes);
+  }
+  if (role.description != null) role.description.toUpperCase();
+  if (assignment.resource_instance != null) assignment.resource_instance.toUpperCase();
+  if (tuple.subject_details != null) void tuple.subject_details.key;
+  if (user.attributes != null) Object.keys(user.attributes);
+  const nulls: [
+    typeof role.description,
+    typeof assignment.resource_instance,
+    typeof tuple.subject_details,
+  ] = [null, null, null];
+  const decision: boolean = await client.check(user, 'read', 'document');
+  void [nulls, decision];
+}
+void nullableResults;

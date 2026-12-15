@@ -18,7 +18,7 @@ import type { MappingRuleUpdate } from './mapping-rule-update';
 import type { Secret } from './secret';
 
 export interface ProxyConfigUpdate {
-  secret?: Secret;
+  secret?: Secret | null;
   /**
    * The name of the proxy config, for example: \'Stripe API\'
    */
@@ -30,5 +30,5 @@ export interface ProxyConfigUpdate {
   /**
    * Proxy config auth mechanism will define the authentication mechanism that will be used to authenticate the request.  Bearer injects the secret into the Authorization header as a Bearer token,  Basic injects the secret into the Authorization header as a Basic user:password,  Headers injects plain headers into the request.
    */
-  auth_mechanism?: AuthMechanism;
+  auth_mechanism?: AuthMechanism | null;
 }

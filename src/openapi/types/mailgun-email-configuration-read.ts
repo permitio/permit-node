@@ -16,7 +16,7 @@ export interface MailgunEmailConfigurationRead {
    */
   from_address: string;
   /**
-   * The api key of the mail provider
+   * The api key of the mail provider. Reads return it masked as `********`; sending `********` back keeps the stored api key, so `********` itself cannot be set as the api key.
    */
   api_key: string;
   /**

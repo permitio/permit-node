@@ -21,17 +21,17 @@ export interface EnvironmentUpdate {
   /**
    * an optional longer description of the environment
    */
-  description?: string;
+  description?: string | null;
   /**
    * when using gitops feature, an optional branch name for the environment
    */
-  custom_branch_name?: string;
+  custom_branch_name?: string | null;
   /**
    * jwks for element frontend only login
    */
-  jwks?: JwksConfig;
+  jwks?: JwksConfig | null;
   /**
    * the settings for this environment
    */
-  settings?: object;
+  settings?: { [key: string]: any } | null;
 }

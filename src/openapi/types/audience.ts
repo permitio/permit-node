@@ -10,4 +10,4 @@
  * Do not edit the class manually.
  */
 
-export type Search = string;
+export type Audience = Array<string> | string;

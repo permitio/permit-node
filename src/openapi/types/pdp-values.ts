@@ -18,6 +18,4 @@ export interface PdpValues {
   CONTROL_PLANE_RELAY_JWT_TIER: string;
   CONTROL_PLANE_RELAY_API: string;
   CONTROL_PLANE_PDP_DELTAS_API: string;
-  FACTDB_ENABLED?: boolean;
-  FACTDB_BACKUP_SERVER_URL: string;
 }

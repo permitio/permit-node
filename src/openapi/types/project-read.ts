@@ -18,7 +18,7 @@ export interface ProjectRead {
   /**
    * Optional namespace for URNs. If empty, URNs will be generated from project key.
    */
-  urn_namespace?: string;
+  urn_namespace?: string | null;
   /**
    * Unique id of the project
    */
@@ -42,13 +42,13 @@ export interface ProjectRead {
   /**
    * a longer description outlining the project objectives
    */
-  description?: string;
+  description?: string | null;
   /**
    * the settings for this project
    */
-  settings?: object;
+  settings?: { [key: string]: any } | null;
   /**
    * the id of the policy repo to use for this project
    */
-  active_policy_repo_id?: string;
+  active_policy_repo_id?: string | null;
 }

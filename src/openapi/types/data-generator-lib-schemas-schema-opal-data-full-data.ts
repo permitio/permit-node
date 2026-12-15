@@ -11,19 +11,19 @@
  */
 
 // May contain unused imports in some cases
-import type { DataGeneratorLibSchemasSchemaOpalDataConditionSetData } from './data-generator-lib-schemas-schema-opal-data-condition-set-data';
-// May contain unused imports in some cases
-import type { DataGeneratorLibSchemasSchemaOpalDataResourceInstanceAttributeData } from './data-generator-lib-schemas-schema-opal-data-resource-instance-attribute-data';
+import type { ConditionSetData } from './condition-set-data';
 // May contain unused imports in some cases
 import type { DataGeneratorLibSchemasSchemaOpalDataResourceTypeData } from './data-generator-lib-schemas-schema-opal-data-resource-type-data';
 // May contain unused imports in some cases
-import type { DataGeneratorLibSchemasSchemaOpalDataRoleData } from './data-generator-lib-schemas-schema-opal-data-role-data';
+import type { MappingRulesValueInnerValue } from './mapping-rules-value-inner-value';
 // May contain unused imports in some cases
-import type { DataGeneratorLibSchemasSchemaOpalDataTenantData } from './data-generator-lib-schemas-schema-opal-data-tenant-data';
+import type { ResourceInstanceAttributeData } from './resource-instance-attribute-data';
 // May contain unused imports in some cases
-import type { DataGeneratorLibSchemasSchemaOpalDataUserData } from './data-generator-lib-schemas-schema-opal-data-user-data';
+import type { RoleData } from './role-data';
 // May contain unused imports in some cases
-import type { LocationInner } from './location-inner';
+import type { TenantData } from './tenant-data';
+// May contain unused imports in some cases
+import type { UserData } from './user-data';
 
 /**
  * This is the data structure that is used by the PDP in a manged Permit environment. The code Permit generates uses this data structure to enforce the policy and make decisions.
@@ -33,16 +33,16 @@ export interface DataGeneratorLibSchemasSchemaOpalDataFullData {
   /**
    * Key-Value mapping of the users in the system. The key is the user key and the value contains some details about the user.
    */
-  users: { [key: string]: DataGeneratorLibSchemasSchemaOpalDataUserData };
+  users: { [key: string]: UserData };
   /**
    * Key-Value mapping of the tenants in the system. The key is the tenant key and the value contains some details about the tenant.
    */
-  tenants: { [key: string]: DataGeneratorLibSchemasSchemaOpalDataTenantData };
+  tenants: { [key: string]: TenantData };
   /**
    * Key-Value mapping of the roles in the system. The key is the role key and the value contains some details about the role.
    * @deprecated
    */
-  roles: { [key: string]: DataGeneratorLibSchemasSchemaOpalDataRoleData };
+  roles: { [key: string]: RoleData };
   /**
    * Key-Value mapping of the permissions for each condition set. The key is the user-set key and the value is Key-Value mapping of resource-set key to the permissions for that user-set & resource-set.The key is the resource key and the value is list of actions that the user-set can perform on that resource-set
    */
@@ -52,7 +52,7 @@ export interface DataGeneratorLibSchemasSchemaOpalDataFullData {
    */
   condition_set_rules_expand?: {
     [key: string]: { [key: string]: { [key: string]: Array<string> } };
-  };
+  } | null;
   /**
    * Key-Value mapping of the relationships between resources. The key is the resource instance key and the value is Key-Value mapping of relation key to a Key-Value mapping of resource ( type ) to list of instances keys.
    */
@@ -64,7 +64,7 @@ export interface DataGeneratorLibSchemasSchemaOpalDataFullData {
   /**
    * Key-Value mapping of the condition sets in the system. The key is the formatted condition set key and the value contains some details about the condition set.
    */
-  condition_sets: { [key: string]: DataGeneratorLibSchemasSchemaOpalDataConditionSetData };
+  condition_sets: { [key: string]: ConditionSetData };
   /**
    * Key-Value mapping of the role assignments for the users. The key is the user key and the value is Key-Value mapping of resource instance key or tenant key to list of role keys assigned to the user in that resource instance.
    */
@@ -72,17 +72,13 @@ export interface DataGeneratorLibSchemasSchemaOpalDataFullData {
   /**
    * Key-Value mapping of the permissions for each role. The key is the resource key and the value is Key-Value mapping of role key to details on the role permissions.
    */
-  role_permissions: {
-    [key: string]: { [key: string]: DataGeneratorLibSchemasSchemaOpalDataRoleData };
-  };
+  role_permissions: { [key: string]: { [key: string]: RoleData } };
   /**
    * Key-Value mapping of groups of mapping rules in the system. The key is the mapping rule group and the value is a list of mapping rules objects.We currently have only one group named \'all\' which contains all the mapping rules.A mapping rule object contains, action, http_method, resource and url - all strings.
    */
-  mapping_rules?: { [key: string]: Array<{ [key: string]: LocationInner }> };
+  mapping_rules?: { [key: string]: Array<{ [key: string]: MappingRulesValueInnerValue }> };
   /**
    * Key-Value mapping of the resource instances in the system. The key is the resource instance key and the value contains some details about the resource instance.
    */
-  resource_instances?: {
-    [key: string]: DataGeneratorLibSchemasSchemaOpalDataResourceInstanceAttributeData;
-  };
+  resource_instances?: { [key: string]: ResourceInstanceAttributeData };
 }

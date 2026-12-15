@@ -13,4 +13,4 @@
 // May contain unused imports in some cases
 import type { ProjectObj } from './project-obj';
 
-export type ProjectObject = ProjectObj | object;
+export type ProjectObject = ProjectObj | { [key: string]: any };

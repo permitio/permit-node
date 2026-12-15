@@ -18,7 +18,16 @@ export interface LimitedPaginatedResultActivityLogEventRead {
    * List of Activity Log Events
    */
   data: Array<ActivityLogEventRead>;
+  /**
+   * The number of matching results, including those past the first 10,000.
+   */
   total_count: number;
+  /**
+   * The number of pages you can fetch at the requested `per_page`. Only pages that end within the first 10,000 results can be fetched, so this can be less than `ceil(total_count / per_page)`. It is 0 when there are no results, and on a page past the last one.
+   */
   page_count?: number;
+  /**
+   * The number of matching results, capped at 10,000. Use `page_count` for the number of pages you can fetch.
+   */
   pagination_count: number;
 }

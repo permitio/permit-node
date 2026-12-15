@@ -14,7 +14,7 @@ export interface RelationRead {
   /**
    * An optional longer description of what this relation represents in your system
    */
-  description?: string;
+  description?: string | null;
   /**
    * The subject resource ID or key
    */

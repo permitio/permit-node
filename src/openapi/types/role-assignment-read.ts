@@ -26,15 +26,15 @@ export interface RoleAssignmentRead {
   /**
    * the tenant the role is associated with
    */
-  tenant?: string;
+  tenant?: string | null;
   /**
    * the resource instance the role is associated with
    */
-  resource_instance?: string;
+  resource_instance?: string | null;
   /**
    * Unique id of the resource instance
    */
-  resource_instance_id?: string;
+  resource_instance_id?: string | null;
   /**
    * Unique id of the user
    */

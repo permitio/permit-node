@@ -15,11 +15,11 @@
 import type { DataGeneratorLibSchemasSchemaOpalDataFullData } from './data-generator-lib-schemas-schema-opal-data-full-data';
 // May contain unused imports in some cases
 // May contain unused imports in some cases
-// May contain unused imports in some cases
-// May contain unused imports in some cases
-// May contain unused imports in some cases
-// May contain unused imports in some cases
 import type { PermitBackendSchemasSchemaOpalDataFullData } from './permit-backend-schemas-schema-opal-data-full-data';
+// May contain unused imports in some cases
+// May contain unused imports in some cases
+// May contain unused imports in some cases
+// May contain unused imports in some cases
 // May contain unused imports in some cases
 
 export type ResponseGetAllDataV2InternalOpalDataOrgIdProjIdEnvIdGet =

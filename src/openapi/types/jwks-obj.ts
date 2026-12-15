@@ -12,7 +12,7 @@
 
 export interface JwksObj {
   /**
-   * The keys to match against the request headers
+   * The keys to match against the request headers: public keys only. A key carrying a private member (`d`, `p`, `q`, `dp`, `dq`, `qi`, `oth`, `k`), or a symmetric `oct` key, is refused on write, except that an update may send back a key exactly as stored. Reads show each key without those members and leave `oct` keys out.
    */
-  keys: Array<object>;
+  keys: Array<{ [key: string]: any }>;
 }

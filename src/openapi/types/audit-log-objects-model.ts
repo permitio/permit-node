@@ -28,7 +28,7 @@ import type { TenantObj } from './tenant-obj';
 import type { UserObj } from './user-obj';
 
 export interface AuditLogObjectsModel {
-  id?: string | null;
+  id?: string;
   organization_object?: OrganizationObject | null;
   project_object?: ProjectObject | null;
   environment_object?: EnvironmentObject | null;
@@ -37,5 +37,5 @@ export interface AuditLogObjectsModel {
   action_object?: ActionObj | null;
   resource_type_object?: ResourceTypeObj | null;
   tenant_object?: TenantObj | null;
-  created_at?: string | null;
+  created_at?: string;
 }

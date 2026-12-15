@@ -18,5 +18,5 @@ export interface WebhookUpdate {
   /**
    * An optional bearer token to use to authenticate the request
    */
-  bearer_token?: string;
+  bearer_token?: string | null;
 }

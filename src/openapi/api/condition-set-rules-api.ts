@@ -99,9 +99,9 @@ export const ConditionSetRulesApiAxiosParamCreator = function (configuration?: C
      * @summary List Set Permissions
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [userSet] optional user set filter, will only return rules where the permission is granted to this user set
-     * @param {string} [permission] optional permission filter, will only return condition set rules granting this permission
-     * @param {string} [resourceSet] optional resource set filter, will only return rules where the permission is granted on this resource set
+     * @param {string | null} [userSet] optional user set filter, will only return rules where the permission is granted to this user set
+     * @param {string | null} [permission] optional permission filter, will only return condition set rules granting this permission
+     * @param {string | null} [resourceSet] optional resource set filter, will only return rules where the permission is granted on this resource set
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
@@ -110,9 +110,9 @@ export const ConditionSetRulesApiAxiosParamCreator = function (configuration?: C
     listSetPermissions: async (
       projId: string,
       envId: string,
-      userSet?: string,
-      permission?: string,
-      resourceSet?: string,
+      userSet?: string | null,
+      permission?: string | null,
+      resourceSet?: string | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -284,9 +284,9 @@ export const ConditionSetRulesApiFp = function (configuration?: Configuration) {
      * @summary List Set Permissions
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [userSet] optional user set filter, will only return rules where the permission is granted to this user set
-     * @param {string} [permission] optional permission filter, will only return condition set rules granting this permission
-     * @param {string} [resourceSet] optional resource set filter, will only return rules where the permission is granted on this resource set
+     * @param {string | null} [userSet] optional user set filter, will only return rules where the permission is granted to this user set
+     * @param {string | null} [permission] optional permission filter, will only return condition set rules granting this permission
+     * @param {string | null} [resourceSet] optional resource set filter, will only return rules where the permission is granted on this resource set
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
@@ -295,9 +295,9 @@ export const ConditionSetRulesApiFp = function (configuration?: Configuration) {
     async listSetPermissions(
       projId: string,
       envId: string,
-      userSet?: string,
-      permission?: string,
-      resourceSet?: string,
+      userSet?: string | null,
+      permission?: string | null,
+      resourceSet?: string | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -475,17 +475,17 @@ export interface ConditionSetRulesApiListSetPermissionsRequest {
   /**
    * optional user set filter, will only return rules where the permission is granted to this user set
    */
-  readonly userSet?: string;
+  readonly userSet?: string | null;
 
   /**
    * optional permission filter, will only return condition set rules granting this permission
    */
-  readonly permission?: string;
+  readonly permission?: string | null;
 
   /**
    * optional resource set filter, will only return rules where the permission is granted on this resource set
    */
-  readonly resourceSet?: string;
+  readonly resourceSet?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.

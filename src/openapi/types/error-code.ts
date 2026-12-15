@@ -10,10 +10,6 @@
  * Do not edit the class manually.
  */
 
-/**
- * An enumeration.
- */
-
 export const ErrorCode = {
   InvalidInput: 'INVALID_INPUT',
   InvalidJwksConfiguration: 'INVALID_JWKS_CONFIGURATION',
@@ -35,6 +31,11 @@ export const ErrorCode = {
   MismatchRelationType: 'MISMATCH_RELATION_TYPE',
   ConcurrentOperationDisallowed: 'CONCURRENT_OPERATION_DISALLOWED',
   Unauthorized: 'UNAUTHORIZED',
+  ConditionSetOverDepth: 'CONDITION_SET_OVER_DEPTH',
+  PolicyGuardProtected: 'POLICY_GUARD_PROTECTED',
+  KeyScope: 'KEY_SCOPE',
+  NotProvisioned: 'NOT_PROVISIONED',
+  PolicyBuildNotRecorded: 'POLICY_BUILD_NOT_RECORDED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

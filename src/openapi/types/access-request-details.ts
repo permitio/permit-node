@@ -22,7 +22,7 @@ export interface AccessRequestDetails {
   /**
    * Either the unique id of the resource instance that the user is requesting access to, or the URL-friendly key of the <resource_key:resource_instance_key> (i.e: file:my_file)
    */
-  resource_instance?: string;
+  resource_instance?: string | null;
   /**
    * role id or key that the user is requesting access to
    */
@@ -30,5 +30,5 @@ export interface AccessRequestDetails {
   /**
    * element config id or key that the user is requesting access request from
    */
-  element_config_id?: string;
+  element_config_id?: string | null;
 }

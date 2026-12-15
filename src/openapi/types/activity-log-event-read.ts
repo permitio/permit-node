@@ -11,21 +11,21 @@
  */
 
 // May contain unused imports in some cases
-import type { ActivityDetailsValue } from './activity-details-value';
+import type { ActivityLogEventReadActivityDetailsValue } from './activity-log-event-read-activity-details-value';
 
 export interface ActivityLogEventRead {
   id: string;
   timestamp: string;
-  activity_id?: string;
-  activity_description?: string;
-  activity_details?: { [key: string]: ActivityDetailsValue };
+  activity_id?: string | null;
+  activity_description?: string | null;
+  activity_details?: { [key: string]: ActivityLogEventReadActivityDetailsValue } | null;
   client_ip: string;
   actor_type: string;
   actor_id: string;
-  actor_display_name?: string;
-  org_id?: string;
-  project_key?: string;
-  project_id?: string;
-  env_key?: string;
-  env_id?: string;
+  actor_display_name?: string | null;
+  org_id?: string | null;
+  project_key?: string | null;
+  project_id?: string | null;
+  env_key?: string | null;
+  env_id?: string | null;
 }

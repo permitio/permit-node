@@ -74,7 +74,9 @@ type Results=[
 declare const row:sdk.ProxyConfigRead;
 const metadata:string[]=[row.id,row.key,row.name,row.organization_id,row.project_id,
   row.environment_id,row.created_at,row.updated_at];
-const received:sdk.Secret=row.secret;
+const received:sdk.Secret|null=row.secret;
+// @ts-expect-error The received secret can be null.
+const uncheckedSecret:sdk.Secret=row.secret;
 // @ts-expect-error Creation requires a key.
 api.create({name:'Payments',secret:'dummy'});
 // @ts-expect-error Creation requires a name.
@@ -83,8 +85,8 @@ api.create({key:'payments',secret:'dummy'});
 api.create({key:'payments',name:'Payments'});
 // @ts-expect-error Secret header values are strings.
 api.create({...create,secret:{'X-Secret':7}});
-// @ts-expect-error The published secret has no null alternative.
-api.create({...create,secret:null});
+// A configuration without authentication has neither a secret nor a mechanism.
+api.create({...create,secret:null,auth_mechanism:null});
 // @ts-expect-error Authentication uses the complete published enum.
 api.create({...create,auth_mechanism:'Other'});
 // @ts-expect-error PATCH cannot change the configuration key.
@@ -107,7 +109,8 @@ api.list({includeTotalCount:true});
 const page:Promise<{data:sdk.ProxyConfigRead[];total_count:number}>=api.list();
 // @ts-expect-error Proxy configurations have no PDP synchronization helper.
 api.waitForSync(5);
-void [clientApi,metadata,received,wrongMethod,wrongType,wrongHeader,wrongDelete,incomplete,page];
+void [clientApi,metadata,received,uncheckedSecret,wrongMethod,wrongType,wrongHeader,
+  wrongDelete,incomplete,page];
 declare const results:Results;
 void results;
 

@@ -359,8 +359,8 @@ export const ConditionSetsApiAxiosParamCreator = function (configuration?: Confi
      * @summary List Condition Sets
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the condition sets name or key
-     * @param {ConditionSetType} [type] if provided, will return only the condition sets of the specified type. e.g: only user sets.
+     * @param {string | null} [search] Text search for the condition sets name or key
+     * @param {ConditionSetType | null} [type] if provided, will return only the condition sets of the specified type. e.g: only user sets.
      * @param {boolean} [includeTotalCount] Include total count in response
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
@@ -370,8 +370,8 @@ export const ConditionSetsApiAxiosParamCreator = function (configuration?: Confi
     listConditionSets: async (
       projId: string,
       envId: string,
-      search?: string,
-      type?: ConditionSetType,
+      search?: string | null,
+      type?: ConditionSetType | null,
       includeTotalCount?: boolean,
       page?: number,
       perPage?: number,
@@ -698,8 +698,8 @@ export const ConditionSetsApiFp = function (configuration?: Configuration) {
      * @summary List Condition Sets
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the condition sets name or key
-     * @param {ConditionSetType} [type] if provided, will return only the condition sets of the specified type. e.g: only user sets.
+     * @param {string | null} [search] Text search for the condition sets name or key
+     * @param {ConditionSetType | null} [type] if provided, will return only the condition sets of the specified type. e.g: only user sets.
      * @param {boolean} [includeTotalCount] Include total count in response
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
@@ -709,8 +709,8 @@ export const ConditionSetsApiFp = function (configuration?: Configuration) {
     async listConditionSets(
       projId: string,
       envId: string,
-      search?: string,
-      type?: ConditionSetType,
+      search?: string | null,
+      type?: ConditionSetType | null,
       includeTotalCount?: boolean,
       page?: number,
       perPage?: number,
@@ -1078,12 +1078,12 @@ export interface ConditionSetsApiListConditionSetsRequest {
   /**
    * Text search for the condition sets name or key
    */
-  readonly search?: string;
+  readonly search?: string | null;
 
   /**
    * if provided, will return only the condition sets of the specified type. e.g: only user sets.
    */
-  readonly type?: ConditionSetType;
+  readonly type?: ConditionSetType | null;
 
   /**
    * Include total count in response

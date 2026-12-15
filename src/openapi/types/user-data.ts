@@ -13,14 +13,13 @@
 /**
  * This is the data of a specific user in the system
  */
-export interface DataGeneratorLibSchemasSchemaOpalDataUserData {
+export interface UserData {
   /**
    * Key-Value mapping of the roles assigned to the user. The key is the tenant key and the value is a list of role keys assigned to the user in that tenant.
-   * @deprecated
    */
-  roleAssignments: { [key: string]: Array<string> };
+  roleAssignments: { [key: string]: Array<string> } | null;
   /**
    * Key-Value mapping of the attributes of the user. The key is the attribute key and the value is the attribute value.
    */
-  attributes: object;
+  attributes: { [key: string]: any } | null;
 }

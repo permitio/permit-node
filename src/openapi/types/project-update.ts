@@ -18,13 +18,13 @@ export interface ProjectUpdate {
   /**
    * a longer description outlining the project objectives
    */
-  description?: string;
+  description?: string | null;
   /**
    * the settings for this project
    */
-  settings?: object;
+  settings?: { [key: string]: any } | null;
   /**
    * the id of the policy repo to use for this project
    */
-  active_policy_repo_id?: string;
+  active_policy_repo_id?: string | null;
 }

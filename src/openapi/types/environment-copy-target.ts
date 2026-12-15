@@ -17,9 +17,9 @@ export interface EnvironmentCopyTarget {
   /**
    * Identifier of an existing environment to copy into
    */
-  existing?: string;
+  existing?: string | null;
   /**
    * Description of the environment to create. This environment must not already exist.
    */
-  new?: EnvironmentCreate;
+  new?: EnvironmentCreate | null;
 }

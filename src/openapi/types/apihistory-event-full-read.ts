@@ -11,23 +11,23 @@
  */
 
 export interface APIHistoryEventFullRead {
-  request_body?: File;
-  response_body?: File;
+  request_body?: File | null;
+  response_body?: File | null;
   timestamp: string;
-  timestamp_utc?: string;
+  timestamp_utc?: string | null;
   method: string;
   path: string;
   success: boolean;
   status: number;
-  request_id?: string;
+  request_id?: string | null;
   client_ip: string;
   actor_type: string;
   actor_id: string;
-  actor_display_name?: string;
-  org_id?: string;
-  project_key?: string;
-  project_id?: string;
-  env_key?: string;
-  env_id?: string;
+  actor_display_name?: string | null;
+  org_id?: string | null;
+  project_key?: string | null;
+  project_id?: string | null;
+  env_key?: string | null;
+  env_id?: string | null;
   id: string;
 }

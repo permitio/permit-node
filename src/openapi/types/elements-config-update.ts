@@ -38,5 +38,5 @@ export interface ElementsConfigUpdate {
    * Obj with levels as keys and role ids as values
    */
   roles_to_levels: { [key: string]: Array<string> };
-  webhook?: WebhookUpdate;
+  webhook?: WebhookUpdate | null;
 }

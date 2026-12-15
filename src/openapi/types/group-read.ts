@@ -14,15 +14,15 @@ export interface GroupRead {
   /**
    * List of roles that are assigned to this group
    */
-  assigned_roles?: Array<string>;
+  assigned_roles?: Array<string> | null;
   /**
    * List of user ids that are assigned to this group
    */
-  users?: Array<string>;
+  users?: Array<string> | null;
   /**
    * The key of the resource type that the group belongs to.
    */
-  group_resource_type_key?: string;
+  group_resource_type_key?: string | null;
   /**
    * Either the unique id of the resource instance that that the group belongs to, or the URL-friendly key of the <resource_key:resource_instance_key> (i.e: file:my_file)
    */

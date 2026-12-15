@@ -12,10 +12,10 @@ type ResourceRoleUpdate = Parameters<Permit['api']['resourceRoles']['update']>[2
 type IsExact<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 type Assert<T extends true> = T;
-type Inheritance = { extends?: Array<string> };
+type Inheritance = { extends?: Array<string> | null };
 
 // lint:types checks these contracts. Pick preserves the optional modifier, and exact
-// equality rejects any, null, non-array values, and a required property (even with undefined).
+// equality rejects any, non-array values, and a required property (even with undefined).
 export type RoleInheritanceContracts = [
   Assert<IsExact<Pick<RoleCreate, 'extends'>, Inheritance>>,
   Assert<IsExact<Pick<RoleRead, 'extends'>, Inheritance>>,
@@ -71,6 +71,7 @@ function createClient(inheritance: Inheritance) {
 const cases: Array<{ name: string; inheritance: Inheritance }> = [
   { name: 'multiple inherited roles', inheritance: { extends: ['viewer', 'auditor'] } },
   { name: 'empty inheritance', inheritance: { extends: [] } },
+  { name: 'null inheritance', inheritance: { extends: null } },
   { name: 'omitted inheritance', inheritance: {} },
 ];
 

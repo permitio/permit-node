@@ -98,7 +98,7 @@ export const EmailConfigurationsApiAxiosParamCreator = function (configuration?:
       };
     },
     /**
-     * Gets the email configuration defined within an environment.
+     * Gets the email configuration defined within an environment. The SMTP password and the Mailgun api key are returned masked.
      * @summary Get Email Configuration
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -148,7 +148,7 @@ export const EmailConfigurationsApiAxiosParamCreator = function (configuration?:
       };
     },
     /**
-     * Sends a test email to the email address defined in the user.
+     * Sends a test email to the email address defined in the user. A masked password or api key is replaced by the stored one.
      * @summary Send Test Email
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -251,7 +251,7 @@ export const EmailConfigurationsApiFp = function (configuration?: Configuration)
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Gets the email configuration defined within an environment.
+     * Gets the email configuration defined within an environment. The SMTP password and the Mailgun api key are returned masked.
      * @summary Get Email Configuration
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -282,7 +282,7 @@ export const EmailConfigurationsApiFp = function (configuration?: Configuration)
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Sends a test email to the email address defined in the user.
+     * Sends a test email to the email address defined in the user. A masked password or api key is replaced by the stored one.
      * @summary Send Test Email
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -348,7 +348,7 @@ export const EmailConfigurationsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Gets the email configuration defined within an environment.
+     * Gets the email configuration defined within an environment. The SMTP password and the Mailgun api key are returned masked.
      * @summary Get Email Configuration
      * @param {EmailConfigurationsApiGetEmailConfigurationRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -363,7 +363,7 @@ export const EmailConfigurationsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Sends a test email to the email address defined in the user.
+     * Sends a test email to the email address defined in the user. A masked password or api key is replaced by the stored one.
      * @summary Send Test Email
      * @param {EmailConfigurationsApiSendTestEmailRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -460,7 +460,7 @@ export class EmailConfigurationsApi extends BaseAPI {
   }
 
   /**
-   * Gets the email configuration defined within an environment.
+   * Gets the email configuration defined within an environment. The SMTP password and the Mailgun api key are returned masked.
    * @summary Get Email Configuration
    * @param {EmailConfigurationsApiGetEmailConfigurationRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -476,7 +476,7 @@ export class EmailConfigurationsApi extends BaseAPI {
   }
 
   /**
-   * Sends a test email to the email address defined in the user.
+   * Sends a test email to the email address defined in the user. A masked password or api key is replaced by the stored one.
    * @summary Send Test Email
    * @param {EmailConfigurationsApiSendTestEmailRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

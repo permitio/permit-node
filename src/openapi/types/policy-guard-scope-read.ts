@@ -29,5 +29,5 @@ export interface PolicyGuardScopeRead {
   /**
    * list of projects that this policy guard is assigned to.
    */
-  policy_guard_scope_details?: Array<PolicyGuardScopeDetail>;
+  policy_guard_scope_details?: Array<PolicyGuardScopeDetail> | null;
 }

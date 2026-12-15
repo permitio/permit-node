@@ -21,23 +21,23 @@ export interface ResourceRoleRead {
   /**
    * optional description string explaining what this role represents, or what permissions are granted to it.
    */
-  description?: string;
+  description?: string | null;
   /**
-   * list of action keys that define what actions this resource role is permitted to do
+   * list of action keys and action group keys that define what actions this resource role is permitted to do
    */
-  permissions?: Array<string>;
+  permissions?: Array<string> | null;
   /**
    * optional dictionary of key-value pairs that can be used to store arbitrary metadata about this role. This metadata can be used to filter role using query parameters with attr_ prefix, currently supports only \'equals\' operator
    */
-  attributes?: object;
+  attributes?: { [key: string]: any } | null;
   /**
    * list of role keys that define what roles this role extends. In other words: this role will automatically inherit all the permissions of the given roles in this list.
    */
-  extends?: Array<string>;
+  extends?: Array<string> | null;
   /**
    * Derived role that inherit will be applied on this role
    */
-  granted_to?: DerivedRoleBlockRead;
+  granted_to?: DerivedRoleBlockRead | null;
   /**
    * A URL-friendly name of the role (i.e: slug). You will be able to query later using this key instead of the id (UUID) of the role.
    */

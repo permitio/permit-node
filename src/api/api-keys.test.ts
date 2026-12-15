@@ -31,8 +31,6 @@ const nullable = {
   created_at: 'created',
   project_id: null,
   environment_id: null,
-  object_type: null,
-  access_level: null,
   name: null,
   secret: null,
   created_by_member: null,
@@ -97,7 +95,7 @@ test.each([true, false])(
     expect(await api.create(body)).toEqual(read);
     reply.data = nullable;
     expect(await api.get('id /?#%')).toEqual(nullable);
-    reply.data = { data: [nullable], total_count: 9, page_count: null, future: { retained: true } };
+    reply.data = { data: [nullable], total_count: 9, future: { retained: true } };
     expect(await api.list()).toEqual(reply.data);
     reply.data = { ...read, id: 'new-record-id', secret: 'new-secret' };
     expect(await api.rotate('id /?#%')).toEqual(reply.data);

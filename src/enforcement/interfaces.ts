@@ -46,14 +46,16 @@ export interface IUser {
    */
   lastName?: string;
   /**
-   * The email address of the user (optional).
+   * The email address of the user (optional). The SDK leaves out null, which is what the API
+   * returns for a user without an email address.
    */
-  email?: string;
+  email?: string | null;
   /**
    * Custom attributes associated with the user, which can be used in ABAC (Attribute-Based Access
-   * Control).
+   * Control). The SDK leaves out null, which is what the API can return for a user without
+   * attributes.
    */
-  attributes?: Dict;
+  attributes?: Dict | null;
 }
 
 /**

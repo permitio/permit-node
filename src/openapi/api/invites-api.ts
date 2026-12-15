@@ -85,16 +85,16 @@ export const InvitesApiAxiosParamCreator = function (configuration?: Configurati
      * @summary Invite Members To Organization
      * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
      * @param {Array<InviteCreate>} inviteCreate
-     * @param {string} [inviterName]
-     * @param {string} [inviterEmail]
+     * @param {string | null} [inviterName]
+     * @param {string | null} [inviterEmail]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     inviteMembersToOrganization: async (
       orgId: string,
       inviteCreate: Array<InviteCreate>,
-      inviterName?: string,
-      inviterEmail?: string,
+      inviterName?: string | null,
+      inviterEmail?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'orgId' is not null or undefined
@@ -150,7 +150,7 @@ export const InvitesApiAxiosParamCreator = function (configuration?: Configurati
       };
     },
     /**
-     * Lists pending organization invites
+     * Lists pending organization invites. A caller who may not invite members into the organization gets an empty list.
      * @summary List Organization Invites
      * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
      * @param {number} [page] Page number of the results to fetch, starting at 1.
@@ -251,16 +251,16 @@ export const InvitesApiFp = function (configuration?: Configuration) {
      * @summary Invite Members To Organization
      * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
      * @param {Array<InviteCreate>} inviteCreate
-     * @param {string} [inviterName]
-     * @param {string} [inviterEmail]
+     * @param {string | null} [inviterName]
+     * @param {string | null} [inviterEmail]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async inviteMembersToOrganization(
       orgId: string,
       inviteCreate: Array<InviteCreate>,
-      inviterName?: string,
-      inviterEmail?: string,
+      inviterName?: string | null,
+      inviterEmail?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MultiInviteResult>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.inviteMembersToOrganization(
@@ -283,7 +283,7 @@ export const InvitesApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Lists pending organization invites
+     * Lists pending organization invites. A caller who may not invite members into the organization gets an empty list.
      * @summary List Organization Invites
      * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
      * @param {number} [page] Page number of the results to fetch, starting at 1.
@@ -365,7 +365,7 @@ export const InvitesApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Lists pending organization invites
+     * Lists pending organization invites. A caller who may not invite members into the organization gets an empty list.
      * @summary List Organization Invites
      * @param {InvitesApiListOrganizationInvitesRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -413,9 +413,9 @@ export interface InvitesApiInviteMembersToOrganizationRequest {
 
   readonly inviteCreate: Array<InviteCreate>;
 
-  readonly inviterName?: string;
+  readonly inviterName?: string | null;
 
-  readonly inviterEmail?: string;
+  readonly inviterEmail?: string | null;
 }
 
 /**
@@ -481,7 +481,7 @@ export class InvitesApi extends BaseAPI {
   }
 
   /**
-   * Lists pending organization invites
+   * Lists pending organization invites. A caller who may not invite members into the organization gets an empty list.
    * @summary List Organization Invites
    * @param {InvitesApiListOrganizationInvitesRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

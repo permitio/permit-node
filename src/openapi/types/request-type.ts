@@ -10,10 +10,6 @@
  * Do not edit the class manually.
  */
 
-/**
- * An enumeration.
- */
-
 export const RequestType = {
   AccessRequest: 'access_request',
   OperationApproval: 'operation_approval',

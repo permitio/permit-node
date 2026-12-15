@@ -681,13 +681,6 @@
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
-    "control-plane GET /v2/internal/opal_data/{org_id}/{proj_id}/{env_id}/optimized": {
-      "action": "exclude",
-      "owner": "PER-16345",
-      "reason": "Internal OPAL data endpoints are infrastructure contracts.",
-      "source": "https://linear.app/permit/issue/PER-16337",
-      "lifecycle": "EAP"
-    },
     "control-plane GET /v2/internal/opal_data/{org_id}/{proj_id}/{env_id}/relationships": {
       "action": "exclude",
       "owner": "PER-16345",
@@ -770,6 +763,13 @@
       "owner": "PER-16345",
       "reason": "Organization administration belongs to dashboard/admin workflows.",
       "source": "https://linear.app/permit/issue/PER-16337",
+      "lifecycle": "GA"
+    },
+    "control-plane GET /v2/pdps/edge-key/{proj_id}/{env_id}": {
+      "action": "exclude",
+      "owner": "PER-16345",
+      "reason": "An edge PDP calls this route at startup to get its key. It is operational tooling.",
+      "source": "https://linear.app/permit/issue/PER-21221",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/pdps/{proj_id}/{env_id}/audit_logs": {

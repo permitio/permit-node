@@ -21,13 +21,13 @@ export interface AuditLogReplayRequest {
   /**
    * Start time for the query (in seconds since epoch). Defaults to 24 hours ago.
    */
-  start_time?: number;
+  start_time?: number | null;
   /**
    * End time for the query (in seconds since epoch). Defaults to current time.
    */
-  end_time?: number;
+  end_time?: number | null;
   /**
-   * Concurrency limit for processing documents (max: 5)
+   * Concurrency limit for processing documents (max: 10)
    */
   concurrency_limit?: number;
   /**

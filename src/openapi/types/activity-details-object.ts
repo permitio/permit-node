@@ -11,8 +11,8 @@
  */
 
 export interface ActivityDetailsObject {
-  id?: string;
-  key?: string;
+  id?: string | null;
+  key?: string | null;
   kind?: ActivityDetailsObjectKindEnum;
   type: string;
 }

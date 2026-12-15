@@ -218,7 +218,7 @@
       ],
       "rules": { "capitalized-comments": "off" }
     },
-    // PER-20915: 259 existing warnings.
+    // PER-20915: 248 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -244,7 +244,6 @@
         "scripts/openapi-generator.mjs",
         "scripts/openapi-shapes.mjs",
         "scripts/openapi-source.mjs",
-        "scripts/openapi-source.test.mjs",
         "scripts/public-reference.mjs",
         "scripts/reference-pages.mjs",
         "scripts/release-artifact.mjs",
@@ -287,7 +286,7 @@
     { "files": ["src/config.ts"], "rules": { "func-names": "off" } },
     // PER-20915: 1 existing warning.
     { "files": ["src/config.ts"], "rules": { "func-style": "off" } },
-    // PER-20915: 157 existing warnings.
+    // PER-20915: 156 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -411,7 +410,7 @@
     },
     // PER-20915: 1 existing warning.
     { "files": ["src/api/openapi-contracts.test.ts"], "rules": { "new-cap": "off" } },
-    // PER-20915: 69 existing warnings.
+    // PER-20915: 67 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -528,7 +527,7 @@
       ],
       "rules": { "no-promise-executor-return": "off" }
     },
-    // PER-20915: 28 existing warnings.
+    // PER-20915: 29 existing warnings.
     {
       "files": [
         "scripts/api-contracts.mjs",
@@ -560,13 +559,9 @@
       ],
       "rules": { "no-template-curly-in-string": "off" }
     },
-    // PER-20915: 9 existing warnings.
+    // PER-20915: 1 existing warning.
     {
-      "files": [
-        "scripts/openapi-source.mjs",
-        "scripts/openapi-source.test.mjs",
-        "src/enforcement/enforcer.ts"
-      ],
+      "files": ["src/enforcement/enforcer.ts"],
       "rules": { "no-underscore-dangle": "off" }
     },
     // PER-20915: 2 existing warnings.
@@ -578,20 +573,19 @@
       "files": ["src/enforcement/enforcer.ts", "src/tests/e2e/rebac.e2e.spec.ts"],
       "rules": { "object-shorthand": "off" }
     },
-    // PER-20915: 15 existing warnings.
+    // PER-20915: 14 existing warnings.
     {
       "files": [
         "scripts/generate-cloud-workflow.mjs",
         "scripts/generate-cloud-workflow.test.mjs",
         "scripts/npm-dist-tag.mjs",
-        "scripts/openapi-source.test.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
         "src/api/audit-logs.test.ts",
         "src/api/proxy-configs.test.ts"
       ],
       "rules": { "one-var": "off" }
     },
-    // PER-20915: 49 existing warnings.
+    // PER-20915: 45 existing warnings.
     {
       "files": [
         "scripts/api-contracts.mjs",
@@ -604,8 +598,6 @@
         "scripts/install-actionlint.mjs",
         "scripts/migration-package.test.mjs",
         "scripts/npm-dist-tag.mjs",
-        "scripts/openapi-source.mjs",
-        "scripts/openapi-source.test.mjs",
         "scripts/release-identity-output.mjs",
         "scripts/run-tests.mjs",
         "skills/permit-node-3-migration/scripts/scan.mjs",
@@ -651,7 +643,7 @@
       ],
       "rules": { "prefer-named-capture-group": "off" }
     },
-    // PER-20915: 76 existing warnings.
+    // PER-20915: 77 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -732,7 +724,7 @@
       ],
       "rules": { "require-await": "off" }
     },
-    // PER-20915: 280 existing warnings.
+    // PER-20915: 251 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",
@@ -777,7 +769,7 @@
       ],
       "rules": { "require-unicode-regexp": "off" }
     },
-    // PER-20915: 35 existing warnings.
+    // PER-20915: 34 existing warnings.
     {
       "files": [
         "scripts/check-codegen.spec.mjs",
@@ -1245,8 +1237,6 @@
       ],
       "rules": { "unicorn/no-useless-undefined": "off" }
     },
-    // PER-20915: 2 existing warnings.
-    { "files": ["scripts/openapi-source.mjs"], "rules": { "unicorn/no-zero-fractions": "off" } },
     // PER-20915: 38 existing warnings.
     {
       "files": [
@@ -1268,7 +1258,7 @@
     },
     // PER-20915: 1 existing warning.
     { "files": ["src/tests/helpers/mock-api.ts"], "rules": { "unicorn/prefer-at": "off" } },
-    // PER-20915: 17 existing warnings.
+    // PER-20915: 16 existing warnings.
     {
       "files": [
         "scripts/audit-dependencies.mjs",
@@ -1320,7 +1310,7 @@
       ],
       "rules": { "unicorn/prefer-string-raw": "off" }
     },
-    // PER-20915: 23 existing warnings.
+    // PER-20915: 24 existing warnings.
     {
       "files": [
         "scripts/api-contract-report.mjs",

@@ -45,7 +45,7 @@ export interface OrganizationReadWithAPIKey {
   /**
    * the settings for this project
    */
-  settings?: object;
-  api_key_id?: string;
-  api_key_secret?: string;
+  settings?: { [key: string]: any } | null;
+  api_key_id?: string | null;
+  api_key_secret?: string | null;
 }

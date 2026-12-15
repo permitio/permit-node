@@ -21,7 +21,7 @@ export interface MappingRule {
   /**
    * The URL type to match against the request URL can be, \'regex\' or none
    */
-  url_type?: MappingRuleUrlTypeEnum;
+  url_type?: MappingRuleUrlTypeEnum | null;
   /**
    * The HTTP method to match against the request method
    */
@@ -33,15 +33,15 @@ export interface MappingRule {
   /**
    * The headers to match against the request headers
    */
-  headers?: { [key: string]: string };
+  headers?: { [key: string]: string } | null;
   /**
    * The action to match against the request action
    */
-  action?: string;
+  action?: string | null;
   /**
    * The priority of the mapping rule. The higher the priority, the higher the precedence
    */
-  priority?: number;
+  priority?: number | null;
 }
 
 export const MappingRuleUrlTypeEnum = {

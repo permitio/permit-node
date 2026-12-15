@@ -303,12 +303,12 @@ export const RelationshipTuplesApiAxiosParamCreator = function (configuration?: 
      * @param {boolean} [includeTotalCount] If true, returns the list of resource instances and the total count.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [subject] The subject to filter by, accepts either the resource instance id or resource_type:resource_instance
-     * @param {string} [relation] The relation id or key to filter by
-     * @param {string} [object] The object to filter by, accepts either the resource instance id or resource_type:resource_instance
-     * @param {string} [objectType] The object type to filter by, accepts resource type id or key
-     * @param {string} [subjectType] The subject type to filter by, accepts resource type id or key
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [subject] The subject to filter by, accepts either the resource instance id or resource_type:resource_instance
+     * @param {string | null} [relation] The relation id or key to filter by
+     * @param {string | null} [object] The object to filter by, accepts either the resource instance id or resource_type:resource_instance
+     * @param {string | null} [objectType] The object type to filter by, accepts resource type id or key
+     * @param {string | null} [subjectType] The subject type to filter by, accepts resource type id or key
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -319,12 +319,12 @@ export const RelationshipTuplesApiAxiosParamCreator = function (configuration?: 
       includeTotalCount?: boolean,
       page?: number,
       perPage?: number,
-      tenant?: string,
-      subject?: string,
-      relation?: string,
-      object?: string,
-      objectType?: string,
-      subjectType?: string,
+      tenant?: string | null,
+      subject?: string | null,
+      relation?: string | null,
+      object?: string | null,
+      objectType?: string | null,
+      subjectType?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
@@ -411,12 +411,12 @@ export const RelationshipTuplesApiAxiosParamCreator = function (configuration?: 
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [subject] The subject to filter by, accepts either the resource instance id or resource_type:resource_instance
-     * @param {string} [relation] The relation id or key to filter by
-     * @param {string} [object] The object to filter by, accepts either the resource instance id or resource_type:resource_instance
-     * @param {string} [objectType] The object type to filter by, accepts resource type id or key
-     * @param {string} [subjectType] The subject type to filter by, accepts resource type id or key
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [subject] The subject to filter by, accepts either the resource instance id or resource_type:resource_instance
+     * @param {string | null} [relation] The relation id or key to filter by
+     * @param {string | null} [object] The object to filter by, accepts either the resource instance id or resource_type:resource_instance
+     * @param {string | null} [objectType] The object type to filter by, accepts resource type id or key
+     * @param {string | null} [subjectType] The subject type to filter by, accepts resource type id or key
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -425,12 +425,12 @@ export const RelationshipTuplesApiAxiosParamCreator = function (configuration?: 
       envId: string,
       page?: number,
       perPage?: number,
-      tenant?: string,
-      subject?: string,
-      relation?: string,
-      object?: string,
-      objectType?: string,
-      subjectType?: string,
+      tenant?: string | null,
+      subject?: string | null,
+      relation?: string | null,
+      object?: string | null,
+      objectType?: string | null,
+      subjectType?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
@@ -656,12 +656,12 @@ export const RelationshipTuplesApiFp = function (configuration?: Configuration) 
      * @param {boolean} [includeTotalCount] If true, returns the list of resource instances and the total count.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [subject] The subject to filter by, accepts either the resource instance id or resource_type:resource_instance
-     * @param {string} [relation] The relation id or key to filter by
-     * @param {string} [object] The object to filter by, accepts either the resource instance id or resource_type:resource_instance
-     * @param {string} [objectType] The object type to filter by, accepts resource type id or key
-     * @param {string} [subjectType] The subject type to filter by, accepts resource type id or key
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [subject] The subject to filter by, accepts either the resource instance id or resource_type:resource_instance
+     * @param {string | null} [relation] The relation id or key to filter by
+     * @param {string | null} [object] The object to filter by, accepts either the resource instance id or resource_type:resource_instance
+     * @param {string | null} [objectType] The object type to filter by, accepts resource type id or key
+     * @param {string | null} [subjectType] The subject type to filter by, accepts resource type id or key
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -672,12 +672,12 @@ export const RelationshipTuplesApiFp = function (configuration?: Configuration) 
       includeTotalCount?: boolean,
       page?: number,
       perPage?: number,
-      tenant?: string,
-      subject?: string,
-      relation?: string,
-      object?: string,
-      objectType?: string,
-      subjectType?: string,
+      tenant?: string | null,
+      subject?: string | null,
+      relation?: string | null,
+      object?: string | null,
+      objectType?: string | null,
+      subjectType?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (
@@ -720,12 +720,12 @@ export const RelationshipTuplesApiFp = function (configuration?: Configuration) 
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [subject] The subject to filter by, accepts either the resource instance id or resource_type:resource_instance
-     * @param {string} [relation] The relation id or key to filter by
-     * @param {string} [object] The object to filter by, accepts either the resource instance id or resource_type:resource_instance
-     * @param {string} [objectType] The object type to filter by, accepts resource type id or key
-     * @param {string} [subjectType] The subject type to filter by, accepts resource type id or key
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [subject] The subject to filter by, accepts either the resource instance id or resource_type:resource_instance
+     * @param {string | null} [relation] The relation id or key to filter by
+     * @param {string | null} [object] The object to filter by, accepts either the resource instance id or resource_type:resource_instance
+     * @param {string | null} [objectType] The object type to filter by, accepts resource type id or key
+     * @param {string | null} [subjectType] The subject type to filter by, accepts resource type id or key
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -734,12 +734,12 @@ export const RelationshipTuplesApiFp = function (configuration?: Configuration) 
       envId: string,
       page?: number,
       perPage?: number,
-      tenant?: string,
-      subject?: string,
-      relation?: string,
-      object?: string,
-      objectType?: string,
-      subjectType?: string,
+      tenant?: string | null,
+      subject?: string | null,
+      relation?: string | null,
+      object?: string | null,
+      objectType?: string | null,
+      subjectType?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (
@@ -1030,32 +1030,32 @@ export interface RelationshipTuplesApiListRelationshipTuplesRequest {
   /**
    * The tenant key or id to filter by
    */
-  readonly tenant?: string;
+  readonly tenant?: string | null;
 
   /**
    * The subject to filter by, accepts either the resource instance id or resource_type:resource_instance
    */
-  readonly subject?: string;
+  readonly subject?: string | null;
 
   /**
    * The relation id or key to filter by
    */
-  readonly relation?: string;
+  readonly relation?: string | null;
 
   /**
    * The object to filter by, accepts either the resource instance id or resource_type:resource_instance
    */
-  readonly object?: string;
+  readonly object?: string | null;
 
   /**
    * The object type to filter by, accepts resource type id or key
    */
-  readonly objectType?: string;
+  readonly objectType?: string | null;
 
   /**
    * The subject type to filter by, accepts resource type id or key
    */
-  readonly subjectType?: string;
+  readonly subjectType?: string | null;
 }
 
 /**
@@ -1085,32 +1085,32 @@ export interface RelationshipTuplesApiListRelationshipTuplesDetailedRequest {
   /**
    * The tenant key or id to filter by
    */
-  readonly tenant?: string;
+  readonly tenant?: string | null;
 
   /**
    * The subject to filter by, accepts either the resource instance id or resource_type:resource_instance
    */
-  readonly subject?: string;
+  readonly subject?: string | null;
 
   /**
    * The relation id or key to filter by
    */
-  readonly relation?: string;
+  readonly relation?: string | null;
 
   /**
    * The object to filter by, accepts either the resource instance id or resource_type:resource_instance
    */
-  readonly object?: string;
+  readonly object?: string | null;
 
   /**
    * The object type to filter by, accepts resource type id or key
    */
-  readonly objectType?: string;
+  readonly objectType?: string | null;
 
   /**
    * The subject type to filter by, accepts resource type id or key
    */
-  readonly subjectType?: string;
+  readonly subjectType?: string | null;
 }
 
 /**

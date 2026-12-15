@@ -19,7 +19,7 @@ import type { DataGeneratorLibSchemasSchemaOpalDataDerivedRoleRule } from './dat
  * This is the data of a specific derived role in the system
  */
 export interface DataGeneratorLibSchemasSchemaOpalDataDerivedRole {
-  conditions?: string;
+  conditions?: string | null;
   /**
    * Settings for the derived role.
    */

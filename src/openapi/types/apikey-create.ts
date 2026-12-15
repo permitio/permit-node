@@ -19,10 +19,10 @@ import type { MemberAccessObj } from './member-access-obj';
 
 export interface APIKeyCreate {
   organization_id: string;
-  project_id?: string;
-  environment_id?: string;
+  project_id?: string | null;
+  environment_id?: string | null;
   object_type?: MemberAccessObj;
   access_level?: MemberAccessLevel;
   owner_type?: APIKeyOwnerType;
-  name?: string;
+  name?: string | null;
 }

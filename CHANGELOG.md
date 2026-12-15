@@ -61,6 +61,17 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   `IPermitApi`, `ITenantsApi` (`addUser`), `IRolesApi` (`bulkCreateOrReplace`),
   `IEnvironmentsApi` (`copyAsync`, `getCopyResult`), and `IRoleAssignmentsApi`,
   `IResourceInstancesApi` and `IRelationshipTuplesApi` (`listDetailed`).
+- **T3**: Result types say which fields can be `null`, such as a role's `description`, a role
+  assignment's `resource_instance`, a relationship tuple's `subject_details` and a user's `email`.
+  The API returns `null` there when a field has no value; the 2.x types did not say so. If `tsc`
+  reports one of these fields, compare with `== null` instead of `=== undefined`. The migration
+  guide lists the fields. Request types also accept `null` where the API does.
+- **T3**: A user read from the API can be passed to `permit.check()` and the other checks. `IUser`
+  accepts a `null` `email` or `attributes`, and the SDK leaves it out of the request.
+- Add the API's new fields and values to the types: `issuer`, `audience` and `user_key_claim` on
+  `JwksConfig`, `jwks_unpinned` on environments, `delete_target_only_condition_sets` on
+  `EnvironmentCopy`, and the `CONDITION_SET_OVER_DEPTH`, `POLICY_GUARD_PROTECTED`, `KEY_SCOPE`,
+  `NOT_PROVISIONED` and `POLICY_BUILD_NOT_RECORDED` values of `ErrorCode`.
 - **N1**: Add eight GA grouped Groups operations.
 - **N2**: Add new-user tenant membership, three detailed lists, and environment refresh ack.
 - **N3**: Add permission context, authorized-user/role-tenant discovery, and object filtering.

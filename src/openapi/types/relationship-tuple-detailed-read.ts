@@ -49,7 +49,7 @@ export interface RelationshipTupleDetailedRead {
   /**
    * Unique id of the object (null = all resources of this type)
    */
-  object_id?: string;
+  object_id?: string | null;
   /**
    * Unique id of the tenant
    */
@@ -77,17 +77,17 @@ export interface RelationshipTupleDetailedRead {
   /**
    * The subject details of the relationship tuple
    */
-  subject_details?: ResourceInstanceBlockRead;
+  subject_details?: ResourceInstanceBlockRead | null;
   /**
    * The relation details of the relationship tuple
    */
-  relation_details?: StrippedRelationBlockRead;
+  relation_details?: StrippedRelationBlockRead | null;
   /**
    * The object details of the relationship tuple
    */
-  object_details?: ResourceInstanceBlockRead;
+  object_details?: ResourceInstanceBlockRead | null;
   /**
    * The tenant details of the relationship tuple
    */
-  tenant_details?: TenantBlockRead;
+  tenant_details?: TenantBlockRead | null;
 }

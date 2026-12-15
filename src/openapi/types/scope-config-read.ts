@@ -14,7 +14,7 @@
 import type { DataSourceConfig } from './data-source-config';
 
 export interface ScopeConfigRead {
-  data?: DataSourceConfig;
+  data?: DataSourceConfig | null;
   /**
    * Unique id of the ScopeConfig
    */

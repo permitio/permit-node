@@ -31,7 +31,6 @@ import type {
   OrganizationScheduleDeleteResponse,
   OrganizationStats,
   OrganizationUpdate,
-  Search,
 } from '../types';
 /**
  * OrganizationsApi - axios parameter creator
@@ -91,7 +90,7 @@ export const OrganizationsApiAxiosParamCreator = function (configuration?: Confi
       };
     },
     /**
-     * Schedules an organization (Permit.io account) for permanent deletion.  Effective immediately, the organization disappears from `GET /v2/orgs` (list) and direct lookups (`GET /v2/orgs/{id}`); subsequent `PATCH` and `DELETE` calls on it return 404. To preserve recoverability during the grace period, member grants and existing API keys are intentionally retained — support can restore the organization until the cutoff is reached. After the grace period the organization and all of its data are permanently removed.  **Contract change:** This endpoint previously returned `204 No Content` with an empty body and an immediate hard-delete. It now returns `202 Accepted` with a JSON body describing when the permanent deletion will occur. Existing clients that branched on `status == 204` need to be updated.  Error responses are documented in the OpenAPI ``responses`` block above.
+     * Schedules an organization (Permit.io account) for permanent deletion.  Effective immediately, the organization disappears from `GET /v2/orgs` (list) and direct lookups (`GET /v2/orgs/{id}`); subsequent `PATCH` and `DELETE` calls on it return 404. To preserve recoverability during the grace period, member grants and existing API keys are intentionally retained — support can restore the organization until the cutoff is reached. After the grace period the organization and all of its data are permanently removed.  **Contract change:** This endpoint previously returned `204 No Content` with an empty body and an immediate hard-delete. It now returns `202 Accepted` with a JSON body describing when the permanent deletion will occur. Existing clients that branched on `status == 204` need to be updated.  An organization with an environment protected by a policy guard is not scheduled: the request is refused with 403, for every caller, until an organization admin deletes the policy guard scope (which un-guards every environment of the organization).  Error responses are documented in the OpenAPI ``responses`` block above.
      * @summary Delete Organization
      * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
@@ -225,14 +224,14 @@ export const OrganizationsApiAxiosParamCreator = function (configuration?: Confi
     /**
      * Lists all the organizations that can be accessed by the authenticated actor (i.e: human team member or api key).
      * @summary List Organizations
-     * @param {Search} [search] Text search for the org name or key or id
+     * @param {string | null} [search] Text search for the org name or key or id
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     listOrganizations: async (
-      search?: Search,
+      search?: string | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -254,9 +253,7 @@ export const OrganizationsApiAxiosParamCreator = function (configuration?: Confi
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
       if (search !== undefined) {
-        for (const [key, value] of Object.entries(search)) {
-          localVarQueryParameter[key] = value;
-        }
+        localVarQueryParameter['search'] = search;
       }
 
       if (page !== undefined) {
@@ -475,7 +472,7 @@ export const OrganizationsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Schedules an organization (Permit.io account) for permanent deletion.  Effective immediately, the organization disappears from `GET /v2/orgs` (list) and direct lookups (`GET /v2/orgs/{id}`); subsequent `PATCH` and `DELETE` calls on it return 404. To preserve recoverability during the grace period, member grants and existing API keys are intentionally retained — support can restore the organization until the cutoff is reached. After the grace period the organization and all of its data are permanently removed.  **Contract change:** This endpoint previously returned `204 No Content` with an empty body and an immediate hard-delete. It now returns `202 Accepted` with a JSON body describing when the permanent deletion will occur. Existing clients that branched on `status == 204` need to be updated.  Error responses are documented in the OpenAPI ``responses`` block above.
+     * Schedules an organization (Permit.io account) for permanent deletion.  Effective immediately, the organization disappears from `GET /v2/orgs` (list) and direct lookups (`GET /v2/orgs/{id}`); subsequent `PATCH` and `DELETE` calls on it return 404. To preserve recoverability during the grace period, member grants and existing API keys are intentionally retained — support can restore the organization until the cutoff is reached. After the grace period the organization and all of its data are permanently removed.  **Contract change:** This endpoint previously returned `204 No Content` with an empty body and an immediate hard-delete. It now returns `202 Accepted` with a JSON body describing when the permanent deletion will occur. Existing clients that branched on `status == 204` need to be updated.  An organization with an environment protected by a policy guard is not scheduled: the request is refused with 403, for every caller, until an organization admin deletes the policy guard scope (which un-guards every environment of the organization).  Error responses are documented in the OpenAPI ``responses`` block above.
      * @summary Delete Organization
      * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
@@ -548,14 +545,14 @@ export const OrganizationsApiFp = function (configuration?: Configuration) {
     /**
      * Lists all the organizations that can be accessed by the authenticated actor (i.e: human team member or api key).
      * @summary List Organizations
-     * @param {Search} [search] Text search for the org name or key or id
+     * @param {string | null} [search] Text search for the org name or key or id
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async listOrganizations(
-      search?: Search,
+      search?: string | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -691,7 +688,7 @@ export const OrganizationsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Schedules an organization (Permit.io account) for permanent deletion.  Effective immediately, the organization disappears from `GET /v2/orgs` (list) and direct lookups (`GET /v2/orgs/{id}`); subsequent `PATCH` and `DELETE` calls on it return 404. To preserve recoverability during the grace period, member grants and existing API keys are intentionally retained — support can restore the organization until the cutoff is reached. After the grace period the organization and all of its data are permanently removed.  **Contract change:** This endpoint previously returned `204 No Content` with an empty body and an immediate hard-delete. It now returns `202 Accepted` with a JSON body describing when the permanent deletion will occur. Existing clients that branched on `status == 204` need to be updated.  Error responses are documented in the OpenAPI ``responses`` block above.
+     * Schedules an organization (Permit.io account) for permanent deletion.  Effective immediately, the organization disappears from `GET /v2/orgs` (list) and direct lookups (`GET /v2/orgs/{id}`); subsequent `PATCH` and `DELETE` calls on it return 404. To preserve recoverability during the grace period, member grants and existing API keys are intentionally retained — support can restore the organization until the cutoff is reached. After the grace period the organization and all of its data are permanently removed.  **Contract change:** This endpoint previously returned `204 No Content` with an empty body and an immediate hard-delete. It now returns `202 Accepted` with a JSON body describing when the permanent deletion will occur. Existing clients that branched on `status == 204` need to be updated.  An organization with an environment protected by a policy guard is not scheduled: the request is refused with 403, for every caller, until an organization admin deletes the policy guard scope (which un-guards every environment of the organization).  Error responses are documented in the OpenAPI ``responses`` block above.
      * @summary Delete Organization
      * @param {OrganizationsApiDeleteOrganizationRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -833,7 +830,7 @@ export interface OrganizationsApiListOrganizationsRequest {
   /**
    * Text search for the org name or key or id
    */
-  readonly search?: Search;
+  readonly search?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.
@@ -903,7 +900,7 @@ export class OrganizationsApi extends BaseAPI {
   }
 
   /**
-   * Schedules an organization (Permit.io account) for permanent deletion.  Effective immediately, the organization disappears from `GET /v2/orgs` (list) and direct lookups (`GET /v2/orgs/{id}`); subsequent `PATCH` and `DELETE` calls on it return 404. To preserve recoverability during the grace period, member grants and existing API keys are intentionally retained — support can restore the organization until the cutoff is reached. After the grace period the organization and all of its data are permanently removed.  **Contract change:** This endpoint previously returned `204 No Content` with an empty body and an immediate hard-delete. It now returns `202 Accepted` with a JSON body describing when the permanent deletion will occur. Existing clients that branched on `status == 204` need to be updated.  Error responses are documented in the OpenAPI ``responses`` block above.
+   * Schedules an organization (Permit.io account) for permanent deletion.  Effective immediately, the organization disappears from `GET /v2/orgs` (list) and direct lookups (`GET /v2/orgs/{id}`); subsequent `PATCH` and `DELETE` calls on it return 404. To preserve recoverability during the grace period, member grants and existing API keys are intentionally retained — support can restore the organization until the cutoff is reached. After the grace period the organization and all of its data are permanently removed.  **Contract change:** This endpoint previously returned `204 No Content` with an empty body and an immediate hard-delete. It now returns `202 Accepted` with a JSON body describing when the permanent deletion will occur. Existing clients that branched on `status == 204` need to be updated.  An organization with an environment protected by a policy guard is not scheduled: the request is refused with 403, for every caller, until an organization admin deletes the policy guard scope (which un-guards every environment of the organization).  Error responses are documented in the OpenAPI ``responses`` block above.
    * @summary Delete Organization
    * @param {OrganizationsApiDeleteOrganizationRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

@@ -21,5 +21,5 @@ export interface AttributeBlockEditable {
   /**
    * optional description string explaining what data this attribute will store
    */
-  description?: string;
+  description?: string | null;
 }

@@ -266,7 +266,6 @@ test('list and detail keep nullable audit output through nested engine and objec
     user_email: null,
     pdp_config_id: null,
     objects: {
-      id: null,
       action_object: null,
       user_object: {
         id: 'user',
@@ -281,7 +280,6 @@ test('list and detail keep nullable audit output through nested engine and objec
       },
     },
     raw_data: {
-      engine: null,
       decision_id: 'decision',
       labels: { id: 'opa', version: '1' },
       timestamp: row.timestamp,
@@ -292,14 +290,11 @@ test('list and detail keep nullable audit output through nested engine and objec
   reply.data = detail;
   expect(await permit.api.auditLogs.get('log-id')).toEqual(detail);
   reply.data = {
-    data: [detail, { ...row, raw_data: null }],
+    data: [detail, row],
     total_count: 2,
     pagination_count: 2,
-    page_count: null,
   };
   expect(await permit.api.auditLogs.list()).toEqual(reply.data);
-  reply.data = { ...detail, objects: null };
-  expect(await permit.api.auditLogs.get('log-id')).toEqual(reply.data);
 });
 
 test.each(['list', 'get'] as const)(

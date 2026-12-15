@@ -14,5 +14,5 @@ export interface RoleAssignmentRole {
   id: string;
   key: string;
   name: string;
-  permissions?: Array<string>;
+  permissions?: Array<string> | null;
 }

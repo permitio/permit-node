@@ -11,6 +11,8 @@
  */
 
 export interface OPALabels {
+  [key: string]: any;
+
   id: string;
   version: string;
 }

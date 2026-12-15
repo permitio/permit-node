@@ -11,14 +11,10 @@
  */
 
 // May contain unused imports in some cases
-import type { ActivityDetailsList } from './activity-details-list';
+import type { GroupRead } from './group-read';
 // May contain unused imports in some cases
-import type { ActivityDetailsObject } from './activity-details-object';
-// May contain unused imports in some cases
+import type { PaginatedResultGroupRead } from './paginated-result-group-read';
 
-/**
- * @type ActivityDetailsValue
- */
-export type ActivityDetailsValue =
-  | ({ kind: 'list' } & ActivityDetailsList)
-  | ({ kind: 'object' } & ActivityDetailsObject);
+export type ResponseListGroupV2SchemaProjIdEnvIdGroupsGet =
+  | Array<GroupRead>
+  | PaginatedResultGroupRead;

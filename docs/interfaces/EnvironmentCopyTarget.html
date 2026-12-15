@@ -10,7 +10,7 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">EnvironmentCopyTarget</a></li></ul>
 <h1>Interface EnvironmentCopyTarget</h1></div>
-<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">EnvironmentCopyTarget</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#existing">existing</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#new">new</a><span class="tsd-signature-symbol">?:</span> <a href="EnvironmentCreate.html" class="tsd-signature-type tsd-kind-interface">EnvironmentCreate</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">EnvironmentCopyTarget</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#existing">existing</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#new">new</a><span class="tsd-signature-symbol">?:</span> <a href="EnvironmentCreate.html" class="tsd-signature-type tsd-kind-interface">EnvironmentCreate</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -26,12 +26,12 @@
 <section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="existing"><code class="tsd-tag">Optional</code><span>existing</span><a href="#existing" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">existing</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-signature"><span class="tsd-kind-property">existing</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
 <div class="tsd-comment tsd-typography"><p>Identifier of an existing environment to copy into</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="new"><code class="tsd-tag">Optional</code><span>new</span><a href="#new" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">new</span><span class="tsd-signature-symbol">?:</span> <a href="EnvironmentCreate.html" class="tsd-signature-type tsd-kind-interface">EnvironmentCreate</a></div>
+<div class="tsd-signature"><span class="tsd-kind-property">new</span><span class="tsd-signature-symbol">?:</span> <a href="EnvironmentCreate.html" class="tsd-signature-type tsd-kind-interface">EnvironmentCreate</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
 <div class="tsd-comment tsd-typography"><p>Description of the environment to create. This environment must not already exist.</p>
 </div></section></section></details></div>
 <div class="col-sidebar">

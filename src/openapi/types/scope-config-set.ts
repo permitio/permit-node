@@ -14,5 +14,5 @@
 import type { DataSourceConfig } from './data-source-config';
 
 export interface ScopeConfigSet {
-  data?: DataSourceConfig;
+  data?: DataSourceConfig | null;
 }

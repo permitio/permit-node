@@ -13,8 +13,8 @@
 export interface RoleAssignmentUser {
   id: string;
   key: string;
-  email?: string;
-  first_name?: string;
-  last_name?: string;
-  attributes?: object;
+  email?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  attributes?: { [key: string]: any } | null;
 }

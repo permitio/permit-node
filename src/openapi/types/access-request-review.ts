@@ -14,9 +14,9 @@ export interface AccessRequestReview {
   /**
    * comment provided by the reviewer_user_id
    */
-  reviewer_comment?: string;
+  reviewer_comment?: string | null;
   /**
    * role id or key that the user is requesting access to
    */
-  role?: string;
+  role?: string | null;
 }

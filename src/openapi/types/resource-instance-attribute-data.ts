@@ -13,13 +13,13 @@
 /**
  * This is the data of a specific resource instance in the system
  */
-export interface DataGeneratorLibSchemasSchemaOpalDataResourceInstanceAttributeData {
+export interface ResourceInstanceAttributeData {
   /**
    * The tenant key that this resource instance belongs to.
    */
-  tenant?: string;
+  tenant?: string | null;
   /**
    * Key-Value mapping of the attributes of the resource instance. The key is the attribute key and the value is the attribute value.
    */
-  attributes?: object;
+  attributes?: { [key: string]: any };
 }

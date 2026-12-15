@@ -62,6 +62,19 @@ function isRecord(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x);
 }
 
+/**
+ * Returns the user to send to the PDP. A user read from the API can hold null for a missing email
+ * or missing attributes, and a PDP can refuse a null there, so those two fields are left out.
+ */
+function toUserInput(user: IUser | string): IUser {
+  if (isString(user)) return { key: user };
+  if (!isRecord(user) || (user.email !== null && user.attributes !== null)) return user;
+  const input: IUser = { ...user };
+  if (input.email === null) delete input.email;
+  if (input.attributes === null) delete input.attributes;
+  return input;
+}
+
 /** Whether a bulkCheck() slot has a string or object user and resource, and a string action. */
 function isCheckQuery(slot: unknown): slot is ICheckQuery {
   if (!isRecord(slot)) return false;
@@ -444,7 +457,7 @@ export class Enforcer implements IEnforcer {
       throw new PermitError('The useOpa option is supported only by permit.check()');
     }
     const input = {
-      user: isString(user) ? { key: user } : user,
+      user: toUserInput(user),
       tenants,
       resources,
       resource_types,
@@ -586,7 +599,7 @@ export class Enforcer implements IEnforcer {
     config: CheckConfig,
   ): Promise<TenantDetails[]> {
     const input = {
-      user: isString(user) ? { key: user } : user,
+      user: toUserInput(user),
       context: this.contextStore.getDerivedContext(context),
     };
     const timeout = config.timeout ?? this.config.timeout;
@@ -810,15 +823,13 @@ export class Enforcer implements IEnforcer {
     resource: IResource | string,
     context: Context = {}, // context provided specifically for this query
   ): ICheckInput {
-    const normalizedUser: IUser = isString(user) ? { key: user } : user;
-
     const resourceObj = isString(resource) ? Enforcer.resourceFromString(resource) : resource;
     const normalizedResource: IResource = this.normalizeResource(resourceObj);
 
     const queryContext = this.contextStore.getDerivedContext(context);
 
     return {
-      user: normalizedUser,
+      user: toUserInput(user),
       action: action,
       resource: normalizedResource,
       context: queryContext,
@@ -907,7 +918,7 @@ export class Enforcer implements IEnforcer {
     // resource to match check()'s input contract, but intentionally skip
     // normalizeResource() because it injects config.multiTenancy.defaultTenant.
     const input: ICheckInput = {
-      user: isString(user) ? { key: user } : user,
+      user: toUserInput(user),
       action,
       resource: isString(resource) ? Enforcer.resourceFromString(resource) : resource,
       context: this.contextStore.getDerivedContext(context),
@@ -990,7 +1001,7 @@ export class Enforcer implements IEnforcer {
       throw new PermitError('The useOpa option is supported only by permit.check()');
     }
     validateCallTimeout('checkUrl', config.timeout);
-    const normalizedUser = isString(user) ? { key: user } : user;
+    const normalizedUser = toUserInput(user);
     if (
       normalizedUser === null ||
       typeof normalizedUser !== 'object' ||

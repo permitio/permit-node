@@ -39,7 +39,7 @@ import type {
 export const EnvironmentsApiAxiosParamCreator = function (configuration?: Configuration) {
   return {
     /**
-     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy is refused with 403 when it would change or delete an object the guard protects, and with 503 when the guard\'s decision point cannot be reached.  Copying environments across projects or organizations is not allowed.
      * @summary Copy Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -99,12 +99,12 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       };
     },
     /**
-     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy task fails with 403 when it would change or delete an object the guard protects (the error is in the task\'s result), and the request itself answers 503, enqueueing nothing, when the guard\'s decision point cannot be reached.  Poll the task\'s result through this same environment.  Copying environments across projects or organizations is not allowed.
      * @summary Copy Environment Async
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {EnvironmentCopy} environmentCopy
-     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait.
+     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -222,7 +222,7 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       };
     },
     /**
-     * Deletes an environment and all its related data.
+     * Deletes an environment and all its related data.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.
      * @summary Delete Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -272,12 +272,12 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       };
     },
     /**
-     * Get the result of a copy environment task.
+     * Get the result of a copy environment task.  Poll it through the environment the copy was started from. A copy still waiting for a worker is `processing`.
      * @summary Get Copy Environment Task Result
      * @param {string} taskId The unique id of the task.
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait.
+     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -496,14 +496,14 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
      * @summary Test Jwks By Url
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [url] URL of JWKs to test
+     * @param {string | null} [url] URL of JWKs to test
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     testJwksByUrl: async (
       projId: string,
       envId: string,
-      url?: string,
+      url?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
@@ -548,7 +548,7 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       };
     },
     /**
-     * Updates the environment.
+     * Updates the environment.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not changed: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.  A `settings` write that changes `tenant_attributes_require_rbac_assignment` is refused with 422 `CONDITION_SET_OVER_DEPTH`, and nothing is stored, when it would make a policy statement too deep for Edge PDP.
      * @summary Update Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -617,7 +617,7 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
   const localVarAxiosParamCreator = EnvironmentsApiAxiosParamCreator(configuration);
   return {
     /**
-     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy is refused with 403 when it would change or delete an object the guard protects, and with 503 when the guard\'s decision point cannot be reached.  Copying environments across projects or organizations is not allowed.
      * @summary Copy Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -649,12 +649,12 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy task fails with 403 when it would change or delete an object the guard protects (the error is in the task\'s result), and the request itself answers 503, enqueueing nothing, when the guard\'s decision point cannot be reached.  Poll the task\'s result through this same environment.  Copying environments across projects or organizations is not allowed.
      * @summary Copy Environment Async
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {EnvironmentCopy} environmentCopy
-     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait.
+     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -717,7 +717,7 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Deletes an environment and all its related data.
+     * Deletes an environment and all its related data.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.
      * @summary Delete Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -747,12 +747,12 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Get the result of a copy environment task.
+     * Get the result of a copy environment task.  Poll it through the environment the copy was started from. A copy still waiting for a worker is `processing`.
      * @summary Get Copy Environment Task Result
      * @param {string} taskId The unique id of the task.
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait.
+     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -888,16 +888,18 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
      * @summary Test Jwks By Url
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [url] URL of JWKs to test
+     * @param {string | null} [url] URL of JWKs to test
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async testJwksByUrl(
       projId: string,
       envId: string,
-      url?: string,
+      url?: string | null,
       options?: RawAxiosRequestConfig,
-    ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<object>> {
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<{ [key: string]: any | null }>
+    > {
       const localVarAxiosArgs = await localVarAxiosParamCreator.testJwksByUrl(
         projId,
         envId,
@@ -916,7 +918,7 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Updates the environment.
+     * Updates the environment.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not changed: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.  A `settings` write that changes `tenant_attributes_require_rbac_assignment` is refused with 422 `CONDITION_SET_OVER_DEPTH`, and nothing is stored, when it would make a policy statement too deep for Edge PDP.
      * @summary Update Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -962,7 +964,7 @@ export const EnvironmentsApiFactory = function (
   const localVarFp = EnvironmentsApiFp(configuration);
   return {
     /**
-     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy is refused with 403 when it would change or delete an object the guard protects, and with 503 when the guard\'s decision point cannot be reached.  Copying environments across projects or organizations is not allowed.
      * @summary Copy Environment
      * @param {EnvironmentsApiCopyEnvironmentRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -982,7 +984,7 @@ export const EnvironmentsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy task fails with 403 when it would change or delete an object the guard protects (the error is in the task\'s result), and the request itself answers 503, enqueueing nothing, when the guard\'s decision point cannot be reached.  Poll the task\'s result through this same environment.  Copying environments across projects or organizations is not allowed.
      * @summary Copy Environment Async
      * @param {EnvironmentsApiCopyEnvironmentAsyncRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1018,7 +1020,7 @@ export const EnvironmentsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Deletes an environment and all its related data.
+     * Deletes an environment and all its related data.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.
      * @summary Delete Environment
      * @param {EnvironmentsApiDeleteEnvironmentRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1033,7 +1035,7 @@ export const EnvironmentsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Get the result of a copy environment task.
+     * Get the result of a copy environment task.  Poll it through the environment the copy was started from. A copy still waiting for a worker is `processing`.
      * @summary Get Copy Environment Task Result
      * @param {EnvironmentsApiGetCopyEnvironmentAsyncResultRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1113,7 +1115,7 @@ export const EnvironmentsApiFactory = function (
     testJwksByUrl(
       requestParameters: EnvironmentsApiTestJwksByUrlRequest,
       options?: RawAxiosRequestConfig,
-    ): AxiosPromise<object> {
+    ): AxiosPromise<{ [key: string]: any | null }> {
       return localVarFp
         .testJwksByUrl(
           requestParameters.projId,
@@ -1124,7 +1126,7 @@ export const EnvironmentsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Updates the environment.
+     * Updates the environment.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not changed: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.  A `settings` write that changes `tenant_attributes_require_rbac_assignment` is refused with 422 `CONDITION_SET_OVER_DEPTH`, and nothing is stored, when it would make a policy statement too deep for Edge PDP.
      * @summary Update Environment
      * @param {EnvironmentsApiUpdateEnvironmentRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1180,7 +1182,7 @@ export interface EnvironmentsApiCopyEnvironmentAsyncRequest {
   readonly environmentCopy: EnvironmentCopy;
 
   /**
-   * Time in seconds to wait for the task to complete. Default is 0, means no wait.
+   * Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
    */
   readonly wait?: number;
 }
@@ -1232,7 +1234,7 @@ export interface EnvironmentsApiGetCopyEnvironmentAsyncResultRequest {
   readonly envId: string;
 
   /**
-   * Time in seconds to wait for the task to complete. Default is 0, means no wait.
+   * Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
    */
   readonly wait?: number;
 }
@@ -1304,7 +1306,7 @@ export interface EnvironmentsApiTestJwksByUrlRequest {
   /**
    * URL of JWKs to test
    */
-  readonly url?: string;
+  readonly url?: string | null;
 }
 
 /**
@@ -1329,7 +1331,7 @@ export interface EnvironmentsApiUpdateEnvironmentRequest {
  */
 export class EnvironmentsApi extends BaseAPI {
   /**
-   * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+   * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy is refused with 403 when it would change or delete an object the guard protects, and with 503 when the guard\'s decision point cannot be reached.  Copying environments across projects or organizations is not allowed.
    * @summary Copy Environment
    * @param {EnvironmentsApiCopyEnvironmentRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -1350,7 +1352,7 @@ export class EnvironmentsApi extends BaseAPI {
   }
 
   /**
-   * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+   * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy task fails with 403 when it would change or delete an object the guard protects (the error is in the task\'s result), and the request itself answers 503, enqueueing nothing, when the guard\'s decision point cannot be reached.  Poll the task\'s result through this same environment.  Copying environments across projects or organizations is not allowed.
    * @summary Copy Environment Async
    * @param {EnvironmentsApiCopyEnvironmentAsyncRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -1388,7 +1390,7 @@ export class EnvironmentsApi extends BaseAPI {
   }
 
   /**
-   * Deletes an environment and all its related data.
+   * Deletes an environment and all its related data.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.
    * @summary Delete Environment
    * @param {EnvironmentsApiDeleteEnvironmentRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -1404,7 +1406,7 @@ export class EnvironmentsApi extends BaseAPI {
   }
 
   /**
-   * Get the result of a copy environment task.
+   * Get the result of a copy environment task.  Poll it through the environment the copy was started from. A copy still waiting for a worker is `processing`.
    * @summary Get Copy Environment Task Result
    * @param {EnvironmentsApiGetCopyEnvironmentAsyncResultRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -1500,7 +1502,7 @@ export class EnvironmentsApi extends BaseAPI {
   }
 
   /**
-   * Updates the environment.
+   * Updates the environment.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not changed: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.  A `settings` write that changes `tenant_attributes_require_rbac_assignment` is refused with 422 `CONDITION_SET_OVER_DEPTH`, and nothing is stored, when it would make a policy statement too deep for Edge PDP.
    * @summary Update Environment
    * @param {EnvironmentsApiUpdateEnvironmentRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

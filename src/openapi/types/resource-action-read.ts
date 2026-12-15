@@ -18,14 +18,14 @@ export interface ResourceActionRead {
   /**
    * An optional longer description of what this action respresents in your system
    */
-  description?: string;
+  description?: string | null;
   /**
    * optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action. This metadata can be used to filter actions using query parameters with attr_ prefix
    */
-  attributes?: object;
-  v1compat_path?: string;
-  v1compat_is_built_in?: boolean;
-  v1compat_name?: string;
+  attributes?: { [key: string]: any } | null;
+  v1compat_path?: string | null;
+  v1compat_is_built_in?: boolean | null;
+  v1compat_name?: string | null;
   /**
    * A URL-friendly name of the action (i.e: slug). You will be able to query later using this key instead of the id (UUID) of the action.
    */

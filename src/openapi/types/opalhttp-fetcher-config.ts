@@ -20,8 +20,8 @@ export interface OPALHttpFetcherConfig {
   /**
    * indicates to OPAL client that it should use a custom FetcherProvider to fetch the data
    */
-  fetcher?: string;
-  headers?: { [key: string]: string };
+  fetcher?: string | null;
+  headers?: { [key: string]: string } | null;
   is_json?: boolean;
   process_data?: boolean;
   method?: HttpMethods;

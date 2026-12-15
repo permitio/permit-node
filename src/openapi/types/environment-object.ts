@@ -13,4 +13,4 @@
 // May contain unused imports in some cases
 import type { EnvironmentObj } from './environment-obj';
 
-export type EnvironmentObject = EnvironmentObj | object;
+export type EnvironmentObject = EnvironmentObj | { [key: string]: any };

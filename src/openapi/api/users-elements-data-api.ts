@@ -48,7 +48,7 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {ElementsUserRoleCreate} elementsUserRoleCreate
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -58,7 +58,7 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
       projId: string,
       envId: string,
       elementsUserRoleCreate: ElementsUserRoleCreate,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'elementsConfigId' is not null or undefined
@@ -131,7 +131,7 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {ElementsUserCreate} elementsUserCreate
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -140,7 +140,7 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
       projId: string,
       envId: string,
       elementsUserCreate: ElementsUserCreate,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'elementsConfigId' is not null or undefined
@@ -199,13 +199,13 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
       };
     },
     /**
-     *
+     * Removes a user from the element\'s scope.  In a tenant element, the user leaves the caller\'s tenant with everything they hold in it: their membership, their tenant-level roles and their roles on the tenant\'s resource instances (404 if they are not a member). In a ReBAC element, only their roles on the `resource_instance_id` instance are removed (400 if no instance is named, 404 if they hold no role on it), and their membership in the tenant goes with their last role in it.  Every role about to be removed is rated with this element\'s levels first: 403 when the element hides one, or when a LEVEL_2 caller would remove a LEVEL_1 role. A role this element does not configure stays removable.  The user is then deleted from the environment if they hold no role or membership in any tenant.
      * @summary Delete user
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -214,7 +214,7 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
       envId: string,
       elementsConfigId: string,
       userId: string,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
@@ -274,10 +274,10 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the email field
+     * @param {string | null} [search] Text search for the email field
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -285,10 +285,10 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
       elementsConfigId: string,
       projId: string,
       envId: string,
-      search?: string,
+      search?: string | null,
       page?: number,
       perPage?: number,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'elementsConfigId' is not null or undefined
@@ -356,10 +356,10 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the email field
+     * @param {string | null} [search] Text search for the email field
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -367,10 +367,10 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
       elementsConfigId: string,
       projId: string,
       envId: string,
-      search?: string,
+      search?: string | null,
       page?: number,
       perPage?: number,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'elementsConfigId' is not null or undefined
@@ -433,14 +433,14 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
       };
     },
     /**
-     * Unassigns the role from the user within the tenant.  The tenant defines the scope of the assignment. In other words, the role is effective only within the tenant.  If the role is not actually assigned, will return 404.
+     * Unassigns the role from the user within the tenant.  The tenant defines the scope of the assignment. In other words, the role is effective only within the tenant.  If the role is not actually assigned, will return 404. The role is resolved and gated by ``resolve_role_for_elements_grant``, like a grant: a HIDDEN or UNCONFIGURED role, or a key that does not resolve on the element\'s resource, is refused with the same bare 403.
      * @summary Unassign role from user
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {ElementsUserRoleRemove} elementsUserRoleRemove
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -450,7 +450,7 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
       projId: string,
       envId: string,
       elementsUserRoleRemove: ElementsUserRoleRemove,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'elementsConfigId' is not null or undefined
@@ -522,11 +522,11 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the email field
-     * @param {UserInviteStatus} [status] Status of the user invite
+     * @param {string | null} [search] Text search for the email field
+     * @param {UserInviteStatus | null} [status] Status of the user invite
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -534,11 +534,11 @@ export const UsersElementsDataApiAxiosParamCreator = function (configuration?: C
       elementsConfigId: string,
       projId: string,
       envId: string,
-      search?: string,
-      status?: UserInviteStatus,
+      search?: string | null,
+      status?: UserInviteStatus | null,
       page?: number,
       perPage?: number,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'elementsConfigId' is not null or undefined
@@ -680,7 +680,7 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {ElementsUserRoleCreate} elementsUserRoleCreate
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -690,7 +690,7 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
       projId: string,
       envId: string,
       elementsUserRoleCreate: ElementsUserRoleCreate,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<RoleAssignmentRead>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.elementsAssignRoleToUser(
@@ -722,7 +722,7 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {ElementsUserCreate} elementsUserCreate
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -731,7 +731,7 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
       projId: string,
       envId: string,
       elementsUserCreate: ElementsUserCreate,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (
@@ -761,13 +761,13 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     *
+     * Removes a user from the element\'s scope.  In a tenant element, the user leaves the caller\'s tenant with everything they hold in it: their membership, their tenant-level roles and their roles on the tenant\'s resource instances (404 if they are not a member). In a ReBAC element, only their roles on the `resource_instance_id` instance are removed (400 if no instance is named, 404 if they hold no role on it), and their membership in the tenant goes with their last role in it.  Every role about to be removed is rated with this element\'s levels first: 403 when the element hides one, or when a LEVEL_2 caller would remove a LEVEL_1 role. A role this element does not configure stays removable.  The user is then deleted from the environment if they hold no role or membership in any tenant.
      * @summary Delete user
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -776,7 +776,7 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
       envId: string,
       elementsConfigId: string,
       userId: string,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.elementsDeleteUser(
@@ -806,10 +806,10 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the email field
+     * @param {string | null} [search] Text search for the email field
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -817,10 +817,10 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
       elementsConfigId: string,
       projId: string,
       envId: string,
-      search?: string,
+      search?: string | null,
       page?: number,
       perPage?: number,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<ElementsRoleRead>>
@@ -853,10 +853,10 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the email field
+     * @param {string | null} [search] Text search for the email field
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -864,10 +864,10 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
       elementsConfigId: string,
       projId: string,
       envId: string,
-      search?: string,
+      search?: string | null,
       page?: number,
       perPage?: number,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (axios?: AxiosInstance, basePath?: string) => AxiosPromise<PaginatedResultUserRead>
@@ -895,14 +895,14 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Unassigns the role from the user within the tenant.  The tenant defines the scope of the assignment. In other words, the role is effective only within the tenant.  If the role is not actually assigned, will return 404.
+     * Unassigns the role from the user within the tenant.  The tenant defines the scope of the assignment. In other words, the role is effective only within the tenant.  If the role is not actually assigned, will return 404. The role is resolved and gated by ``resolve_role_for_elements_grant``, like a grant: a HIDDEN or UNCONFIGURED role, or a key that does not resolve on the element\'s resource, is refused with the same bare 403.
      * @summary Unassign role from user
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {ElementsUserRoleRemove} elementsUserRoleRemove
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -912,7 +912,7 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
       projId: string,
       envId: string,
       elementsUserRoleRemove: ElementsUserRoleRemove,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.elementsUnassignRoleFromUser(
@@ -943,11 +943,11 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the email field
-     * @param {UserInviteStatus} [status] Status of the user invite
+     * @param {string | null} [search] Text search for the email field
+     * @param {UserInviteStatus | null} [status] Status of the user invite
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -955,11 +955,11 @@ export const UsersElementsDataApiFp = function (configuration?: Configuration) {
       elementsConfigId: string,
       projId: string,
       envId: string,
-      search?: string,
-      status?: UserInviteStatus,
+      search?: string | null,
+      status?: UserInviteStatus | null,
       page?: number,
       perPage?: number,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (
@@ -1083,7 +1083,7 @@ export const UsersElementsDataApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     *
+     * Removes a user from the element\'s scope.  In a tenant element, the user leaves the caller\'s tenant with everything they hold in it: their membership, their tenant-level roles and their roles on the tenant\'s resource instances (404 if they are not a member). In a ReBAC element, only their roles on the `resource_instance_id` instance are removed (400 if no instance is named, 404 if they hold no role on it), and their membership in the tenant goes with their last role in it.  Every role about to be removed is rated with this element\'s levels first: 403 when the element hides one, or when a LEVEL_2 caller would remove a LEVEL_1 role. A role this element does not configure stays removable.  The user is then deleted from the environment if they hold no role or membership in any tenant.
      * @summary Delete user
      * @param {UsersElementsDataApiElementsDeleteUserRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1153,7 +1153,7 @@ export const UsersElementsDataApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Unassigns the role from the user within the tenant.  The tenant defines the scope of the assignment. In other words, the role is effective only within the tenant.  If the role is not actually assigned, will return 404.
+     * Unassigns the role from the user within the tenant.  The tenant defines the scope of the assignment. In other words, the role is effective only within the tenant.  If the role is not actually assigned, will return 404. The role is resolved and gated by ``resolve_role_for_elements_grant``, like a grant: a HIDDEN or UNCONFIGURED role, or a key that does not resolve on the element\'s resource, is refused with the same bare 403.
      * @summary Unassign role from user
      * @param {UsersElementsDataApiElementsUnassignRoleFromUserRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1252,7 +1252,7 @@ export interface UsersElementsDataApiElementsAssignRoleToUserRequest {
   /**
    * For ReBAC Elements, the resource instance ID or key to work on
    */
-  readonly resourceInstanceId?: string;
+  readonly resourceInstanceId?: string | null;
 }
 
 /**
@@ -1279,7 +1279,7 @@ export interface UsersElementsDataApiElementsCreateUserRequest {
   /**
    * For ReBAC Elements, the resource instance ID or key to work on
    */
-  readonly resourceInstanceId?: string;
+  readonly resourceInstanceId?: string | null;
 }
 
 /**
@@ -1309,7 +1309,7 @@ export interface UsersElementsDataApiElementsDeleteUserRequest {
   /**
    * For ReBAC Elements, the resource instance ID or key to work on
    */
-  readonly resourceInstanceId?: string;
+  readonly resourceInstanceId?: string | null;
 }
 
 /**
@@ -1334,7 +1334,7 @@ export interface UsersElementsDataApiElementsListRolesRequest {
   /**
    * Text search for the email field
    */
-  readonly search?: string;
+  readonly search?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.
@@ -1349,7 +1349,7 @@ export interface UsersElementsDataApiElementsListRolesRequest {
   /**
    * For ReBAC Elements, the resource instance ID or key to work on
    */
-  readonly resourceInstanceId?: string;
+  readonly resourceInstanceId?: string | null;
 }
 
 /**
@@ -1374,7 +1374,7 @@ export interface UsersElementsDataApiElementsListUsersRequest {
   /**
    * Text search for the email field
    */
-  readonly search?: string;
+  readonly search?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.
@@ -1389,7 +1389,7 @@ export interface UsersElementsDataApiElementsListUsersRequest {
   /**
    * For ReBAC Elements, the resource instance ID or key to work on
    */
-  readonly resourceInstanceId?: string;
+  readonly resourceInstanceId?: string | null;
 }
 
 /**
@@ -1421,7 +1421,7 @@ export interface UsersElementsDataApiElementsUnassignRoleFromUserRequest {
   /**
    * For ReBAC Elements, the resource instance ID or key to work on
    */
-  readonly resourceInstanceId?: string;
+  readonly resourceInstanceId?: string | null;
 }
 
 /**
@@ -1446,12 +1446,12 @@ export interface UsersElementsDataApiListElementsUserInvitesRequest {
   /**
    * Text search for the email field
    */
-  readonly search?: string;
+  readonly search?: string | null;
 
   /**
    * Status of the user invite
    */
-  readonly status?: UserInviteStatus;
+  readonly status?: UserInviteStatus | null;
 
   /**
    * Page number of the results to fetch, starting at 1.
@@ -1466,7 +1466,7 @@ export interface UsersElementsDataApiListElementsUserInvitesRequest {
   /**
    * For ReBAC Elements, the resource instance ID or key to work on
    */
-  readonly resourceInstanceId?: string;
+  readonly resourceInstanceId?: string | null;
 }
 
 /**
@@ -1541,7 +1541,7 @@ export class UsersElementsDataApi extends BaseAPI {
   }
 
   /**
-   *
+   * Removes a user from the element\'s scope.  In a tenant element, the user leaves the caller\'s tenant with everything they hold in it: their membership, their tenant-level roles and their roles on the tenant\'s resource instances (404 if they are not a member). In a ReBAC element, only their roles on the `resource_instance_id` instance are removed (400 if no instance is named, 404 if they hold no role on it), and their membership in the tenant goes with their last role in it.  Every role about to be removed is rated with this element\'s levels first: 403 when the element hides one, or when a LEVEL_2 caller would remove a LEVEL_1 role. A role this element does not configure stays removable.  The user is then deleted from the environment if they hold no role or membership in any tenant.
    * @summary Delete user
    * @param {UsersElementsDataApiElementsDeleteUserRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -1614,7 +1614,7 @@ export class UsersElementsDataApi extends BaseAPI {
   }
 
   /**
-   * Unassigns the role from the user within the tenant.  The tenant defines the scope of the assignment. In other words, the role is effective only within the tenant.  If the role is not actually assigned, will return 404.
+   * Unassigns the role from the user within the tenant.  The tenant defines the scope of the assignment. In other words, the role is effective only within the tenant.  If the role is not actually assigned, will return 404. The role is resolved and gated by ``resolve_role_for_elements_grant``, like a grant: a HIDDEN or UNCONFIGURED role, or a key that does not resolve on the element\'s resource, is refused with the same bare 403.
    * @summary Unassign role from user
    * @param {UsersElementsDataApiElementsUnassignRoleFromUserRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

@@ -18,12 +18,12 @@ export interface ResourceActionUpdate {
   /**
    * An optional longer description of what this action respresents in your system
    */
-  description?: string;
+  description?: string | null;
   /**
    * optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action. This metadata can be used to filter actions using query parameters with attr_ prefix
    */
-  attributes?: object;
-  v1compat_path?: string;
-  v1compat_is_built_in?: boolean;
-  v1compat_name?: string;
+  attributes?: { [key: string]: any } | null;
+  v1compat_path?: string | null;
+  v1compat_is_built_in?: boolean | null;
+  v1compat_name?: string | null;
 }

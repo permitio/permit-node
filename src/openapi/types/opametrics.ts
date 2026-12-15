@@ -11,6 +11,8 @@
  */
 
 export interface OPAMetrics {
+  [key: string]: any;
+
   timer_rego_input_parse_ns?: number | null;
   timer_rego_query_parse_ns?: number | null;
   timer_rego_query_compile_ns?: number | null;

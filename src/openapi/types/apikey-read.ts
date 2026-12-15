@@ -27,8 +27,8 @@ export interface APIKeyRead {
   organization_id: string;
   project_id?: string | null;
   environment_id?: string | null;
-  object_type?: MemberAccessObj | null;
-  access_level?: MemberAccessLevel | null;
+  object_type?: MemberAccessObj;
+  access_level?: MemberAccessLevel;
   owner_type: APIKeyOwnerType;
   name?: string | null;
   id: string;

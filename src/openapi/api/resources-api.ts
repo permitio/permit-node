@@ -215,7 +215,7 @@ export const ResourcesApiAxiosParamCreator = function (configuration?: Configura
      * @param {boolean} [includeTotalCount] Include total count in response
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [search] Text search for the object name or key
+     * @param {string | null} [search] Text search for the object name or key
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -226,7 +226,7 @@ export const ResourcesApiAxiosParamCreator = function (configuration?: Configura
       includeTotalCount?: boolean,
       page?: number,
       perPage?: number,
-      search?: string,
+      search?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
@@ -530,7 +530,7 @@ export const ResourcesApiFp = function (configuration?: Configuration) {
      * @param {boolean} [includeTotalCount] Include total count in response
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [search] Text search for the object name or key
+     * @param {string | null} [search] Text search for the object name or key
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -541,7 +541,7 @@ export const ResourcesApiFp = function (configuration?: Configuration) {
       includeTotalCount?: boolean,
       page?: number,
       perPage?: number,
-      search?: string,
+      search?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (
@@ -876,7 +876,7 @@ export interface ResourcesApiListResourcesRequest {
   /**
    * Text search for the object name or key
    */
-  readonly search?: string;
+  readonly search?: string | null;
 }
 
 /**

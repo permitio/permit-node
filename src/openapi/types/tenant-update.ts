@@ -18,9 +18,9 @@ export interface TenantUpdate {
   /**
    * an optional longer description of the tenant
    */
-  description?: string;
+  description?: string | null;
   /**
    * Arbitraty tenant attributes that will be used to enforce attribute-based access control policies.
    */
-  attributes?: object;
+  attributes?: { [key: string]: any } | null;
 }

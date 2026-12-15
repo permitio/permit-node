@@ -22,10 +22,10 @@ export interface ResourceActionGroupCreate {
   /**
    * An optional longer description of what this action group represents in your system
    */
-  description?: string;
+  description?: string | null;
   /**
    * optional dictionary of key-value pairs that can be used to store arbitrary metadata about this action group. This metadata can be used to filter action groups using query parameters with attr_ prefix
    */
-  attributes?: object;
+  attributes?: { [key: string]: any } | null;
   actions?: Array<string>;
 }

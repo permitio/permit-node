@@ -10,10 +10,6 @@
  * Do not edit the class manually.
  */
 
-/**
- * An enumeration.
- */
-
 export const EmailTemplateType = {
   ApprovalFlows: 'approval_flows',
   UserManagement: 'user_management',

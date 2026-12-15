@@ -24,7 +24,7 @@ export interface GroupAddRole {
    */
   resource_instance: string;
   /**
-   * The tenant key or id that the role belongs to.
+   * The group\'s tenant, by key or id. Not used: assigning or removing the role always acts in the group\'s own tenant, whatever this field says.
    */
   tenant: string;
 }

@@ -94,14 +94,14 @@ export const AuditLogsApiAxiosParamCreator = function (configuration?: Configura
      * @summary List Audit Logs
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [pdpId] Filter by pdp config id
-     * @param {Array<string>} [users] List of user keys or emails to filter by
-     * @param {boolean} [decision] Filter by decision result
-     * @param {Array<string>} [resources] Filter by resources
-     * @param {string} [tenant] Filter by tenant
-     * @param {string} [action] Filter by action
-     * @param {number} [timestampFrom] Filter by timestamp from
-     * @param {number} [timestampTo] Filter by timestamp to
+     * @param {string | null} [pdpId] Filter by pdp config id
+     * @param {Array<string> | null} [users] List of user keys or emails to filter by
+     * @param {boolean | null} [decision] Filter by decision result
+     * @param {Array<string> | null} [resources] Filter by resources
+     * @param {string | null} [tenant] Filter by tenant
+     * @param {string | null} [action] Filter by action
+     * @param {number | null} [timestampFrom] Filter by timestamp from
+     * @param {number | null} [timestampTo] Filter by timestamp to
      * @param {AuditLogSortKey} [sortBy] Sort by column
      * @param {AuditLogQueryType} [query] Filter by the type of query that generated the audit log.&lt;br /&gt;\&#39;check\&#39; - permit/root, permit/check, permit/bulk&lt;br /&gt;\&#39;get_user_permissions\&#39; - permit/user_permissions&lt;br /&gt;\&#39;get_authorized_users\&#39; - permit/authorized_users, permit/authorized_users_new&lt;br /&gt;\&#39;none\&#39; - All queries
      * @param {number} [page] Page number of the results to fetch, starting at 1.
@@ -112,14 +112,14 @@ export const AuditLogsApiAxiosParamCreator = function (configuration?: Configura
     listAuditLogs: async (
       projId: string,
       envId: string,
-      pdpId?: string,
-      users?: Array<string>,
-      decision?: boolean,
-      resources?: Array<string>,
-      tenant?: string,
-      action?: string,
-      timestampFrom?: number,
-      timestampTo?: number,
+      pdpId?: string | null,
+      users?: Array<string> | null,
+      decision?: boolean | null,
+      resources?: Array<string> | null,
+      tenant?: string | null,
+      action?: string | null,
+      timestampFrom?: number | null,
+      timestampTo?: number | null,
       sortBy?: AuditLogSortKey,
       query?: AuditLogQueryType,
       page?: number,
@@ -257,14 +257,14 @@ export const AuditLogsApiFp = function (configuration?: Configuration) {
      * @summary List Audit Logs
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [pdpId] Filter by pdp config id
-     * @param {Array<string>} [users] List of user keys or emails to filter by
-     * @param {boolean} [decision] Filter by decision result
-     * @param {Array<string>} [resources] Filter by resources
-     * @param {string} [tenant] Filter by tenant
-     * @param {string} [action] Filter by action
-     * @param {number} [timestampFrom] Filter by timestamp from
-     * @param {number} [timestampTo] Filter by timestamp to
+     * @param {string | null} [pdpId] Filter by pdp config id
+     * @param {Array<string> | null} [users] List of user keys or emails to filter by
+     * @param {boolean | null} [decision] Filter by decision result
+     * @param {Array<string> | null} [resources] Filter by resources
+     * @param {string | null} [tenant] Filter by tenant
+     * @param {string | null} [action] Filter by action
+     * @param {number | null} [timestampFrom] Filter by timestamp from
+     * @param {number | null} [timestampTo] Filter by timestamp to
      * @param {AuditLogSortKey} [sortBy] Sort by column
      * @param {AuditLogQueryType} [query] Filter by the type of query that generated the audit log.&lt;br /&gt;\&#39;check\&#39; - permit/root, permit/check, permit/bulk&lt;br /&gt;\&#39;get_user_permissions\&#39; - permit/user_permissions&lt;br /&gt;\&#39;get_authorized_users\&#39; - permit/authorized_users, permit/authorized_users_new&lt;br /&gt;\&#39;none\&#39; - All queries
      * @param {number} [page] Page number of the results to fetch, starting at 1.
@@ -275,14 +275,14 @@ export const AuditLogsApiFp = function (configuration?: Configuration) {
     async listAuditLogs(
       projId: string,
       envId: string,
-      pdpId?: string,
-      users?: Array<string>,
-      decision?: boolean,
-      resources?: Array<string>,
-      tenant?: string,
-      action?: string,
-      timestampFrom?: number,
-      timestampTo?: number,
+      pdpId?: string | null,
+      users?: Array<string> | null,
+      decision?: boolean | null,
+      resources?: Array<string> | null,
+      tenant?: string | null,
+      action?: string | null,
+      timestampFrom?: number | null,
+      timestampTo?: number | null,
       sortBy?: AuditLogSortKey,
       query?: AuditLogQueryType,
       page?: number,
@@ -426,42 +426,42 @@ export interface AuditLogsApiListAuditLogsRequest {
   /**
    * Filter by pdp config id
    */
-  readonly pdpId?: string;
+  readonly pdpId?: string | null;
 
   /**
    * List of user keys or emails to filter by
    */
-  readonly users?: Array<string>;
+  readonly users?: Array<string> | null;
 
   /**
    * Filter by decision result
    */
-  readonly decision?: boolean;
+  readonly decision?: boolean | null;
 
   /**
    * Filter by resources
    */
-  readonly resources?: Array<string>;
+  readonly resources?: Array<string> | null;
 
   /**
    * Filter by tenant
    */
-  readonly tenant?: string;
+  readonly tenant?: string | null;
 
   /**
    * Filter by action
    */
-  readonly action?: string;
+  readonly action?: string | null;
 
   /**
    * Filter by timestamp from
    */
-  readonly timestampFrom?: number;
+  readonly timestampFrom?: number | null;
 
   /**
    * Filter by timestamp to
    */
-  readonly timestampTo?: number;
+  readonly timestampTo?: number | null;
 
   /**
    * Sort by column

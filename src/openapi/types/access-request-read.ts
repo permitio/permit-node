@@ -25,7 +25,7 @@ export interface AccessRequestRead {
   /**
    * Optional business justification provided by the user requesting access
    */
-  reason?: string;
+  reason?: string | null;
   /**
    * Unique id of the access request
    */
@@ -53,16 +53,16 @@ export interface AccessRequestRead {
   /**
    * optional id of the user that is requesting the access
    */
-  requesting_user_id?: string;
+  requesting_user_id?: string | null;
   /**
    * when the access request was reviewed
    */
-  reviewed_at?: string;
+  reviewed_at?: string | null;
   type?: RequestType;
   /**
    * comment provided by the reviewer_user_id
    */
-  reviewer_comment?: string;
+  reviewer_comment?: string | null;
   /**
    * current status of the access request
    */
@@ -70,5 +70,5 @@ export interface AccessRequestRead {
   /**
    * Optional id of the user who review the access request
    */
-  reviewer_user_id?: string;
+  reviewer_user_id?: string | null;
 }

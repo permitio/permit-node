@@ -13,9 +13,6 @@
 // May contain unused imports in some cases
 import type { Data } from './data';
 
-/**
- * Data source configuration - where client\'s should retrieve data from and how they should store it
- */
 export interface DataSourceEntryWithPollingInterval {
   /**
    * Url source to query for data
@@ -24,7 +21,7 @@ export interface DataSourceEntryWithPollingInterval {
   /**
    * Suggested fetcher configuration (e.g. auth or method) to fetch data with
    */
-  config?: object;
+  config?: { [key: string]: any } | null;
   /**
    * topics the data applies to
    */
@@ -37,9 +34,9 @@ export interface DataSourceEntryWithPollingInterval {
    * Method used to write into OPA - PUT/PATCH, when using the PATCH method the data field should conform to the JSON patch schema defined in RFC 6902(https://datatracker.ietf.org/doc/html/rfc6902#section-3)
    */
   save_method?: string;
-  data?: Data;
+  data?: Data | null;
   /**
    * Polling interval to refresh data from data source
    */
-  periodic_update_interval?: number;
+  periodic_update_interval?: number | null;
 }

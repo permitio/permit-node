@@ -6,5 +6,9 @@
   "excludePrivate": true,
   "excludeProtected": true,
   "disableSources": true,
-  "intentionallyNotExported": ["src/config.ts:OptionalFields"]
+  "intentionallyNotExported": [
+    "src/config.ts:OptionalFields",
+    "src/openapi/types/audience.ts:Audience",
+    "src/openapi/types/issuer.ts:Issuer"
+  ]
 }

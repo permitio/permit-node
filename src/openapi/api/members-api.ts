@@ -39,15 +39,15 @@ export const MembersApiAxiosParamCreator = function (configuration?: Configurati
      * Create an organization member if needed, and grant it permissions.  The member can be specified either by ID (for an existing member), or by email (for either an existing member or a new one).  For a new member, an invite will be sent.
      * @summary Invite new members
      * @param {OrgMemberCreate} orgMemberCreate
-     * @param {string} [inviterName]
-     * @param {string} [inviterEmail]
+     * @param {string | null} [inviterName]
+     * @param {string | null} [inviterEmail]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     createOrganizationMembers: async (
       orgMemberCreate: OrgMemberCreate,
-      inviterName?: string,
-      inviterEmail?: string,
+      inviterName?: string | null,
+      inviterEmail?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'orgMemberCreate' is not null or undefined
@@ -286,16 +286,16 @@ export const MembersApiAxiosParamCreator = function (configuration?: Configurati
     /**
      * Lists all the account members that current active account has access to, optionally filtering by project or environment. The active account/organization is determined by the API Key used or by the authenticated session id.
      * @summary List Organization Members
-     * @param {string} [projectId]
-     * @param {string} [envId]
+     * @param {string | null} [projectId]
+     * @param {string | null} [envId]
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     listOrganizationMembers: async (
-      projectId?: string,
-      envId?: string,
+      projectId?: string | null,
+      envId?: string | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -417,15 +417,15 @@ export const MembersApiFp = function (configuration?: Configuration) {
      * Create an organization member if needed, and grant it permissions.  The member can be specified either by ID (for an existing member), or by email (for either an existing member or a new one).  For a new member, an invite will be sent.
      * @summary Invite new members
      * @param {OrgMemberCreate} orgMemberCreate
-     * @param {string} [inviterName]
-     * @param {string} [inviterEmail]
+     * @param {string | null} [inviterName]
+     * @param {string | null} [inviterEmail]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async createOrganizationMembers(
       orgMemberCreate: OrgMemberCreate,
-      inviterName?: string,
-      inviterEmail?: string,
+      inviterName?: string | null,
+      inviterEmail?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrgMemberReadWithGrants>
@@ -558,16 +558,16 @@ export const MembersApiFp = function (configuration?: Configuration) {
     /**
      * Lists all the account members that current active account has access to, optionally filtering by project or environment. The active account/organization is determined by the API Key used or by the authenticated session id.
      * @summary List Organization Members
-     * @param {string} [projectId]
-     * @param {string} [envId]
+     * @param {string | null} [projectId]
+     * @param {string | null} [envId]
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async listOrganizationMembers(
-      projectId?: string,
-      envId?: string,
+      projectId?: string | null,
+      envId?: string | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -761,9 +761,9 @@ export const MembersApiFactory = function (
 export interface MembersApiCreateOrganizationMembersRequest {
   readonly orgMemberCreate: OrgMemberCreate;
 
-  readonly inviterName?: string;
+  readonly inviterName?: string | null;
 
-  readonly inviterEmail?: string;
+  readonly inviterEmail?: string | null;
 }
 
 /**
@@ -797,9 +797,9 @@ export interface MembersApiGetOrganizationMemberRequest {
  * Request parameters for listOrganizationMembers operation in MembersApi.
  */
 export interface MembersApiListOrganizationMembersRequest {
-  readonly projectId?: string;
+  readonly projectId?: string | null;
 
-  readonly envId?: string;
+  readonly envId?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.

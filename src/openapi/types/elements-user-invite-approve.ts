@@ -22,5 +22,5 @@ export interface ElementsUserInviteApprove {
   /**
    * The attributes of the user
    */
-  attributes: object;
+  attributes: { [key: string]: any } | null;
 }

@@ -28,7 +28,7 @@ export interface SMTPEmailConfigurationCreate {
    */
   username: string;
   /**
-   * The password of the SMTP provider
+   * The password of the SMTP provider. Reads return it masked as `********`; sending `********` back keeps the stored password, so `********` itself cannot be set as the password.
    */
   password: string;
   /**

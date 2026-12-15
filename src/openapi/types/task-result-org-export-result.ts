@@ -29,9 +29,9 @@ export interface TaskResultOrgExportResult {
   /**
    * The result of the task when the task finished.
    */
-  result?: OrgExportResult;
+  result?: OrgExportResult | null;
   /**
    * The error details when the task failed.
    */
-  error?: ErrorDetails;
+  error?: ErrorDetails | null;
 }

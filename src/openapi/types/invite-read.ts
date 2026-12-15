@@ -19,7 +19,7 @@ export interface InviteRead {
   /**
    * Unique id of the invite
    */
-  member_id?: string;
+  member_id?: string | null;
   /**
    * The invited member\'s email address
    */
@@ -51,5 +51,5 @@ export interface InviteRead {
   /**
    * if failed, the reason the invitation failed
    */
-  failed_reason?: string;
+  failed_reason?: string | null;
 }

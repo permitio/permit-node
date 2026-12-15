@@ -16,7 +16,7 @@ import type { ErrorCode } from './error-code';
 export interface ErrorDetails {
   id: string;
   title: string;
-  support_link?: string;
+  support_link?: string | null;
   error_code: ErrorCode;
   message?: string;
   additional_info?: any;

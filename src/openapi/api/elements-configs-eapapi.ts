@@ -218,7 +218,7 @@ export const ElementsConfigsEAPApiAxiosParamCreator = function (configuration?: 
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -226,7 +226,7 @@ export const ElementsConfigsEAPApiAxiosParamCreator = function (configuration?: 
       elementsConfigId: string,
       projId: string,
       envId: string,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'elementsConfigId' is not null or undefined
@@ -523,7 +523,7 @@ export const ElementsConfigsEAPApiFp = function (configuration?: Configuration) 
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -531,7 +531,7 @@ export const ElementsConfigsEAPApiFp = function (configuration?: Configuration) 
       elementsConfigId: string,
       projId: string,
       envId: string,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (axios?: AxiosInstance, basePath?: string) => AxiosPromise<ElementsConfigRuntimeRead>
@@ -853,7 +853,7 @@ export interface ElementsConfigsEAPApiGetElementsConfigRuntimeRequest {
   /**
    * For ReBAC Elements, the resource instance ID or key to work on
    */
-  readonly resourceInstanceId?: string;
+  readonly resourceInstanceId?: string | null;
 }
 
 /**

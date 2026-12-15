@@ -18,8 +18,8 @@ function temporaryModels() {
 
 test('accepts every current model including exact unconstrained source fields', async () => {
   await expect(assertModelShapes(types, readdirSync(types))).resolves.toEqual({
-    shapes: 32,
-    requiredness: 24,
+    shapes: 21,
+    requiredness: 8,
   });
 });
 
@@ -69,122 +69,56 @@ test('detects content drift, additions and deletions across the entire output tr
   expect(() => assertSameOutput(types, path, 'drift')).toThrow(/added or removed/);
 });
 
-test.each(['project_id', 'environment_id'])(
-  'rejects loss of nullable API-key scope %s in production declarations',
-  async (field) => {
-    const path = temporaryModels();
-    const file = join(path, 'apikey-scope-read.ts');
-    writeFileSync(
-      file,
-      readFileSync(file, 'utf8').replace(`${field}?: string | null`, `${field}?: string`),
-    );
-    await expect(assertModelShapes(path, readdirSync(path))).rejects.toThrow(
-      new RegExp(`apikey-scope-read\\.ts:${field}: expected string\\|null`),
-    );
-  },
-);
-
-test.each(['organization_id', 'project_id', 'environment_id'])(
-  'rejects changed scope %s requiredness in production declarations',
-  async (field) => {
-    const path = temporaryModels();
-    const file = join(path, 'apikey-scope-read.ts');
-    const original = readFileSync(file, 'utf8');
-    writeFileSync(
-      file,
-      field === 'organization_id'
-        ? original.replace('organization_id:', 'organization_id?:')
-        : original.replace(`${field}?:`, `${field}:`),
-    );
-    await expect(assertModelShapes(path, readdirSync(path))).rejects.toThrow(
-      new RegExp(`apikey-scope-read\\.ts:${field}: expected .* field`),
-    );
-  },
-);
-
-test.each([
-  ...[
-    'project_id',
-    'environment_id',
-    'object_type',
-    'access_level',
-    'name',
-    'secret',
-    'created_by_member',
-    'last_used_at',
-    'env',
-    'project',
-  ].map((field) => ['apikey-read.ts', field]),
-  ['paginated-result-apikey-read.ts', 'page_count'],
-])('rejects lost %s:%s readonly nullability in production declarations', async (name, field) => {
+function checkChangedModel(name, pattern, replacement) {
   const path = temporaryModels();
   const file = join(path, name);
-  writeFileSync(
-    file,
-    readFileSync(file, 'utf8').replace(new RegExp(`(${field}\\?: [^;]+) \\| null;`), '$1;'),
-  );
-  await expect(assertModelShapes(path, readdirSync(path))).rejects.toThrow(
-    new RegExp(`${name}:${field}: expected`),
-  );
-});
+  const original = readFileSync(file, 'utf8');
+  const changed = original.replace(pattern, replacement);
+  expect(changed).not.toBe(original);
+  writeFileSync(file, changed);
+  return assertModelShapes(path, readdirSync(path));
+}
+
 test.each([
-  ...['organization_id', 'owner_type', 'id', 'created_at'].map((field) => [
-    'apikey-read.ts',
-    field,
-  ]),
-  ['paginated-result-apikey-read.ts', 'data'],
-  ['paginated-result-apikey-read.ts', 'total_count'],
-])('rejects lost %s:%s readonly requiredness', async (name, field) => {
-  const path = temporaryModels();
-  const file = join(path, name);
-  writeFileSync(
-    file,
-    readFileSync(file, 'utf8').replace(new RegExp(`^(\\s*)${field}:`, 'm'), `$1${field}?:`),
-  );
-  await expect(assertModelShapes(path, readdirSync(path))).rejects.toThrow(
-    new RegExp(`${name}:${field}: expected required field`),
+  ['role-create.ts', 'extends'],
+  ['role-read.ts', 'description'],
+  ['role-read.ts', 'granted_to'],
+  ['role-assignment-detailed-read.ts', 'resource_instance'],
+  ['relationship-tuple-read.ts', 'subject_details'],
+  ['proxy-config-read.ts', 'secret'],
+  ['resource-create.ts', 'relations'],
+])('rejects lost null in %s:%s', async (name, field) => {
+  await expect(
+    checkChangedModel(name, new RegExp(`(?<=${field}\\??: [^\\n]+) \\| null;`), ';'),
+  ).rejects.toThrow(`${name}:${field}: expected`);
+});
+
+test.each([
+  ['resource-read.ts', 'roles', 'object'],
+  ['resource-create.ts', 'roles', 'object | null'],
+  ['jsonpatch-action.ts', 'value', 'null'],
+])('rejects the unadapted form of %s:%s', async (name, field, type) => {
+  await expect(
+    checkChangedModel(name, new RegExp(`${field}\\?: [^\\n]+;`), `${field}?: ${type};`),
+  ).rejects.toThrow(`${name}:${field}: expected`);
+});
+
+test.each([
+  ['role-create.ts', 'key: string', 'key?: string', 'required'],
+  ['role-create.ts', 'extends?:', 'extends:', 'optional'],
+  ['tenant-obj.ts', 'id: string', 'id?: string', 'required'],
+])('rejects changed requiredness in %s', async (name, before, after, expected) => {
+  await expect(checkChangedModel(name, before, after)).rejects.toThrow(
+    new RegExp(`${name}:\\w+: expected ${expected} field`),
   );
 });
 
-test.each(['result', 'error'])('rejects loss of nullable environment task %s', async (field) => {
-  const path = temporaryModels();
-  const file = join(path, 'task-result-environment-read.ts');
-  writeFileSync(
-    file,
-    readFileSync(file, 'utf8').replace(new RegExp(`(${field}\\?: [^;]+) \\| null;`), '$1;'),
-  );
-  await expect(assertModelShapes(path, readdirSync(path))).rejects.toThrow(
-    new RegExp(`task-result-environment-read.ts:${field}: expected`),
-  );
+test('rejects an index signature in a model whose schema does not declare one', async () => {
+  await expect(
+    checkChangedModel(
+      'role-read.ts',
+      'interface RoleRead {',
+      'interface RoleRead {\n  [key: string]: any;',
+    ),
+  ).rejects.toThrow('role-read.ts: unexpected top-level any index signature');
 });
-test.each(['task_id', 'status', 'result', 'error'])(
-  'rejects changed environment task %s requiredness',
-  async (field) => {
-    const path = temporaryModels();
-    const file = join(path, 'task-result-environment-read.ts');
-    const original = readFileSync(file, 'utf8');
-    writeFileSync(
-      file,
-      ['result', 'error'].includes(field)
-        ? original.replace(`${field}?:`, `${field}:`)
-        : original.replace(`${field}:`, `${field}?:`),
-    );
-    await expect(assertModelShapes(path, readdirSync(path))).rejects.toThrow(
-      new RegExp(`task-result-environment-read.ts:${field}: expected .* field`),
-    );
-  },
-);
-test.each(['any', 'unknown', 'object', 'EnvironmentRead'])(
-  'rejects a collapsed environment task result %s',
-  async (type) => {
-    const path = temporaryModels();
-    const file = join(path, 'task-result-environment-read.ts');
-    writeFileSync(
-      file,
-      readFileSync(file, 'utf8').replace(/result\?: [^;]+;/, `result?: ${type};`),
-    );
-    await expect(assertModelShapes(path, readdirSync(path))).rejects.toThrow(
-      /task-result-environment-read.ts:result/,
-    );
-  },
-);

@@ -271,16 +271,16 @@ export const APIKeysApiAxiosParamCreator = function (configuration?: Configurati
     /**
      * Lists all the api_keys under the active organization.
      * @summary List Api Keys
-     * @param {MemberAccessObj} [objectType]
-     * @param {string} [projId] Optional project filter by project id or key
+     * @param {MemberAccessObj | null} [objectType]
+     * @param {string | null} [projId] Optional project filter by project id or key
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     listApiKeys: async (
-      objectType?: MemberAccessObj,
-      projId?: string,
+      objectType?: MemberAccessObj | null,
+      projId?: string | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -510,16 +510,16 @@ export const APIKeysApiFp = function (configuration?: Configuration) {
     /**
      * Lists all the api_keys under the active organization.
      * @summary List Api Keys
-     * @param {MemberAccessObj} [objectType]
-     * @param {string} [projId] Optional project filter by project id or key
+     * @param {MemberAccessObj | null} [objectType]
+     * @param {string | null} [projId] Optional project filter by project id or key
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async listApiKeys(
-      objectType?: MemberAccessObj,
-      projId?: string,
+      objectType?: MemberAccessObj | null,
+      projId?: string | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -734,12 +734,12 @@ export interface APIKeysApiGetEnvironmentApiKeyRequest {
  * Request parameters for listApiKeys operation in APIKeysApi.
  */
 export interface APIKeysApiListApiKeysRequest {
-  readonly objectType?: MemberAccessObj;
+  readonly objectType?: MemberAccessObj | null;
 
   /**
    * Optional project filter by project id or key
    */
-  readonly projId?: string;
+  readonly projId?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.

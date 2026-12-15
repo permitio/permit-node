@@ -115,9 +115,8 @@ api.waitForSync(5);
 api.getByKey('user');
 // @ts-expect-error Caller-declared attributes must be objects.
 api.approve<string>('invite-id', approval);
-// @ts-expect-error Existing UserRead's captured non-null contract is unchanged.
 const existingAttributes: sdk.UserRead['attributes'] = null;
-void [page, status];
+void [page, status, existingAttributes];
 declare const results: Results;
 void results;
 `;

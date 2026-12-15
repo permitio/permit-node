@@ -34,5 +34,5 @@ export interface IdentityRead {
   /**
    * Raw user info json coming from our identity provider and matching a specific account identity
    */
-  auth0_info: object;
+  auth0_info: { [key: string]: any } | null;
 }

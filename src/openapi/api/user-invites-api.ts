@@ -290,9 +290,9 @@ export const UserInvitesApiAxiosParamCreator = function (configuration?: Configu
      * @summary List User Invites
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [role] optional role filter, will only return invited users with this role.
-     * @param {string} [tenant] optional tenant filter, will only return invited users in that tenant.
-     * @param {string} [search] optional search, will only return invited users to that email, key or name.
+     * @param {string | null} [role] optional role filter, will only return invited users with this role.
+     * @param {string | null} [tenant] optional tenant filter, will only return invited users in that tenant.
+     * @param {string | null} [search] optional search, will only return invited users to that email, key or name.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
@@ -301,9 +301,9 @@ export const UserInvitesApiAxiosParamCreator = function (configuration?: Configu
     listUserInvites: async (
       projId: string,
       envId: string,
-      role?: string,
-      tenant?: string,
-      search?: string,
+      role?: string | null,
+      tenant?: string | null,
+      search?: string | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -578,9 +578,9 @@ export const UserInvitesApiFp = function (configuration?: Configuration) {
      * @summary List User Invites
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [role] optional role filter, will only return invited users with this role.
-     * @param {string} [tenant] optional tenant filter, will only return invited users in that tenant.
-     * @param {string} [search] optional search, will only return invited users to that email, key or name.
+     * @param {string | null} [role] optional role filter, will only return invited users with this role.
+     * @param {string | null} [tenant] optional tenant filter, will only return invited users in that tenant.
+     * @param {string | null} [search] optional search, will only return invited users to that email, key or name.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
@@ -589,9 +589,9 @@ export const UserInvitesApiFp = function (configuration?: Configuration) {
     async listUserInvites(
       projId: string,
       envId: string,
-      role?: string,
-      tenant?: string,
-      search?: string,
+      role?: string | null,
+      tenant?: string | null,
+      search?: string | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -895,17 +895,17 @@ export interface UserInvitesApiListUserInvitesRequest {
   /**
    * optional role filter, will only return invited users with this role.
    */
-  readonly role?: string;
+  readonly role?: string | null;
 
   /**
    * optional tenant filter, will only return invited users in that tenant.
    */
-  readonly tenant?: string;
+  readonly tenant?: string | null;
 
   /**
    * optional search, will only return invited users to that email, key or name.
    */
-  readonly search?: string;
+  readonly search?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.

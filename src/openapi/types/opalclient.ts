@@ -22,8 +22,8 @@ export interface OPALClient {
   SERVER_WS_URL: string;
   SERVER_PUBSUB_URL: string;
   DEFAULT_DATA_SOURCES_CONFIG_URL: string;
-  SCOPE_ID?: string;
-  SHOULD_REPORT_ON_DATA_UPDATES?: boolean;
-  DEFAULT_UPDATE_CALLBACKS?: OPALUpdateCallback;
-  DEFAULT_UPDATE_CALLBACK_CONFIG?: OPALHttpFetcherConfig;
+  SCOPE_ID?: string | null;
+  SHOULD_REPORT_ON_DATA_UPDATES?: boolean | null;
+  DEFAULT_UPDATE_CALLBACKS?: OPALUpdateCallback | null;
+  DEFAULT_UPDATE_CALLBACK_CONFIG?: OPALHttpFetcherConfig | null;
 }

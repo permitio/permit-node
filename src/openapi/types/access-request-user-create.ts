@@ -21,5 +21,5 @@ export interface AccessRequestUserCreate {
   /**
    * Optional business justification provided by the user requesting access
    */
-  reason?: string;
+  reason?: string | null;
 }

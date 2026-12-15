@@ -14,19 +14,19 @@ export interface EmbeddedLoginRequestOutput {
   /**
    * If the login request failed, this field will contain the error message
    */
-  error?: string;
+  error?: string | null;
   /**
    * If the login request failed, this field will contain the error code
    */
-  error_code?: number;
+  error_code?: number | null;
   /**
    * The auth token that lets your users login into permit elements
    */
-  token?: string;
+  token?: string | null;
   /**
    * Extra data that you can pass to the login request
    */
-  extra?: string;
+  extra?: string | null;
   /**
    * The full URL to which the user should be redirected in order to complete the login process
    */
@@ -34,5 +34,5 @@ export interface EmbeddedLoginRequestOutput {
   /**
    * The bearer token that lets your users login into permit elements
    */
-  element_bearer_token?: string;
+  element_bearer_token?: string | null;
 }

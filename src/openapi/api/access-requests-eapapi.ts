@@ -1019,52 +1019,52 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
      * @summary List Access Requests
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
-     * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {RequestStatus} [status] Optional status filter, will only return access requests with this status.
-     * @param {string} [role] Optional role filter, will only return access request granted with that role.
-     * @param {string} [resource] Optional resource filter, will only return access request granted in that resource.
+     * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
+     * @param {RequestStatus | null} [status] Optional status filter, will only return access requests with this status.
+     * @param {string | null} [role] Optional role filter, will only return access request granted with that role.
+     * @param {string | null} [resource] Optional resource filter, will only return access request granted in that resource.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     listAccessRequests: async (
       tenantId: string,
       userId: string,
-      elementsConfigId: string,
       projId: string,
       envId: string,
-      status?: RequestStatus,
-      role?: string,
-      resource?: string,
+      elementsConfigId: string,
+      status?: RequestStatus | null,
+      role?: string | null,
+      resource?: string | null,
       page?: number,
       perPage?: number,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'tenantId' is not null or undefined
       assertParamExists('listAccessRequests', 'tenantId', tenantId);
       // verify required parameter 'userId' is not null or undefined
       assertParamExists('listAccessRequests', 'userId', userId);
-      // verify required parameter 'elementsConfigId' is not null or undefined
-      assertParamExists('listAccessRequests', 'elementsConfigId', elementsConfigId);
       // verify required parameter 'projId' is not null or undefined
       assertParamExists('listAccessRequests', 'projId', projId);
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('listAccessRequests', 'envId', envId);
+      // verify required parameter 'elementsConfigId' is not null or undefined
+      assertParamExists('listAccessRequests', 'elementsConfigId', elementsConfigId);
       const localVarPath =
         `/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}`
           .replace('{tenant_id}', encodePathSegment('listAccessRequests', 'tenantId', tenantId))
           .replace('{user_id}', encodePathSegment('listAccessRequests', 'userId', userId))
+          .replace('{proj_id}', encodePathSegment('listAccessRequests', 'projId', projId))
+          .replace('{env_id}', encodePathSegment('listAccessRequests', 'envId', envId))
           .replace(
             '{elements_config_id}',
             encodePathSegment('listAccessRequests', 'elementsConfigId', elementsConfigId),
-          )
-          .replace('{proj_id}', encodePathSegment('listAccessRequests', 'projId', projId))
-          .replace('{env_id}', encodePathSegment('listAccessRequests', 'envId', envId));
+          );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -1125,13 +1125,13 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {RequestStatus} [status] Optional status filter, will only return access requests with this status.
-     * @param {string} [tenant] Optional tenant filter, will only return access request granted in that tenant.
-     * @param {string} [role] Optional role filter, will only return access request granted with that role.
-     * @param {string} [resource] Optional resource filter, will only return access request granted in that resource.
+     * @param {RequestStatus | null} [status] Optional status filter, will only return access requests with this status.
+     * @param {string | null} [tenant] Optional tenant filter, will only return access request granted in that tenant.
+     * @param {string | null} [role] Optional role filter, will only return access request granted with that role.
+     * @param {string | null} [resource] Optional resource filter, will only return access request granted in that resource.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -1139,13 +1139,13 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
       elementsConfigId: string,
       projId: string,
       envId: string,
-      status?: RequestStatus,
-      tenant?: string,
-      role?: string,
-      resource?: string,
+      status?: RequestStatus | null,
+      tenant?: string | null,
+      role?: string | null,
+      resource?: string | null,
       page?: number,
       perPage?: number,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'elementsConfigId' is not null or undefined
@@ -1895,30 +1895,30 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
      * @summary List Access Requests
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
-     * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {RequestStatus} [status] Optional status filter, will only return access requests with this status.
-     * @param {string} [role] Optional role filter, will only return access request granted with that role.
-     * @param {string} [resource] Optional resource filter, will only return access request granted in that resource.
+     * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
+     * @param {RequestStatus | null} [status] Optional status filter, will only return access requests with this status.
+     * @param {string | null} [role] Optional role filter, will only return access request granted with that role.
+     * @param {string | null} [resource] Optional resource filter, will only return access request granted in that resource.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async listAccessRequests(
       tenantId: string,
       userId: string,
-      elementsConfigId: string,
       projId: string,
       envId: string,
-      status?: RequestStatus,
-      role?: string,
-      resource?: string,
+      elementsConfigId: string,
+      status?: RequestStatus | null,
+      role?: string | null,
+      resource?: string | null,
       page?: number,
       perPage?: number,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (axios?: AxiosInstance, basePath?: string) => AxiosPromise<PaginatedResultAccessRequestList>
@@ -1926,9 +1926,9 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
       const localVarAxiosArgs = await localVarAxiosParamCreator.listAccessRequests(
         tenantId,
         userId,
-        elementsConfigId,
         projId,
         envId,
+        elementsConfigId,
         status,
         role,
         resource,
@@ -1956,13 +1956,13 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {RequestStatus} [status] Optional status filter, will only return access requests with this status.
-     * @param {string} [tenant] Optional tenant filter, will only return access request granted in that tenant.
-     * @param {string} [role] Optional role filter, will only return access request granted with that role.
-     * @param {string} [resource] Optional resource filter, will only return access request granted in that resource.
+     * @param {RequestStatus | null} [status] Optional status filter, will only return access requests with this status.
+     * @param {string | null} [tenant] Optional tenant filter, will only return access request granted in that tenant.
+     * @param {string | null} [role] Optional role filter, will only return access request granted with that role.
+     * @param {string | null} [resource] Optional resource filter, will only return access request granted in that resource.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
+     * @param {string | null} [resourceInstanceId] For ReBAC Elements, the resource instance ID or key to work on
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -1970,13 +1970,13 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
       elementsConfigId: string,
       projId: string,
       envId: string,
-      status?: RequestStatus,
-      tenant?: string,
-      role?: string,
-      resource?: string,
+      status?: RequestStatus | null,
+      tenant?: string | null,
+      role?: string | null,
+      resource?: string | null,
       page?: number,
       perPage?: number,
-      resourceInstanceId?: string,
+      resourceInstanceId?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (axios?: AxiosInstance, basePath?: string) => AxiosPromise<PaginatedResultAccessRequestList>
@@ -2349,9 +2349,9 @@ export const AccessRequestsEAPApiFactory = function (
         .listAccessRequests(
           requestParameters.tenantId,
           requestParameters.userId,
-          requestParameters.elementsConfigId,
           requestParameters.projId,
           requestParameters.envId,
+          requestParameters.elementsConfigId,
           requestParameters.status,
           requestParameters.role,
           requestParameters.resource,
@@ -2765,11 +2765,6 @@ export interface AccessRequestsEAPApiListAccessRequestsRequest {
   readonly userId: string;
 
   /**
-   * Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
-   */
-  readonly elementsConfigId: string;
-
-  /**
    * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
    */
   readonly projId: string;
@@ -2780,19 +2775,24 @@ export interface AccessRequestsEAPApiListAccessRequestsRequest {
   readonly envId: string;
 
   /**
+   * Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
+   */
+  readonly elementsConfigId: string;
+
+  /**
    * Optional status filter, will only return access requests with this status.
    */
-  readonly status?: RequestStatus;
+  readonly status?: RequestStatus | null;
 
   /**
    * Optional role filter, will only return access request granted with that role.
    */
-  readonly role?: string;
+  readonly role?: string | null;
 
   /**
    * Optional resource filter, will only return access request granted in that resource.
    */
-  readonly resource?: string;
+  readonly resource?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.
@@ -2807,7 +2807,7 @@ export interface AccessRequestsEAPApiListAccessRequestsRequest {
   /**
    * For ReBAC Elements, the resource instance ID or key to work on
    */
-  readonly resourceInstanceId?: string;
+  readonly resourceInstanceId?: string | null;
 }
 
 /**
@@ -2832,22 +2832,22 @@ export interface AccessRequestsEAPApiListAccessRequestsV2ElementsProjIdEnvIdConf
   /**
    * Optional status filter, will only return access requests with this status.
    */
-  readonly status?: RequestStatus;
+  readonly status?: RequestStatus | null;
 
   /**
    * Optional tenant filter, will only return access request granted in that tenant.
    */
-  readonly tenant?: string;
+  readonly tenant?: string | null;
 
   /**
    * Optional role filter, will only return access request granted with that role.
    */
-  readonly role?: string;
+  readonly role?: string | null;
 
   /**
    * Optional resource filter, will only return access request granted in that resource.
    */
-  readonly resource?: string;
+  readonly resource?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.
@@ -2862,7 +2862,7 @@ export interface AccessRequestsEAPApiListAccessRequestsV2ElementsProjIdEnvIdConf
   /**
    * For ReBAC Elements, the resource instance ID or key to work on
    */
-  readonly resourceInstanceId?: string;
+  readonly resourceInstanceId?: string | null;
 }
 
 /**
@@ -3184,9 +3184,9 @@ export class AccessRequestsEAPApi extends BaseAPI {
       .listAccessRequests(
         requestParameters.tenantId,
         requestParameters.userId,
-        requestParameters.elementsConfigId,
         requestParameters.projId,
         requestParameters.envId,
+        requestParameters.elementsConfigId,
         requestParameters.status,
         requestParameters.role,
         requestParameters.resource,

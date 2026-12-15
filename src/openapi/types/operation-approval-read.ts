@@ -25,7 +25,7 @@ export interface OperationApprovalRead {
   /**
    * Optional business justification provided by the user requesting operation approval
    */
-  reason?: string;
+  reason?: string | null;
   /**
    * Unique id of the operation approval
    */
@@ -57,12 +57,12 @@ export interface OperationApprovalRead {
   /**
    * when the operation approval was reviewed
    */
-  reviewed_at?: string;
+  reviewed_at?: string | null;
   type?: RequestType;
   /**
    * comment provided by the reviewer_user_id
    */
-  reviewer_comment?: string;
+  reviewer_comment?: string | null;
   /**
    * current status of the operation approval
    */
@@ -70,5 +70,5 @@ export interface OperationApprovalRead {
   /**
    * Optional id of the user who review the operation approval
    */
-  reviewer_user_id?: string;
+  reviewer_user_id?: string | null;
 }

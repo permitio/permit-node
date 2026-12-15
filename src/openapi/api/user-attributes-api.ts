@@ -107,8 +107,6 @@ export const UserAttributesApiAxiosParamCreator = function (configuration?: Conf
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} [resourceId]
-     * @param {number} [page] Page number of the results to fetch, starting at 1.
-     * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -117,8 +115,6 @@ export const UserAttributesApiAxiosParamCreator = function (configuration?: Conf
       projId: string,
       envId: string,
       resourceId?: string,
-      page?: number,
-      perPage?: number,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'attributeId' is not null or undefined
@@ -151,14 +147,6 @@ export const UserAttributesApiAxiosParamCreator = function (configuration?: Conf
 
       if (resourceId !== undefined) {
         localVarQueryParameter['resource_id'] = resourceId;
-      }
-
-      if (page !== undefined) {
-        localVarQueryParameter['page'] = page;
-      }
-
-      if (perPage !== undefined) {
-        localVarQueryParameter['per_page'] = perPage;
       }
 
       localVarHeaderParameter['Accept'] = 'application/json';
@@ -434,8 +422,6 @@ export const UserAttributesApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} [resourceId]
-     * @param {number} [page] Page number of the results to fetch, starting at 1.
-     * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -444,8 +430,6 @@ export const UserAttributesApiFp = function (configuration?: Configuration) {
       projId: string,
       envId: string,
       resourceId?: string,
-      page?: number,
-      perPage?: number,
       options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.deleteUserAttribute(
@@ -453,8 +437,6 @@ export const UserAttributesApiFp = function (configuration?: Configuration) {
         projId,
         envId,
         resourceId,
-        page,
-        perPage,
         options,
       );
       const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
@@ -636,8 +618,6 @@ export const UserAttributesApiFactory = function (
           requestParameters.projId,
           requestParameters.envId,
           requestParameters.resourceId,
-          requestParameters.page,
-          requestParameters.perPage,
           options,
         )
         .then((request) => request(axios, basePath));
@@ -749,16 +729,6 @@ export interface UserAttributesApiDeleteUserAttributeRequest {
   readonly envId: string;
 
   readonly resourceId?: string;
-
-  /**
-   * Page number of the results to fetch, starting at 1.
-   */
-  readonly page?: number;
-
-  /**
-   * The number of results per page (max 100).
-   */
-  readonly perPage?: number;
 }
 
 /**
@@ -877,8 +847,6 @@ export class UserAttributesApi extends BaseAPI {
         requestParameters.projId,
         requestParameters.envId,
         requestParameters.resourceId,
-        requestParameters.page,
-        requestParameters.perPage,
         options,
       )
       .then((request) => request(this.axios, this.basePath));

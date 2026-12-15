@@ -434,9 +434,9 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
-     * @param {RequestStatus} [status] Optional status filter, will only return access requests with this status.
-     * @param {string} [resource] Optional resource filter, will only return access request granted in that resource.
-     * @param {string} [resourceInstance] Optional resource instance filter, will only return access request granted in that resource instance.
+     * @param {RequestStatus | null} [status] Optional status filter, will only return access requests with this status.
+     * @param {string | null} [resource] Optional resource filter, will only return access request granted in that resource.
+     * @param {string | null} [resourceInstance] Optional resource instance filter, will only return access request granted in that resource instance.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
@@ -446,9 +446,9 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
       projId: string,
       envId: string,
       elementsConfigId: string,
-      status?: RequestStatus,
-      resource?: string,
-      resourceInstance?: string,
+      status?: RequestStatus | null,
+      resource?: string | null,
+      resourceInstance?: string | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -831,9 +831,9 @@ export const OperationApprovalEAPApiFp = function (configuration?: Configuration
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
-     * @param {RequestStatus} [status] Optional status filter, will only return access requests with this status.
-     * @param {string} [resource] Optional resource filter, will only return access request granted in that resource.
-     * @param {string} [resourceInstance] Optional resource instance filter, will only return access request granted in that resource instance.
+     * @param {RequestStatus | null} [status] Optional status filter, will only return access requests with this status.
+     * @param {string | null} [resource] Optional resource filter, will only return access request granted in that resource.
+     * @param {string | null} [resourceInstance] Optional resource instance filter, will only return access request granted in that resource instance.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
@@ -843,9 +843,9 @@ export const OperationApprovalEAPApiFp = function (configuration?: Configuration
       projId: string,
       envId: string,
       elementsConfigId: string,
-      status?: RequestStatus,
-      resource?: string,
-      resourceInstance?: string,
+      status?: RequestStatus | null,
+      resource?: string | null,
+      resourceInstance?: string | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -1249,17 +1249,17 @@ export interface OperationApprovalEAPApiListOperationApprovalsRequest {
   /**
    * Optional status filter, will only return access requests with this status.
    */
-  readonly status?: RequestStatus;
+  readonly status?: RequestStatus | null;
 
   /**
    * Optional resource filter, will only return access request granted in that resource.
    */
-  readonly resource?: string;
+  readonly resource?: string | null;
 
   /**
    * Optional resource instance filter, will only return access request granted in that resource instance.
    */
-  readonly resourceInstance?: string;
+  readonly resourceInstance?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.

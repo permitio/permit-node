@@ -13,4 +13,4 @@
 // May contain unused imports in some cases
 import type { OrganizationObj } from './organization-obj';
 
-export type OrganizationObject = OrganizationObj | object;
+export type OrganizationObject = OrganizationObj | { [key: string]: any };

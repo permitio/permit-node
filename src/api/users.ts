@@ -34,8 +34,8 @@ export {
 
 /** A user response with an optional caller-declared attribute shape; no runtime validation. */
 export interface UserRead<Attributes extends object = object> extends GeneratedUserRead {
-  /** Attribute values retain the caller's declared shape when present. */
-  attributes?: Attributes;
+  /** Attribute values in the caller's declared shape, or null when the user has none. */
+  attributes?: Attributes | null;
 }
 
 /** The full user page with the same attribute shape on each returned user. */

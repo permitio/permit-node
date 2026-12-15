@@ -69,5 +69,5 @@ export interface ElementsConfigRead {
    * Obj with levels as keys and role ids as values
    */
   roles_to_levels: { [key: string]: Array<PermissionLevelRoleRead> };
-  webhook?: WebhookRead;
+  webhook?: WebhookRead | null;
 }

@@ -39,7 +39,7 @@ import type {
 export const TenantsApiAxiosParamCreator = function (configuration?: Configuration) {
   return {
     /**
-     * Create and add user to a tenant.
+     * Create and add user to a tenant.  Inline `role_assignments` are applied as on `POST /users`: each one in the tenant it names, which may differ from the path tenant, adding the user to that tenant too.
      * @summary Add User To Tenant
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -219,7 +219,7 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
       };
     },
     /**
-     * Deletes a user under a tenant.
+     * Removes a user from a tenant: their tenant-level roles, their roles on the tenant\'s resource instances and their membership in it. Returns 404 if the user has none of these in the tenant.  If the user then holds no role or membership in any tenant, the user is deleted from the environment.
      * @summary Delete Tenant User
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
@@ -339,8 +339,8 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the email field
-     * @param {string} [role] Match users with a specific role
+     * @param {string | null} [search] Text search for the email field
+     * @param {string | null} [role] Match users with a specific role
      * @param {boolean} [includeResourceInstanceRoles] Should add resource instance roles
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
@@ -351,8 +351,8 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
       tenantId: string,
       projId: string,
       envId: string,
-      search?: string,
-      role?: string,
+      search?: string | null,
+      role?: string | null,
       includeResourceInstanceRoles?: boolean,
       page?: number,
       perPage?: number,
@@ -423,7 +423,7 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
      * @summary List Tenants
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the tenant name or key
+     * @param {string | null} [search] Text search for the tenant name or key
      * @param {boolean} [includeTotalCount] Include total count in response
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
@@ -433,7 +433,7 @@ export const TenantsApiAxiosParamCreator = function (configuration?: Configurati
     listTenants: async (
       projId: string,
       envId: string,
-      search?: string,
+      search?: string | null,
       includeTotalCount?: boolean,
       page?: number,
       perPage?: number,
@@ -567,7 +567,7 @@ export const TenantsApiFp = function (configuration?: Configuration) {
   const localVarAxiosParamCreator = TenantsApiAxiosParamCreator(configuration);
   return {
     /**
-     * Create and add user to a tenant.
+     * Create and add user to a tenant.  Inline `role_assignments` are applied as on `POST /users`: each one in the tenant it names, which may differ from the path tenant, adding the user to that tenant too.
      * @summary Add User To Tenant
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -666,7 +666,7 @@ export const TenantsApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Deletes a user under a tenant.
+     * Removes a user from a tenant: their tenant-level roles, their roles on the tenant\'s resource instances and their membership in it. Returns 404 if the user has none of these in the tenant.  If the user then holds no role or membership in any tenant, the user is deleted from the environment.
      * @summary Delete Tenant User
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
@@ -738,8 +738,8 @@ export const TenantsApiFp = function (configuration?: Configuration) {
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the email field
-     * @param {string} [role] Match users with a specific role
+     * @param {string | null} [search] Text search for the email field
+     * @param {string | null} [role] Match users with a specific role
      * @param {boolean} [includeResourceInstanceRoles] Should add resource instance roles
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
@@ -750,8 +750,8 @@ export const TenantsApiFp = function (configuration?: Configuration) {
       tenantId: string,
       projId: string,
       envId: string,
-      search?: string,
-      role?: string,
+      search?: string | null,
+      role?: string | null,
       includeResourceInstanceRoles?: boolean,
       page?: number,
       perPage?: number,
@@ -786,7 +786,7 @@ export const TenantsApiFp = function (configuration?: Configuration) {
      * @summary List Tenants
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the tenant name or key
+     * @param {string | null} [search] Text search for the tenant name or key
      * @param {boolean} [includeTotalCount] Include total count in response
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
@@ -796,7 +796,7 @@ export const TenantsApiFp = function (configuration?: Configuration) {
     async listTenants(
       projId: string,
       envId: string,
-      search?: string,
+      search?: string | null,
       includeTotalCount?: boolean,
       page?: number,
       perPage?: number,
@@ -876,7 +876,7 @@ export const TenantsApiFactory = function (
   const localVarFp = TenantsApiFp(configuration);
   return {
     /**
-     * Create and add user to a tenant.
+     * Create and add user to a tenant.  Inline `role_assignments` are applied as on `POST /users`: each one in the tenant it names, which may differ from the path tenant, adding the user to that tenant too.
      * @summary Add User To Tenant
      * @param {TenantsApiAddUserToTenantRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -937,7 +937,7 @@ export const TenantsApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Deletes a user under a tenant.
+     * Removes a user from a tenant: their tenant-level roles, their roles on the tenant\'s resource instances and their membership in it. Returns 404 if the user has none of these in the tenant.  If the user then holds no role or membership in any tenant, the user is deleted from the environment.
      * @summary Delete Tenant User
      * @param {TenantsApiDeleteTenantUserRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -1175,12 +1175,12 @@ export interface TenantsApiListTenantUsersRequest {
   /**
    * Text search for the email field
    */
-  readonly search?: string;
+  readonly search?: string | null;
 
   /**
    * Match users with a specific role
    */
-  readonly role?: string;
+  readonly role?: string | null;
 
   /**
    * Should add resource instance roles
@@ -1215,7 +1215,7 @@ export interface TenantsApiListTenantsRequest {
   /**
    * Text search for the tenant name or key
    */
-  readonly search?: string;
+  readonly search?: string | null;
 
   /**
    * Include total count in response
@@ -1260,7 +1260,7 @@ export interface TenantsApiUpdateTenantRequest {
  */
 export class TenantsApi extends BaseAPI {
   /**
-   * Create and add user to a tenant.
+   * Create and add user to a tenant.  Inline `role_assignments` are applied as on `POST /users`: each one in the tenant it names, which may differ from the path tenant, adding the user to that tenant too.
    * @summary Add User To Tenant
    * @param {TenantsApiAddUserToTenantRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -1324,7 +1324,7 @@ export class TenantsApi extends BaseAPI {
   }
 
   /**
-   * Deletes a user under a tenant.
+   * Removes a user from a tenant: their tenant-level roles, their roles on the tenant\'s resource instances and their membership in it. Returns 404 if the user has none of these in the tenant.  If the user then holds no role or membership in any tenant, the user is deleted from the environment.
    * @summary Delete Tenant User
    * @param {TenantsApiDeleteTenantUserRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

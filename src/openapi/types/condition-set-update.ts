@@ -21,10 +21,10 @@ export interface ConditionSetUpdate {
   /**
    * an optional longer description of the set
    */
-  description?: string;
+  description?: string | null;
   /**
    * a boolean expression that consists of multiple conditions, with and/or logic.
    */
-  conditions?: object;
-  parent_id?: ParentId;
+  conditions?: { [key: string]: any };
+  parent_id?: ParentId | null;
 }

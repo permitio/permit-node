@@ -11,6 +11,6 @@
  */
 
 export interface ActivityDetailsObjectData {
-  id?: string;
-  key?: string;
+  id?: string | null;
+  key?: string | null;
 }

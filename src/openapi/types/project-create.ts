@@ -21,7 +21,7 @@ export interface ProjectCreate {
   /**
    * Optional namespace for URNs. If empty, URNs will be generated from project key.
    */
-  urn_namespace?: string;
+  urn_namespace?: string | null;
   /**
    * The name of the project
    */
@@ -29,15 +29,15 @@ export interface ProjectCreate {
   /**
    * a longer description outlining the project objectives
    */
-  description?: string;
+  description?: string | null;
   /**
    * the settings for this project
    */
-  settings?: object;
+  settings?: { [key: string]: any } | null;
   /**
    * the id of the policy repo to use for this project
    */
-  active_policy_repo_id?: string;
+  active_policy_repo_id?: string | null;
   /**
    * The initial environments to create for this project. By default, \'Development\' and \'Production\' are created, specify [] (empty list) to skip that.
    */

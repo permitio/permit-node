@@ -26,8 +26,8 @@ export type { PaginatedResultUserRead } from '#src/api/users';
 
 /** A tenant response with an optional caller-declared attribute shape; no runtime validation. */
 export interface TenantRead<Attributes extends object = object> extends GeneratedTenantRead {
-  /** Attribute values retain the caller's declared shape when present. */
-  attributes?: Attributes;
+  /** Attribute values in the caller's declared shape, or null when the tenant has none. */
+  attributes?: Attributes | null;
 }
 
 /** The full tenant page with the selected attribute shape on every returned tenant. */

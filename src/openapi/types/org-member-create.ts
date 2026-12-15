@@ -17,10 +17,10 @@ export interface OrgMemberCreate {
   /**
    * Unique id of the account member
    */
-  id?: string;
+  id?: string | null;
   /**
    * Email of the user controlling this account
    */
-  email?: string;
+  email?: string | null;
   permissions: Array<Permission>;
 }

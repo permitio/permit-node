@@ -14,7 +14,7 @@ export interface RelationBlockRead {
   /**
    * An optional longer description of what this relation represents in your system
    */
-  description?: string;
+  description?: string | null;
   /**
    * Unique id of the relation
    */
@@ -22,7 +22,7 @@ export interface RelationBlockRead {
   /**
    * a more descriptive name for the relation
    */
-  relation_name?: string;
+  relation_name?: string | null;
   /**
    * The resource key
    */

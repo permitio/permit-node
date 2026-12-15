@@ -14,5 +14,5 @@ export interface RoleAssignmentResourceInstance {
   id: string;
   key: string;
   resource: string;
-  attributes?: object;
+  attributes?: { [key: string]: any } | null;
 }

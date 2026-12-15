@@ -1,64 +1,64 @@
 {
   "provenance": {
-    "containerFactsAlias": {
-      "basis": "The pinned image mounts the same facts router at both prefixes; the compatibility mount is intentionally omitted from OpenAPI.",
-      "from": "/v2/facts/{proj_id}/{env_id}",
-      "sourceSha256": "8a5f22fd7e1e65f576716d73db9e58eb6801208c1d9f0ede89b581c7b892c5e8",
-      "to": "/facts"
-    },
     "sources": [
       {
-        "capturedAt": "2026-09-30",
-        "counts": {
-          "operations": 263,
-          "paths": 164,
-          "schemas": 333
-        },
-        "file": "openapi/permit-api.json",
         "name": "control-plane",
-        "sha256": "1a29f1c75002d214b442a678a2b9f178db83a28f5fd1032322aa26d1eb835655",
-        "url": "https://api.permit.io/v2/openapi.json"
+        "file": "openapi/permit-api.json",
+        "url": "https://api.permit.io/v2/openapi.json",
+        "capturedAt": "2026-12-15",
+        "sha256": "0d41007a1ba8a6f93642bf9ec7363e4596321013cf389096c585767913e1314d",
+        "counts": {
+          "paths": 164,
+          "operations": 263,
+          "schemas": 330
+        }
       },
       {
-        "capturedAt": "2026-09-30",
-        "counts": {
-          "operations": 34,
-          "paths": 29,
-          "schemas": 39
-        },
+        "name": "pdp-container",
         "file": "openapi/pdp/container.json",
         "image": "permitio/pdp-v2:0.9.16@sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c606e214e0bf8669a",
-        "name": "pdp-container",
-        "sha256": "863635167e13483f21ccce5b3f38d93a2f8625c4e480d5fdea306c56a461b46f"
+        "capturedAt": "2026-09-30",
+        "sha256": "863635167e13483f21ccce5b3f38d93a2f8625c4e480d5fdea306c56a461b46f",
+        "counts": {
+          "paths": 29,
+          "operations": 34,
+          "schemas": 39
+        }
       },
       {
-        "capturedAt": "2026-12-13",
-        "counts": {
-          "operations": 11,
-          "paths": 11,
-          "schemas": 37
-        },
-        "file": "openapi/pdp/cloud.json",
         "name": "pdp-cloud",
+        "file": "openapi/pdp/cloud.json",
+        "url": "https://cloudpdp.api.permit.io/openapi.json",
+        "capturedAt": "2026-12-13",
         "sha256": "b4ac395bd4b64dcb22c6f976d4652fec0f35085ec0135b5ccd35770cf6fd0226",
-        "url": "https://cloudpdp.api.permit.io/openapi.json"
+        "counts": {
+          "paths": 11,
+          "operations": 11,
+          "schemas": 37
+        }
       }
     ],
+    "containerFactsAlias": {
+      "from": "/v2/facts/{proj_id}/{env_id}",
+      "to": "/facts",
+      "sourceSha256": "8a5f22fd7e1e65f576716d73db9e58eb6801208c1d9f0ede89b581c7b892c5e8",
+      "basis": "The pinned image mounts the same facts router at both prefixes; the compatibility mount is intentionally omitted from OpenAPI."
+    },
     "unmeasuredCapabilities": {
-      "futurePdp": {
-        "owner": "PER-20914",
-        "reason": "No approved future PDP contract snapshot is published in this SDK.",
-        "status": "NOT_ADOPTED"
-      },
       "latestContainer": {
+        "status": "NOT_MEASURED",
         "owner": "PER-16571",
-        "reason": "The inventory is tied to the pinned image, not a moving latest image.",
-        "status": "NOT_MEASURED"
+        "reason": "The inventory is tied to the pinned image, not a moving latest image."
+      },
+      "futurePdp": {
+        "status": "NOT_ADOPTED",
+        "owner": "PER-20914",
+        "reason": "No approved future PDP contract snapshot is published in this SDK."
       },
       "sharedTarget": {
+        "status": "UNAVAILABLE",
         "owner": "PER-16345",
-        "reason": "No machine-readable shared target artifact was published when this Node evidence was reviewed.",
-        "status": "UNAVAILABLE"
+        "reason": "No machine-readable shared target artifact was published when this Node evidence was reviewed."
       }
     }
   },
@@ -94,10 +94,10 @@
       "src/api/roles.ts:RolesApi": "64e3a5eebe7c7c1e674fa6a0e8757c892de1a17ae60df8253f802a32bb174485",
       "src/api/tenants.ts:TenantsApi": "530f1898a0773eaf0b4cb8d7f05e71ac824e21db893c807102d65d91b50b6c92",
       "src/api/user-attributes.ts:UserAttributesApi": "5e0081bc92454c12785e3ab3b97882b2547d257da6d078c507bd2a22511c96e8",
-      "src/api/user-invites.ts:UserInvitesApi": "0f000adabfee6953fe5ce7944e11adbf952c901f86b7163755918c733b1c7e6e",
+      "src/api/user-invites.ts:UserInvitesApi": "7d4996c7312060a27416eba7707ed4a34323f3603eab9251955b9e77bb5a1bf6",
       "src/api/users.ts:UsersApi": "2bedf1f7f3601869d61360c2d368c5316f5c87722b7f866b1a721b47965380e6",
       "src/config.ts:ConfigFactory": "a2ef762b15a28469d482186bd404982f4c3a225c306505e0527173199a082aa5",
-      "src/enforcement/enforcer.ts:Enforcer": "906960bb6bd317587bc00f93fbf8abbb5b177c9dc83003affdb8c9c7f2620cbc",
+      "src/enforcement/enforcer.ts:Enforcer": "989963eea5d001abf7c1f2f523f51f3d5e43d310af49f1445631d429f0258210",
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
       "src/enforcement/enforcer.ts:PermitError": "93daac3739a0e4feefad07b32fd3817ddfd0682880874c0783c9ffd8d528e8c9",
       "src/enforcement/enforcer.ts:PermitPDPStatusError": "25fff480295bb4b4afaca85625891e5ea3e98c8767a68333a2a246f3a4acd82a",
@@ -500,12 +500,12 @@
       "src/api/resource-instances.ts:ResourceInstanceDetailedRead": {
         "extends": [" extends GeneratedResourceInstanceDetailedRead"],
         "kind": "interface",
-        "members": ["attributes?: Attributes;"]
+        "members": ["attributes?: Attributes | null;"]
       },
       "src/api/resource-instances.ts:ResourceInstanceRead": {
         "extends": [" extends GeneratedResourceInstanceRead"],
         "kind": "interface",
-        "members": ["attributes?: Attributes;"]
+        "members": ["attributes?: Attributes | null;"]
       },
       "src/api/resource-relations.ts:IListRelations": {
         "extends": [" extends IPagination"],
@@ -654,7 +654,7 @@
       "src/api/tenants.ts:TenantRead": {
         "extends": [" extends GeneratedTenantRead"],
         "kind": "interface",
-        "members": ["attributes?: Attributes;"]
+        "members": ["attributes?: Attributes | null;"]
       },
       "src/api/user-attributes.ts:IUserAttributesApi": {
         "extends": [],
@@ -665,41 +665,6 @@
           "get(attributeKey: string): Promise<ResourceAttributeRead>;",
           "list(params?: IPagination): Promise<ResourceAttributeRead[]>;",
           "update(attributeKey: string, attribute: ResourceAttributeUpdate): Promise<ResourceAttributeRead>;"
-        ]
-      },
-      "src/api/user-invites.ts:ElementsUserInviteApprove": {
-        "extends": [" extends Omit<GeneratedApprove, KeysOf<GeneratedApprove, 'attributes'>>"],
-        "kind": "interface",
-        "members": ["attributes: object | null;"]
-      },
-      "src/api/user-invites.ts:ElementsUserInviteCreate": {
-        "extends": [" extends Omit<GeneratedCreate, NullableInviteKeys>"],
-        "kind": "interface",
-        "members": [
-          "first_name: string | null;",
-          "key: string | null;",
-          "last_name: string | null;",
-          "resource_instance_id: string | null;"
-        ]
-      },
-      "src/api/user-invites.ts:ElementsUserInviteRead": {
-        "extends": [" extends Omit<GeneratedRead, NullableInviteKeys>"],
-        "kind": "interface",
-        "members": [
-          "first_name: string | null;",
-          "key: string | null;",
-          "last_name: string | null;",
-          "resource_instance_id: string | null;"
-        ]
-      },
-      "src/api/user-invites.ts:ElementsUserInviteUpdate": {
-        "extends": [" extends Omit<GeneratedUpdate, NullableInviteKeys>"],
-        "kind": "interface",
-        "members": [
-          "first_name: string | null;",
-          "key: string | null;",
-          "last_name: string | null;",
-          "resource_instance_id: string | null;"
         ]
       },
       "src/api/user-invites.ts:IListUserInvites": {
@@ -719,29 +684,9 @@
           "update(userInviteId: string, invite: ElementsUserInviteUpdate): Promise<ElementsUserInviteRead>;"
         ]
       },
-      "src/api/user-invites.ts:KeysOf": {
-        "kind": "type",
-        "type": "Keys"
-      },
-      "src/api/user-invites.ts:NullableInviteKeys": {
-        "kind": "type",
-        "type": "KeysOf<GeneratedCreate | GeneratedUpdate | GeneratedRead, 'key' | 'first_name' | 'last_name' | 'resource_instance_id'>"
-      },
-      "src/api/user-invites.ts:PaginatedResultElementsUserInviteRead": {
-        "extends": [" extends Omit<GeneratedPage, 'data'>"],
-        "kind": "interface",
-        "members": ["data: ElementsUserInviteRead[];"]
-      },
       "src/api/user-invites.ts:UserInviteApprovalRead": {
-        "extends": [
-          " extends Omit<UserRead<Attributes>, 'first_name' | 'last_name' | 'attributes'>"
-        ],
-        "kind": "interface",
-        "members": [
-          "attributes?: Attributes | null;",
-          "first_name?: string | null;",
-          "last_name?: string | null;"
-        ]
+        "kind": "type",
+        "type": "UserRead<Attributes>"
       },
       "src/api/users.ts:IBaseGetUserRoles": {
         "extends": [],
@@ -806,7 +751,7 @@
       "src/api/users.ts:UserRead": {
         "extends": [" extends GeneratedUserRead"],
         "kind": "interface",
-        "members": ["attributes?: Attributes;"]
+        "members": ["attributes?: Attributes | null;"]
       },
       "src/config.ts:FactsSyncTimeoutPolicy": {
         "kind": "type",
@@ -982,8 +927,8 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: Dict;",
-          "email?: string;",
+          "attributes?: Dict | null;",
+          "email?: string | null;",
           "firstName?: string;",
           "key: string;",
           "lastName?: string;"
@@ -1159,10 +1104,10 @@
       "DummyEngineModel": "DummyEngineModel",
       "ElementsApiErrors": "src/api/elements.ts:ElementsApiErrors",
       "ElementsClient": "src/api/elements.ts:ElementsClient",
-      "ElementsUserInviteApprove": "src/api/user-invites.ts:ElementsUserInviteApprove",
-      "ElementsUserInviteCreate": "src/api/user-invites.ts:ElementsUserInviteCreate",
-      "ElementsUserInviteRead": "src/api/user-invites.ts:ElementsUserInviteRead",
-      "ElementsUserInviteUpdate": "src/api/user-invites.ts:ElementsUserInviteUpdate",
+      "ElementsUserInviteApprove": "ElementsUserInviteApprove",
+      "ElementsUserInviteCreate": "ElementsUserInviteCreate",
+      "ElementsUserInviteRead": "ElementsUserInviteRead",
+      "ElementsUserInviteUpdate": "ElementsUserInviteUpdate",
       "EmbeddedLoginRequestOutputWithContent": "src/api/elements.ts:EmbeddedLoginRequestOutputWithContent",
       "Engine": "Engine",
       "EnvironmentCopy": "EnvironmentCopy",
@@ -1285,7 +1230,7 @@
       "PDPDataRefreshRequest": "PDPDataRefreshRequest",
       "PDPDataRefreshResponse": "PDPDataRefreshResponse",
       "PaginatedResultAPIKeyRead": "PaginatedResultAPIKeyRead",
-      "PaginatedResultElementsUserInviteRead": "src/api/user-invites.ts:PaginatedResultElementsUserInviteRead",
+      "PaginatedResultElementsUserInviteRead": "PaginatedResultElementsUserInviteRead",
       "PaginatedResultGroupReadSchema": "PaginatedResultGroupReadSchema",
       "PaginatedResultRelationshipTupleDetailedRead": "PaginatedResultRelationshipTupleDetailedRead",
       "PaginatedResultResourceInstanceDetailedRead": "src/api/resource-instances.ts:PaginatedResultResourceInstanceDetailedRead",
@@ -1857,6 +1802,21 @@
             }
           ],
           "returns": "x is string"
+        }
+      },
+      "src/enforcement/enforcer.ts:toUserInput": {
+        "implementationSha256": "18de7aeb40aa26803d9ec443939961345b9a89401b3615039c74f2521e5e148e",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "user",
+              "optional": false,
+              "type": "IUser | string"
+            }
+          ],
+          "returns": "IUser"
         }
       },
       "src/enforcement/enforcer.ts:validateCallTimeout": {
@@ -3111,73 +3071,73 @@
               "initializer": null,
               "name": "method",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "path",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "success",
               "optional": true,
-              "type": "boolean"
+              "type": "boolean | null"
             },
             {
               "initializer": null,
               "name": "statusCode",
               "optional": true,
-              "type": "Array<number>"
+              "type": "Array<number> | null"
             },
             {
               "initializer": null,
               "name": "clientIp",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "actorType",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "actorId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "actorDisplayName",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "projectId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "envId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "timestampFrom",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": null,
               "name": "timestampUntil",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": null,
@@ -3447,13 +3407,13 @@
               "initializer": null,
               "name": "objectType",
               "optional": true,
-              "type": "MemberAccessObj"
+              "type": "MemberAccessObj | null"
             },
             {
               "initializer": null,
               "name": "projId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -4259,9 +4219,9 @@
       },
       "AccessRequestsEAPApi.listAccessRequests": {
         "body": null,
-        "dispatchSha256": "3b3f49ca5aa88e1e92d3b57ec8e59c15a14674ad0b1a0e23f1ecc36c86b97498",
+        "dispatchSha256": "1b8f5ba968dd57dcf203b5ee9f41729871e68dbd79a9e8c2372d5e24a2ad0c36",
         "generatedMethod": "AccessRequestsEAPApi.listAccessRequests",
-        "implementationSha256": "c3c8a5e96e1472badd3f012fd891d9dcb311317e995e726876d50c1149451e0b",
+        "implementationSha256": "0ec85fe38502fb2200dccdf07a07973de35225f58a7274ec30a2701fba25f083",
         "input": {
           "generics": [],
           "parameters": [
@@ -4279,12 +4239,6 @@
             },
             {
               "initializer": null,
-              "name": "elementsConfigId",
-              "optional": false,
-              "type": "string"
-            },
-            {
-              "initializer": null,
               "name": "projId",
               "optional": false,
               "type": "string"
@@ -4297,21 +4251,27 @@
             },
             {
               "initializer": null,
+              "name": "elementsConfigId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
               "name": "status",
               "optional": true,
-              "type": "RequestStatus"
+              "type": "RequestStatus | null"
             },
             {
               "initializer": null,
               "name": "role",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "resource",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -4329,7 +4289,7 @@
               "initializer": null,
               "name": "resourceInstanceId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -4391,25 +4351,25 @@
               "initializer": null,
               "name": "status",
               "optional": true,
-              "type": "RequestStatus"
+              "type": "RequestStatus | null"
             },
             {
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "role",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "resource",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -4427,7 +4387,7 @@
               "initializer": null,
               "name": "resourceInstanceId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -4619,43 +4579,43 @@
               "initializer": null,
               "name": "actorId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "actorDisplayName",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "actorType",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "projectId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "envId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "timestampFrom",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": null,
               "name": "timestampUntil",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": null,
@@ -4761,7 +4721,7 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -4929,49 +4889,49 @@
               "initializer": null,
               "name": "pdpId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "users",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "decision",
               "optional": true,
-              "type": "boolean"
+              "type": "boolean | null"
             },
             {
               "initializer": null,
               "name": "resources",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "action",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "timestampFrom",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": null,
               "name": "timestampTo",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": null,
@@ -5723,19 +5683,19 @@
               "initializer": null,
               "name": "userSet",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "permission",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "resourceSet",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -6163,13 +6123,13 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "type",
               "optional": true,
-              "type": "ConditionSetType"
+              "type": "ConditionSetType | null"
             },
             {
               "initializer": null,
@@ -6501,43 +6461,43 @@
               "initializer": null,
               "name": "actorId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "actorDisplayName",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "actorType",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "projectId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "envId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "timestampFrom",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": null,
               "name": "timestampUntil",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": null,
@@ -6625,73 +6585,73 @@
               "initializer": null,
               "name": "method",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "path",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "success",
               "optional": true,
-              "type": "boolean"
+              "type": "boolean | null"
             },
             {
               "initializer": null,
               "name": "statusCode",
               "optional": true,
-              "type": "Array<number>"
+              "type": "Array<number> | null"
             },
             {
               "initializer": null,
               "name": "clientIp",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "actorType",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "actorId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "actorDisplayName",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "projectId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "envId",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "timestampFrom",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": null,
               "name": "timestampUntil",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": null,
@@ -6933,7 +6893,7 @@
               "initializer": null,
               "name": "resourceInstanceId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -7953,7 +7913,7 @@
               "initializer": null,
               "name": "url",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -7981,7 +7941,7 @@
               "type": "RawAxiosRequestConfig"
             }
           ],
-          "returns": "Promise<AxiosResponse<object, any, {}, any>>"
+          "returns": "Promise<AxiosResponse<{ [key: string]: any; }, any, {}, any>>"
         },
         "path": "/v2/projects/{proj_id}/envs/{env_id}/test_jwks"
       },
@@ -8481,13 +8441,13 @@
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "resource",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -8505,7 +8465,7 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -8561,13 +8521,13 @@
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "resource",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -8591,7 +8551,7 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -8619,7 +8579,7 @@
               "type": "RawAxiosRequestConfig"
             }
           ],
-          "returns": "Promise<AxiosResponse<GroupRead[], any, {}, any>>"
+          "returns": "Promise<AxiosResponse<ResponseListGroupV2SchemaProjIdEnvIdGroupsGet, any, {}, any>>"
         },
         "path": "/v2/schema/{proj_id}/{env_id}/groups"
       },
@@ -9365,13 +9325,13 @@
               "initializer": null,
               "name": "inviterName",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "inviterEmail",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -9477,13 +9437,13 @@
               "initializer": null,
               "name": "inviterName",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "inviterEmail",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -9691,13 +9651,13 @@
               "initializer": null,
               "name": "projectId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "envId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -9827,7 +9787,7 @@
               "initializer": null,
               "name": "xShardID",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": "{}",
@@ -9858,68 +9818,6 @@
           "returns": "Promise<AxiosResponse<ResponseGetAllDataV2InternalOpalDataOrgIdProjIdEnvIdGet, any, {}, any>>"
         },
         "path": "/v2/internal/opal_data/{org_id}/{proj_id}/{env_id}"
-      },
-      "OPALDataEAPApi.getAllDataOptimized": {
-        "body": null,
-        "dispatchSha256": "bbc09661c752b51350dcaf3c6c2e3a24b5ec44c4580008b4a4919922842b9f98",
-        "generatedMethod": "OPALDataEAPApi.getAllDataOptimized",
-        "implementationSha256": "c7e7d40bab5f7b7a53469c2597100be5cecbc2fa1844317474036bd093513822",
-        "input": {
-          "generics": [],
-          "parameters": [
-            {
-              "initializer": null,
-              "name": "orgId",
-              "optional": false,
-              "type": "string"
-            },
-            {
-              "initializer": null,
-              "name": "projId",
-              "optional": false,
-              "type": "string"
-            },
-            {
-              "initializer": null,
-              "name": "envId",
-              "optional": false,
-              "type": "string"
-            },
-            {
-              "initializer": null,
-              "name": "xShardID",
-              "optional": true,
-              "type": "number"
-            },
-            {
-              "initializer": "{}",
-              "name": "options",
-              "optional": true,
-              "type": "RawAxiosRequestConfig"
-            }
-          ],
-          "returns": "Promise<RequestArgs>"
-        },
-        "method": "GET",
-        "output": {
-          "generics": [],
-          "parameters": [
-            {
-              "initializer": null,
-              "name": "requestParameters",
-              "optional": false,
-              "type": "OPALDataEAPApiGetAllDataOptimizedRequest"
-            },
-            {
-              "initializer": null,
-              "name": "options",
-              "optional": true,
-              "type": "RawAxiosRequestConfig"
-            }
-          ],
-          "returns": "Promise<AxiosResponse<PermitBackendSchemasSchemaOpalDataFullData, any, {}, any>>"
-        },
-        "path": "/v2/internal/opal_data/{org_id}/{proj_id}/{env_id}/optimized"
       },
       "OPALDataEAPApi.getAllRelationshipsData": {
         "body": null,
@@ -9957,7 +9855,7 @@
               "initializer": null,
               "name": "xShardID",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": "{}",
@@ -10025,7 +9923,7 @@
               "initializer": null,
               "name": "xShardID",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": "{}",
@@ -10093,7 +9991,7 @@
               "initializer": null,
               "name": "xShardID",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": "{}",
@@ -10161,7 +10059,7 @@
               "initializer": null,
               "name": "xShardID",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": "{}",
@@ -10557,19 +10455,19 @@
               "initializer": null,
               "name": "status",
               "optional": true,
-              "type": "RequestStatus"
+              "type": "RequestStatus | null"
             },
             {
               "initializer": null,
               "name": "resource",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "resourceInstance",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -10855,7 +10753,7 @@
         "body": null,
         "dispatchSha256": "3cfe1271521b5bec7ebd5cbfddb2ed5059ee1e05e8a14eef6f8bbbf3e5228b0c",
         "generatedMethod": "OrganizationsApi.listOrganizations",
-        "implementationSha256": "ea8904f24685b0ed717dd8cd1bdcb1a99864caa6f34c51ae455a0b17f2eaaf5f",
+        "implementationSha256": "83c2180680fb4a017f0531b049f111a696f1489a92eec0933682392a26da1568",
         "input": {
           "generics": [],
           "parameters": [
@@ -10863,7 +10761,7 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "Search"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -11157,6 +11055,56 @@
         },
         "path": "/v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/debug-audit-logs/enable"
       },
+      "PolicyDecisionPointsApi.getEdgePdpKey": {
+        "body": null,
+        "dispatchSha256": "f2a51c44600d3f934aabc96fea4b1e339f777a0f1f4c208197c898e70334ccb5",
+        "generatedMethod": "PolicyDecisionPointsApi.getEdgePdpKey",
+        "implementationSha256": "ca11ef4339e3e281a3b12f22c2f1bf026e266504779abc4c58bdfcdbbea291ed",
+        "input": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "projId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "envId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "options",
+              "optional": true,
+              "type": "RawAxiosRequestConfig"
+            }
+          ],
+          "returns": "Promise<RequestArgs>"
+        },
+        "method": "GET",
+        "output": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "requestParameters",
+              "optional": false,
+              "type": "PolicyDecisionPointsApiGetEdgePdpKeyRequest"
+            },
+            {
+              "initializer": null,
+              "name": "options",
+              "optional": true,
+              "type": "RawAxiosRequestConfig"
+            }
+          ],
+          "returns": "Promise<AxiosResponse<EdgePDPKeyRead, any, {}, any>>"
+        },
+        "path": "/v2/pdps/edge-key/{proj_id}/{env_id}"
+      },
       "PolicyDecisionPointsApi.getPdpConfigValues": {
         "body": null,
         "dispatchSha256": "74e4a3a0b1ea6d1af778dd2a597ce240e6ade51dab614b950c70dfd3951f0004",
@@ -11187,7 +11135,7 @@
               "initializer": null,
               "name": "xShardID",
               "optional": true,
-              "type": "number"
+              "type": "number | null"
             },
             {
               "initializer": "{}",
@@ -11361,7 +11309,7 @@
               "initializer": null,
               "name": "pDPDataRefreshRequest",
               "optional": true,
-              "type": "PDPDataRefreshRequest"
+              "type": "PDPDataRefreshRequest | null"
             },
             {
               "initializer": "{}",
@@ -11423,7 +11371,7 @@
               "initializer": null,
               "name": "pDPDataRefreshRequest",
               "optional": true,
-              "type": "PDPDataRefreshRequest"
+              "type": "PDPDataRefreshRequest | null"
             },
             {
               "initializer": "{}",
@@ -13101,37 +13049,37 @@
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "subject",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "relation",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "object",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "objectType",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "subjectType",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -13199,37 +13147,37 @@
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "subject",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "relation",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "object",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "objectType",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "subjectType",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -13969,9 +13917,9 @@
       },
       "ResourceAttributesApi.deleteResourceAttribute": {
         "body": null,
-        "dispatchSha256": "1c56d483c5ad7077dcf925288414e75ba00e612e412e011aac2aa04746c0f188",
+        "dispatchSha256": "c12c85d72de9e2c32636ef44b71b07c9351558f326fedd406fa6800ebd45ea55",
         "generatedMethod": "ResourceAttributesApi.deleteResourceAttribute",
-        "implementationSha256": "bfcf33a5234b084a3dc34356a6431b211bf6fb43777016c78a219c70d89707f9",
+        "implementationSha256": "949ec8541f9d8ba29f38e66d7d13363fdc5e54ec86ba1766cfc63a5a01685c23",
         "input": {
           "generics": [],
           "parameters": [
@@ -13998,18 +13946,6 @@
               "name": "envId",
               "optional": false,
               "type": "string"
-            },
-            {
-              "initializer": null,
-              "name": "page",
-              "optional": true,
-              "type": "number"
-            },
-            {
-              "initializer": null,
-              "name": "perPage",
-              "optional": true,
-              "type": "number"
             },
             {
               "initializer": "{}",
@@ -14437,19 +14373,19 @@
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "resource",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
@@ -14529,19 +14465,19 @@
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "resource",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
@@ -15699,7 +15635,7 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -16053,31 +15989,31 @@
               "initializer": null,
               "name": "user",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "role",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "resource",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "resourceInstance",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -16157,31 +16093,31 @@
               "initializer": null,
               "name": "user",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "role",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "Array<string>"
+              "type": "Array<string> | null"
             },
             {
               "initializer": null,
               "name": "resource",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "resourceInstance",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -16671,7 +16607,7 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -17305,13 +17241,13 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "role",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -17385,7 +17321,7 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -17561,9 +17497,9 @@
       },
       "UserAttributesApi.deleteUserAttribute": {
         "body": null,
-        "dispatchSha256": "b7bfe76f184fc24dab08cb584b0f56131930d89ee93e38ff01281df8c903102f",
+        "dispatchSha256": "fbfcf421ad53165d03b4c64e5db964dd04421bae04e28b918b01421085a34821",
         "generatedMethod": "UserAttributesApi.deleteUserAttribute",
-        "implementationSha256": "ec1e3db37806ca59d807527db98a592f60e2558c539e83df8254a72097307459",
+        "implementationSha256": "b08520988f8a59c3920468c2c13b613e7fa963960d6721495afdaf8b02547755",
         "input": {
           "generics": [],
           "parameters": [
@@ -17590,18 +17526,6 @@
               "name": "resourceId",
               "optional": true,
               "type": "string"
-            },
-            {
-              "initializer": null,
-              "name": "page",
-              "optional": true,
-              "type": "number"
-            },
-            {
-              "initializer": null,
-              "name": "perPage",
-              "optional": true,
-              "type": "number"
             },
             {
               "initializer": "{}",
@@ -18085,19 +18009,19 @@
               "initializer": null,
               "name": "role",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "tenant",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -18457,7 +18381,7 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -18469,7 +18393,7 @@
               "initializer": null,
               "name": "role",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -18753,7 +18677,7 @@
               "initializer": null,
               "name": "resourceInstanceId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -18821,7 +18745,7 @@
               "initializer": null,
               "name": "resourceInstanceId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -18889,7 +18813,7 @@
               "initializer": null,
               "name": "resourceInstanceId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -18951,7 +18875,7 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -18969,7 +18893,7 @@
               "initializer": null,
               "name": "resourceInstanceId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -19031,7 +18955,7 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
@@ -19049,7 +18973,7 @@
               "initializer": null,
               "name": "resourceInstanceId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -19123,7 +19047,7 @@
               "initializer": null,
               "name": "resourceInstanceId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -19185,13 +19109,13 @@
               "initializer": null,
               "name": "search",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": null,
               "name": "status",
               "optional": true,
-              "type": "UserInviteStatus"
+              "type": "UserInviteStatus | null"
             },
             {
               "initializer": null,
@@ -19209,7 +19133,7 @@
               "initializer": null,
               "name": "resourceInstanceId",
               "optional": true,
-              "type": "string"
+              "type": "string | null"
             },
             {
               "initializer": "{}",
@@ -19318,20 +19242,20 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "readonly actorDisplayName?: string;",
-          "readonly actorId?: Array<string>;",
-          "readonly actorType?: Array<string>;",
-          "readonly clientIp?: Array<string>;",
-          "readonly envId?: Array<string>;",
-          "readonly method?: Array<string>;",
+          "readonly actorDisplayName?: string | null;",
+          "readonly actorId?: Array<string> | null;",
+          "readonly actorType?: Array<string> | null;",
+          "readonly clientIp?: Array<string> | null;",
+          "readonly envId?: Array<string> | null;",
+          "readonly method?: Array<string> | null;",
           "readonly page?: number;",
-          "readonly path?: Array<string>;",
+          "readonly path?: Array<string> | null;",
           "readonly perPage?: number;",
-          "readonly projectId?: Array<string>;",
-          "readonly statusCode?: Array<number>;",
-          "readonly success?: boolean;",
-          "readonly timestampFrom?: number;",
-          "readonly timestampUntil?: number;"
+          "readonly projectId?: Array<string> | null;",
+          "readonly statusCode?: Array<number> | null;",
+          "readonly success?: boolean | null;",
+          "readonly timestampFrom?: number | null;",
+          "readonly timestampUntil?: number | null;"
         ]
       },
       "APIKeysApiCreateApiKeyRequest": {
@@ -19358,10 +19282,10 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "readonly objectType?: MemberAccessObj;",
+          "readonly objectType?: MemberAccessObj | null;",
           "readonly page?: number;",
           "readonly perPage?: number;",
-          "readonly projId?: string;"
+          "readonly projId?: string | null;"
         ]
       },
       "APIKeysApiRotateApiKeyRequest": {
@@ -19494,10 +19418,10 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resource?: string;",
-          "readonly resourceInstanceId?: string;",
-          "readonly role?: string;",
-          "readonly status?: RequestStatus;",
+          "readonly resource?: string | null;",
+          "readonly resourceInstanceId?: string | null;",
+          "readonly role?: string | null;",
+          "readonly status?: RequestStatus | null;",
           "readonly tenantId: string;",
           "readonly userId: string;"
         ]
@@ -19511,11 +19435,11 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resource?: string;",
-          "readonly resourceInstanceId?: string;",
-          "readonly role?: string;",
-          "readonly status?: RequestStatus;",
-          "readonly tenant?: string;"
+          "readonly resource?: string | null;",
+          "readonly resourceInstanceId?: string | null;",
+          "readonly role?: string | null;",
+          "readonly status?: RequestStatus | null;",
+          "readonly tenant?: string | null;"
         ]
       },
       "AccessRequestsEAPApiUpdateAccessRequestReviewerRequest": {
@@ -19546,15 +19470,15 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "readonly actorDisplayName?: string;",
-          "readonly actorId?: Array<string>;",
-          "readonly actorType?: Array<string>;",
-          "readonly envId?: Array<string>;",
+          "readonly actorDisplayName?: string | null;",
+          "readonly actorId?: Array<string> | null;",
+          "readonly actorType?: Array<string> | null;",
+          "readonly envId?: Array<string> | null;",
           "readonly page?: number;",
           "readonly perPage?: number;",
-          "readonly projectId?: Array<string>;",
-          "readonly timestampFrom?: number;",
-          "readonly timestampUntil?: number;"
+          "readonly projectId?: Array<string> | null;",
+          "readonly timestampFrom?: number | null;",
+          "readonly timestampUntil?: number | null;"
         ]
       },
       "AuditElementsDataApiElementsListAuditLogsRequest": {
@@ -19566,7 +19490,7 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly search?: string;"
+          "readonly search?: string | null;"
         ]
       },
       "AuditLogReplayApiRunAuditLogReplayRequest": {
@@ -19587,20 +19511,20 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "readonly action?: string;",
-          "readonly decision?: boolean;",
+          "readonly action?: string | null;",
+          "readonly decision?: boolean | null;",
           "readonly envId: string;",
           "readonly page?: number;",
-          "readonly pdpId?: string;",
+          "readonly pdpId?: string | null;",
           "readonly perPage?: number;",
           "readonly projId: string;",
           "readonly query?: AuditLogQueryType;",
-          "readonly resources?: Array<string>;",
+          "readonly resources?: Array<string> | null;",
           "readonly sortBy?: AuditLogSortKey;",
-          "readonly tenant?: string;",
-          "readonly timestampFrom?: number;",
-          "readonly timestampTo?: number;",
-          "readonly users?: Array<string>;"
+          "readonly tenant?: string | null;",
+          "readonly timestampFrom?: number | null;",
+          "readonly timestampTo?: number | null;",
+          "readonly users?: Array<string> | null;"
         ]
       },
       "AuthenticationApiElementsLoginAsRequest": {
@@ -19718,10 +19642,10 @@
           "readonly envId: string;",
           "readonly page?: number;",
           "readonly perPage?: number;",
-          "readonly permission?: string;",
+          "readonly permission?: string | null;",
           "readonly projId: string;",
-          "readonly resourceSet?: string;",
-          "readonly userSet?: string;"
+          "readonly resourceSet?: string | null;",
+          "readonly userSet?: string | null;"
         ]
       },
       "ConditionSetRulesApiUnassignSetPermissionsRequest": {
@@ -19791,8 +19715,8 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly search?: string;",
-          "readonly type?: ConditionSetType;"
+          "readonly search?: string | null;",
+          "readonly type?: ConditionSetType | null;"
         ]
       },
       "ConditionSetsApiUpdateConditionSetRequest": {
@@ -19829,35 +19753,35 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "readonly actorDisplayName?: string;",
-          "readonly actorId?: Array<string>;",
-          "readonly actorType?: Array<string>;",
-          "readonly envId?: Array<string>;",
+          "readonly actorDisplayName?: string | null;",
+          "readonly actorId?: Array<string> | null;",
+          "readonly actorType?: Array<string> | null;",
+          "readonly envId?: Array<string> | null;",
           "readonly page?: number;",
           "readonly perPage?: number;",
-          "readonly projectId?: Array<string>;",
-          "readonly timestampFrom?: number;",
-          "readonly timestampUntil?: number;"
+          "readonly projectId?: Array<string> | null;",
+          "readonly timestampFrom?: number | null;",
+          "readonly timestampUntil?: number | null;"
         ]
       },
       "DefaultApiListApiEventsRequest": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "readonly actorDisplayName?: string;",
-          "readonly actorId?: Array<string>;",
-          "readonly actorType?: Array<string>;",
-          "readonly clientIp?: Array<string>;",
-          "readonly envId?: Array<string>;",
-          "readonly method?: Array<string>;",
+          "readonly actorDisplayName?: string | null;",
+          "readonly actorId?: Array<string> | null;",
+          "readonly actorType?: Array<string> | null;",
+          "readonly clientIp?: Array<string> | null;",
+          "readonly envId?: Array<string> | null;",
+          "readonly method?: Array<string> | null;",
           "readonly page?: number;",
-          "readonly path?: Array<string>;",
+          "readonly path?: Array<string> | null;",
           "readonly perPage?: number;",
-          "readonly projectId?: Array<string>;",
-          "readonly statusCode?: Array<number>;",
-          "readonly success?: boolean;",
-          "readonly timestampFrom?: number;",
-          "readonly timestampUntil?: number;"
+          "readonly projectId?: Array<string> | null;",
+          "readonly statusCode?: Array<number> | null;",
+          "readonly success?: boolean | null;",
+          "readonly timestampFrom?: number | null;",
+          "readonly timestampUntil?: number | null;"
         ]
       },
       "ElementsConfigsEAPApiCreateElementsConfigRequest": {
@@ -19894,7 +19818,7 @@
           "readonly elementsConfigId: string;",
           "readonly envId: string;",
           "readonly projId: string;",
-          "readonly resourceInstanceId?: string;"
+          "readonly resourceInstanceId?: string | null;"
         ]
       },
       "ElementsConfigsEAPApiListElementsConfigsRequest": {
@@ -20040,7 +19964,11 @@
       "EnvironmentsApiTestJwksByUrlRequest": {
         "extends": [],
         "kind": "interface",
-        "members": ["readonly envId: string;", "readonly projId: string;", "readonly url?: string;"]
+        "members": [
+          "readonly envId: string;",
+          "readonly projId: string;",
+          "readonly url?: string | null;"
+        ]
       },
       "EnvironmentsApiUpdateEnvironmentRequest": {
         "extends": [],
@@ -20126,9 +20054,9 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resource?: string;",
-          "readonly search?: string;",
-          "readonly tenant?: string;"
+          "readonly resource?: string | null;",
+          "readonly search?: string | null;",
+          "readonly tenant?: string | null;"
         ]
       },
       "GroupsApiListGroupChildrenRequest": {
@@ -20162,9 +20090,9 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resource?: string;",
-          "readonly search?: string;",
-          "readonly tenant?: string;"
+          "readonly resource?: string | null;",
+          "readonly search?: string | null;",
+          "readonly tenant?: string | null;"
         ]
       },
       "GroupsApiListGroupRolesRequest": {
@@ -20263,8 +20191,8 @@
         "kind": "interface",
         "members": [
           "readonly inviteCreate: Array<InviteCreate>;",
-          "readonly inviterEmail?: string;",
-          "readonly inviterName?: string;",
+          "readonly inviterEmail?: string | null;",
+          "readonly inviterName?: string | null;",
           "readonly orgId: string;"
         ]
       },
@@ -20281,8 +20209,8 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "readonly inviterEmail?: string;",
-          "readonly inviterName?: string;",
+          "readonly inviterEmail?: string | null;",
+          "readonly inviterName?: string | null;",
           "readonly orgMemberCreate: OrgMemberCreate;"
         ]
       },
@@ -20305,26 +20233,16 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "readonly envId?: string;",
+          "readonly envId?: string | null;",
           "readonly page?: number;",
           "readonly perPage?: number;",
-          "readonly projectId?: string;"
+          "readonly projectId?: string | null;"
         ]
       },
       "MembersApiUpdateOrganizationMemberRequest": {
         "extends": [],
         "kind": "interface",
         "members": ["readonly memberId: string;", "readonly orgMemberUpdate: OrgMemberUpdate;"]
-      },
-      "OPALDataEAPApiGetAllDataOptimizedRequest": {
-        "extends": [],
-        "kind": "interface",
-        "members": [
-          "readonly envId: string;",
-          "readonly orgId: string;",
-          "readonly projId: string;",
-          "readonly xShardID?: number;"
-        ]
       },
       "OPALDataEAPApiGetAllDataRequest": {
         "extends": [],
@@ -20334,7 +20252,7 @@
           "readonly orgId: string;",
           "readonly projId: string;",
           "readonly timeout?: number;",
-          "readonly xShardID?: number;"
+          "readonly xShardID?: number | null;"
         ]
       },
       "OPALDataEAPApiGetAllRelationshipsDataRequest": {
@@ -20345,7 +20263,7 @@
           "readonly orgId: string;",
           "readonly projId: string;",
           "readonly timeout?: number;",
-          "readonly xShardID?: number;"
+          "readonly xShardID?: number | null;"
         ]
       },
       "OPALDataEAPApiGetAllResourceInstancesDataRequest": {
@@ -20356,7 +20274,7 @@
           "readonly orgId: string;",
           "readonly projId: string;",
           "readonly timeout?: number;",
-          "readonly xShardID?: number;"
+          "readonly xShardID?: number | null;"
         ]
       },
       "OPALDataEAPApiGetAllRoleAssignmentsDataRequest": {
@@ -20367,7 +20285,7 @@
           "readonly orgId: string;",
           "readonly projId: string;",
           "readonly timeout?: number;",
-          "readonly xShardID?: number;"
+          "readonly xShardID?: number | null;"
         ]
       },
       "OPALDataEAPApiGetAllUsersDataRequest": {
@@ -20378,7 +20296,7 @@
           "readonly orgId: string;",
           "readonly projId: string;",
           "readonly timeout?: number;",
-          "readonly xShardID?: number;"
+          "readonly xShardID?: number | null;"
         ]
       },
       "OperationApprovalEAPApiApproveOperationApprovalRequest": {
@@ -20444,9 +20362,9 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resource?: string;",
-          "readonly resourceInstance?: string;",
-          "readonly status?: RequestStatus;"
+          "readonly resource?: string | null;",
+          "readonly resourceInstance?: string | null;",
+          "readonly status?: RequestStatus | null;"
         ]
       },
       "OperationApprovalEAPApiUpdateOperationApprovalReviewerRequest": {
@@ -20484,7 +20402,7 @@
         "members": [
           "readonly page?: number;",
           "readonly perPage?: number;",
-          "readonly search?: Search;"
+          "readonly search?: string | null;"
         ]
       },
       "OrganizationsApiRestoreOrganizationRequest": {
@@ -20520,6 +20438,11 @@
           "readonly projId: string;"
         ]
       },
+      "PolicyDecisionPointsApiGetEdgePdpKeyRequest": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["readonly envId: string;", "readonly projId: string;"]
+      },
       "PolicyDecisionPointsApiGetPdpConfigValuesRequest": {
         "extends": [],
         "kind": "interface",
@@ -20527,7 +20450,7 @@
           "readonly envId: string;",
           "readonly pdpId: string;",
           "readonly projId: string;",
-          "readonly xShardID?: number;"
+          "readonly xShardID?: number | null;"
         ]
       },
       "PolicyDecisionPointsApiListPdpConfigsRequest": {
@@ -20554,7 +20477,7 @@
         "kind": "interface",
         "members": [
           "readonly envId: string;",
-          "readonly pDPDataRefreshRequest?: PDPDataRefreshRequest;",
+          "readonly pDPDataRefreshRequest?: PDPDataRefreshRequest | null;",
           "readonly projId: string;"
         ]
       },
@@ -20563,7 +20486,7 @@
         "kind": "interface",
         "members": [
           "readonly envId: string;",
-          "readonly pDPDataRefreshRequest?: PDPDataRefreshRequest;",
+          "readonly pDPDataRefreshRequest?: PDPDataRefreshRequest | null;",
           "readonly pdpId: string;",
           "readonly projId: string;"
         ]
@@ -20792,15 +20715,15 @@
         "kind": "interface",
         "members": [
           "readonly envId: string;",
-          "readonly object?: string;",
-          "readonly objectType?: string;",
+          "readonly object?: string | null;",
+          "readonly objectType?: string | null;",
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly relation?: string;",
-          "readonly subject?: string;",
-          "readonly subjectType?: string;",
-          "readonly tenant?: string;"
+          "readonly relation?: string | null;",
+          "readonly subject?: string | null;",
+          "readonly subjectType?: string | null;",
+          "readonly tenant?: string | null;"
         ]
       },
       "RelationshipTuplesApiListRelationshipTuplesRequest": {
@@ -20810,15 +20733,15 @@
           "readonly detailed?: boolean;",
           "readonly envId: string;",
           "readonly includeTotalCount?: boolean;",
-          "readonly object?: string;",
-          "readonly objectType?: string;",
+          "readonly object?: string | null;",
+          "readonly objectType?: string | null;",
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly relation?: string;",
-          "readonly subject?: string;",
-          "readonly subjectType?: string;",
-          "readonly tenant?: string;"
+          "readonly relation?: string | null;",
+          "readonly subject?: string | null;",
+          "readonly subjectType?: string | null;",
+          "readonly tenant?: string | null;"
         ]
       },
       "ResourceActionGroupsApiCreateResourceActionGroupRequest": {
@@ -20941,8 +20864,6 @@
         "members": [
           "readonly attributeId: string;",
           "readonly envId: string;",
-          "readonly page?: number;",
-          "readonly perPage?: number;",
           "readonly projId: string;",
           "readonly resourceId: string;"
         ]
@@ -21015,9 +20936,9 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resource?: string;",
-          "readonly search?: Array<string>;",
-          "readonly tenant?: string;"
+          "readonly resource?: string | null;",
+          "readonly search?: Array<string> | null;",
+          "readonly tenant?: string | null;"
         ]
       },
       "ResourceInstancesApiListResourceInstancesRequest": {
@@ -21030,9 +20951,9 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resource?: string;",
-          "readonly search?: Array<string>;",
-          "readonly tenant?: string;"
+          "readonly resource?: string | null;",
+          "readonly search?: Array<string> | null;",
+          "readonly tenant?: string | null;"
         ]
       },
       "ResourceInstancesApiUpdateResourceInstanceRequest": {
@@ -21217,7 +21138,7 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly search?: string;"
+          "readonly search?: string | null;"
         ]
       },
       "ResourcesApiReplaceResourceRequest": {
@@ -21276,11 +21197,11 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resource?: string;",
-          "readonly resourceInstance?: string;",
-          "readonly role?: Array<string>;",
-          "readonly tenant?: Array<string>;",
-          "readonly user?: Array<string>;"
+          "readonly resource?: string | null;",
+          "readonly resourceInstance?: string | null;",
+          "readonly role?: Array<string> | null;",
+          "readonly tenant?: Array<string> | null;",
+          "readonly user?: Array<string> | null;"
         ]
       },
       "RoleAssignmentsApiListRoleAssignmentsRequest": {
@@ -21293,11 +21214,11 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resource?: string;",
-          "readonly resourceInstance?: string;",
-          "readonly role?: Array<string>;",
-          "readonly tenant?: Array<string>;",
-          "readonly user?: Array<string>;"
+          "readonly resource?: string | null;",
+          "readonly resourceInstance?: string | null;",
+          "readonly role?: Array<string> | null;",
+          "readonly tenant?: Array<string> | null;",
+          "readonly user?: Array<string> | null;"
         ]
       },
       "RoleAssignmentsApiUnassignRoleRequest": {
@@ -21374,7 +21295,7 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly search?: string;"
+          "readonly search?: string | null;"
         ]
       },
       "RolesApiRemovePermissionsFromRoleRequest": {
@@ -21472,8 +21393,8 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly role?: string;",
-          "readonly search?: string;",
+          "readonly role?: string | null;",
+          "readonly search?: string | null;",
           "readonly tenantId: string;"
         ]
       },
@@ -21486,7 +21407,7 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly search?: string;"
+          "readonly search?: string | null;"
         ]
       },
       "TenantsApiUpdateTenantRequest": {
@@ -21515,8 +21436,6 @@
         "members": [
           "readonly attributeId: string;",
           "readonly envId: string;",
-          "readonly page?: number;",
-          "readonly perPage?: number;",
           "readonly projId: string;",
           "readonly resourceId?: string;"
         ]
@@ -21598,9 +21517,9 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly role?: string;",
-          "readonly search?: string;",
-          "readonly tenant?: string;"
+          "readonly role?: string | null;",
+          "readonly search?: string | null;",
+          "readonly tenant?: string | null;"
         ]
       },
       "UserInvitesApiUpdateUserInviteRequest": {
@@ -21659,8 +21578,8 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly role?: string;",
-          "readonly search?: string;",
+          "readonly role?: string | null;",
+          "readonly search?: string | null;",
           "readonly searchOperator?: SearchOperator;"
         ]
       },
@@ -21703,7 +21622,7 @@
           "readonly elementsUserRoleCreate: ElementsUserRoleCreate;",
           "readonly envId: string;",
           "readonly projId: string;",
-          "readonly resourceInstanceId?: string;",
+          "readonly resourceInstanceId?: string | null;",
           "readonly userId: string;"
         ]
       },
@@ -21715,7 +21634,7 @@
           "readonly elementsUserCreate: ElementsUserCreate;",
           "readonly envId: string;",
           "readonly projId: string;",
-          "readonly resourceInstanceId?: string;"
+          "readonly resourceInstanceId?: string | null;"
         ]
       },
       "UsersElementsDataApiElementsDeleteUserRequest": {
@@ -21725,7 +21644,7 @@
           "readonly elementsConfigId: string;",
           "readonly envId: string;",
           "readonly projId: string;",
-          "readonly resourceInstanceId?: string;",
+          "readonly resourceInstanceId?: string | null;",
           "readonly userId: string;"
         ]
       },
@@ -21738,8 +21657,8 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resourceInstanceId?: string;",
-          "readonly search?: string;"
+          "readonly resourceInstanceId?: string | null;",
+          "readonly search?: string | null;"
         ]
       },
       "UsersElementsDataApiElementsListUsersRequest": {
@@ -21751,8 +21670,8 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resourceInstanceId?: string;",
-          "readonly search?: string;"
+          "readonly resourceInstanceId?: string | null;",
+          "readonly search?: string | null;"
         ]
       },
       "UsersElementsDataApiElementsUnassignRoleFromUserRequest": {
@@ -21763,7 +21682,7 @@
           "readonly elementsUserRoleRemove: ElementsUserRoleRemove;",
           "readonly envId: string;",
           "readonly projId: string;",
-          "readonly resourceInstanceId?: string;",
+          "readonly resourceInstanceId?: string | null;",
           "readonly userId: string;"
         ]
       },
@@ -21776,9 +21695,9 @@
           "readonly page?: number;",
           "readonly perPage?: number;",
           "readonly projId: string;",
-          "readonly resourceInstanceId?: string;",
-          "readonly search?: string;",
-          "readonly status?: UserInviteStatus;"
+          "readonly resourceInstanceId?: string | null;",
+          "readonly search?: string | null;",
+          "readonly status?: UserInviteStatus | null;"
         ]
       },
       "UsersElementsDataApiSetConfigActiveRequest": {
@@ -21955,12 +21874,12 @@
       "src/api/user-attributes.ts:UserAttributesApi.get": "95744ba805a98a960632aec84bf17cb1bbe34794885e39dd52ff4d5a5ffa3b55",
       "src/api/user-attributes.ts:UserAttributesApi.list": "626569a539505be09d371461a7a86eac7480497635036e16b6d0558df3275af6",
       "src/api/user-attributes.ts:UserAttributesApi.update": "ea1f3b00a579d0c2d1e94ff3c61698baea9c6d06575c2be5a4e595e8e169b0cc",
-      "src/api/user-invites.ts:UserInvitesApi.approve": "b660cedcb8e9efd26553f43945a97b24a76edf3b3234c48ae62439a050959f1b",
-      "src/api/user-invites.ts:UserInvitesApi.create": "c4ede7cfbdab26f3a09e41f3aad61a29ab4797ca0232b018a2a7bb9a0b5ecf69",
+      "src/api/user-invites.ts:UserInvitesApi.approve": "f48095333e117639c68580ab70e08a8a4889db6c69af393af3434285974c4d97",
+      "src/api/user-invites.ts:UserInvitesApi.create": "e8eac4379702e49f9d38b271fbd53281ee241e8f108d5f496f682f3de18f1f55",
       "src/api/user-invites.ts:UserInvitesApi.delete": "ad56a9a6b942fa63d6619976e4d81f4cb14d4a3eae6136b28e49abee273a4671",
       "src/api/user-invites.ts:UserInvitesApi.get": "acc754cd28ab05516cedd14a6162e4177ac22e678c2e92e0e4ab5a7a41f32b50",
       "src/api/user-invites.ts:UserInvitesApi.list": "ca5409501df6a941ee5cf4f4f2518aca9782511f126c40093e7dbf13e9a8b510",
-      "src/api/user-invites.ts:UserInvitesApi.update": "c9d4db7a02c52d85c61882232e6ccfc5c5c7b871206124891feeff9b8ee2f22b",
+      "src/api/user-invites.ts:UserInvitesApi.update": "5504e2162af1b73aa34ad6871e8bb53225f0f287241ae55fd1699193f9449b82",
       "src/api/users.ts:UsersApi.assignRole": "c5f25fbc4d157e56149a554b98127d83b3cce7c6f13b7da8ca0302cd4b59ef0d",
       "src/api/users.ts:UsersApi.bulkUserCreate": "35c763b8cf33dadea4a7a1ca70eea387252f49704a3ca2c96d1342f8434bea2f",
       "src/api/users.ts:UsersApi.bulkUserDelete": "d3c10d77fdfd11f69e3aa33019d4adfbc471d14f8930bb845c56ffb6125b3063",
@@ -21979,15 +21898,16 @@
       "src/enforcement/enforcer.ts:.isCheckQuery": "38580d16bfa4010be13303682a0c309f4c3774600092518e77f656da609d9800",
       "src/enforcement/enforcer.ts:.isRecord": "605459bbf3b3cf964494d816dc9204a8bc4743e5c852e49756e3bcf5fe556658",
       "src/enforcement/enforcer.ts:.isString": "6809b400b07b7344d876bfa38d90a150c171ad47969b53e4014dd01a607b81e4",
+      "src/enforcement/enforcer.ts:.toUserInput": "575490f62341bc84cdf50a01fa82d5874b7b58c6db782b74a2c0276fe6472765",
       "src/enforcement/enforcer.ts:.validateCallTimeout": "eb6153f764e5ea741e03317ed9c65a9c5e54df5161b21a0ddd014953884d407f",
-      "src/enforcement/enforcer.ts:Enforcer.buildCheckInput": "0efb94d0ecaf599f8f17da7a6e205414703e1a99c74dc87f616de239b849a4c5",
-      "src/enforcement/enforcer.ts:Enforcer.buildCheckUrlInput": "0de6851b42807e9544c702476f6d1f256e9f76da2fa57215859680b92e7899a4",
+      "src/enforcement/enforcer.ts:Enforcer.buildCheckInput": "230016a60d9b72b38c54faa97361528ae0bfd5309715f55828af945ebb15a695",
+      "src/enforcement/enforcer.ts:Enforcer.buildCheckUrlInput": "639b5c17bacaa2b65fa1dde1333af5b89217d9ef4bcd2c3d3a43fe9785e69906",
       "src/enforcement/enforcer.ts:Enforcer.buildLocalRoleAssignmentsQuery": "f67d6256324166d004343116c1f73dd4f22022804dd8efcb2523ae4c3b3b1b95",
       "src/enforcement/enforcer.ts:Enforcer.bulkCheck": "f324ddc1cffad01944265ec9a216bc29f99026f73e5bc2d1d3533b45281ade29",
       "src/enforcement/enforcer.ts:Enforcer.bulkCheckWithExceptions": "b5f18003168e66d8db767fd445c1f114032998286c602f3831db4f18c8fb74d8",
       "src/enforcement/enforcer.ts:Enforcer.check": "0d11e52dda38b2f335c0761d4c2765411e521154b4d41630e3534f172f747b10",
       "src/enforcement/enforcer.ts:Enforcer.checkAllTenants": "aade4c8b413526c58d096401f27bb1b5ad34901ab9c4ff55896cf00eca4e8aee",
-      "src/enforcement/enforcer.ts:Enforcer.checkAllTenantsWithExceptions": "13d4497c3bf0269461a6ada2160503cf5110d72b6ed5336ef7120a70a0a2016f",
+      "src/enforcement/enforcer.ts:Enforcer.checkAllTenantsWithExceptions": "bfaa00a797fc3ceaf71b1e7bb94e37deb0ff0c91a922e36460fcb5ebee6a4415",
       "src/enforcement/enforcer.ts:Enforcer.checkUrl": "30be35cf9d91585d3a9dc090ce16249246f659870ab3e41c0c7da921a8b84c27",
       "src/enforcement/enforcer.ts:Enforcer.checkUrlWithExceptions": "f328efa9780095dedaf6ab5165c7edcbe72e6d98532f6ef1a9c2bb4810470f2d",
       "src/enforcement/enforcer.ts:Enforcer.checkWithExceptions": "4ddb948f534525d6cac7e8575d9851f3e27d44b4e8e289e707665d84040381c8",
@@ -21996,9 +21916,9 @@
       "src/enforcement/enforcer.ts:Enforcer.getAuthorizedUsersWithExceptions": "a5d75fbda4e7fadcefa14a9a20793bcceb6c83153c357560bf328389392c4de5",
       "src/enforcement/enforcer.ts:Enforcer.getLocalRoleAssignments": "0d715704d42f64b29e70e97654b4fc118a4dcf3348ecaa1d58951e207c5ca0c7",
       "src/enforcement/enforcer.ts:Enforcer.getUserPermissions": "ef6505aabd6124f5838632536b6cde36c86aecf60d4bad50a18adb3278f90d55",
-      "src/enforcement/enforcer.ts:Enforcer.getUserPermissionsWithExceptions": "b088d13931a7c1cd2ea8e275a38f781708af5896ef02d50f90e38ab01b681959",
+      "src/enforcement/enforcer.ts:Enforcer.getUserPermissionsWithExceptions": "e4e3697b63070d945067648979d9825a94d921e06efc973dd2b155fc9d8c8b3d",
       "src/enforcement/enforcer.ts:Enforcer.getUserTenants": "8a16833a67b68a06771aa32f01dd35dc5d68a2f31bac6f52f52bb9807233291f",
-      "src/enforcement/enforcer.ts:Enforcer.getUserTenantsWithExceptions": "d5cdf4d301aba94dc14de9502aea88bfe74caaec0570ce1d4afbf536c9227c9a",
+      "src/enforcement/enforcer.ts:Enforcer.getUserTenantsWithExceptions": "9918bf2646ee166e40dbbde6f10f1139d77777b78320d6faeb4f6bef493a13b0",
       "src/enforcement/enforcer.ts:Enforcer.handlePDPError": "b11ad34a171e370ea06af42d00f629823ab2beebe2d9ebb36391bb6ae341407d",
       "src/enforcement/enforcer.ts:Enforcer.normalizeResource": "01287f313beea5f524091e1f6462e791cc06224b846aa0ce026bbfd5b7fd2a40",
       "src/enforcement/enforcer.ts:Enforcer.parsePdpResponse": "d695d7623e025411e93099861e180269dc692911469b815e5ccd9b2fd3bfc487",
@@ -28443,48 +28363,48 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "actor_display_name?: string;",
+          "actor_display_name?: string | null;",
           "actor_id: string;",
           "actor_type: string;",
           "client_ip: string;",
-          "env_id?: string;",
-          "env_key?: string;",
+          "env_id?: string | null;",
+          "env_key?: string | null;",
           "id: string;",
           "method: string;",
-          "org_id?: string;",
+          "org_id?: string | null;",
           "path: string;",
-          "project_id?: string;",
-          "project_key?: string;",
-          "request_body?: File;",
-          "request_id?: string;",
-          "response_body?: File;",
+          "project_id?: string | null;",
+          "project_key?: string | null;",
+          "request_body?: File | null;",
+          "request_id?: string | null;",
+          "response_body?: File | null;",
           "status: number;",
           "success: boolean;",
           "timestamp: string;",
-          "timestamp_utc?: string;"
+          "timestamp_utc?: string | null;"
         ]
       },
       "APIHistoryEventRead": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "actor_display_name?: string;",
+          "actor_display_name?: string | null;",
           "actor_id: string;",
           "actor_type: string;",
           "client_ip: string;",
-          "env_id?: string;",
-          "env_key?: string;",
+          "env_id?: string | null;",
+          "env_key?: string | null;",
           "id: string;",
           "method: string;",
-          "org_id?: string;",
+          "org_id?: string | null;",
           "path: string;",
-          "project_id?: string;",
-          "project_key?: string;",
-          "request_id?: string;",
+          "project_id?: string | null;",
+          "project_key?: string | null;",
+          "request_id?: string | null;",
           "status: number;",
           "success: boolean;",
           "timestamp: string;",
-          "timestamp_utc?: string;"
+          "timestamp_utc?: string | null;"
         ]
       },
       "APIKeyCreate": {
@@ -28492,12 +28412,12 @@
         "kind": "interface",
         "members": [
           "access_level?: MemberAccessLevel;",
-          "environment_id?: string;",
-          "name?: string;",
+          "environment_id?: string | null;",
+          "name?: string | null;",
           "object_type?: MemberAccessObj;",
           "organization_id: string;",
           "owner_type?: APIKeyOwnerType;",
-          "project_id?: string;"
+          "project_id?: string | null;"
         ]
       },
       "APIKeyOwnerType": {
@@ -28508,7 +28428,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "access_level?: MemberAccessLevel | null;",
+          "access_level?: MemberAccessLevel;",
           "created_at: string;",
           "created_by_member?: OrgMemberRead | null;",
           "env?: EnvironmentRead | null;",
@@ -28516,7 +28436,7 @@
           "id: string;",
           "last_used_at?: string | null;",
           "name?: string | null;",
-          "object_type?: MemberAccessObj | null;",
+          "object_type?: MemberAccessObj;",
           "organization_id: string;",
           "owner_type: APIKeyOwnerType;",
           "project?: ProjectRead | null;",
@@ -28537,10 +28457,11 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "engine?: AVPEngineDecisionLogEngineEnum | null;",
-          "input: object;",
+          "[key: string]: any;",
+          "engine?: AVPEngineDecisionLogEngineEnum;",
+          "input: {\n    [key: string]: any;\n};",
           "process_time_ms?: number | null;",
-          "result: object;",
+          "result: {\n    [key: string]: any;\n};",
           "tenant: string;",
           "timestamp: string;"
         ]
@@ -28559,11 +28480,11 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "reason?: string;",
-          "requesting_user_id?: string;",
-          "reviewed_at?: string;",
-          "reviewer_comment?: string;",
-          "reviewer_user_id?: string;",
+          "reason?: string | null;",
+          "requesting_user_id?: string | null;",
+          "reviewed_at?: string | null;",
+          "reviewer_comment?: string | null;",
+          "reviewer_user_id?: string | null;",
           "status: RequestStatus;",
           "type?: RequestType;",
           "updated_at: string;"
@@ -28579,11 +28500,11 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "reason?: string;",
-          "requesting_user_id?: string;",
-          "reviewed_at?: string;",
-          "reviewer_comment?: string;",
-          "reviewer_user_id?: string;",
+          "reason?: string | null;",
+          "requesting_user_id?: string | null;",
+          "reviewed_at?: string | null;",
+          "reviewer_comment?: string | null;",
+          "reviewer_user_id?: string | null;",
           "status: RequestStatus;",
           "type?: RequestType;",
           "updated_at: string;"
@@ -28593,8 +28514,8 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "resource?: string;",
-          "resource_instance?: string;",
+          "resource?: string | null;",
+          "resource_instance?: string | null;",
           "role: string;",
           "tenant: string;"
         ]
@@ -28609,11 +28530,11 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "reason?: string;",
-          "requesting_user_id?: string;",
-          "reviewed_at?: string;",
-          "reviewer_comment?: string;",
-          "reviewer_user_id?: string;",
+          "reason?: string | null;",
+          "requesting_user_id?: string | null;",
+          "reviewed_at?: string | null;",
+          "reviewer_comment?: string | null;",
+          "reviewer_user_id?: string | null;",
           "status: RequestStatus;",
           "type?: RequestType;",
           "updated_at: string;"
@@ -28623,9 +28544,9 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "element_config_id?: string;",
+          "element_config_id?: string | null;",
           "resource: string;",
-          "resource_instance?: string;",
+          "resource_instance?: string | null;",
           "role: string;",
           "tenant: string;"
         ]
@@ -28640,14 +28561,14 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "reason?: string;",
-          "requesting_user_email?: string;",
-          "requesting_user_first_name?: string;",
-          "requesting_user_id?: string;",
-          "requesting_user_last_name?: string;",
-          "reviewed_at?: string;",
-          "reviewer_comment?: string;",
-          "reviewer_user_id?: string;",
+          "reason?: string | null;",
+          "requesting_user_email?: string | null;",
+          "requesting_user_first_name?: string | null;",
+          "requesting_user_id?: string | null;",
+          "requesting_user_last_name?: string | null;",
+          "reviewed_at?: string | null;",
+          "reviewer_comment?: string | null;",
+          "reviewer_user_id?: string | null;",
           "status: RequestStatus;",
           "type?: RequestType;",
           "updated_at: string;"
@@ -28663,11 +28584,11 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "reason?: string;",
-          "requesting_user_id?: string;",
-          "reviewed_at?: string;",
-          "reviewer_comment?: string;",
-          "reviewer_user_id?: string;",
+          "reason?: string | null;",
+          "requesting_user_id?: string | null;",
+          "reviewed_at?: string | null;",
+          "reviewer_comment?: string | null;",
+          "reviewer_user_id?: string | null;",
           "status: RequestStatus;",
           "type?: RequestType;",
           "updated_at: string;"
@@ -28676,40 +28597,43 @@
       "AccessRequestReview": {
         "extends": [],
         "kind": "interface",
-        "members": ["reviewer_comment?: string;", "role?: string;"]
+        "members": ["reviewer_comment?: string | null;", "role?: string | null;"]
       },
       "AccessRequestReviewDeny": {
         "extends": [],
         "kind": "interface",
-        "members": ["reviewer_comment?: string;"]
+        "members": ["reviewer_comment?: string | null;"]
       },
       "AccessRequestUserCreate": {
         "extends": [],
         "kind": "interface",
-        "members": ["access_request_details: AccessRequestCreateDetails;", "reason?: string;"]
+        "members": [
+          "access_request_details: AccessRequestCreateDetails;",
+          "reason?: string | null;"
+        ]
       },
       "ActionBlockEditable": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
-          "name?: string;",
-          "v1compat_name?: string;",
-          "v1compat_path?: string;"
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
+          "name?: string | null;",
+          "v1compat_name?: string | null;",
+          "v1compat_path?: string | null;"
         ]
       },
       "ActionBlockRead": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
           "id: string;",
-          "key?: string;",
-          "name?: string;",
-          "v1compat_name?: string;",
-          "v1compat_path?: string;"
+          "key?: string | null;",
+          "name?: string | null;",
+          "v1compat_name?: string | null;",
+          "v1compat_path?: string | null;"
         ]
       },
       "ActionObj": {
@@ -28740,8 +28664,8 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "id?: string;",
-          "key?: string;",
+          "id?: string | null;",
+          "key?: string | null;",
           "kind?: ActivityDetailsObjectKindEnum;",
           "type: string;"
         ]
@@ -28749,35 +28673,35 @@
       "ActivityDetailsObjectData": {
         "extends": [],
         "kind": "interface",
-        "members": ["id?: string;", "key?: string;"]
+        "members": ["id?: string | null;", "key?: string | null;"]
       },
       "ActivityDetailsObjectKindEnum": {
         "kind": "type",
         "type": "(typeof ActivityDetailsObjectKindEnum)[keyof typeof ActivityDetailsObjectKindEnum]"
       },
-      "ActivityDetailsValue": {
-        "kind": "type",
-        "type": "({\n    kind: 'list';\n} & ActivityDetailsList) | ({\n    kind: 'object';\n} & ActivityDetailsObject)"
-      },
       "ActivityLogEventRead": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "activity_description?: string;",
-          "activity_details?: {\n    [key: string]: ActivityDetailsValue;\n};",
-          "activity_id?: string;",
-          "actor_display_name?: string;",
+          "activity_description?: string | null;",
+          "activity_details?: {\n    [key: string]: ActivityLogEventReadActivityDetailsValue;\n} | null;",
+          "activity_id?: string | null;",
+          "actor_display_name?: string | null;",
           "actor_id: string;",
           "actor_type: string;",
           "client_ip: string;",
-          "env_id?: string;",
-          "env_key?: string;",
+          "env_id?: string | null;",
+          "env_key?: string | null;",
           "id: string;",
-          "org_id?: string;",
-          "project_id?: string;",
-          "project_key?: string;",
+          "org_id?: string | null;",
+          "project_id?: string | null;",
+          "project_key?: string | null;",
           "timestamp: string;"
         ]
+      },
+      "ActivityLogEventReadActivityDetailsValue": {
+        "kind": "type",
+        "type": "({\n    kind: 'list';\n} & ActivityDetailsList) | ({\n    kind: 'object';\n} & ActivityDetailsObject)"
       },
       "AddRolePermissions": {
         "extends": [],
@@ -28787,21 +28711,30 @@
       "ApproveMessage": {
         "extends": [],
         "kind": "interface",
-        "members": ["message: string;"]
+        "members": ["detail: string;"]
       },
       "AttributeBlockEditable": {
         "extends": [],
         "kind": "interface",
-        "members": ["description?: string;", "type: AttributeType;"]
+        "members": ["description?: string | null;", "type: AttributeType;"]
       },
       "AttributeBlockRead": {
         "extends": [],
         "kind": "interface",
-        "members": ["description?: string;", "id: string;", "key?: string;", "type: AttributeType;"]
+        "members": [
+          "description?: string | null;",
+          "id: string;",
+          "key?: string | null;",
+          "type: AttributeType;"
+        ]
       },
       "AttributeType": {
         "kind": "type",
         "type": "(typeof AttributeType)[keyof typeof AttributeType]"
+      },
+      "Audience": {
+        "kind": "type",
+        "type": "Array<string> | string"
       },
       "AuditLogModel": {
         "extends": [],
@@ -28809,7 +28742,7 @@
         "members": [
           "action?: string | null;",
           "context?: any;",
-          "created_at?: string | null;",
+          "created_at?: string;",
           "decision?: boolean | null;",
           "env_id: string;",
           "id: string;",
@@ -28818,7 +28751,7 @@
           "pdp_config_id?: string | null;",
           "project_id: string;",
           "query?: string | null;",
-          "raw_data?: RawData | null;",
+          "raw_data?: RawData;",
           "reason?: string | null;",
           "resource_type?: string | null;",
           "result?: any;",
@@ -28834,9 +28767,9 @@
         "kind": "interface",
         "members": [
           "action_object?: ActionObj | null;",
-          "created_at?: string | null;",
+          "created_at?: string;",
           "environment_object?: EnvironmentObject | null;",
-          "id?: string | null;",
+          "id?: string;",
           "organization_object?: OrganizationObject | null;",
           "pdp_config_object?: PdpConfigObject | null;",
           "project_object?: ProjectObject | null;",
@@ -28854,10 +28787,10 @@
         "kind": "interface",
         "members": [
           "concurrency_limit?: number;",
-          "end_time?: number;",
+          "end_time?: number | null;",
           "graceful_shutdown_s?: number;",
           "pdp_url: string;",
-          "start_time?: number;"
+          "start_time?: number | null;"
         ]
       },
       "AuditLogReplayResponse": {
@@ -28901,32 +28834,37 @@
         "kind": "interface",
         "members": [
           "autogenerated?: boolean;",
-          "conditions?: object;",
-          "description?: string;",
+          "conditions?: {\n    [key: string]: any;\n};",
+          "description?: string | null;",
           "key: string;",
           "name: string;",
-          "parent_id?: ParentId;",
-          "resource_id?: ResourceId;",
+          "parent_id?: ParentId | null;",
+          "resource_id?: ResourceId | null;",
           "type?: ConditionSetType;"
         ]
+      },
+      "ConditionSetData": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["key: string;", "type: ConditionSetType;"]
       },
       "ConditionSetRead": {
         "extends": [],
         "kind": "interface",
         "members": [
           "autogenerated?: boolean;",
-          "conditions?: object;",
+          "conditions?: {\n    [key: string]: any;\n};",
           "created_at: string;",
-          "description?: string;",
+          "description?: string | null;",
           "environment_id: string;",
           "id: string;",
           "key: string;",
           "name: string;",
           "organization_id: string;",
-          "parent_id?: ParentId;",
+          "parent_id?: ParentId | null;",
           "project_id: string;",
-          "resource?: ResourceRead;",
-          "resource_id?: ResourceId;",
+          "resource?: ResourceRead | null;",
+          "resource_id?: ResourceId | null;",
           "type?: ConditionSetType;",
           "updated_at: string;"
         ]
@@ -28977,20 +28915,15 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "conditions?: object;",
-          "description?: string;",
+          "conditions?: {\n    [key: string]: any;\n};",
+          "description?: string | null;",
           "name?: string;",
-          "parent_id?: ParentId;"
+          "parent_id?: ParentId | null;"
         ]
       },
       "Data": {
         "kind": "type",
-        "type": "Array<JSONPatchAction> | Array<any> | object"
-      },
-      "DataGeneratorLibSchemasSchemaOpalDataConditionSetData": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["key: string;", "type: ConditionSetType;"]
+        "type": "Array<JSONPatchAction> | Array<any> | {\n    [key: string]: any;\n}"
       },
       "DataGeneratorLibSchemasSchemaOpalDataDerivationSettings": {
         "extends": [],
@@ -29001,7 +28934,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "conditions?: string;",
+          "conditions?: string | null;",
           "rules: Array<DataGeneratorLibSchemasSchemaOpalDataDerivedRoleRule>;",
           "settings: DataGeneratorLibSchemasSchemaOpalDataDerivationSettings;"
         ]
@@ -29021,24 +28954,19 @@
         "kind": "interface",
         "members": [
           "condition_set_rules: {\n    [key: string]: {\n        [key: string]: {\n            [key: string]: Array<string>;\n        };\n    };\n};",
-          "condition_set_rules_expand?: {\n    [key: string]: {\n        [key: string]: {\n            [key: string]: Array<string>;\n        };\n    };\n};",
-          "condition_sets: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataConditionSetData;\n};",
-          "mapping_rules?: {\n    [key: string]: Array<{\n        [key: string]: LocationInner;\n    }>;\n};",
+          "condition_set_rules_expand?: {\n    [key: string]: {\n        [key: string]: {\n            [key: string]: Array<string>;\n        };\n    };\n} | null;",
+          "condition_sets: {\n    [key: string]: ConditionSetData;\n};",
+          "mapping_rules?: {\n    [key: string]: Array<{\n        [key: string]: MappingRulesValueInnerValue;\n    }>;\n};",
           "relationships: {\n    [key: string]: {\n        [key: string]: {\n            [key: string]: Array<string>;\n        };\n    };\n};",
-          "resource_instances?: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataResourceInstanceAttributeData;\n};",
+          "resource_instances?: {\n    [key: string]: ResourceInstanceAttributeData;\n};",
           "resource_types: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataResourceTypeData;\n};",
           "role_assignments: {\n    [key: string]: {\n        [key: string]: Array<string>;\n    };\n};",
-          "role_permissions: {\n    [key: string]: {\n        [key: string]: DataGeneratorLibSchemasSchemaOpalDataRoleData;\n    };\n};",
-          "roles: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataRoleData;\n};",
-          "tenants: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataTenantData;\n};",
+          "role_permissions: {\n    [key: string]: {\n        [key: string]: RoleData;\n    };\n};",
+          "roles: {\n    [key: string]: RoleData;\n};",
+          "tenants: {\n    [key: string]: TenantData;\n};",
           "use_debugger?: boolean;",
-          "users: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataUserData;\n};"
+          "users: {\n    [key: string]: UserData;\n};"
         ]
-      },
-      "DataGeneratorLibSchemasSchemaOpalDataResourceInstanceAttributeData": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["attributes?: object;", "tenant?: string;"]
       },
       "DataGeneratorLibSchemasSchemaOpalDataResourceTypeData": {
         "extends": [],
@@ -29046,27 +28974,6 @@
         "members": [
           "actions: Array<string>;",
           "derived_roles: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataDerivedRole;\n};"
-        ]
-      },
-      "DataGeneratorLibSchemasSchemaOpalDataRoleData": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["attributes?: object;", "grants: {\n    [key: string]: Array<string>;\n};"]
-      },
-      "DataGeneratorLibSchemasSchemaOpalDataTenantData": {
-        "extends": [],
-        "kind": "interface",
-        "members": [
-          "attributes: object;",
-          "roleAssignments?: {\n    [key: string]: Array<string>;\n};"
-        ]
-      },
-      "DataGeneratorLibSchemasSchemaOpalDataUserData": {
-        "extends": [],
-        "kind": "interface",
-        "members": [
-          "attributes: object;",
-          "roleAssignments: {\n    [key: string]: Array<string>;\n};"
         ]
       },
       "DataSourceConfig": {
@@ -29078,10 +28985,10 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "config?: object;",
-          "data?: Data;",
+          "config?: {\n    [key: string]: any;\n} | null;",
+          "data?: Data | null;",
           "dst_path?: string;",
-          "periodic_update_interval?: number;",
+          "periodic_update_interval?: number | null;",
           "save_method?: string;",
           "topics?: Array<string>;",
           "url: string;"
@@ -29143,12 +29050,12 @@
         "members": [
           "action?: string | null;",
           "context?: any;",
-          "created_at?: string | null;",
+          "created_at?: string;",
           "decision?: boolean | null;",
           "env_id: string;",
           "id: string;",
           "input?: any;",
-          "objects?: AuditLogObjectsModel | null;",
+          "objects?: AuditLogObjectsModel;",
           "org_id: string;",
           "pdp_config_id?: string | null;",
           "project_id: string;",
@@ -29167,7 +29074,12 @@
       "DummyEngineModel": {
         "extends": [],
         "kind": "interface",
-        "members": ["engine?: Engine | null;", "timestamp?: string | null;"]
+        "members": ["[key: string]: any;", "engine?: Engine | null;", "timestamp?: string;"]
+      },
+      "EdgePDPKeyRead": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["env_id: string;", "secret: string;"]
       },
       "ElementsConfigCreate": {
         "extends": [],
@@ -29179,7 +29091,7 @@
           "name: string;",
           "roles_to_levels: {\n    [key: string]: Array<string>;\n};",
           "settings: {\n    [key: string]: SettingsValue;\n};",
-          "webhook?: WebhookCreateWithElements;"
+          "webhook?: WebhookCreateWithElements | null;"
         ]
       },
       "ElementsConfigRead": {
@@ -29199,7 +29111,7 @@
           "roles_to_levels: {\n    [key: string]: Array<PermissionLevelRoleRead>;\n};",
           "settings: {\n    [key: string]: SettingsValue;\n};",
           "updated_at: string;",
-          "webhook?: WebhookRead;"
+          "webhook?: WebhookRead | null;"
         ]
       },
       "ElementsConfigRuntimeRead": {
@@ -29219,7 +29131,7 @@
           "name?: string;",
           "roles_to_levels: {\n    [key: string]: Array<string>;\n};",
           "settings?: {\n    [key: string]: SettingsValue;\n};",
-          "webhook?: WebhookUpdate;"
+          "webhook?: WebhookUpdate | null;"
         ]
       },
       "ElementsPermissionLevel": {
@@ -29244,29 +29156,33 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "email?: string;",
-          "first_name?: string;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "email?: string | null;",
+          "first_name?: string | null;",
           "key: string;",
-          "last_name?: string;",
-          "role?: string;",
-          "role_assignments?: Array<UserRoleCreate>;"
+          "last_name?: string | null;",
+          "role?: string | null;",
+          "role_assignments?: Array<UserRoleCreate> | null;"
         ]
       },
       "ElementsUserInviteApprove": {
         "extends": [],
         "kind": "interface",
-        "members": ["attributes: object;", "email: string;", "key: string;"]
+        "members": [
+          "attributes: {\n    [key: string]: any;\n} | null;",
+          "email: string;",
+          "key: string;"
+        ]
       },
       "ElementsUserInviteCreate": {
         "extends": [],
         "kind": "interface",
         "members": [
           "email: string;",
-          "first_name: string;",
-          "key: string;",
-          "last_name: string;",
-          "resource_instance_id: string;",
+          "first_name: string | null;",
+          "key: string | null;",
+          "last_name: string | null;",
+          "resource_instance_id: string | null;",
           "role_id: string;",
           "status: UserInviteStatus;",
           "tenant_id: string;"
@@ -29279,13 +29195,13 @@
           "created_at: string;",
           "email: string;",
           "environment_id: string;",
-          "first_name: string;",
+          "first_name: string | null;",
           "id: string;",
-          "key: string;",
-          "last_name: string;",
+          "key: string | null;",
+          "last_name: string | null;",
           "organization_id: string;",
           "project_id: string;",
-          "resource_instance_id: string;",
+          "resource_instance_id: string | null;",
           "role_id: string;",
           "status: UserInviteStatus;",
           "tenant_id: string;",
@@ -29297,10 +29213,10 @@
         "kind": "interface",
         "members": [
           "email: string;",
-          "first_name: string;",
-          "key: string;",
-          "last_name: string;",
-          "resource_instance_id: string;",
+          "first_name: string | null;",
+          "key: string | null;",
+          "last_name: string | null;",
+          "resource_instance_id: string | null;",
           "role_id: string;",
           "status: UserInviteStatus;",
           "tenant_id: string;"
@@ -29368,12 +29284,12 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "element_bearer_token?: string;",
-          "error?: string;",
-          "error_code?: number;",
-          "extra?: string;",
+          "element_bearer_token?: string | null;",
+          "error?: string | null;",
+          "error_code?: number | null;",
+          "extra?: string | null;",
           "redirect_url: string;",
-          "token?: string;"
+          "token?: string | null;"
         ]
       },
       "Engine": {
@@ -29385,6 +29301,7 @@
         "kind": "interface",
         "members": [
           "conflict_strategy?: EnvironmentCopyConflictStrategy;",
+          "delete_target_only_condition_sets?: boolean;",
           "scope?: EnvironmentCopyScope;",
           "target_env: EnvironmentCopyTarget;"
         ]
@@ -29412,18 +29329,18 @@
       "EnvironmentCopyTarget": {
         "extends": [],
         "kind": "interface",
-        "members": ["existing?: string;", "new?: EnvironmentCreate;"]
+        "members": ["existing?: string | null;", "new?: EnvironmentCreate | null;"]
       },
       "EnvironmentCreate": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "custom_branch_name?: string;",
-          "description?: string;",
-          "jwks?: JwksConfig;",
+          "custom_branch_name?: string | null;",
+          "description?: string | null;",
+          "jwks?: JwksConfig | null;",
           "key: string;",
           "name: string;",
-          "settings?: object;"
+          "settings?: {\n    [key: string]: any;\n} | null;"
         ]
       },
       "EnvironmentObj": {
@@ -29439,23 +29356,24 @@
       },
       "EnvironmentObject": {
         "kind": "type",
-        "type": "EnvironmentObj | object"
+        "type": "EnvironmentObj | {\n    [key: string]: any;\n}"
       },
       "EnvironmentRead": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "avp_policy_store_id?: string;",
+          "avp_policy_store_id?: string | null;",
           "created_at: string;",
-          "custom_branch_name?: string;",
-          "description?: string;",
+          "custom_branch_name?: string | null;",
+          "description?: string | null;",
           "id: string;",
-          "jwks?: JwksConfig;",
+          "jwks?: JwksConfig | null;",
+          "jwks_unpinned?: Array<string>;",
           "key: string;",
           "name: string;",
           "organization_id: string;",
           "project_id: string;",
-          "settings?: object;",
+          "settings?: {\n    [key: string]: any;\n} | null;",
           "updated_at: string;"
         ]
       },
@@ -29463,18 +29381,19 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "avp_policy_store_id?: string;",
+          "avp_policy_store_id?: string | null;",
           "created_at: string;",
-          "custom_branch_name?: string;",
-          "description?: string;",
-          "email_configuration: string;",
+          "custom_branch_name?: string | null;",
+          "description?: string | null;",
+          "email_configuration: string | null;",
           "id: string;",
-          "jwks?: JwksConfig;",
+          "jwks?: JwksConfig | null;",
+          "jwks_unpinned?: Array<string>;",
           "key: string;",
           "name: string;",
           "organization_id: string;",
           "project_id: string;",
-          "settings?: object;",
+          "settings?: {\n    [key: string]: any;\n} | null;",
           "updated_at: string;"
         ]
       },
@@ -29496,18 +29415,19 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "avp_policy_store_id?: string;",
+          "avp_policy_store_id?: string | null;",
           "created_at: string;",
-          "custom_branch_name?: string;",
-          "description?: string;",
+          "custom_branch_name?: string | null;",
+          "description?: string | null;",
           "id: string;",
-          "jwks?: JwksConfig;",
+          "jwks?: JwksConfig | null;",
+          "jwks_unpinned?: Array<string>;",
           "key: string;",
           "name: string;",
           "organization_id: string;",
           "pdp_configs: Array<PDPConfigRead>;",
           "project_id: string;",
-          "settings?: object;",
+          "settings?: {\n    [key: string]: any;\n} | null;",
           "stats: EnvironmentStatistics;",
           "updated_at: string;"
         ]
@@ -29516,11 +29436,11 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "custom_branch_name?: string;",
-          "description?: string;",
-          "jwks?: JwksConfig;",
+          "custom_branch_name?: string | null;",
+          "description?: string | null;",
+          "jwks?: JwksConfig | null;",
           "name?: string;",
-          "settings?: object;"
+          "settings?: {\n    [key: string]: any;\n} | null;"
         ]
       },
       "ErrorCode": {
@@ -29535,7 +29455,7 @@
           "error_code: ErrorCode;",
           "id: string;",
           "message?: string;",
-          "support_link?: string;",
+          "support_link?: string | null;",
           "title: string;"
         ]
       },
@@ -29551,10 +29471,10 @@
           "action?: string | null;",
           "context?: any;",
           "decision: boolean;",
-          "decision_id?: string | null;",
-          "engine?: GenericEngineDecisionLogEngineEnum | null;",
+          "decision_id?: string;",
+          "engine?: GenericEngineDecisionLogEngineEnum;",
           "input?: any;",
-          "process_time_ms?: number | null;",
+          "process_time_ms?: number;",
           "query?: string | null;",
           "resource_type?: string | null;",
           "result?: any;",
@@ -29594,7 +29514,7 @@
         "kind": "interface",
         "members": [
           "group_instance_key: string;",
-          "group_resource_type_key?: string;",
+          "group_resource_type_key?: string | null;",
           "group_tenant: string;"
         ]
       },
@@ -29602,11 +29522,11 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "assigned_roles?: Array<string>;",
+          "assigned_roles?: Array<string> | null;",
           "group_instance_key: string;",
-          "group_resource_type_key?: string;",
+          "group_resource_type_key?: string | null;",
           "group_tenant: string;",
-          "users?: Array<string>;"
+          "users?: Array<string> | null;"
         ]
       },
       "GroupReadSchema": {
@@ -29614,7 +29534,7 @@
         "kind": "interface",
         "members": [
           "group_instance_key: string;",
-          "group_resource_type_key?: string;",
+          "group_resource_type_key?: string | null;",
           "group_tenant: string;",
           "id: string;"
         ]
@@ -29660,7 +29580,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "auth0_info: object;",
+          "auth0_info: {\n    [key: string]: any;\n} | null;",
           "email: string;",
           "email_verified: boolean;",
           "provider: string;",
@@ -29671,7 +29591,7 @@
       "InviteCreate": {
         "extends": [],
         "kind": "interface",
-        "members": ["email: string;", "member_id?: string;", "role?: MemberAccessLevel;"]
+        "members": ["email: string;", "member_id?: string | null;", "role?: MemberAccessLevel;"]
       },
       "InviteRead": {
         "extends": [],
@@ -29679,10 +29599,10 @@
         "members": [
           "created_at: string;",
           "email: string;",
-          "failed_reason?: string;",
+          "failed_reason?: string | null;",
           "id: string;",
           "invite_code: string;",
-          "member_id?: string;",
+          "member_id?: string | null;",
           "organization_id: string;",
           "role?: MemberAccessLevel;",
           "status: InviteStatus;"
@@ -29692,20 +29612,31 @@
         "kind": "type",
         "type": "(typeof InviteStatus)[keyof typeof InviteStatus]"
       },
+      "Issuer": {
+        "kind": "type",
+        "type": "Array<string> | string"
+      },
       "JSONPatchAction": {
         "extends": [],
         "kind": "interface",
-        "members": ["from?: string;", "op: string;", "path: string;", "value?: any;"]
+        "members": ["from?: string | null;", "op: string;", "path: string;", "value?: any;"]
       },
       "JwksConfig": {
         "extends": [],
         "kind": "interface",
-        "members": ["jwks?: JwksObj;", "ttl?: number;", "url?: string;"]
+        "members": [
+          "audience?: Audience | null;",
+          "issuer?: Issuer | null;",
+          "jwks?: JwksObj | null;",
+          "ttl?: number | null;",
+          "url?: string | null;",
+          "user_key_claim?: string | null;"
+        ]
       },
       "JwksObj": {
         "extends": [],
         "kind": "interface",
-        "members": ["keys: Array<object>;"]
+        "members": ["keys: Array<{\n    [key: string]: any;\n}>;"]
       },
       "LimitedPaginatedResultAPIHistoryEventRead": {
         "extends": [],
@@ -29732,7 +29663,7 @@
         "kind": "interface",
         "members": [
           "data: Array<AuditLogModel>;",
-          "page_count?: number | null;",
+          "page_count?: number;",
           "pagination_count: number;",
           "total_count: number;"
         ]
@@ -29779,27 +29710,27 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "action?: string;",
-          "headers?: {\n    [key: string]: string;\n};",
+          "action?: string | null;",
+          "headers?: {\n    [key: string]: string;\n} | null;",
           "http_method: Methods;",
-          "priority?: number;",
+          "priority?: number | null;",
           "resource: string;",
           "url: string;",
-          "url_type?: MappingRuleUrlTypeEnum;"
+          "url_type?: MappingRuleUrlTypeEnum | null;"
         ]
       },
       "MappingRuleUpdate": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "action?: string;",
-          "headers?: {\n    [key: string]: string;\n};",
+          "action?: string | null;",
+          "headers?: {\n    [key: string]: string;\n} | null;",
           "http_method: Methods;",
-          "priority?: number;",
+          "priority?: number | null;",
           "resource: string;",
           "should_delete?: boolean;",
           "url: string;",
-          "url_type?: MappingRuleUpdateUrlTypeEnum;"
+          "url_type?: MappingRuleUpdateUrlTypeEnum | null;"
         ]
       },
       "MappingRuleUpdateUrlTypeEnum": {
@@ -29809,6 +29740,10 @@
       "MappingRuleUrlTypeEnum": {
         "kind": "type",
         "type": "(typeof MappingRuleUrlTypeEnum)[keyof typeof MappingRuleUrlTypeEnum]"
+      },
+      "MappingRulesValueInnerValue": {
+        "kind": "type",
+        "type": "number | string"
       },
       "MemberAccessLevel": {
         "kind": "type",
@@ -29846,8 +29781,9 @@
         "extends": [],
         "kind": "interface",
         "members": [
+          "[key: string]: any;",
           "decision_id: string;",
-          "engine?: OPAEngineDecisionLogEngineEnum | null;",
+          "engine?: OPAEngineDecisionLogEngineEnum;",
           "input?: any;",
           "labels: OPALabels;",
           "metrics: OPAMetrics;",
@@ -29867,13 +29803,13 @@
           "CLIENT_TOKEN: string;",
           "DATA_TOPICS: Array<string>;",
           "DEFAULT_DATA_SOURCES_CONFIG_URL: string;",
-          "DEFAULT_UPDATE_CALLBACKS?: OPALUpdateCallback;",
-          "DEFAULT_UPDATE_CALLBACK_CONFIG?: OPALHttpFetcherConfig;",
-          "SCOPE_ID?: string;",
+          "DEFAULT_UPDATE_CALLBACKS?: OPALUpdateCallback | null;",
+          "DEFAULT_UPDATE_CALLBACK_CONFIG?: OPALHttpFetcherConfig | null;",
+          "SCOPE_ID?: string | null;",
           "SERVER_PUBSUB_URL: string;",
           "SERVER_URL: string;",
           "SERVER_WS_URL: string;",
-          "SHOULD_REPORT_ON_DATA_UPDATES?: boolean;"
+          "SHOULD_REPORT_ON_DATA_UPDATES?: boolean | null;"
         ]
       },
       "OPALCommon": {
@@ -29886,8 +29822,8 @@
         "kind": "interface",
         "members": [
           "data?: any;",
-          "fetcher?: string;",
-          "headers?: {\n    [key: string]: string;\n};",
+          "fetcher?: string | null;",
+          "headers?: {\n    [key: string]: string;\n} | null;",
           "is_json?: boolean;",
           "method?: HttpMethods;",
           "process_data?: boolean;"
@@ -29901,12 +29837,13 @@
       "OPALabels": {
         "extends": [],
         "kind": "interface",
-        "members": ["id: string;", "version: string;"]
+        "members": ["[key: string]: any;", "id: string;", "version: string;"]
       },
       "OPAMetrics": {
         "extends": [],
         "kind": "interface",
         "members": [
+          "[key: string]: any;",
           "timer_rego_input_parse_ns?: number | null;",
           "timer_rego_module_compile_ns?: number | null;",
           "timer_rego_module_parse_ns?: number | null;",
@@ -29930,11 +29867,11 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "reason?: string;",
+          "reason?: string | null;",
           "requesting_user_id: string;",
-          "reviewed_at?: string;",
-          "reviewer_comment?: string;",
-          "reviewer_user_id?: string;",
+          "reviewed_at?: string | null;",
+          "reviewer_comment?: string | null;",
+          "reviewer_user_id?: string | null;",
           "status: RequestStatus;",
           "type?: RequestType;",
           "updated_at: string;"
@@ -29950,11 +29887,11 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "reason?: string;",
+          "reason?: string | null;",
           "requesting_user_id: string;",
-          "reviewed_at?: string;",
-          "reviewer_comment?: string;",
-          "reviewer_user_id?: string;",
+          "reviewed_at?: string | null;",
+          "reviewer_comment?: string | null;",
+          "reviewer_user_id?: string | null;",
           "status: RequestStatus;",
           "type?: RequestType;",
           "updated_at: string;"
@@ -29963,7 +29900,7 @@
       "OperationApprovalCreateDetails": {
         "extends": [],
         "kind": "interface",
-        "members": ["resource: string;", "resource_instance?: string;", "tenant: string;"]
+        "members": ["resource: string;", "resource_instance?: string | null;", "tenant: string;"]
       },
       "OperationApprovalDenied": {
         "extends": [],
@@ -29975,11 +29912,11 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "reason?: string;",
+          "reason?: string | null;",
           "requesting_user_id: string;",
-          "reviewed_at?: string;",
-          "reviewer_comment?: string;",
-          "reviewer_user_id?: string;",
+          "reviewed_at?: string | null;",
+          "reviewer_comment?: string | null;",
+          "reviewer_user_id?: string | null;",
           "status: RequestStatus;",
           "type?: RequestType;",
           "updated_at: string;"
@@ -29989,7 +29926,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "element_config_id?: string;",
+          "element_config_id?: string | null;",
           "resource: string;",
           "resource_instance: string;",
           "tenant: string;"
@@ -30005,16 +29942,16 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "reason?: string;",
-          "requesting_user_email?: string;",
-          "requesting_user_first_name?: string;",
+          "reason?: string | null;",
+          "requesting_user_email?: string | null;",
+          "requesting_user_first_name?: string | null;",
           "requesting_user_id: string;",
-          "requesting_user_last_name?: string;",
-          "resource_instance_key?: string;",
-          "resource_key?: string;",
-          "reviewed_at?: string;",
-          "reviewer_comment?: string;",
-          "reviewer_user_id?: string;",
+          "requesting_user_last_name?: string | null;",
+          "resource_instance_key?: string | null;",
+          "resource_key?: string | null;",
+          "reviewed_at?: string | null;",
+          "reviewer_comment?: string | null;",
+          "reviewer_user_id?: string | null;",
           "status: RequestStatus;",
           "type?: RequestType;",
           "updated_at: string;"
@@ -30030,11 +29967,11 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "reason?: string;",
+          "reason?: string | null;",
           "requesting_user_id: string;",
-          "reviewed_at?: string;",
-          "reviewer_comment?: string;",
-          "reviewer_user_id?: string;",
+          "reviewed_at?: string | null;",
+          "reviewer_comment?: string | null;",
+          "reviewer_user_id?: string | null;",
           "status: RequestStatus;",
           "type?: RequestType;",
           "updated_at: string;"
@@ -30043,12 +29980,15 @@
       "OperationApprovalReview": {
         "extends": [],
         "kind": "interface",
-        "members": ["reviewer_comment?: string;"]
+        "members": ["reviewer_comment?: string | null;"]
       },
       "OperationApprovalUserCreate": {
         "extends": [],
         "kind": "interface",
-        "members": ["access_request_details: OperationApprovalCreateDetails;", "reason?: string;"]
+        "members": [
+          "access_request_details: OperationApprovalCreateDetails;",
+          "reason?: string | null;"
+        ]
       },
       "OrgExportResult": {
         "extends": [],
@@ -30063,7 +30003,11 @@
       "OrgMemberCreate": {
         "extends": [],
         "kind": "interface",
-        "members": ["email?: string;", "id?: string;", "permissions: Array<Permission>;"]
+        "members": [
+          "email?: string | null;",
+          "id?: string | null;",
+          "permissions: Array<Permission>;"
+        ]
       },
       "OrgMemberRead": {
         "extends": [],
@@ -30072,20 +30016,20 @@
           "created_at: string;",
           "email: string;",
           "email_verified: boolean;",
-          "family_name?: string;",
-          "given_name?: string;",
+          "family_name?: string | null;",
+          "given_name?: string | null;",
           "id: string;",
           "identities: Array<IdentityRead>;",
-          "invite?: InviteRead;",
+          "invite?: InviteRead | null;",
           "is_onboarding: boolean;",
           "is_superuser: boolean;",
           "last_ip?: string;",
-          "last_login?: string;",
+          "last_login?: string | null;",
           "logins_count?: number;",
-          "name?: string;",
+          "name?: string | null;",
           "onboarding_step: OnboardingStep;",
-          "picture?: string;",
-          "settings: object;"
+          "picture?: string | null;",
+          "settings: {\n    [key: string]: any;\n};"
         ]
       },
       "OrgMemberReadWithGrants": {
@@ -30095,21 +30039,21 @@
           "created_at: string;",
           "email: string;",
           "email_verified: boolean;",
-          "family_name?: string;",
-          "given_name?: string;",
+          "family_name?: string | null;",
+          "given_name?: string | null;",
           "grants: Array<Permission>;",
           "id: string;",
           "identities: Array<IdentityRead>;",
-          "invite?: InviteRead;",
+          "invite?: InviteRead | null;",
           "is_onboarding: boolean;",
           "is_superuser: boolean;",
           "last_ip?: string;",
-          "last_login?: string;",
+          "last_login?: string | null;",
           "logins_count?: number;",
-          "name?: string;",
+          "name?: string | null;",
           "onboarding_step: OnboardingStep;",
-          "picture?: string;",
-          "settings: object;"
+          "picture?: string | null;",
+          "settings: {\n    [key: string]: any;\n};"
         ]
       },
       "OrgMemberRemovePermissions": {
@@ -30120,12 +30064,19 @@
       "OrgMemberUpdate": {
         "extends": [],
         "kind": "interface",
-        "members": ["onboarding_step?: OnboardingStep;", "settings?: object;"]
+        "members": [
+          "onboarding_step?: OnboardingStep | null;",
+          "settings?: {\n    [key: string]: any;\n};"
+        ]
       },
       "OrganizationCreate": {
         "extends": [],
         "kind": "interface",
-        "members": ["key: string;", "name: string;", "settings?: object;"]
+        "members": [
+          "key: string;",
+          "name: string;",
+          "settings?: {\n    [key: string]: any;\n} | null;"
+        ]
       },
       "OrganizationObj": {
         "extends": [],
@@ -30140,7 +30091,7 @@
       },
       "OrganizationObject": {
         "kind": "type",
-        "type": "OrganizationObj | object"
+        "type": "OrganizationObj | {\n    [key: string]: any;\n}"
       },
       "OrganizationRead": {
         "extends": [],
@@ -30151,7 +30102,7 @@
           "is_enterprise: boolean;",
           "key: string;",
           "name: string;",
-          "settings?: object;",
+          "settings?: {\n    [key: string]: any;\n} | null;",
           "updated_at: string;",
           "usage_limits?: UsageLimits;"
         ]
@@ -30160,14 +30111,14 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "api_key_id?: string;",
-          "api_key_secret?: string;",
+          "api_key_id?: string | null;",
+          "api_key_secret?: string | null;",
           "created_at: string;",
           "id: string;",
           "is_enterprise: boolean;",
           "key: string;",
           "name: string;",
-          "settings?: object;",
+          "settings?: {\n    [key: string]: any;\n} | null;",
           "updated_at: string;",
           "usage_limits?: UsageLimits;"
         ]
@@ -30200,7 +30151,7 @@
           "is_enterprise: boolean;",
           "key: string;",
           "name: string;",
-          "settings?: object;",
+          "settings?: {\n    [key: string]: any;\n} | null;",
           "stats: OrganizationStatistics;",
           "updated_at: string;",
           "usage_limits?: UsageLimits;"
@@ -30209,7 +30160,7 @@
       "OrganizationUpdate": {
         "extends": [],
         "kind": "interface",
-        "members": ["name?: string;", "settings?: object;"]
+        "members": ["name?: string | null;", "settings?: {\n    [key: string]: any;\n} | null;"]
       },
       "PDPConfigRead": {
         "extends": [],
@@ -30219,10 +30170,10 @@
           "debug_audit_logs?: boolean;",
           "environment_id: string;",
           "id: string;",
-          "min_pdp_version?: string;",
-          "name?: string;",
-          "num_shards?: number;",
-          "opal_server_access_token?: string;",
+          "min_pdp_version?: string | null;",
+          "name?: string | null;",
+          "num_shards?: number | null;",
+          "opal_server_access_token?: string | null;",
           "organization_id: string;",
           "project_id: string;"
         ]
@@ -30243,7 +30194,7 @@
       "PDPDataRefreshRequest": {
         "extends": [],
         "kind": "interface",
-        "members": ["reason?: string;", "shard_id?: number;"]
+        "members": ["reason?: string | null;", "shard_id?: number | null;"]
       },
       "PDPDataRefreshResponse": {
         "extends": [],
@@ -30267,11 +30218,7 @@
       "PaginatedResultAPIKeyRead": {
         "extends": [],
         "kind": "interface",
-        "members": [
-          "data: Array<APIKeyRead>;",
-          "page_count?: number | null;",
-          "total_count: number;"
-        ]
+        "members": ["data: Array<APIKeyRead>;", "page_count?: number;", "total_count: number;"]
       },
       "PaginatedResultAccessRequestList": {
         "extends": [],
@@ -30317,6 +30264,11 @@
           "page_count?: number;",
           "total_count: number;"
         ]
+      },
+      "PaginatedResultGroupRead": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["data: Array<GroupRead>;", "page_count?: number;", "total_count: number;"]
       },
       "PaginatedResultGroupReadSchema": {
         "extends": [],
@@ -30449,7 +30401,7 @@
       },
       "PdpConfigObject": {
         "kind": "type",
-        "type": "PdpConfigObj | object"
+        "type": "PdpConfigObj | {\n    [key: string]: any;\n}"
       },
       "PdpValues": {
         "extends": [],
@@ -30459,8 +30411,6 @@
           "CONTROL_PLANE_PDP_DELTAS_API: string;",
           "CONTROL_PLANE_RELAY_API: string;",
           "CONTROL_PLANE_RELAY_JWT_TIER: string;",
-          "FACTDB_BACKUP_SERVER_URL: string;",
-          "FACTDB_ENABLED?: boolean;",
           "OPA_DECISION_LOG_ENABLED: boolean;",
           "OPA_DECISION_LOG_INGRESS_BACKEND_TIER_URL: string;",
           "OPA_DECISION_LOG_INGRESS_ROUTE: string;"
@@ -30471,16 +30421,16 @@
         "kind": "interface",
         "members": [
           "access_level: MemberAccessLevel;",
-          "environment_id?: string;",
-          "environment_key?: string;",
-          "environment_name?: string;",
+          "environment_id?: string | null;",
+          "environment_key?: string | null;",
+          "environment_name?: string | null;",
           "object_type: MemberAccessObj;",
           "organization_id: string;",
-          "organization_key?: string;",
-          "organization_name?: string;",
-          "project_id?: string;",
-          "project_key?: string;",
-          "project_name?: string;"
+          "organization_key?: string | null;",
+          "organization_name?: string | null;",
+          "project_id?: string | null;",
+          "project_key?: string | null;",
+          "project_name?: string | null;"
         ]
       },
       "PermissionLevelRoleRead": {
@@ -30497,7 +30447,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "conditions?: string;",
+          "conditions?: string | null;",
           "rules: Array<PermitBackendSchemasSchemaOpalDataDerivedRoleRule>;",
           "settings: DataGeneratorLibSchemasSchemaOpalDataDerivationSettings;"
         ]
@@ -30517,18 +30467,18 @@
         "kind": "interface",
         "members": [
           "condition_set_rules: {\n    [key: string]: {\n        [key: string]: {\n            [key: string]: Array<string>;\n        };\n    };\n};",
-          "condition_set_rules_expand?: {\n    [key: string]: {\n        [key: string]: {\n            [key: string]: Array<string>;\n        };\n    };\n};",
-          "condition_sets: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataConditionSetData;\n};",
-          "mapping_rules?: {\n    [key: string]: Array<{\n        [key: string]: LocationInner;\n    }>;\n};",
+          "condition_set_rules_expand?: {\n    [key: string]: {\n        [key: string]: {\n            [key: string]: Array<string>;\n        };\n    };\n} | null;",
+          "condition_sets: {\n    [key: string]: ConditionSetData;\n};",
+          "mapping_rules?: {\n    [key: string]: Array<{\n        [key: string]: MappingRulesValueInnerValue;\n    }>;\n};",
           "relationships: {\n    [key: string]: {\n        [key: string]: {\n            [key: string]: Array<string>;\n        };\n    };\n};",
-          "resource_instances?: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataResourceInstanceAttributeData;\n};",
+          "resource_instances?: {\n    [key: string]: ResourceInstanceAttributeData;\n};",
           "resource_types: {\n    [key: string]: PermitBackendSchemasSchemaOpalDataResourceTypeData;\n};",
           "role_assignments: {\n    [key: string]: {\n        [key: string]: Array<string>;\n    };\n};",
-          "role_permissions: {\n    [key: string]: {\n        [key: string]: DataGeneratorLibSchemasSchemaOpalDataRoleData;\n    };\n};",
-          "roles: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataRoleData;\n};",
-          "tenants: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataTenantData;\n};",
+          "role_permissions: {\n    [key: string]: {\n        [key: string]: RoleData;\n    };\n};",
+          "roles: {\n    [key: string]: RoleData;\n};",
+          "tenants: {\n    [key: string]: TenantData;\n};",
           "use_debugger?: boolean;",
-          "users: {\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataUserData;\n};"
+          "users: {\n    [key: string]: UserData;\n};"
         ]
       },
       "PermitBackendSchemasSchemaOpalDataResourceTypeData": {
@@ -30546,9 +30496,9 @@
           "action_key: string;",
           "is_allowed: boolean;",
           "resource_key: string;",
-          "resource_set?: ConditionSet;",
-          "role_key?: string;",
-          "user_set?: ConditionSet;"
+          "resource_set?: ConditionSet | null;",
+          "role_key?: string | null;",
+          "user_set?: ConditionSet | null;"
         ]
       },
       "PolicyGuardRuleItem": {
@@ -30557,9 +30507,9 @@
         "members": [
           "action_key: string;",
           "resource_key: string;",
-          "resource_set?: ConditionSet;",
-          "role_key?: string;",
-          "user_set?: ConditionSet;"
+          "resource_set?: ConditionSet | null;",
+          "role_key?: string | null;",
+          "user_set?: ConditionSet | null;"
         ]
       },
       "PolicyGuardRuleRead": {
@@ -30571,10 +30521,10 @@
           "is_allowed: boolean;",
           "organization_id: string;",
           "resource_key: string;",
-          "resource_set?: ConditionSet;",
-          "role_key?: string;",
+          "resource_set?: ConditionSet | null;",
+          "role_key?: string | null;",
           "scope_id: string;",
-          "user_set?: ConditionSet;"
+          "user_set?: ConditionSet | null;"
         ]
       },
       "PolicyGuardScopeAssociate": {
@@ -30587,7 +30537,7 @@
         "kind": "interface",
         "members": [
           "key: string;",
-          "policy_guard_scope_details?: Array<PolicyGuardScopeDetailCreate>;"
+          "policy_guard_scope_details?: Array<PolicyGuardScopeDetailCreate> | null;"
         ]
       },
       "PolicyGuardScopeDetail": {
@@ -30607,7 +30557,7 @@
           "id: string;",
           "key: string;",
           "organization_id: string;",
-          "policy_guard_scope_details?: Array<PolicyGuardScopeDetail>;"
+          "policy_guard_scope_details?: Array<PolicyGuardScopeDetail> | null;"
         ]
       },
       "PolicyRepoCreate": {
@@ -30642,13 +30592,13 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "active_policy_repo_id?: string;",
-          "description?: string;",
+          "active_policy_repo_id?: string | null;",
+          "description?: string | null;",
           "initial_environments?: Array<EnvironmentCreate>;",
           "key: string;",
           "name: string;",
-          "settings?: object;",
-          "urn_namespace?: string;"
+          "settings?: {\n    [key: string]: any;\n} | null;",
+          "urn_namespace?: string | null;"
         ]
       },
       "ProjectObj": {
@@ -30664,50 +30614,50 @@
       },
       "ProjectObject": {
         "kind": "type",
-        "type": "ProjectObj | object"
+        "type": "ProjectObj | {\n    [key: string]: any;\n}"
       },
       "ProjectRead": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "active_policy_repo_id?: string;",
+          "active_policy_repo_id?: string | null;",
           "created_at: string;",
-          "description?: string;",
+          "description?: string | null;",
           "id: string;",
           "key: string;",
           "name: string;",
           "organization_id: string;",
-          "settings?: object;",
+          "settings?: {\n    [key: string]: any;\n} | null;",
           "updated_at: string;",
-          "urn_namespace?: string;"
+          "urn_namespace?: string | null;"
         ]
       },
       "ProjectUpdate": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "active_policy_repo_id?: string;",
-          "description?: string;",
+          "active_policy_repo_id?: string | null;",
+          "description?: string | null;",
           "name?: string;",
-          "settings?: object;"
+          "settings?: {\n    [key: string]: any;\n} | null;"
         ]
       },
       "ProxyConfigCreate": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "auth_mechanism?: AuthMechanism;",
+          "auth_mechanism?: AuthMechanism | null;",
           "key: string;",
           "mapping_rules?: Array<MappingRule>;",
           "name: string;",
-          "secret: Secret;"
+          "secret: Secret | null;"
         ]
       },
       "ProxyConfigRead": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "auth_mechanism?: AuthMechanism;",
+          "auth_mechanism?: AuthMechanism | null;",
           "created_at: string;",
           "environment_id: string;",
           "id: string;",
@@ -30716,7 +30666,7 @@
           "name: string;",
           "organization_id: string;",
           "project_id: string;",
-          "secret: Secret;",
+          "secret: Secret | null;",
           "updated_at: string;"
         ]
       },
@@ -30724,10 +30674,10 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "auth_mechanism?: AuthMechanism;",
+          "auth_mechanism?: AuthMechanism | null;",
           "mapping_rules?: Array<MappingRuleUpdate>;",
           "name?: string;",
-          "secret?: Secret;"
+          "secret?: Secret | null;"
         ]
       },
       "RawData": {
@@ -30742,8 +30692,8 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "description?: string;",
-          "relation_name?: string;",
+          "description?: string | null;",
+          "relation_name?: string | null;",
           "resource: string;",
           "resource_id: string;"
         ]
@@ -30752,7 +30702,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "description?: string;",
+          "description?: string | null;",
           "key: string;",
           "name: string;",
           "subject_resource: string;"
@@ -30763,7 +30713,7 @@
         "kind": "interface",
         "members": [
           "created_at: string;",
-          "description?: string;",
+          "description?: string | null;",
           "environment_id: string;",
           "id: string;",
           "key: string;",
@@ -30785,7 +30735,12 @@
       "RelationshipTupleCreate": {
         "extends": [],
         "kind": "interface",
-        "members": ["object: string;", "relation: string;", "subject: string;", "tenant?: string;"]
+        "members": [
+          "object: string;",
+          "relation: string;",
+          "subject: string;",
+          "tenant?: string | null;"
+        ]
       },
       "RelationshipTupleCreateBulkOperation": {
         "extends": [],
@@ -30810,18 +30765,18 @@
           "environment_id: string;",
           "id: string;",
           "object: string;",
-          "object_details?: ResourceInstanceBlockRead;",
-          "object_id?: string;",
+          "object_details?: ResourceInstanceBlockRead | null;",
+          "object_id?: string | null;",
           "organization_id: string;",
           "project_id: string;",
           "relation: string;",
-          "relation_details?: StrippedRelationBlockRead;",
+          "relation_details?: StrippedRelationBlockRead | null;",
           "relation_id: string;",
           "subject: string;",
-          "subject_details?: ResourceInstanceBlockRead;",
+          "subject_details?: ResourceInstanceBlockRead | null;",
           "subject_id: string;",
           "tenant: string;",
-          "tenant_details?: TenantBlockRead;",
+          "tenant_details?: TenantBlockRead | null;",
           "tenant_id: string;",
           "updated_at: string;"
         ]
@@ -30839,18 +30794,18 @@
           "environment_id: string;",
           "id: string;",
           "object: string;",
-          "object_details?: ResourceInstanceBlockRead;",
-          "object_id?: string;",
+          "object_details?: ResourceInstanceBlockRead | null;",
+          "object_id?: string | null;",
           "organization_id: string;",
           "project_id: string;",
           "relation: string;",
-          "relation_details?: StrippedRelationBlockRead;",
+          "relation_details?: StrippedRelationBlockRead | null;",
           "relation_id: string;",
           "subject: string;",
-          "subject_details?: ResourceInstanceBlockRead;",
+          "subject_details?: ResourceInstanceBlockRead | null;",
           "subject_id: string;",
           "tenant: string;",
-          "tenant_details?: TenantBlockRead;",
+          "tenant_details?: TenantBlockRead | null;",
           "tenant_id: string;",
           "updated_at: string;"
         ]
@@ -30882,13 +30837,13 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
           "key: string;",
           "name: string;",
-          "v1compat_is_built_in?: boolean;",
-          "v1compat_name?: string;",
-          "v1compat_path?: string;"
+          "v1compat_is_built_in?: boolean | null;",
+          "v1compat_name?: string | null;",
+          "v1compat_path?: string | null;"
         ]
       },
       "ResourceActionGroupCreate": {
@@ -30896,8 +30851,8 @@
         "kind": "interface",
         "members": [
           "actions?: Array<string>;",
-          "attributes?: object;",
-          "description?: string;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
           "key: string;",
           "name: string;"
         ]
@@ -30907,9 +30862,9 @@
         "kind": "interface",
         "members": [
           "actions?: Array<string>;",
-          "attributes?: object;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
           "created_at: string;",
-          "description?: string;",
+          "description?: string | null;",
           "environment_id: string;",
           "id: string;",
           "key: string;",
@@ -30925,8 +30880,8 @@
         "kind": "interface",
         "members": [
           "actions?: Array<string>;",
-          "attributes?: object;",
-          "description?: string;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
           "name?: string;"
         ]
       },
@@ -30934,9 +30889,9 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
           "created_at: string;",
-          "description?: string;",
+          "description?: string | null;",
           "environment_id: string;",
           "id: string;",
           "key: string;",
@@ -30946,27 +30901,27 @@
           "project_id: string;",
           "resource_id: string;",
           "updated_at: string;",
-          "v1compat_is_built_in?: boolean;",
-          "v1compat_name?: string;",
-          "v1compat_path?: string;"
+          "v1compat_is_built_in?: boolean | null;",
+          "v1compat_name?: string | null;",
+          "v1compat_path?: string | null;"
         ]
       },
       "ResourceActionUpdate": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
           "name?: string;",
-          "v1compat_is_built_in?: boolean;",
-          "v1compat_name?: string;",
-          "v1compat_path?: string;"
+          "v1compat_is_built_in?: boolean | null;",
+          "v1compat_name?: string | null;",
+          "v1compat_path?: string | null;"
         ]
       },
       "ResourceAttributeCreate": {
         "extends": [],
         "kind": "interface",
-        "members": ["description?: string;", "key: string;", "type: AttributeType;"]
+        "members": ["description?: string | null;", "key: string;", "type: AttributeType;"]
       },
       "ResourceAttributeRead": {
         "extends": [],
@@ -30974,7 +30929,7 @@
         "members": [
           "built_in: boolean;",
           "created_at: string;",
-          "description?: string;",
+          "description?: string | null;",
           "environment_id: string;",
           "id: string;",
           "key: string;",
@@ -30989,7 +30944,7 @@
       "ResourceAttributeUpdate": {
         "extends": [],
         "kind": "interface",
-        "members": ["description?: string;", "type?: AttributeType;"]
+        "members": ["description?: string | null;", "type?: AttributeType;"]
       },
       "ResourceAttributes": {
         "extends": [],
@@ -31001,32 +30956,47 @@
         "kind": "interface",
         "members": [
           "actions: {\n    [key: string]: ActionBlockEditable;\n};",
-          "attributes?: {\n    [key: string]: AttributeBlockEditable;\n};",
-          "description?: string;",
+          "attributes?: {\n    [key: string]: AttributeBlockEditable;\n} | null;",
+          "description?: string | null;",
           "key: string;",
           "name: string;",
-          "relations?: {\n    [key: string]: string;\n};",
-          "roles?: {\n    [key: string]: RoleBlockEditable;\n};",
-          "type_attributes?: object;",
-          "urn?: string;",
-          "v1compat_name?: string;",
-          "v1compat_path?: string;",
-          "v1compat_type?: string;"
+          "relations?: {\n    [key: string]: string;\n} | null;",
+          "roles?: {\n    [key: string]: RoleBlockEditable;\n} | null;",
+          "type_attributes?: {\n    [key: string]: any;\n} | null;",
+          "urn?: string | null;",
+          "v1compat_name?: string | null;",
+          "v1compat_path?: string | null;",
+          "v1compat_type?: string | null;"
         ]
       },
       "ResourceId": {
         "kind": "type",
         "type": "string"
       },
+      "ResourceInstanceAttributeData": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["attributes?: {\n    [key: string]: any;\n};", "tenant?: string | null;"]
+      },
       "ResourceInstanceBlockRead": {
         "extends": [],
         "kind": "interface",
-        "members": ["attributes?: object;", "key: string;", "resource: string;", "tenant: string;"]
+        "members": [
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "key: string;",
+          "resource: string;",
+          "tenant: string;"
+        ]
       },
       "ResourceInstanceCreate": {
         "extends": [],
         "kind": "interface",
-        "members": ["attributes?: object;", "key: string;", "resource: string;", "tenant: string;"]
+        "members": [
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "key: string;",
+          "resource: string;",
+          "tenant: string;"
+        ]
       },
       "ResourceInstanceCreateBulkOperation": {
         "extends": [],
@@ -31042,7 +31012,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
           "created_at: string;",
           "environment_id: string;",
           "id: string;",
@@ -31061,14 +31031,14 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
           "created_at: string;",
           "environment_id: string;",
           "id: string;",
           "key: string;",
           "organization_id: string;",
           "project_id: string;",
-          "relationships?: Array<RelationshipTupleBlockRead>;",
+          "relationships?: Array<RelationshipTupleBlockRead> | null;",
           "resource: string;",
           "resource_id: string;",
           "tenant: string;",
@@ -31079,7 +31049,7 @@
       "ResourceInstanceUpdate": {
         "extends": [],
         "kind": "interface",
-        "members": ["attributes?: object;"]
+        "members": ["attributes?: {\n    [key: string]: any;\n} | null;"]
       },
       "ResourceRead": {
         "extends": [],
@@ -31089,7 +31059,7 @@
           "actions?: {\n    [key: string]: ActionBlockRead;\n};",
           "attributes?: {\n    [key: string]: AttributeBlockRead;\n};",
           "created_at: string;",
-          "description?: string;",
+          "description?: string | null;",
           "environment_id: string;",
           "id: string;",
           "key: string;",
@@ -31098,12 +31068,12 @@
           "project_id: string;",
           "relations?: {\n    [key: string]: RelationBlockRead;\n};",
           "roles?: {\n    [key: string]: ResourceRoleRead;\n};",
-          "type_attributes?: object;",
+          "type_attributes?: {\n    [key: string]: any;\n} | null;",
           "updated_at: string;",
-          "urn?: string;",
-          "v1compat_name?: string;",
-          "v1compat_path?: string;",
-          "v1compat_type?: string;"
+          "urn?: string | null;",
+          "v1compat_name?: string | null;",
+          "v1compat_path?: string | null;",
+          "v1compat_type?: string | null;"
         ]
       },
       "ResourceReplace": {
@@ -31111,31 +31081,31 @@
         "kind": "interface",
         "members": [
           "actions: {\n    [key: string]: ActionBlockEditable;\n};",
-          "attributes?: {\n    [key: string]: AttributeBlockEditable;\n};",
-          "description?: string;",
+          "attributes?: {\n    [key: string]: AttributeBlockEditable;\n} | null;",
+          "description?: string | null;",
           "name: string;",
-          "relations?: {\n    [key: string]: string;\n};",
-          "roles?: {\n    [key: string]: RoleBlockEditable;\n};",
-          "type_attributes?: object;",
-          "urn?: string;",
-          "v1compat_name?: string;",
-          "v1compat_path?: string;",
-          "v1compat_type?: string;"
+          "relations?: {\n    [key: string]: string;\n} | null;",
+          "roles?: {\n    [key: string]: RoleBlockEditable;\n} | null;",
+          "type_attributes?: {\n    [key: string]: any;\n} | null;",
+          "urn?: string | null;",
+          "v1compat_name?: string | null;",
+          "v1compat_path?: string | null;",
+          "v1compat_type?: string | null;"
         ]
       },
       "ResourceRoleCreate": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
-          "extends?: Array<string>;",
-          "granted_to?: DerivedRoleBlockEdit;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
+          "extends?: Array<string> | null;",
+          "granted_to?: DerivedRoleBlockEdit | null;",
           "key: string;",
           "name: string;",
-          "permissions?: Array<string>;",
-          "v1compat_attributes?: object;",
-          "v1compat_settings?: object;"
+          "permissions?: Array<string> | null;",
+          "v1compat_attributes?: {\n    [key: string]: any;\n} | null;",
+          "v1compat_settings?: {\n    [key: string]: any;\n} | null;"
         ]
       },
       "ResourceRoleList": {
@@ -31147,17 +31117,17 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
           "created_at: string;",
-          "description?: string;",
+          "description?: string | null;",
           "environment_id: string;",
-          "extends?: Array<string>;",
-          "granted_to?: DerivedRoleBlockRead;",
+          "extends?: Array<string> | null;",
+          "granted_to?: DerivedRoleBlockRead | null;",
           "id: string;",
           "key: string;",
           "name: string;",
           "organization_id: string;",
-          "permissions?: Array<string>;",
+          "permissions?: Array<string> | null;",
           "project_id: string;",
           "resource: string;",
           "resource_id: string;",
@@ -31168,12 +31138,12 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
-          "extends?: Array<string>;",
-          "granted_to?: DerivedRoleBlockEdit;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
+          "extends?: Array<string> | null;",
+          "granted_to?: DerivedRoleBlockEdit | null;",
           "name?: string;",
-          "permissions?: Array<string>;"
+          "permissions?: Array<string> | null;"
         ]
       },
       "ResourceTypeObj": {
@@ -31193,16 +31163,16 @@
         "kind": "interface",
         "members": [
           "actions?: {\n    [key: string]: ActionBlockEditable;\n};",
-          "attributes?: {\n    [key: string]: AttributeBlockEditable;\n};",
-          "description?: string;",
+          "attributes?: {\n    [key: string]: AttributeBlockEditable;\n} | null;",
+          "description?: string | null;",
           "name?: string;",
-          "relations?: {\n    [key: string]: string;\n};",
-          "roles?: {\n    [key: string]: RoleBlockEditable;\n};",
-          "type_attributes?: object;",
-          "urn?: string;",
-          "v1compat_name?: string;",
-          "v1compat_path?: string;",
-          "v1compat_type?: string;"
+          "relations?: {\n    [key: string]: string;\n} | null;",
+          "roles?: {\n    [key: string]: RoleBlockEditable;\n} | null;",
+          "type_attributes?: {\n    [key: string]: any;\n} | null;",
+          "urn?: string | null;",
+          "v1compat_name?: string | null;",
+          "v1compat_path?: string | null;",
+          "v1compat_type?: string | null;"
         ]
       },
       "ResponseElementsCreateUserV2ElementsProjIdEnvIdConfigElementsConfigIdDataUsersPost": {
@@ -31215,11 +31185,11 @@
       },
       "ResponseGetAllResourceInstancesDataV2InternalOpalDataOrgIdProjIdEnvIdResourceInstancesGet": {
         "kind": "type",
-        "type": "{\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataResourceInstanceAttributeData;\n}"
+        "type": "{\n    [key: string]: ResourceInstanceAttributeData;\n}"
       },
       "ResponseGetAllUsersDataV2InternalOpalDataOrgIdProjIdEnvIdUsersGet": {
         "kind": "type",
-        "type": "{\n    [key: string]: DataGeneratorLibSchemasSchemaOpalDataUserData;\n}"
+        "type": "{\n    [key: string]: UserData;\n}"
       },
       "ResponseListConditionSetsV2SchemaProjIdEnvIdConditionSetsGet": {
         "kind": "type",
@@ -31228,6 +31198,10 @@
       "ResponseListElementsConfigsV2ElementsProjIdEnvIdConfigGet": {
         "kind": "type",
         "type": "Array<ElementsConfigRead> | PaginatedResultElementsConfigRead"
+      },
+      "ResponseListGroupV2SchemaProjIdEnvIdGroupsGet": {
+        "kind": "type",
+        "type": "Array<GroupRead> | PaginatedResultGroupRead"
       },
       "ResponseListRelationshipTuplesV2FactsProjIdEnvIdRelationshipTuplesGet": {
         "kind": "type",
@@ -31257,9 +31231,9 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "resource_instance?: string;",
+          "resource_instance?: string | null;",
           "role: string;",
-          "tenant?: string;",
+          "tenant?: string | null;",
           "user: string;"
         ]
       },
@@ -31272,7 +31246,7 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "resource_instance?: RoleAssignmentResourceInstance;",
+          "resource_instance?: RoleAssignmentResourceInstance | null;",
           "role: RoleAssignmentRole;",
           "tenant: RoleAssignmentTenant;",
           "user: RoleAssignmentUser;"
@@ -31287,11 +31261,11 @@
           "id: string;",
           "organization_id: string;",
           "project_id: string;",
-          "resource_instance?: string;",
-          "resource_instance_id?: string;",
+          "resource_instance?: string | null;",
+          "resource_instance_id?: string | null;",
           "role: string;",
           "role_id: string;",
-          "tenant?: string;",
+          "tenant?: string | null;",
           "tenant_id: string;",
           "user: string;",
           "user_id: string;"
@@ -31301,7 +31275,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "resource_instance?: string;",
+          "resource_instance?: string | null;",
           "role: string;",
           "tenant: string;",
           "user: string;"
@@ -31310,74 +31284,89 @@
       "RoleAssignmentResourceInstance": {
         "extends": [],
         "kind": "interface",
-        "members": ["attributes?: object;", "id: string;", "key: string;", "resource: string;"]
+        "members": [
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "id: string;",
+          "key: string;",
+          "resource: string;"
+        ]
       },
       "RoleAssignmentRole": {
         "extends": [],
         "kind": "interface",
-        "members": ["id: string;", "key: string;", "name: string;", "permissions?: Array<string>;"]
+        "members": [
+          "id: string;",
+          "key: string;",
+          "name: string;",
+          "permissions?: Array<string> | null;"
+        ]
       },
       "RoleAssignmentTenant": {
         "extends": [],
         "kind": "interface",
-        "members": ["attributes?: object;", "id: string;", "key: string;", "name: string;"]
+        "members": [
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "id: string;",
+          "key: string;",
+          "name: string;"
+        ]
       },
       "RoleAssignmentUser": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "email?: string;",
-          "first_name?: string;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "email?: string | null;",
+          "first_name?: string | null;",
           "id: string;",
           "key: string;",
-          "last_name?: string;"
+          "last_name?: string | null;"
         ]
       },
       "RoleBlockEditable": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
-          "extends?: Array<string>;",
-          "granted_to?: DerivedRoleBlockEdit;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
+          "extends?: Array<string> | null;",
+          "granted_to?: DerivedRoleBlockEdit | null;",
           "name: string;",
-          "permissions?: Array<string>;",
-          "v1compat_attributes?: object;",
-          "v1compat_settings?: object;"
+          "permissions?: Array<string> | null;",
+          "v1compat_attributes?: {\n    [key: string]: any;\n} | null;",
+          "v1compat_settings?: {\n    [key: string]: any;\n} | null;"
         ]
       },
       "RoleCreate": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
-          "extends?: Array<string>;",
-          "granted_to?: DerivedRoleBlockEdit;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
+          "extends?: Array<string> | null;",
+          "granted_to?: DerivedRoleBlockEdit | null;",
           "key: string;",
           "name: string;",
-          "permissions?: Array<string>;",
-          "v1compat_attributes?: object;",
-          "v1compat_is_built_in?: boolean;",
-          "v1compat_settings?: object;"
+          "permissions?: Array<string> | null;",
+          "v1compat_attributes?: {\n    [key: string]: any;\n} | null;",
+          "v1compat_is_built_in?: boolean | null;",
+          "v1compat_settings?: {\n    [key: string]: any;\n} | null;"
         ]
       },
       "RoleCreateBulk": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
-          "extends?: Array<string>;",
-          "granted_to?: DerivedRoleBlockEdit;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
+          "extends?: Array<string> | null;",
+          "granted_to?: DerivedRoleBlockEdit | null;",
           "key: string;",
           "name: string;",
-          "permissions?: Array<string>;",
-          "resource?: string;",
-          "v1compat_attributes?: object;",
-          "v1compat_settings?: object;"
+          "permissions?: Array<string> | null;",
+          "resource?: string | null;",
+          "v1compat_attributes?: {\n    [key: string]: any;\n} | null;",
+          "v1compat_settings?: {\n    [key: string]: any;\n} | null;"
         ]
       },
       "RoleCreateBulkOperation": {
@@ -31390,6 +31379,14 @@
         "kind": "interface",
         "members": ["created: Array<string>;", "updated: Array<string>;"]
       },
+      "RoleData": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "grants: {\n    [key: string]: Array<string>;\n} | null;"
+        ]
+      },
       "RoleList": {
         "extends": [],
         "kind": "interface",
@@ -31399,35 +31396,35 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
           "created_at: string;",
-          "description?: string;",
+          "description?: string | null;",
           "environment_id: string;",
-          "extends?: Array<string>;",
-          "granted_to?: DerivedRoleBlockRead;",
+          "extends?: Array<string> | null;",
+          "granted_to?: DerivedRoleBlockRead | null;",
           "id: string;",
           "key: string;",
           "name: string;",
           "organization_id: string;",
-          "permissions?: Array<string>;",
+          "permissions?: Array<string> | null;",
           "project_id: string;",
           "updated_at: string;",
-          "v1compat_attributes?: object;",
-          "v1compat_settings?: object;"
+          "v1compat_attributes?: {\n    [key: string]: any;\n} | null;",
+          "v1compat_settings?: {\n    [key: string]: any;\n} | null;"
         ]
       },
       "RoleUpdate": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
-          "extends?: Array<string>;",
-          "granted_to?: DerivedRoleBlockEdit;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
+          "extends?: Array<string> | null;",
+          "granted_to?: DerivedRoleBlockEdit | null;",
           "name?: string;",
-          "permissions?: Array<string>;",
-          "v1compat_attributes?: object;",
-          "v1compat_settings?: object;"
+          "permissions?: Array<string> | null;",
+          "v1compat_attributes?: {\n    [key: string]: any;\n} | null;",
+          "v1compat_settings?: {\n    [key: string]: any;\n} | null;"
         ]
       },
       "Roles": {
@@ -31480,7 +31477,7 @@
         "members": [
           "auth_type?: SSHAuthDataAuthTypeEnum;",
           "private_key: string;",
-          "public_key?: string;",
+          "public_key?: string | null;",
           "username: string;"
         ]
       },
@@ -31494,7 +31491,7 @@
         "members": [
           "auth_type?: SSHAuthDataReadAuthTypeEnum;",
           "private_key: string;",
-          "public_key?: string;",
+          "public_key?: string | null;",
           "username: string;"
         ]
       },
@@ -31507,7 +31504,7 @@
         "kind": "interface",
         "members": [
           "created_at: string;",
-          "data?: DataSourceConfig;",
+          "data?: DataSourceConfig | null;",
           "environment_id: string;",
           "id: string;",
           "organization_id: string;",
@@ -31518,11 +31515,7 @@
       "ScopeConfigSet": {
         "extends": [],
         "kind": "interface",
-        "members": ["data?: DataSourceConfig;"]
-      },
-      "Search": {
-        "kind": "type",
-        "type": "string"
+        "members": ["data?: DataSourceConfig | null;"]
       },
       "SearchOperator": {
         "kind": "type",
@@ -31539,7 +31532,7 @@
       "StrippedRelationBlockRead": {
         "extends": [],
         "kind": "interface",
-        "members": ["description?: string;", "key: string;", "name: string;"]
+        "members": ["description?: string | null;", "key: string;", "name: string;"]
       },
       "TaskResultEnvironmentRead": {
         "extends": [],
@@ -31555,8 +31548,8 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "error?: ErrorDetails;",
-          "result?: OrgExportResult;",
+          "error?: ErrorDetails | null;",
+          "result?: OrgExportResult | null;",
           "status: TaskStatus;",
           "task_id: string;"
         ]
@@ -31565,8 +31558,8 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "error?: ErrorDetails;",
-          "result?: PolicyGuardScopeRead;",
+          "error?: ErrorDetails | null;",
+          "result?: PolicyGuardScopeRead | null;",
           "status: TaskStatus;",
           "task_id: string;"
         ]
@@ -31579,8 +31572,8 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
           "key: string;",
           "name: string;"
         ]
@@ -31589,8 +31582,8 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "description?: string;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
           "key: string;",
           "name: string;"
         ]
@@ -31599,6 +31592,14 @@
         "extends": [],
         "kind": "interface",
         "members": ["operations: Array<TenantCreate>;"]
+      },
+      "TenantData": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "attributes: {\n    [key: string]: any;\n} | null;",
+          "roleAssignments?: {\n    [key: string]: Array<string>;\n} | null;"
+        ]
       },
       "TenantDeleteBulkOperation": {
         "extends": [],
@@ -31609,7 +31610,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object | null;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
           "created_at: string;",
           "id: string;",
           "key: string;",
@@ -31621,9 +31622,9 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
           "created_at: string;",
-          "description?: string;",
+          "description?: string | null;",
           "environment_id: string;",
           "id: string;",
           "key: string;",
@@ -31637,7 +31638,11 @@
       "TenantUpdate": {
         "extends": [],
         "kind": "interface",
-        "members": ["attributes?: object;", "description?: string;", "name?: string;"]
+        "members": [
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "description?: string | null;",
+          "name?: string;"
+        ]
       },
       "UsageLimits": {
         "extends": [],
@@ -31648,18 +31653,26 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "email?: string;",
-          "first_name?: string;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "email?: string | null;",
+          "first_name?: string | null;",
           "key: string;",
-          "last_name?: string;",
-          "role_assignments?: Array<UserRoleCreate>;"
+          "last_name?: string | null;",
+          "role_assignments?: Array<UserRoleCreate> | null;"
         ]
       },
       "UserCreateBulkOperation": {
         "extends": [],
         "kind": "interface",
         "members": ["operations: Array<UserCreate>;"]
+      },
+      "UserData": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "attributes: {\n    [key: string]: any;\n} | null;",
+          "roleAssignments: {\n    [key: string]: Array<string>;\n} | null;"
+        ]
       },
       "UserDeleteBulkOperation": {
         "extends": [],
@@ -31690,7 +31703,7 @@
         "kind": "interface",
         "members": [
           "assigned_roles?: Array<string> | null;",
-          "attributes?: object | null;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
           "created_at: string;",
           "email?: string | null;",
           "first_name?: string | null;",
@@ -31706,14 +31719,14 @@
         "kind": "interface",
         "members": [
           "associated_tenants?: Array<UserInTenant>;",
-          "attributes?: object;",
+          "attributes?: {\n    [key: string]: any;\n} | null;",
           "created_at: string;",
-          "email?: string;",
+          "email?: string | null;",
           "environment_id: string;",
-          "first_name?: string;",
+          "first_name?: string | null;",
           "id: string;",
           "key: string;",
-          "last_name?: string;",
+          "last_name?: string | null;",
           "organization_id: string;",
           "project_id: string;",
           "roles?: Array<UserRole>;",
@@ -31738,12 +31751,16 @@
       "UserRoleCreate": {
         "extends": [],
         "kind": "interface",
-        "members": ["resource_instance?: string;", "role: string;", "tenant?: string;"]
+        "members": [
+          "resource_instance?: string | null;",
+          "role: string;",
+          "tenant?: string | null;"
+        ]
       },
       "UserRoleRemove": {
         "extends": [],
         "kind": "interface",
-        "members": ["resource_instance?: string;", "role: string;", "tenant: string;"]
+        "members": ["resource_instance?: string | null;", "role: string;", "tenant: string;"]
       },
       "UserStatus": {
         "kind": "type",
@@ -31753,22 +31770,28 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: object;",
-          "email?: string;",
-          "first_name?: string;",
-          "last_name?: string;"
+          "attributes?: {\n    [key: string]: any;\n} | null;",
+          "email?: string | null;",
+          "first_name?: string | null;",
+          "last_name?: string | null;"
         ]
       },
       "ValidationError": {
         "extends": [],
         "kind": "interface",
-        "members": ["loc: Array<LocationInner>;", "msg: string;", "type: string;"]
+        "members": [
+          "ctx?: object;",
+          "input?: any;",
+          "loc: Array<LocationInner>;",
+          "msg: string;",
+          "type: string;"
+        ]
       },
       "WebhookCreateWithElements": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "bearer_token?: string;",
+          "bearer_token?: string | null;",
           "type?: WebhookCreateWithElementsTypeEnum;",
           "url: string;"
         ]
@@ -31798,7 +31821,7 @@
       "WebhookUpdate": {
         "extends": [],
         "kind": "interface",
-        "members": ["bearer_token?: string;", "url?: string;"]
+        "members": ["bearer_token?: string | null;", "url?: string;"]
       },
       "value:APIKeyOwnerType": "{\n    PdpConfig: 'pdp_config',\n    Member: 'member',\n    Elements: 'elements',\n    NatsPdpConfig: 'nats_pdp_config',\n} as const",
       "value:AVPEngineDecisionLogEngineEnum": "{\n    Avp: 'AVP',\n} as const",
@@ -31816,7 +31839,7 @@
       "value:EmailTemplateType": "{\n    ApprovalFlows: 'approval_flows',\n    UserManagement: 'user_management',\n    TestEmail: 'test_email',\n} as const",
       "value:Engine": "{\n    Opa: 'OPA',\n    Avp: 'AVP',\n    Generic: 'GENERIC',\n} as const",
       "value:EnvironmentCopyConflictStrategy": "{\n    Fail: 'fail',\n    Overwrite: 'overwrite',\n} as const",
-      "value:ErrorCode": "{\n    InvalidInput: 'INVALID_INPUT',\n    InvalidJwksConfiguration: 'INVALID_JWKS_CONFIGURATION',\n    UnexpectedError: 'UNEXPECTED_ERROR',\n    NotFound: 'NOT_FOUND',\n    DuplicateEntity: 'DUPLICATE_ENTITY',\n    EmptyDecisionLogs: 'EMPTY_DECISION_LOGS',\n    MissingRequestAttribute: 'MISSING_REQUEST_ATTRIBUTE',\n    ForbiddenAccess: 'FORBIDDEN_ACCESS',\n    InvalidPermissionFormat: 'INVALID_PERMISSION_FORMAT',\n    MissingPermissions: 'MISSING_PERMISSIONS',\n    UnsupportedAttributeType: 'UNSUPPORTED_ATTRIBUTE_TYPE',\n    MissingResourceAttribute: 'MISSING_RESOURCE_ATTRIBUTE',\n    MismatchAttributesTypes: 'MISMATCH_ATTRIBUTES_TYPES',\n    InvalidPolicyRepoStatus: 'INVALID_POLICY_REPO_STATUS',\n    InvalidSmtpConfiguration: 'INVALID_SMTP_CONFIGURATION',\n    MismatchResourceInstancesTenants: 'MISMATCH_RESOURCE_INSTANCES_TENANTS',\n    PaginationSizeOverreached: 'PAGINATION_SIZE_OVERREACHED',\n    MismatchRelationType: 'MISMATCH_RELATION_TYPE',\n    ConcurrentOperationDisallowed: 'CONCURRENT_OPERATION_DISALLOWED',\n    Unauthorized: 'UNAUTHORIZED',\n} as const",
+      "value:ErrorCode": "{\n    InvalidInput: 'INVALID_INPUT',\n    InvalidJwksConfiguration: 'INVALID_JWKS_CONFIGURATION',\n    UnexpectedError: 'UNEXPECTED_ERROR',\n    NotFound: 'NOT_FOUND',\n    DuplicateEntity: 'DUPLICATE_ENTITY',\n    EmptyDecisionLogs: 'EMPTY_DECISION_LOGS',\n    MissingRequestAttribute: 'MISSING_REQUEST_ATTRIBUTE',\n    ForbiddenAccess: 'FORBIDDEN_ACCESS',\n    InvalidPermissionFormat: 'INVALID_PERMISSION_FORMAT',\n    MissingPermissions: 'MISSING_PERMISSIONS',\n    UnsupportedAttributeType: 'UNSUPPORTED_ATTRIBUTE_TYPE',\n    MissingResourceAttribute: 'MISSING_RESOURCE_ATTRIBUTE',\n    MismatchAttributesTypes: 'MISMATCH_ATTRIBUTES_TYPES',\n    InvalidPolicyRepoStatus: 'INVALID_POLICY_REPO_STATUS',\n    InvalidSmtpConfiguration: 'INVALID_SMTP_CONFIGURATION',\n    MismatchResourceInstancesTenants: 'MISMATCH_RESOURCE_INSTANCES_TENANTS',\n    PaginationSizeOverreached: 'PAGINATION_SIZE_OVERREACHED',\n    MismatchRelationType: 'MISMATCH_RELATION_TYPE',\n    ConcurrentOperationDisallowed: 'CONCURRENT_OPERATION_DISALLOWED',\n    Unauthorized: 'UNAUTHORIZED',\n    ConditionSetOverDepth: 'CONDITION_SET_OVER_DEPTH',\n    PolicyGuardProtected: 'POLICY_GUARD_PROTECTED',\n    KeyScope: 'KEY_SCOPE',\n    NotProvisioned: 'NOT_PROVISIONED',\n    PolicyBuildNotRecorded: 'POLICY_BUILD_NOT_RECORDED',\n} as const",
       "value:GenericEngineDecisionLogEngineEnum": "{\n    Generic: 'GENERIC',\n} as const",
       "value:HttpMethods": "{\n    Get: 'get',\n    Post: 'post',\n    Put: 'put',\n    Patch: 'patch',\n    Head: 'head',\n    Delete: 'delete',\n} as const",
       "value:InviteStatus": "{\n    Pending: 'pending',\n    Accepted: 'accepted',\n    Failed: 'failed',\n    Canceled: 'canceled',\n} as const",

@@ -21,5 +21,5 @@ export interface OperationApprovalUserCreate {
   /**
    * Optional business justification provided by the user requesting operation approval
    */
-  reason?: string;
+  reason?: string | null;
 }

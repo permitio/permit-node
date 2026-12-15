@@ -279,9 +279,9 @@ export const UsersApiAxiosParamCreator = function (configuration?: Configuration
      * @summary List Users
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the user
+     * @param {string | null} [search] Text search for the user
      * @param {SearchOperator} [searchOperator] The search operator to use. &#x60;contains&#x60; performs a substring match on email, key, first_name, and last_name. &#x60;startswith&#x60; performs a prefix match on email, key, first_name, and last_name.
-     * @param {string} [role] Match users with a specific role. To filter users without any roles, send an empty string.
+     * @param {string | null} [role] Match users with a specific role. To filter users without any roles, send an empty string.
      * @param {boolean} [includeResourceInstanceRoles] Should add resource instance roles
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
@@ -291,9 +291,9 @@ export const UsersApiAxiosParamCreator = function (configuration?: Configuration
     listUsers: async (
       projId: string,
       envId: string,
-      search?: string,
+      search?: string | null,
       searchOperator?: SearchOperator,
-      role?: string,
+      role?: string | null,
       includeResourceInstanceRoles?: boolean,
       page?: number,
       perPage?: number,
@@ -706,9 +706,9 @@ export const UsersApiFp = function (configuration?: Configuration) {
      * @summary List Users
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the user
+     * @param {string | null} [search] Text search for the user
      * @param {SearchOperator} [searchOperator] The search operator to use. &#x60;contains&#x60; performs a substring match on email, key, first_name, and last_name. &#x60;startswith&#x60; performs a prefix match on email, key, first_name, and last_name.
-     * @param {string} [role] Match users with a specific role. To filter users without any roles, send an empty string.
+     * @param {string | null} [role] Match users with a specific role. To filter users without any roles, send an empty string.
      * @param {boolean} [includeResourceInstanceRoles] Should add resource instance roles
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
@@ -718,9 +718,9 @@ export const UsersApiFp = function (configuration?: Configuration) {
     async listUsers(
       projId: string,
       envId: string,
-      search?: string,
+      search?: string | null,
       searchOperator?: SearchOperator,
-      role?: string,
+      role?: string | null,
       includeResourceInstanceRoles?: boolean,
       page?: number,
       perPage?: number,
@@ -1140,7 +1140,7 @@ export interface UsersApiListUsersRequest {
   /**
    * Text search for the user
    */
-  readonly search?: string;
+  readonly search?: string | null;
 
   /**
    * The search operator to use. &#x60;contains&#x60; performs a substring match on email, key, first_name, and last_name. &#x60;startswith&#x60; performs a prefix match on email, key, first_name, and last_name.
@@ -1150,7 +1150,7 @@ export interface UsersApiListUsersRequest {
   /**
    * Match users with a specific role. To filter users without any roles, send an empty string.
    */
-  readonly role?: string;
+  readonly role?: string | null;
 
   /**
    * Should add resource instance roles

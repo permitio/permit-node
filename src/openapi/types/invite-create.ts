@@ -17,7 +17,7 @@ export interface InviteCreate {
   /**
    * Unique id of the invite
    */
-  member_id?: string;
+  member_id?: string | null;
   /**
    * The invited member\'s email address
    */

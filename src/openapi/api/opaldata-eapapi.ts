@@ -25,7 +25,6 @@ import {
 } from '../common';
 import type { Configuration } from '../configuration';
 import type {
-  PermitBackendSchemasSchemaOpalDataFullData,
   ResponseGetAllDataV2InternalOpalDataOrgIdProjIdEnvIdGet,
   ResponseGetAllResourceInstancesDataV2InternalOpalDataOrgIdProjIdEnvIdResourceInstancesGet,
   ResponseGetAllUsersDataV2InternalOpalDataOrgIdProjIdEnvIdUsersGet,
@@ -42,7 +41,7 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [timeout] Timeout for the data generation in the new data generation mode
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -51,7 +50,7 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       projId: string,
       envId: string,
       timeout?: number,
-      xShardID?: number,
+      xShardID?: number | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'orgId' is not null or undefined
@@ -106,75 +105,12 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
     },
     /**
      *
-     * @summary Get All Data Optimized
-     * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
-     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {number} [xShardID]
-     * @param {*} [options] Override http request option.
-     * @throws If a required parameter is missing.
-     */
-    getAllDataOptimized: async (
-      orgId: string,
-      projId: string,
-      envId: string,
-      xShardID?: number,
-      options: RawAxiosRequestConfig = {},
-    ): Promise<RequestArgs> => {
-      // verify required parameter 'orgId' is not null or undefined
-      assertParamExists('getAllDataOptimized', 'orgId', orgId);
-      // verify required parameter 'projId' is not null or undefined
-      assertParamExists('getAllDataOptimized', 'projId', projId);
-      // verify required parameter 'envId' is not null or undefined
-      assertParamExists('getAllDataOptimized', 'envId', envId);
-      const localVarPath = `/v2/internal/opal_data/{org_id}/{proj_id}/{env_id}/optimized`
-        .replace('{org_id}', encodePathSegment('getAllDataOptimized', 'orgId', orgId))
-        .replace('{proj_id}', encodePathSegment('getAllDataOptimized', 'projId', projId))
-        .replace('{env_id}', encodePathSegment('getAllDataOptimized', 'envId', envId));
-      // use dummy base URL string because the URL constructor only accepts absolute URLs.
-      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-      let baseOptions;
-      if (configuration) {
-        baseOptions = configuration.baseOptions;
-      }
-
-      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
-      const localVarHeaderParameter = {} as any;
-      const localVarQueryParameter = {} as any;
-
-      // authentication HTTPBearer required
-      // http bearer authentication required
-      await setBearerAuthToObject(localVarHeaderParameter, configuration);
-
-      localVarHeaderParameter['Accept'] = 'application/json';
-
-      if (xShardID != null) {
-        localVarHeaderParameter['X-Shard-ID'] =
-          typeof xShardID === 'string'
-            ? xShardID
-            : JSON.stringify(xShardID, replaceWithSerializableTypeIfNeeded);
-      }
-      setSearchParams(localVarUrlObj, localVarQueryParameter);
-      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-      localVarRequestOptions.headers = {
-        ...localVarHeaderParameter,
-        ...headersFromBaseOptions,
-        ...options.headers,
-      };
-
-      return {
-        url: toPathString(localVarUrlObj),
-        options: localVarRequestOptions,
-      };
-    },
-    /**
-     *
      * @summary Get All Relationships Data
      * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [timeout] Timeout for the data generation in the new data generation mode
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -183,7 +119,7 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       projId: string,
       envId: string,
       timeout?: number,
-      xShardID?: number,
+      xShardID?: number | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'orgId' is not null or undefined
@@ -243,7 +179,7 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [timeout] Timeout for the data generation in the new data generation mode
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -252,7 +188,7 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       projId: string,
       envId: string,
       timeout?: number,
-      xShardID?: number,
+      xShardID?: number | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'orgId' is not null or undefined
@@ -312,7 +248,7 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [timeout] Timeout for the data generation in the new data generation mode
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -321,7 +257,7 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       projId: string,
       envId: string,
       timeout?: number,
-      xShardID?: number,
+      xShardID?: number | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'orgId' is not null or undefined
@@ -381,7 +317,7 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [timeout] Timeout for the data generation in the new data generation mode
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -390,7 +326,7 @@ export const OPALDataEAPApiAxiosParamCreator = function (configuration?: Configu
       projId: string,
       envId: string,
       timeout?: number,
-      xShardID?: number,
+      xShardID?: number | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'orgId' is not null or undefined
@@ -459,7 +395,7 @@ export const OPALDataEAPApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [timeout] Timeout for the data generation in the new data generation mode
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -468,7 +404,7 @@ export const OPALDataEAPApiFp = function (configuration?: Configuration) {
       projId: string,
       envId: string,
       timeout?: number,
-      xShardID?: number,
+      xShardID?: number | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (
@@ -497,53 +433,12 @@ export const OPALDataEAPApiFp = function (configuration?: Configuration) {
     },
     /**
      *
-     * @summary Get All Data Optimized
-     * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
-     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {number} [xShardID]
-     * @param {*} [options] Override http request option.
-     * @throws If a required parameter is missing.
-     */
-    async getAllDataOptimized(
-      orgId: string,
-      projId: string,
-      envId: string,
-      xShardID?: number,
-      options?: RawAxiosRequestConfig,
-    ): Promise<
-      (
-        axios?: AxiosInstance,
-        basePath?: string,
-      ) => AxiosPromise<PermitBackendSchemasSchemaOpalDataFullData>
-    > {
-      const localVarAxiosArgs = await localVarAxiosParamCreator.getAllDataOptimized(
-        orgId,
-        projId,
-        envId,
-        xShardID,
-        options,
-      );
-      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-      const localVarOperationServerBasePath =
-        operationServerMap['OPALDataEAPApi.getAllDataOptimized']?.[localVarOperationServerIndex]
-          ?.url;
-      return (axios, basePath) =>
-        createRequestFunction(
-          localVarAxiosArgs,
-          globalAxios,
-          BASE_PATH,
-          configuration,
-        )(axios, localVarOperationServerBasePath || basePath);
-    },
-    /**
-     *
      * @summary Get All Relationships Data
      * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [timeout] Timeout for the data generation in the new data generation mode
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -552,7 +447,7 @@ export const OPALDataEAPApiFp = function (configuration?: Configuration) {
       projId: string,
       envId: string,
       timeout?: number,
-      xShardID?: number,
+      xShardID?: number | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (
@@ -587,7 +482,7 @@ export const OPALDataEAPApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [timeout] Timeout for the data generation in the new data generation mode
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -596,7 +491,7 @@ export const OPALDataEAPApiFp = function (configuration?: Configuration) {
       projId: string,
       envId: string,
       timeout?: number,
-      xShardID?: number,
+      xShardID?: number | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (
@@ -632,7 +527,7 @@ export const OPALDataEAPApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [timeout] Timeout for the data generation in the new data generation mode
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -641,7 +536,7 @@ export const OPALDataEAPApiFp = function (configuration?: Configuration) {
       projId: string,
       envId: string,
       timeout?: number,
-      xShardID?: number,
+      xShardID?: number | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (
@@ -677,7 +572,7 @@ export const OPALDataEAPApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [timeout] Timeout for the data generation in the new data generation mode
-     * @param {number} [xShardID]
+     * @param {number | null} [xShardID]
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -686,7 +581,7 @@ export const OPALDataEAPApiFp = function (configuration?: Configuration) {
       projId: string,
       envId: string,
       timeout?: number,
-      xShardID?: number,
+      xShardID?: number | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (
@@ -743,27 +638,6 @@ export const OPALDataEAPApiFactory = function (
           requestParameters.projId,
           requestParameters.envId,
           requestParameters.timeout,
-          requestParameters.xShardID,
-          options,
-        )
-        .then((request) => request(axios, basePath));
-    },
-    /**
-     *
-     * @summary Get All Data Optimized
-     * @param {OPALDataEAPApiGetAllDataOptimizedRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws If a required parameter is missing.
-     */
-    getAllDataOptimized(
-      requestParameters: OPALDataEAPApiGetAllDataOptimizedRequest,
-      options?: RawAxiosRequestConfig,
-    ): AxiosPromise<PermitBackendSchemasSchemaOpalDataFullData> {
-      return localVarFp
-        .getAllDataOptimized(
-          requestParameters.orgId,
-          requestParameters.projId,
-          requestParameters.envId,
           requestParameters.xShardID,
           options,
         )
@@ -884,29 +758,7 @@ export interface OPALDataEAPApiGetAllDataRequest {
    */
   readonly timeout?: number;
 
-  readonly xShardID?: number;
-}
-
-/**
- * Request parameters for getAllDataOptimized operation in OPALDataEAPApi.
- */
-export interface OPALDataEAPApiGetAllDataOptimizedRequest {
-  /**
-   * Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
-   */
-  readonly orgId: string;
-
-  /**
-   * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-   */
-  readonly projId: string;
-
-  /**
-   * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-   */
-  readonly envId: string;
-
-  readonly xShardID?: number;
+  readonly xShardID?: number | null;
 }
 
 /**
@@ -933,7 +785,7 @@ export interface OPALDataEAPApiGetAllRelationshipsDataRequest {
    */
   readonly timeout?: number;
 
-  readonly xShardID?: number;
+  readonly xShardID?: number | null;
 }
 
 /**
@@ -960,7 +812,7 @@ export interface OPALDataEAPApiGetAllResourceInstancesDataRequest {
    */
   readonly timeout?: number;
 
-  readonly xShardID?: number;
+  readonly xShardID?: number | null;
 }
 
 /**
@@ -987,7 +839,7 @@ export interface OPALDataEAPApiGetAllRoleAssignmentsDataRequest {
    */
   readonly timeout?: number;
 
-  readonly xShardID?: number;
+  readonly xShardID?: number | null;
 }
 
 /**
@@ -1014,7 +866,7 @@ export interface OPALDataEAPApiGetAllUsersDataRequest {
    */
   readonly timeout?: number;
 
-  readonly xShardID?: number;
+  readonly xShardID?: number | null;
 }
 
 /**
@@ -1038,28 +890,6 @@ export class OPALDataEAPApi extends BaseAPI {
         requestParameters.projId,
         requestParameters.envId,
         requestParameters.timeout,
-        requestParameters.xShardID,
-        options,
-      )
-      .then((request) => request(this.axios, this.basePath));
-  }
-
-  /**
-   *
-   * @summary Get All Data Optimized
-   * @param {OPALDataEAPApiGetAllDataOptimizedRequest} requestParameters Request parameters.
-   * @param {*} [options] Override http request option.
-   * @throws If a required parameter is missing.
-   */
-  public getAllDataOptimized(
-    requestParameters: OPALDataEAPApiGetAllDataOptimizedRequest,
-    options?: RawAxiosRequestConfig,
-  ) {
-    return OPALDataEAPApiFp(this.configuration)
-      .getAllDataOptimized(
-        requestParameters.orgId,
-        requestParameters.projId,
-        requestParameters.envId,
         requestParameters.xShardID,
         options,
       )

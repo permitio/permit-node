@@ -26,5 +26,5 @@ export interface ResourceInstanceBlockRead {
   /**
    * Arbitrary resource attributes that will be used to enforce attribute-based access control policies.
    */
-  attributes?: object;
+  attributes?: { [key: string]: any } | null;
 }

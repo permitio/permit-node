@@ -10,10 +10,6 @@
  * Do not edit the class manually.
  */
 
-/**
- * An enumeration.
- */
-
 export const EmailMessageKeys = {
   ApprovalFlowsDeny: 'approval_flows_deny',
   UserManagementInvite: 'user_management_invite',

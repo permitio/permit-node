@@ -1,17 +1,17 @@
 {
   "source": "https://api.permit.io/v2/openapi.json",
-  "capturedAt": "2026-09-30",
-  "sha256": "1a29f1c75002d214b442a678a2b9f178db83a28f5fd1032322aa26d1eb835655",
+  "capturedAt": "2026-12-15",
+  "sha256": "0d41007a1ba8a6f93642bf9ec7363e4596321013cf389096c585767913e1314d",
   "counts": {
     "paths": 164,
     "operations": 263,
-    "schemas": 333
+    "schemas": 330
   },
   "generator": "7.25.0",
   "generatorSha256": "41ce4f6b07f196676439d710759fa1ced7a08066d06ff1bf314681470289efae",
   "elementsLogin": {
-    "capturedAt": "2026-09-30",
-    "source": "Existing Elements login route and schemas verified against backend OpenAPI",
-    "sha256": "597a200e78d5e971ab97bcb0780090bd9e9063baf36d6013ed10140bd5c2d380"
+    "capturedAt": "2026-12-15",
+    "source": "Existing Elements login route and schemas verified against the backend models",
+    "sha256": "50780028076bc5b449d55e3b94bd1fec917180ff4fb7a11ced3e4cf499a73130"
   }
 }

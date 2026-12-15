@@ -13,13 +13,13 @@
 /**
  * This is the data of a specific role in the system
  */
-export interface DataGeneratorLibSchemasSchemaOpalDataRoleData {
+export interface RoleData {
   /**
    * Key-Value mapping of the resources and actions that the role can perform. The key is the resource key and the value is a list of actions that the role can perform on that resource.
    */
-  grants: { [key: string]: Array<string> };
+  grants: { [key: string]: Array<string> } | null;
   /**
    * Key-Value mapping of the attributes of the role. The key is the attribute key and the value is the attribute value.
    */
-  attributes?: object;
+  attributes?: { [key: string]: any } | null;
 }

@@ -491,20 +491,19 @@ Resource-role and `granted_to` dictionaries use current named models. Review the
 
 Required fields include `ResourceInstanceCreate.tenant`, `ResourceInstanceRead.tenant/tenant_id`,
 `RoleAssignmentRemove.tenant` and generated-only `UserRoleRemove.tenant`. Supply actual tenants in
-typed fixtures. Role inheritance remains optional `string[]`; it is not a new stricter behavior.
+typed fixtures. Role inheritance remains optional.
 
-These types changed on records that 2.x already returned or accepted. With strict null checks,
-handle the new `null` and `undefined` cases:
+These types changed on records that 2.x already returned or accepted. T3 lists the result fields
+that can now be `null`:
 
-- `APIKeyRead`, also returned by `environments.getApiKey()`: `project_id`, `environment_id`,
-  `object_type`, `access_level`, `name`, `secret`, `created_by_member`, `last_used_at`, `env` and
-  `project` can be `null`.
 - `RelationshipTupleRead.object_id` is optional.
-- `jwks` on environment create, read and update is a `JwksConfig` with `ttl`, `url` and `jwks`. The
-  key set that 2.x typed there is its inner `jwks`.
+- `jwks` on environment create, read and update is a `JwksConfig`. The key set that 2.x typed there
+  is its inner `jwks`.
 - `roles` and `relations` on `ResourceCreate`, `ResourceUpdate` and `ResourceReplace`, and `roles`
   on `ResourceRead`, are typed maps instead of `object`.
 - `ResourceId` and `ParentId` are `string`; in 2.x they were empty interfaces.
+- Free-form fields, such as `attributes` on roles, actions and write bodies, are
+  `{ [key: string]: any }` instead of `object`, so you can read a key without a cast.
 
 Server-generated array/envelope unions and generated removals do not imply backend route removal.
 
@@ -565,6 +564,59 @@ console.log(alice.key);
 ```
 
 ### T3 — Strict consumer types
+
+The API returns `null` in many optional fields that have no value. The 2.x types left this out, so
+code could compile and then fail on a `null`. The 3.0 types include it. With strict null checks,
+`tsc` now reports code that reads such a field after checking only for `undefined`.
+
+Make one change: compare with `== null` instead of `=== undefined`, and with `!= null` instead of
+`!== undefined`. Both `null` and `undefined` equal `null` in that comparison. Optional chaining
+(`?.`) and `??` already handle both and need no change.
+
+```ts
+// Before (2.x): the types had no null, so this compiled and failed for a null description.
+import { Permit } from 'permitio';
+
+declare const permit: Permit;
+const role = await permit.api.roles.get('editor');
+const label = role.description === undefined ? role.name : role.description.trim();
+console.log(label);
+```
+
+```ts
+// After (3.0): one check covers null and undefined.
+import { Permit } from 'permitio';
+
+declare const permit: Permit;
+const role = await permit.api.roles.get('editor');
+const label = role.description == null ? role.name : role.description.trim();
+console.log(label);
+```
+
+These fields can now be `null` in results that 2.x already returned. Records nested in them follow
+the same rule, such as the actions inside a resource.
+
+| Result                                        | Fields that can be `null`                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| User                                          | `email`, `first_name`, `last_name`, `attributes`                                                        |
+| Tenant                                        | `description`, `attributes`                                                                             |
+| Role, resource role                           | `description`, `permissions`, `attributes`, `extends`, `granted_to`                                     |
+| Role assignment                               | `tenant`, `resource_instance`, `resource_instance_id`                                                   |
+| Detailed role assignment                      | `resource_instance`                                                                                     |
+| Relationship tuple                            | `object_id`, `subject_details`, `relation_details`, `object_details`, `tenant_details`                  |
+| Resource                                      | `urn`, `description`, `type_attributes`                                                                 |
+| Resource instance                             | `attributes`, `relationships`                                                                           |
+| Resource action, resource action group        | `description`, `attributes`                                                                             |
+| Resource attribute, resource relation         | `description`                                                                                           |
+| Condition set                                 | `description`, `resource_id`, `resource`, `parent_id`                                                   |
+| Project                                       | `description`, `urn_namespace`, `settings`, `active_policy_repo_id`                                     |
+| Environment, environment statistics           | `description`, `custom_branch_name`, `jwks`, `settings`, `avp_policy_store_id`                          |
+| API key, also from `environments.getApiKey()` | `project_id`, `environment_id`, `name`, `secret`, `created_by_member`, `last_used_at`, `env`, `project` |
+| `permit.elements.loginAs()`                   | `error`, `error_code`, `token`, `extra`, `element_bearer_token`                                         |
+
+You can still pass a user from the API to `permit.check()` and the other checks: `IUser` accepts a
+`null` `email` or `attributes`, and the SDK leaves it out of the request. Request types also accept
+`null` where the API does.
 
 Constructor input is `IPermitOptions`; effective config is readonly `IPermitConfig`. Narrow unknown
 error data and shape unions. `roleAssignments.list()` correctly reflects literal, dynamic, optional

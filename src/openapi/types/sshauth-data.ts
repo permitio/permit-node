@@ -19,7 +19,7 @@ export interface SSHAuthData {
   /**
    * SSH public key
    */
-  public_key?: string;
+  public_key?: string | null;
   /**
    * SSH private key
    */

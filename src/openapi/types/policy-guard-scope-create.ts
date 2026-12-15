@@ -17,7 +17,7 @@ export interface PolicyGuardScopeCreate {
   /**
    * list of projects that this policy guard is assigned to.
    */
-  policy_guard_scope_details?: Array<PolicyGuardScopeDetailCreate>;
+  policy_guard_scope_details?: Array<PolicyGuardScopeDetailCreate> | null;
   /**
    * The unique key of the policy guard scope.
    */

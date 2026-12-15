@@ -35,7 +35,7 @@ export const AuditElementsDataApiAxiosParamCreator = function (configuration?: C
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the email field
+     * @param {string | null} [search] Text search for the email field
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
@@ -45,7 +45,7 @@ export const AuditElementsDataApiAxiosParamCreator = function (configuration?: C
       projId: string,
       envId: string,
       elementsConfigId: string,
-      search?: string,
+      search?: string | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -121,7 +121,7 @@ export const AuditElementsDataApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
-     * @param {string} [search] Text search for the email field
+     * @param {string | null} [search] Text search for the email field
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
@@ -131,7 +131,7 @@ export const AuditElementsDataApiFp = function (configuration?: Configuration) {
       projId: string,
       envId: string,
       elementsConfigId: string,
-      search?: string,
+      search?: string | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -224,7 +224,7 @@ export interface AuditElementsDataApiElementsListAuditLogsRequest {
   /**
    * Text search for the email field
    */
-  readonly search?: string;
+  readonly search?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.

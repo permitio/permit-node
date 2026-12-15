@@ -11,12 +11,14 @@
  */
 
 export interface AVPEngineDecisionLog {
-  engine?: AVPEngineDecisionLogEngineEnum | null;
+  [key: string]: any;
+
+  engine?: AVPEngineDecisionLogEngineEnum;
   timestamp: string;
   tenant: string;
   process_time_ms?: number | null;
-  input: object;
-  result: object;
+  input: { [key: string]: any };
+  result: { [key: string]: any };
 }
 
 export const AVPEngineDecisionLogEngineEnum = {

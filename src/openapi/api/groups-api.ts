@@ -34,6 +34,7 @@ import type {
   PaginatedResultGroupReadSchema,
   PaginatedResultGroupRoleReadSchema,
   PaginatedResultGroupUserReadSchema,
+  ResponseListGroupV2SchemaProjIdEnvIdGroupsGet,
 } from '../types';
 /**
  * GroupsApi - axios parameter creator
@@ -490,22 +491,22 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
      * @summary List Direct Group
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [resource] The resource key or id to filter by
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [resource] The resource key or id to filter by
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [search] Text search for the object name or key
+     * @param {string | null} [search] Text search for the object name or key
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     listDirectGroup: async (
       projId: string,
       envId: string,
-      tenant?: string,
-      resource?: string,
+      tenant?: string | null,
+      resource?: string | null,
       page?: number,
       perPage?: number,
-      search?: string,
+      search?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
@@ -570,12 +571,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
      * @summary List Group
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [resource] The resource key or id to filter by
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [resource] The resource key or id to filter by
      * @param {boolean} [includeTotalCount] Include total count in response(will make the request slower)
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [search] Text search for the object name or key
+     * @param {string | null} [search] Text search for the object name or key
      * @param {*} [options] Override http request option.
      * @deprecated
      * @throws If a required parameter is missing.
@@ -583,12 +584,12 @@ export const GroupsApiAxiosParamCreator = function (configuration?: Configuratio
     listGroup: async (
       projId: string,
       envId: string,
-      tenant?: string,
-      resource?: string,
+      tenant?: string | null,
+      resource?: string | null,
       includeTotalCount?: boolean,
       page?: number,
       perPage?: number,
-      search?: string,
+      search?: string | null,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
@@ -1393,22 +1394,22 @@ export const GroupsApiFp = function (configuration?: Configuration) {
      * @summary List Direct Group
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [resource] The resource key or id to filter by
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [resource] The resource key or id to filter by
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [search] Text search for the object name or key
+     * @param {string | null} [search] Text search for the object name or key
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async listDirectGroup(
       projId: string,
       envId: string,
-      tenant?: string,
-      resource?: string,
+      tenant?: string | null,
+      resource?: string | null,
       page?: number,
       perPage?: number,
-      search?: string,
+      search?: string | null,
       options?: RawAxiosRequestConfig,
     ): Promise<
       (axios?: AxiosInstance, basePath?: string) => AxiosPromise<PaginatedResultGroupReadSchema>
@@ -1439,12 +1440,12 @@ export const GroupsApiFp = function (configuration?: Configuration) {
      * @summary List Group
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {string} [tenant] The tenant key or id to filter by
-     * @param {string} [resource] The resource key or id to filter by
+     * @param {string | null} [tenant] The tenant key or id to filter by
+     * @param {string | null} [resource] The resource key or id to filter by
      * @param {boolean} [includeTotalCount] Include total count in response(will make the request slower)
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
-     * @param {string} [search] Text search for the object name or key
+     * @param {string | null} [search] Text search for the object name or key
      * @param {*} [options] Override http request option.
      * @deprecated
      * @throws If a required parameter is missing.
@@ -1452,14 +1453,19 @@ export const GroupsApiFp = function (configuration?: Configuration) {
     async listGroup(
       projId: string,
       envId: string,
-      tenant?: string,
-      resource?: string,
+      tenant?: string | null,
+      resource?: string | null,
       includeTotalCount?: boolean,
       page?: number,
       perPage?: number,
-      search?: string,
+      search?: string | null,
       options?: RawAxiosRequestConfig,
-    ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<GroupRead>>> {
+    ): Promise<
+      (
+        axios?: AxiosInstance,
+        basePath?: string,
+      ) => AxiosPromise<ResponseListGroupV2SchemaProjIdEnvIdGroupsGet>
+    > {
       const localVarAxiosArgs = await localVarAxiosParamCreator.listGroup(
         projId,
         envId,
@@ -1943,7 +1949,7 @@ export const GroupsApiFactory = function (
     listGroup(
       requestParameters: GroupsApiListGroupRequest,
       options?: RawAxiosRequestConfig,
-    ): AxiosPromise<Array<GroupRead>> {
+    ): AxiosPromise<ResponseListGroupV2SchemaProjIdEnvIdGroupsGet> {
       return localVarFp
         .listGroup(
           requestParameters.projId,
@@ -2278,12 +2284,12 @@ export interface GroupsApiListDirectGroupRequest {
   /**
    * The tenant key or id to filter by
    */
-  readonly tenant?: string;
+  readonly tenant?: string | null;
 
   /**
    * The resource key or id to filter by
    */
-  readonly resource?: string;
+  readonly resource?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.
@@ -2298,7 +2304,7 @@ export interface GroupsApiListDirectGroupRequest {
   /**
    * Text search for the object name or key
    */
-  readonly search?: string;
+  readonly search?: string | null;
 }
 
 /**
@@ -2318,12 +2324,12 @@ export interface GroupsApiListGroupRequest {
   /**
    * The tenant key or id to filter by
    */
-  readonly tenant?: string;
+  readonly tenant?: string | null;
 
   /**
    * The resource key or id to filter by
    */
-  readonly resource?: string;
+  readonly resource?: string | null;
 
   /**
    * Include total count in response(will make the request slower)
@@ -2343,7 +2349,7 @@ export interface GroupsApiListGroupRequest {
   /**
    * Text search for the object name or key
    */
-  readonly search?: string;
+  readonly search?: string | null;
 }
 
 /**

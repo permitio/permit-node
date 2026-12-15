@@ -12,7 +12,7 @@
 
 export interface GroupAssignUser {
   /**
-   * The tenant key or id that the user belongs to.
+   * The group\'s tenant, by key or id. Not used: assigning or removing the user always acts in the group\'s own tenant, whatever this field says. The user need not already belong to that tenant: assigning grants the same membership as assigning the group\'s `member` role through role assignments.
    */
   tenant: string;
 }

@@ -14,9 +14,9 @@ export interface PDPDataRefreshRequest {
   /**
    * Optional human-readable reason for the refresh, propagated to the OPAL DataUpdate and visible in PDP/OPAL logs.
    */
-  reason?: string;
+  reason?: string | null;
   /**
    * For sharded PDPs, target only this shard. When omitted, the refresh targets the PDP\'s main topic (all shards).
    */
-  shard_id?: number;
+  shard_id?: number | null;
 }

@@ -31,7 +31,7 @@ export interface EnvironmentCopyScope {
    */
   resource_sets?: EnvironmentCopyScopeFilters;
   /**
-   * Custom policies to copy
+   * Custom policies to copy. These patterns match the policy files\' paths with Unix shell-style wildcards (`*`, `?`, `[...]`)
    */
   custom_policies?: EnvironmentCopyScopeFilters;
 }

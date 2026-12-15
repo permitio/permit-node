@@ -36,7 +36,7 @@ export interface RoleAssignmentDetailedRead {
    * the tenant the role is associated with
    */
   tenant: RoleAssignmentTenant;
-  resource_instance?: RoleAssignmentResourceInstance;
+  resource_instance?: RoleAssignmentResourceInstance | null;
   /**
    * Unique id of the organization that the role assignment belongs to.
    */

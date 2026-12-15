@@ -17,9 +17,9 @@ export interface OrgMemberUpdate {
   /**
    * Custom permit.io dashboard settings, such as preferred theme, etc.
    */
-  settings?: object;
+  settings?: { [key: string]: any };
   /**
    * updates the onboarding step (optional)
    */
-  onboarding_step?: OnboardingStep;
+  onboarding_step?: OnboardingStep | null;
 }

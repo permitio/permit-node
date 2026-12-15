@@ -30,7 +30,7 @@ import type { APIHistoryEventFullRead, LimitedPaginatedResultAPIHistoryEventRead
 export const APIHistoryApiAxiosParamCreator = function (configuration?: Configuration) {
   return {
     /**
-     * Returns full information, including request and response bodies, for one event.
+     * Returns full information, including request and response bodies, for one event. Needs read access to the environment (or project, or organization) the request was made in.
      * @summary Get Api Event
      * @param {string} eventId
      * @param {*} [options] Override http request option.
@@ -171,38 +171,38 @@ export const APIHistoryApiAxiosParamCreator = function (configuration?: Configur
       };
     },
     /**
-     * Fetches all API History events for given filters. Available to members with Viewer (or higher) role.
+     * Fetches all API History events for given filters. Available to org admins and org-level admin API keys.
      * @summary List Api Events
-     * @param {Array<string>} [method] HTTP methods to include in search
-     * @param {Array<string>} [path] API paths to include in search
-     * @param {boolean} [success] Filter by API request success/failure
-     * @param {Array<number>} [statusCode] HTTP status codes to include in search
-     * @param {Array<string>} [clientIp] IPs of clients to include in search
-     * @param {Array<string>} [actorType] Actor type to search (member, user, api_key)
-     * @param {Array<string>} [actorId] Actor ID to search
-     * @param {string} [actorDisplayName] Actor display name to search
-     * @param {Array<string>} [projectId] Projects to include in search
-     * @param {Array<string>} [envId] Environments to include in search
-     * @param {number} [timestampFrom] Retrieve only events after this timestamp (seconds since epoch)
-     * @param {number} [timestampUntil] Retrieve only events before this timestamp (seconds since epoch)
+     * @param {Array<string> | null} [method] HTTP methods to include in search
+     * @param {Array<string> | null} [path] API paths to include in search
+     * @param {boolean | null} [success] Filter by API request success/failure
+     * @param {Array<number> | null} [statusCode] HTTP status codes to include in search
+     * @param {Array<string> | null} [clientIp] IPs of clients to include in search
+     * @param {Array<string> | null} [actorType] Actor type to search (member, user, api_key)
+     * @param {Array<string> | null} [actorId] Actor ID to search
+     * @param {string | null} [actorDisplayName] Actor display name to search
+     * @param {Array<string> | null} [projectId] Projects to include in search
+     * @param {Array<string> | null} [envId] Environments to include in search
+     * @param {number | null} [timestampFrom] Retrieve only events after this timestamp (seconds since epoch)
+     * @param {number | null} [timestampUntil] Retrieve only events before this timestamp (seconds since epoch)
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     listApiEventsV2HistoryGet: async (
-      method?: Array<string>,
-      path?: Array<string>,
-      success?: boolean,
-      statusCode?: Array<number>,
-      clientIp?: Array<string>,
-      actorType?: Array<string>,
-      actorId?: Array<string>,
-      actorDisplayName?: string,
-      projectId?: Array<string>,
-      envId?: Array<string>,
-      timestampFrom?: number,
-      timestampUntil?: number,
+      method?: Array<string> | null,
+      path?: Array<string> | null,
+      success?: boolean | null,
+      statusCode?: Array<number> | null,
+      clientIp?: Array<string> | null,
+      actorType?: Array<string> | null,
+      actorId?: Array<string> | null,
+      actorDisplayName?: string | null,
+      projectId?: Array<string> | null,
+      envId?: Array<string> | null,
+      timestampFrom?: number | null,
+      timestampUntil?: number | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -304,7 +304,7 @@ export const APIHistoryApiFp = function (configuration?: Configuration) {
   const localVarAxiosParamCreator = APIHistoryApiAxiosParamCreator(configuration);
   return {
     /**
-     * Returns full information, including request and response bodies, for one event.
+     * Returns full information, including request and response bodies, for one event. Needs read access to the environment (or project, or organization) the request was made in.
      * @summary Get Api Event
      * @param {string} eventId
      * @param {*} [options] Override http request option.
@@ -389,38 +389,38 @@ export const APIHistoryApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Fetches all API History events for given filters. Available to members with Viewer (or higher) role.
+     * Fetches all API History events for given filters. Available to org admins and org-level admin API keys.
      * @summary List Api Events
-     * @param {Array<string>} [method] HTTP methods to include in search
-     * @param {Array<string>} [path] API paths to include in search
-     * @param {boolean} [success] Filter by API request success/failure
-     * @param {Array<number>} [statusCode] HTTP status codes to include in search
-     * @param {Array<string>} [clientIp] IPs of clients to include in search
-     * @param {Array<string>} [actorType] Actor type to search (member, user, api_key)
-     * @param {Array<string>} [actorId] Actor ID to search
-     * @param {string} [actorDisplayName] Actor display name to search
-     * @param {Array<string>} [projectId] Projects to include in search
-     * @param {Array<string>} [envId] Environments to include in search
-     * @param {number} [timestampFrom] Retrieve only events after this timestamp (seconds since epoch)
-     * @param {number} [timestampUntil] Retrieve only events before this timestamp (seconds since epoch)
+     * @param {Array<string> | null} [method] HTTP methods to include in search
+     * @param {Array<string> | null} [path] API paths to include in search
+     * @param {boolean | null} [success] Filter by API request success/failure
+     * @param {Array<number> | null} [statusCode] HTTP status codes to include in search
+     * @param {Array<string> | null} [clientIp] IPs of clients to include in search
+     * @param {Array<string> | null} [actorType] Actor type to search (member, user, api_key)
+     * @param {Array<string> | null} [actorId] Actor ID to search
+     * @param {string | null} [actorDisplayName] Actor display name to search
+     * @param {Array<string> | null} [projectId] Projects to include in search
+     * @param {Array<string> | null} [envId] Environments to include in search
+     * @param {number | null} [timestampFrom] Retrieve only events after this timestamp (seconds since epoch)
+     * @param {number | null} [timestampUntil] Retrieve only events before this timestamp (seconds since epoch)
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async listApiEventsV2HistoryGet(
-      method?: Array<string>,
-      path?: Array<string>,
-      success?: boolean,
-      statusCode?: Array<number>,
-      clientIp?: Array<string>,
-      actorType?: Array<string>,
-      actorId?: Array<string>,
-      actorDisplayName?: string,
-      projectId?: Array<string>,
-      envId?: Array<string>,
-      timestampFrom?: number,
-      timestampUntil?: number,
+      method?: Array<string> | null,
+      path?: Array<string> | null,
+      success?: boolean | null,
+      statusCode?: Array<number> | null,
+      clientIp?: Array<string> | null,
+      actorType?: Array<string> | null,
+      actorId?: Array<string> | null,
+      actorDisplayName?: string | null,
+      projectId?: Array<string> | null,
+      envId?: Array<string> | null,
+      timestampFrom?: number | null,
+      timestampUntil?: number | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -474,7 +474,7 @@ export const APIHistoryApiFactory = function (
   const localVarFp = APIHistoryApiFp(configuration);
   return {
     /**
-     * Returns full information, including request and response bodies, for one event.
+     * Returns full information, including request and response bodies, for one event. Needs read access to the environment (or project, or organization) the request was made in.
      * @summary Get Api Event
      * @param {APIHistoryApiGetApiEventV2HistoryEventIdGetRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -519,7 +519,7 @@ export const APIHistoryApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Fetches all API History events for given filters. Available to members with Viewer (or higher) role.
+     * Fetches all API History events for given filters. Available to org admins and org-level admin API keys.
      * @summary List Api Events
      * @param {APIHistoryApiListApiEventsV2HistoryGetRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -580,62 +580,62 @@ export interface APIHistoryApiListApiEventsV2HistoryGetRequest {
   /**
    * HTTP methods to include in search
    */
-  readonly method?: Array<string>;
+  readonly method?: Array<string> | null;
 
   /**
    * API paths to include in search
    */
-  readonly path?: Array<string>;
+  readonly path?: Array<string> | null;
 
   /**
    * Filter by API request success/failure
    */
-  readonly success?: boolean;
+  readonly success?: boolean | null;
 
   /**
    * HTTP status codes to include in search
    */
-  readonly statusCode?: Array<number>;
+  readonly statusCode?: Array<number> | null;
 
   /**
    * IPs of clients to include in search
    */
-  readonly clientIp?: Array<string>;
+  readonly clientIp?: Array<string> | null;
 
   /**
    * Actor type to search (member, user, api_key)
    */
-  readonly actorType?: Array<string>;
+  readonly actorType?: Array<string> | null;
 
   /**
    * Actor ID to search
    */
-  readonly actorId?: Array<string>;
+  readonly actorId?: Array<string> | null;
 
   /**
    * Actor display name to search
    */
-  readonly actorDisplayName?: string;
+  readonly actorDisplayName?: string | null;
 
   /**
    * Projects to include in search
    */
-  readonly projectId?: Array<string>;
+  readonly projectId?: Array<string> | null;
 
   /**
    * Environments to include in search
    */
-  readonly envId?: Array<string>;
+  readonly envId?: Array<string> | null;
 
   /**
    * Retrieve only events after this timestamp (seconds since epoch)
    */
-  readonly timestampFrom?: number;
+  readonly timestampFrom?: number | null;
 
   /**
    * Retrieve only events before this timestamp (seconds since epoch)
    */
-  readonly timestampUntil?: number;
+  readonly timestampUntil?: number | null;
 
   /**
    * Page number of the results to fetch, starting at 1.
@@ -653,7 +653,7 @@ export interface APIHistoryApiListApiEventsV2HistoryGetRequest {
  */
 export class APIHistoryApi extends BaseAPI {
   /**
-   * Returns full information, including request and response bodies, for one event.
+   * Returns full information, including request and response bodies, for one event. Needs read access to the environment (or project, or organization) the request was made in.
    * @summary Get Api Event
    * @param {APIHistoryApiGetApiEventV2HistoryEventIdGetRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -701,7 +701,7 @@ export class APIHistoryApi extends BaseAPI {
   }
 
   /**
-   * Fetches all API History events for given filters. Available to members with Viewer (or higher) role.
+   * Fetches all API History events for given filters. Available to org admins and org-level admin API keys.
    * @summary List Api Events
    * @param {APIHistoryApiListApiEventsV2HistoryGetRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

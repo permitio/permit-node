@@ -80,7 +80,7 @@ const interfaceResult: Promise<sdk.PaginatedResultTenantRead<Attributes>> =
 const cloned: Promise<sdk.PaginatedResultTenantRead<Attributes>> =
   api.waitForSync(10).list<Attributes>({ includeTotalCount: true });
 declare const page: sdk.PaginatedResultTenantRead<Attributes>;
-const attrs: Attributes | undefined = page.data[0]?.attributes;
+const attrs: Attributes | null | undefined = page.data[0]?.attributes;
 const nullable: string | null | undefined = page.data[0]?.attributes?.note;
 const total: number = page.total_count;
 const rows: sdk.TenantRead<Attributes>[] = page.data;
@@ -97,12 +97,14 @@ const uncertainPage: Promise<sdk.PaginatedResultTenantRead> = api.list(optionalT
 runtime.then(result => result.total_count);
 // @ts-expect-error Full page metadata remains required.
 const missingTotal: sdk.PaginatedResultTenantRead<Attributes> = { data: [] };
-// @ts-expect-error Attributes remain non-null at the top level.
 const nullAttributes: sdk.TenantRead<Attributes> = { ...absentAttributes, attributes: null };
+// @ts-expect-error Attributes can be null, so an undefined check is not enough.
+const uncheckedAttributes: Attributes | undefined = nullAttributes.attributes;
 // @ts-expect-error Primitive attribute shapes are not supported.
 api.list<string>({ includeTotalCount: true });
 void [concrete, interfaceResult, cloned, attrs, nullable, total, rows, optionalPageCount,
-  optionalAttributes, wrongArray, wrongPage, uncertainPage, missingTotal, nullAttributes];
+  optionalAttributes, wrongArray, wrongPage, uncertainPage, missingTotal, nullAttributes,
+  uncheckedAttributes];
 // Compiling the tuple evaluates every exact result assertion.
 declare const results: Results;
 void results;

@@ -14,12 +14,12 @@ export interface ActionBlockEditable {
   /**
    * a more descriptive name for the action
    */
-  name?: string;
+  name?: string | null;
   /**
    * optional description string explaining what this action represents in your system
    */
-  description?: string;
-  attributes?: object;
-  v1compat_path?: string;
-  v1compat_name?: string;
+  description?: string | null;
+  attributes?: { [key: string]: any } | null;
+  v1compat_path?: string | null;
+  v1compat_name?: string | null;
 }

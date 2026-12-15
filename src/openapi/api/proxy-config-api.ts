@@ -31,7 +31,7 @@ import type { ProxyConfigCreate, ProxyConfigRead, ProxyConfigUpdate } from '../t
 export const ProxyConfigApiAxiosParamCreator = function (configuration?: Configuration) {
   return {
     /**
-     * Creates a new proxy config inside the Permit.io system.  If the proxy config is already created: will return 200 instead of 201, and will return the existing proxy config object in the response body.
+     * Creates a new proxy config inside the Permit.io system.  A proxy config key that already exists in the environment answers 409.
      * @summary Create Proxy Config
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -346,7 +346,7 @@ export const ProxyConfigApiFp = function (configuration?: Configuration) {
   const localVarAxiosParamCreator = ProxyConfigApiAxiosParamCreator(configuration);
   return {
     /**
-     * Creates a new proxy config inside the Permit.io system.  If the proxy config is already created: will return 200 instead of 201, and will return the existing proxy config object in the response body.
+     * Creates a new proxy config inside the Permit.io system.  A proxy config key that already exists in the environment answers 409.
      * @summary Create Proxy Config
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
@@ -525,7 +525,7 @@ export const ProxyConfigApiFactory = function (
   const localVarFp = ProxyConfigApiFp(configuration);
   return {
     /**
-     * Creates a new proxy config inside the Permit.io system.  If the proxy config is already created: will return 200 instead of 201, and will return the existing proxy config object in the response body.
+     * Creates a new proxy config inside the Permit.io system.  A proxy config key that already exists in the environment answers 409.
      * @summary Create Proxy Config
      * @param {ProxyConfigApiCreateProxyConfigRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -738,7 +738,7 @@ export interface ProxyConfigApiUpdateProxyConfigRequest {
  */
 export class ProxyConfigApi extends BaseAPI {
   /**
-   * Creates a new proxy config inside the Permit.io system.  If the proxy config is already created: will return 200 instead of 201, and will return the existing proxy config object in the response body.
+   * Creates a new proxy config inside the Permit.io system.  A proxy config key that already exists in the environment answers 409.
    * @summary Create Proxy Config
    * @param {ProxyConfigApiCreateProxyConfigRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

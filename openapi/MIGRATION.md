@@ -1,8 +1,8 @@
 # OpenAPI rebaseline migration inventory
 
-This major-version rebaseline replaces the old generated source with the reviewed 2026-09-30
+This major-version rebaseline replaces the old generated source with the reviewed 2026-12-15
 public contract and the existing Elements login supplement. It generates 264 operations across
-165 paths, with 335 source schemas and 400 TypeScript files. Internal inline schemas explain why
+165 paths, with 332 source schemas and 405 TypeScript files. Internal inline schemas explain why
 the generated file count exceeds the source schema count.
 
 ## Public SDK changes
@@ -18,7 +18,8 @@ the generated file count exceeds the source schema count.
   Callers must supply tenant information where required.
 - Resource roles are named `ResourceRoleRead` dictionary values. Role `granted_to` uses the
   current `DerivedRoleBlockRead`/`DerivedRoleBlockEdit` models. Role inheritance remains optional
-  `string[]` for create/read/update on both global and resource roles.
+  for create/read/update on both global and resource roles, and is `string[]` or `null`.
+- Fields that the API can return as `null` include `null` in their type.
 - Generated list methods preserve array-or-pagination-envelope unions. High-level condition-set,
   tenant, resource-instance and relationship-tuple lists retain their array contract by unwrapping
   the envelope when present. High-level role/resource lists still honor `includeTotalCount`.
@@ -80,7 +81,7 @@ working. The refreshed public snapshot adds 102 operations.
 | `roles-api.ts`                  | `addParentRole`                            | `PUT /v2/schema/{proj_id}/{env_id}/roles/{role_id}/parents/{parent_role_id}`                                 |
 | `roles-api.ts`                  | `removeParentRole`                         | `DELETE /v2/schema/{proj_id}/{env_id}/roles/{role_id}/parents/{parent_role_id}`                              |
 
-The packed declaration surface grows from 356 to 434 files. The following generated declaration
+The packed declaration surface grows from 356 to 445 files. The following generated declaration
 files are removed, including names replaced by current schema models. All remaining declarations
 are checked by the strict SDK build and packed-consumer checks.
 
@@ -106,7 +107,6 @@ are checked by the strict SDK build and packed-consumer checks.
 - `types/authn-me-member-read.d.ts`
 - `types/authn-me-read.d.ts`
 - `types/authn-me-user-read.d.ts`
-- `types/condition-set-data.d.ts`
 - `types/data-entry-report.d.ts`
 - `types/data-source-entry.d.ts`
 - `types/data-update-report.d.ts`
@@ -160,13 +160,10 @@ are checked by the strict SDK build and packed-consumer checks.
 - `types/response-get-data-for-tenant-v2-internal-opal-data-org-id-proj-id-env-id-tenants-tenant-id-get.d.ts`
 - `types/response-get-data-for-user-v2-internal-opal-data-org-id-proj-id-env-id-users-user-id-get.d.ts`
 - `types/role-block.d.ts`
-- `types/role-data.d.ts`
 - `types/scope.d.ts`
 - `types/settings.d.ts`
 - `types/statistics.d.ts`
 - `types/target-env.d.ts`
-- `types/tenant-data.d.ts`
-- `types/user-data.d.ts`
 - `types/user-felogin-request-input.d.ts`
 - `types/user-sets.d.ts`
 - `types/viewer-context.d.ts`

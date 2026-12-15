@@ -4,11 +4,11 @@ import { AxiosError, isAxiosError } from 'axios';
 import type { IPermitConfig } from '#src/config';
 import {
   UserInvitesApi as AutogenUserInvitesApi,
-  type ElementsUserInviteApprove as GeneratedApprove,
-  type ElementsUserInviteCreate as GeneratedCreate,
-  type ElementsUserInviteRead as GeneratedRead,
-  type ElementsUserInviteUpdate as GeneratedUpdate,
-  type PaginatedResultElementsUserInviteRead as GeneratedPage,
+  type ElementsUserInviteApprove,
+  type ElementsUserInviteCreate,
+  type ElementsUserInviteRead,
+  type ElementsUserInviteUpdate,
+  type PaginatedResultElementsUserInviteRead,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
 import { BasePermitApi, PermitApiError, type IPagination } from '#src/api/base';
@@ -16,80 +16,17 @@ import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 import type { UserRead } from '#src/api/users';
 import { diagnosticAxiosError, diagnosticMetadata } from '#src/utils/diagnostics';
 
-export { UserInviteStatus } from '#src/openapi/index';
-
-/** Keys of T that fail to compile when T lacks one; Omit alone accepts it and removes nothing. */
-type KeysOf<T, Keys extends keyof T> = Keys;
-
-/** Generated invite fields the facts API also accepts as null. */
-type NullableInviteKeys = KeysOf<
-  GeneratedCreate | GeneratedUpdate | GeneratedRead,
-  'key' | 'first_name' | 'last_name' | 'resource_instance_id'
->;
-
-/** Complete invite creation body; nullable fields remain required by the facts API. */
-export interface ElementsUserInviteCreate extends Omit<GeneratedCreate, NullableInviteKeys> {
-  /** Suggested user key; approval supplies the final key. */
-  key: string | null;
-  /** First name, or null when absent. */
-  first_name: string | null;
-  /** Last name, or null when absent. */
-  last_name: string | null;
-  /** Internal instance ID, or null for a tenant role invite. */
-  resource_instance_id: string | null;
-}
-
-/** Full PATCH body; the facts endpoint requires every editable field. */
-export interface ElementsUserInviteUpdate extends Omit<GeneratedUpdate, NullableInviteKeys> {
-  /** Suggested user key; approval supplies the final key. */
-  key: string | null;
-  /** First name, or null when absent. */
-  first_name: string | null;
-  /** Last name, or null when absent. */
-  last_name: string | null;
-  /** Internal instance ID, or null for a tenant role invite. */
-  resource_instance_id: string | null;
-}
-
-/** Stored invite, including its required context, timestamps and nullable editable fields. */
-export interface ElementsUserInviteRead extends Omit<GeneratedRead, NullableInviteKeys> {
-  /** Suggested or approved user key. */
-  key: string | null;
-  /** First name, or null when absent. */
-  first_name: string | null;
-  /** Last name, or null when absent. */
-  last_name: string | null;
-  /** Internal instance ID, or null for a tenant role invite. */
-  resource_instance_id: string | null;
-}
-
-/** Approval body: the matching email, final user key and required nullable attributes. */
-export interface ElementsUserInviteApprove extends Omit<
-  GeneratedApprove,
-  KeysOf<GeneratedApprove, 'attributes'>
-> {
-  /** User attributes, or null; this field must be supplied. */
-  attributes: object | null;
-}
-
-/** Full invite page; page_count, when present, is the number of pages at the requested perPage. */
-export interface PaginatedResultElementsUserInviteRead extends Omit<GeneratedPage, 'data'> {
-  /** The returned invite rows, including legal null values. */
-  data: ElementsUserInviteRead[];
-}
+export {
+  type ElementsUserInviteApprove,
+  type ElementsUserInviteCreate,
+  type ElementsUserInviteRead,
+  type ElementsUserInviteUpdate,
+  type PaginatedResultElementsUserInviteRead,
+  UserInviteStatus,
+} from '#src/openapi/index';
 
 /** Approval's user result; an explicit attribute shape is a caller assertion, not validation. */
-export interface UserInviteApprovalRead<Attributes extends object = object> extends Omit<
-  UserRead<Attributes>,
-  'first_name' | 'last_name' | 'attributes'
-> {
-  /** First name, if supplied, including null. */
-  first_name?: string | null;
-  /** Last name, if supplied, including null. */
-  last_name?: string | null;
-  /** Returned attributes retain their actual null or caller-declared shape. */
-  attributes?: Attributes | null;
-}
+export type UserInviteApprovalRead<Attributes extends object = object> = UserRead<Attributes>;
 
 /** Scoped role/tenant filters and text search across invite email, key or name. */
 export interface IListUserInvites extends IPagination {
@@ -212,8 +149,7 @@ export class UserInvitesApi extends BasePermitApi implements IUserInvitesApi {
       return (
         await this.invites.createUserInvite({
           ...this.config.apiContext.environmentContext,
-          // Captured declarations omit the pinned API's four required nullable fields.
-          elementsUserInviteCreate: invite as GeneratedCreate,
+          elementsUserInviteCreate: invite,
         })
       ).data;
     } catch (err) {
@@ -249,8 +185,7 @@ export class UserInvitesApi extends BasePermitApi implements IUserInvitesApi {
         await this.invites.updateUserInvite({
           ...this.config.apiContext.environmentContext,
           userInviteId,
-          // Captured declarations omit the pinned API's four required nullable fields.
-          elementsUserInviteUpdate: invite as GeneratedUpdate,
+          elementsUserInviteUpdate: invite,
         })
       ).data;
     } catch (err) {
@@ -283,8 +218,7 @@ export class UserInvitesApi extends BasePermitApi implements IUserInvitesApi {
       const response = await this.invites.approveUserInvite({
         ...this.config.apiContext.environmentContext,
         userInviteId,
-        // The verified approval body requires attributes but permits null.
-        elementsUserInviteApprove: approval as GeneratedApprove,
+        elementsUserInviteApprove: approval,
       });
       // Preserve real nullable values; an explicit Attributes argument is a caller assertion.
       return response.data as UserInviteApprovalRead<Attributes>;

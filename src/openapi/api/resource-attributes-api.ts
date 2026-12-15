@@ -113,8 +113,6 @@ export const ResourceAttributesApiAxiosParamCreator = function (configuration?: 
      * @param {string} attributeId Either the unique id of the attribute, or the URL-friendly key of the attribute (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {number} [page] Page number of the results to fetch, starting at 1.
-     * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -123,8 +121,6 @@ export const ResourceAttributesApiAxiosParamCreator = function (configuration?: 
       attributeId: string,
       projId: string,
       envId: string,
-      page?: number,
-      perPage?: number,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'resourceId' is not null or undefined
@@ -161,14 +157,6 @@ export const ResourceAttributesApiAxiosParamCreator = function (configuration?: 
       // authentication HTTPBearer required
       // http bearer authentication required
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
-
-      if (page !== undefined) {
-        localVarQueryParameter['page'] = page;
-      }
-
-      if (perPage !== undefined) {
-        localVarQueryParameter['per_page'] = perPage;
-      }
 
       localVarHeaderParameter['Accept'] = 'application/json';
 
@@ -456,8 +444,6 @@ export const ResourceAttributesApiFp = function (configuration?: Configuration) 
      * @param {string} attributeId Either the unique id of the attribute, or the URL-friendly key of the attribute (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {number} [page] Page number of the results to fetch, starting at 1.
-     * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -466,8 +452,6 @@ export const ResourceAttributesApiFp = function (configuration?: Configuration) 
       attributeId: string,
       projId: string,
       envId: string,
-      page?: number,
-      perPage?: number,
       options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.deleteResourceAttribute(
@@ -475,8 +459,6 @@ export const ResourceAttributesApiFp = function (configuration?: Configuration) 
         attributeId,
         projId,
         envId,
-        page,
-        perPage,
         options,
       );
       const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
@@ -662,8 +644,6 @@ export const ResourceAttributesApiFactory = function (
           requestParameters.attributeId,
           requestParameters.projId,
           requestParameters.envId,
-          requestParameters.page,
-          requestParameters.perPage,
           options,
         )
         .then((request) => request(axios, basePath));
@@ -781,16 +761,6 @@ export interface ResourceAttributesApiDeleteResourceAttributeRequest {
    * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
    */
   readonly envId: string;
-
-  /**
-   * Page number of the results to fetch, starting at 1.
-   */
-  readonly page?: number;
-
-  /**
-   * The number of results per page (max 100).
-   */
-  readonly perPage?: number;
 }
 
 /**
@@ -918,8 +888,6 @@ export class ResourceAttributesApi extends BaseAPI {
         requestParameters.attributeId,
         requestParameters.projId,
         requestParameters.envId,
-        requestParameters.page,
-        requestParameters.perPage,
         options,
       )
       .then((request) => request(this.axios, this.basePath));

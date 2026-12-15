@@ -15,9 +15,9 @@ import type { RawData } from './raw-data';
 
 export interface AuditLogModel {
   id: string;
-  raw_data?: RawData | null;
+  raw_data?: RawData;
   timestamp: string;
-  created_at?: string | null;
+  created_at?: string;
   query?: string | null;
   user_key?: string | null;
   user_email?: string | null;

@@ -15,9 +15,9 @@ import type { UserInviteStatus } from './user-invite-status';
 
 export interface ElementsUserInviteCreate {
   /**
-   * The key of the user that is being invited
+   * The key of the user that is being invited. When set before approval, only a user JWT carrying this user key can approve the invite through the Elements approve route; when unset, the JWT\'s verified email must match the invite\'s.
    */
-  key: string;
+  key: string | null;
   /**
    * The status of the user invite
    */
@@ -29,11 +29,11 @@ export interface ElementsUserInviteCreate {
   /**
    * The first name of the user that is being invited
    */
-  first_name: string;
+  first_name: string | null;
   /**
    * The last name of the user that is being invited
    */
-  last_name: string;
+  last_name: string | null;
   /**
    * The role of the user that is being invited
    */
@@ -45,5 +45,5 @@ export interface ElementsUserInviteCreate {
   /**
    * The resource instance id of the user that is being invited
    */
-  resource_instance_id: string;
+  resource_instance_id: string | null;
 }

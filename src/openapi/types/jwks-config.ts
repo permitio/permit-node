@@ -11,19 +11,29 @@
  */
 
 // May contain unused imports in some cases
+import type { Audience } from './audience';
+// May contain unused imports in some cases
+import type { Issuer } from './issuer';
+// May contain unused imports in some cases
 import type { JwksObj } from './jwks-obj';
 
 export interface JwksConfig {
   /**
    * JWKS cache TTL (in seconds)
    */
-  ttl?: number;
+  ttl?: number | null;
   /**
    * ...
    */
-  url?: string;
+  url?: string | null;
   /**
    * ...
    */
-  jwks?: JwksObj;
+  jwks?: JwksObj | null;
+  issuer?: Issuer | null;
+  audience?: Audience | null;
+  /**
+   * The claim of an Elements user JWT whose value is the Permit user key; unset means \'sub\'. Elements login and invite approval read the user key from this claim only: a request\'s own `user_key_claim` is accepted only when omitted, \'sub\', or equal to this one, and is otherwise rejected. The claim\'s value must be a non-empty string or an integer (read as its decimal string; a boolean, or a number with a fraction or exponent, is rejected); \'email\' is accepted only from a token whose \'email_verified\' is the JSON boolean true (that check applies only to a claim named exactly \'email\'; tokens without \'email_verified\', such as Entra ID\'s, or with the string \'true\', as Sign in with Apple has sent, cannot use it, and an email-keyed user changes key when the IdP email changes). Name only a claim your IdP sets: claims the end user or the client can set (an OIDC \'nonce\', \'name\', \'aud\', ...) are refused, and a custom claim filled from metadata the user can edit is just as unsafe. An update whose `jwks` omits it keeps the stored value; send null to clear it. On a shared IdP host (Entra ID, Google, ...), an update that leaves it set and changes it, `issuer` or `audience` needs both of those set, so neither can be cleared while it is set. Removing the whole config (`jwks: null`) removes it too, so a config created again keys users on \'sub\' until it is set again.
+   */
+  user_key_claim?: string | null;
 }

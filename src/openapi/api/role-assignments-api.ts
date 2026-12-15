@@ -230,11 +230,11 @@ export const RoleAssignmentsApiAxiosParamCreator = function (configuration?: Con
      * @summary List Role Assignments
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {Array<string>} [user] optional user(s) filter, will only return role assignments granted to this user(s). Split larger sets into successive requests of at most 100 values each.
-     * @param {Array<string>} [role] optional role(s) filter, will only return role assignments granting this role(s). Split larger sets into successive requests of at most 100 values each.
-     * @param {Array<string>} [tenant] optional tenant(s) filter, will only return role assignments granted in that tenant(s). Split larger sets into successive requests of at most 100 values each. Note: when combined with &#x60;resource_instance&#x60;, only the **last** tenant value is used to resolve that instance, while the tenant filter itself still applies to every value. If the instance exists under that last tenant, the result is skewed by that resolution; if it does not, the request fails with **404** even when the instance exists under another tenant in the list. Either outcome depends on the order of the values, so pass a single tenant alongside &#x60;resource_instance&#x60;.
-     * @param {string} [resource] optional resource **type** filter, will only return role assignments granted on that resource type.
-     * @param {string} [resourceInstance] optional resource instance filter, will only return role assignments granted on that resource instance.
+     * @param {Array<string> | null} [user] optional user(s) filter, will only return role assignments granted to this user(s). Split larger sets into successive requests of at most 100 values each.
+     * @param {Array<string> | null} [role] optional role(s) filter, will only return role assignments granting this role(s). Split larger sets into successive requests of at most 100 values each.
+     * @param {Array<string> | null} [tenant] optional tenant(s) filter, will only return role assignments granted in that tenant(s). Split larger sets into successive requests of at most 100 values each. Note: when combined with &#x60;resource_instance&#x60;, only the **last** tenant value is used to resolve that instance, while the tenant filter itself still applies to every value. If the instance exists under that last tenant, the result is skewed by that resolution; if it does not, the request fails with **404** even when the instance exists under another tenant in the list. Either outcome depends on the order of the values, so pass a single tenant alongside &#x60;resource_instance&#x60;.
+     * @param {string | null} [resource] optional resource **type** filter, will only return role assignments granted on that resource type.
+     * @param {string | null} [resourceInstance] optional resource instance filter, will only return role assignments granted on that resource instance.
      * @param {boolean} [detailed] Whether to return full details about the user, tenant and role
      * @param {boolean} [includeTotalCount] If true, returns the list of role assignments and the total count.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
@@ -245,11 +245,11 @@ export const RoleAssignmentsApiAxiosParamCreator = function (configuration?: Con
     listRoleAssignments: async (
       projId: string,
       envId: string,
-      user?: Array<string>,
-      role?: Array<string>,
-      tenant?: Array<string>,
-      resource?: string,
-      resourceInstance?: string,
+      user?: Array<string> | null,
+      role?: Array<string> | null,
+      tenant?: Array<string> | null,
+      resource?: string | null,
+      resourceInstance?: string | null,
       detailed?: boolean,
       includeTotalCount?: boolean,
       page?: number,
@@ -334,11 +334,11 @@ export const RoleAssignmentsApiAxiosParamCreator = function (configuration?: Con
      * @summary List Role Assignments Detailed
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {Array<string>} [user] optional user(s) filter, will only return role assignments granted to this user(s). Split larger sets into successive requests of at most 100 values each.
-     * @param {Array<string>} [role] optional role(s) filter, will only return role assignments granting this role(s). Split larger sets into successive requests of at most 100 values each.
-     * @param {Array<string>} [tenant] optional tenant(s) filter, will only return role assignments granted in that tenant(s). Split larger sets into successive requests of at most 100 values each. Note: when combined with &#x60;resource_instance&#x60;, only the **last** tenant value is used to resolve that instance, while the tenant filter itself still applies to every value. If the instance exists under that last tenant, the result is skewed by that resolution; if it does not, the request fails with **404** even when the instance exists under another tenant in the list. Either outcome depends on the order of the values, so pass a single tenant alongside &#x60;resource_instance&#x60;.
-     * @param {string} [resource] optional resource **type** filter, will only return role assignments granted on that resource type.
-     * @param {string} [resourceInstance] optional resource instance filter, will only return role assignments granted on that resource instance.
+     * @param {Array<string> | null} [user] optional user(s) filter, will only return role assignments granted to this user(s). Split larger sets into successive requests of at most 100 values each.
+     * @param {Array<string> | null} [role] optional role(s) filter, will only return role assignments granting this role(s). Split larger sets into successive requests of at most 100 values each.
+     * @param {Array<string> | null} [tenant] optional tenant(s) filter, will only return role assignments granted in that tenant(s). Split larger sets into successive requests of at most 100 values each. Note: when combined with &#x60;resource_instance&#x60;, only the **last** tenant value is used to resolve that instance, while the tenant filter itself still applies to every value. If the instance exists under that last tenant, the result is skewed by that resolution; if it does not, the request fails with **404** even when the instance exists under another tenant in the list. Either outcome depends on the order of the values, so pass a single tenant alongside &#x60;resource_instance&#x60;.
+     * @param {string | null} [resource] optional resource **type** filter, will only return role assignments granted on that resource type.
+     * @param {string | null} [resourceInstance] optional resource instance filter, will only return role assignments granted on that resource instance.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 1000).
      * @param {*} [options] Override http request option.
@@ -347,11 +347,11 @@ export const RoleAssignmentsApiAxiosParamCreator = function (configuration?: Con
     listRoleAssignmentsDetailed: async (
       projId: string,
       envId: string,
-      user?: Array<string>,
-      role?: Array<string>,
-      tenant?: Array<string>,
-      resource?: string,
-      resourceInstance?: string,
+      user?: Array<string> | null,
+      role?: Array<string> | null,
+      tenant?: Array<string> | null,
+      resource?: string | null,
+      resourceInstance?: string | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -606,11 +606,11 @@ export const RoleAssignmentsApiFp = function (configuration?: Configuration) {
      * @summary List Role Assignments
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {Array<string>} [user] optional user(s) filter, will only return role assignments granted to this user(s). Split larger sets into successive requests of at most 100 values each.
-     * @param {Array<string>} [role] optional role(s) filter, will only return role assignments granting this role(s). Split larger sets into successive requests of at most 100 values each.
-     * @param {Array<string>} [tenant] optional tenant(s) filter, will only return role assignments granted in that tenant(s). Split larger sets into successive requests of at most 100 values each. Note: when combined with &#x60;resource_instance&#x60;, only the **last** tenant value is used to resolve that instance, while the tenant filter itself still applies to every value. If the instance exists under that last tenant, the result is skewed by that resolution; if it does not, the request fails with **404** even when the instance exists under another tenant in the list. Either outcome depends on the order of the values, so pass a single tenant alongside &#x60;resource_instance&#x60;.
-     * @param {string} [resource] optional resource **type** filter, will only return role assignments granted on that resource type.
-     * @param {string} [resourceInstance] optional resource instance filter, will only return role assignments granted on that resource instance.
+     * @param {Array<string> | null} [user] optional user(s) filter, will only return role assignments granted to this user(s). Split larger sets into successive requests of at most 100 values each.
+     * @param {Array<string> | null} [role] optional role(s) filter, will only return role assignments granting this role(s). Split larger sets into successive requests of at most 100 values each.
+     * @param {Array<string> | null} [tenant] optional tenant(s) filter, will only return role assignments granted in that tenant(s). Split larger sets into successive requests of at most 100 values each. Note: when combined with &#x60;resource_instance&#x60;, only the **last** tenant value is used to resolve that instance, while the tenant filter itself still applies to every value. If the instance exists under that last tenant, the result is skewed by that resolution; if it does not, the request fails with **404** even when the instance exists under another tenant in the list. Either outcome depends on the order of the values, so pass a single tenant alongside &#x60;resource_instance&#x60;.
+     * @param {string | null} [resource] optional resource **type** filter, will only return role assignments granted on that resource type.
+     * @param {string | null} [resourceInstance] optional resource instance filter, will only return role assignments granted on that resource instance.
      * @param {boolean} [detailed] Whether to return full details about the user, tenant and role
      * @param {boolean} [includeTotalCount] If true, returns the list of role assignments and the total count.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
@@ -621,11 +621,11 @@ export const RoleAssignmentsApiFp = function (configuration?: Configuration) {
     async listRoleAssignments(
       projId: string,
       envId: string,
-      user?: Array<string>,
-      role?: Array<string>,
-      tenant?: Array<string>,
-      resource?: string,
-      resourceInstance?: string,
+      user?: Array<string> | null,
+      role?: Array<string> | null,
+      tenant?: Array<string> | null,
+      resource?: string | null,
+      resourceInstance?: string | null,
       detailed?: boolean,
       includeTotalCount?: boolean,
       page?: number,
@@ -668,11 +668,11 @@ export const RoleAssignmentsApiFp = function (configuration?: Configuration) {
      * @summary List Role Assignments Detailed
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {Array<string>} [user] optional user(s) filter, will only return role assignments granted to this user(s). Split larger sets into successive requests of at most 100 values each.
-     * @param {Array<string>} [role] optional role(s) filter, will only return role assignments granting this role(s). Split larger sets into successive requests of at most 100 values each.
-     * @param {Array<string>} [tenant] optional tenant(s) filter, will only return role assignments granted in that tenant(s). Split larger sets into successive requests of at most 100 values each. Note: when combined with &#x60;resource_instance&#x60;, only the **last** tenant value is used to resolve that instance, while the tenant filter itself still applies to every value. If the instance exists under that last tenant, the result is skewed by that resolution; if it does not, the request fails with **404** even when the instance exists under another tenant in the list. Either outcome depends on the order of the values, so pass a single tenant alongside &#x60;resource_instance&#x60;.
-     * @param {string} [resource] optional resource **type** filter, will only return role assignments granted on that resource type.
-     * @param {string} [resourceInstance] optional resource instance filter, will only return role assignments granted on that resource instance.
+     * @param {Array<string> | null} [user] optional user(s) filter, will only return role assignments granted to this user(s). Split larger sets into successive requests of at most 100 values each.
+     * @param {Array<string> | null} [role] optional role(s) filter, will only return role assignments granting this role(s). Split larger sets into successive requests of at most 100 values each.
+     * @param {Array<string> | null} [tenant] optional tenant(s) filter, will only return role assignments granted in that tenant(s). Split larger sets into successive requests of at most 100 values each. Note: when combined with &#x60;resource_instance&#x60;, only the **last** tenant value is used to resolve that instance, while the tenant filter itself still applies to every value. If the instance exists under that last tenant, the result is skewed by that resolution; if it does not, the request fails with **404** even when the instance exists under another tenant in the list. Either outcome depends on the order of the values, so pass a single tenant alongside &#x60;resource_instance&#x60;.
+     * @param {string | null} [resource] optional resource **type** filter, will only return role assignments granted on that resource type.
+     * @param {string | null} [resourceInstance] optional resource instance filter, will only return role assignments granted on that resource instance.
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 1000).
      * @param {*} [options] Override http request option.
@@ -681,11 +681,11 @@ export const RoleAssignmentsApiFp = function (configuration?: Configuration) {
     async listRoleAssignmentsDetailed(
       projId: string,
       envId: string,
-      user?: Array<string>,
-      role?: Array<string>,
-      tenant?: Array<string>,
-      resource?: string,
-      resourceInstance?: string,
+      user?: Array<string> | null,
+      role?: Array<string> | null,
+      tenant?: Array<string> | null,
+      resource?: string | null,
+      resourceInstance?: string | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -980,27 +980,27 @@ export interface RoleAssignmentsApiListRoleAssignmentsRequest {
   /**
    * optional user(s) filter, will only return role assignments granted to this user(s). Split larger sets into successive requests of at most 100 values each.
    */
-  readonly user?: Array<string>;
+  readonly user?: Array<string> | null;
 
   /**
    * optional role(s) filter, will only return role assignments granting this role(s). Split larger sets into successive requests of at most 100 values each.
    */
-  readonly role?: Array<string>;
+  readonly role?: Array<string> | null;
 
   /**
    * optional tenant(s) filter, will only return role assignments granted in that tenant(s). Split larger sets into successive requests of at most 100 values each. Note: when combined with &#x60;resource_instance&#x60;, only the **last** tenant value is used to resolve that instance, while the tenant filter itself still applies to every value. If the instance exists under that last tenant, the result is skewed by that resolution; if it does not, the request fails with **404** even when the instance exists under another tenant in the list. Either outcome depends on the order of the values, so pass a single tenant alongside &#x60;resource_instance&#x60;.
    */
-  readonly tenant?: Array<string>;
+  readonly tenant?: Array<string> | null;
 
   /**
    * optional resource **type** filter, will only return role assignments granted on that resource type.
    */
-  readonly resource?: string;
+  readonly resource?: string | null;
 
   /**
    * optional resource instance filter, will only return role assignments granted on that resource instance.
    */
-  readonly resourceInstance?: string;
+  readonly resourceInstance?: string | null;
 
   /**
    * Whether to return full details about the user, tenant and role
@@ -1040,27 +1040,27 @@ export interface RoleAssignmentsApiListRoleAssignmentsDetailedRequest {
   /**
    * optional user(s) filter, will only return role assignments granted to this user(s). Split larger sets into successive requests of at most 100 values each.
    */
-  readonly user?: Array<string>;
+  readonly user?: Array<string> | null;
 
   /**
    * optional role(s) filter, will only return role assignments granting this role(s). Split larger sets into successive requests of at most 100 values each.
    */
-  readonly role?: Array<string>;
+  readonly role?: Array<string> | null;
 
   /**
    * optional tenant(s) filter, will only return role assignments granted in that tenant(s). Split larger sets into successive requests of at most 100 values each. Note: when combined with &#x60;resource_instance&#x60;, only the **last** tenant value is used to resolve that instance, while the tenant filter itself still applies to every value. If the instance exists under that last tenant, the result is skewed by that resolution; if it does not, the request fails with **404** even when the instance exists under another tenant in the list. Either outcome depends on the order of the values, so pass a single tenant alongside &#x60;resource_instance&#x60;.
    */
-  readonly tenant?: Array<string>;
+  readonly tenant?: Array<string> | null;
 
   /**
    * optional resource **type** filter, will only return role assignments granted on that resource type.
    */
-  readonly resource?: string;
+  readonly resource?: string | null;
 
   /**
    * optional resource instance filter, will only return role assignments granted on that resource instance.
    */
-  readonly resourceInstance?: string;
+  readonly resourceInstance?: string | null;
 
   /**
    * Page number of the results to fetch, starting at 1.

@@ -10,10 +10,6 @@
  * Do not edit the class manually.
  */
 
-/**
- * An enumeration.
- */
-
 export const WebhookType = {
   Elements: 'elements',
   PdpSyncError: 'pdp_sync_error',

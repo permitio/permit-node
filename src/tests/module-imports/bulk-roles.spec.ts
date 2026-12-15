@@ -73,16 +73,15 @@ void report.created_count;
 void api.bulkCreateOrReplace([{key:'reader'}]);
 // @ts-expect-error A request wrapper is not the public method's array input.
 void api.bulkCreateOrReplace({operations:[tenantRole]});
-// @ts-expect-error Resource keys remain strings, not nullable selectors.
-void api.bulkCreateOrReplace([{...resourceRole,resource:null}]);
+void api.bulkCreateOrReplace([{...tenantRole,resource:null,description:null}]);
+// @ts-expect-error A role key is never null.
+void api.bulkCreateOrReplace([{...tenantRole,key:null}]);
 // @ts-expect-error Exact optional resource rejects explicit undefined.
 void api.bulkCreateOrReplace([{...resourceRole,resource:undefined}]);
 // @ts-expect-error Permissions remain string arrays.
 void api.bulkCreateOrReplace([{...tenantRole,permissions:[1]}]);
 // @ts-expect-error Inheritance remains a string array.
 void api.bulkCreateOrReplace([{...tenantRole,extends:'reader'}]);
-// @ts-expect-error Descriptions remain non-null strings.
-void api.bulkCreateOrReplace([{...tenantRole,description:null}]);
 // @ts-expect-error Arbitrary metadata must be an object.
 void api.bulkCreateOrReplace([{...tenantRole,attributes:'text'}]);
 // @ts-expect-error Derived rules retain the required linking relation.

@@ -14,17 +14,17 @@ export interface UserUpdate {
   /**
    * The email of the user. If synced, will be unique inside the environment.
    */
-  email?: string;
+  email?: string | null;
   /**
    * First name of the user.
    */
-  first_name?: string;
+  first_name?: string | null;
   /**
    * Last name of the user.
    */
-  last_name?: string;
+  last_name?: string | null;
   /**
    * Arbitrary user attributes that will be used to enforce attribute-based access control policies.
    */
-  attributes?: object;
+  attributes?: { [key: string]: any } | null;
 }

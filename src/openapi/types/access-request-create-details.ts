@@ -18,11 +18,11 @@ export interface AccessRequestCreateDetails {
   /**
    * resource id or key that the user is requesting access to
    */
-  resource?: string;
+  resource?: string | null;
   /**
    * resource instance id or key that the user is requesting access to
    */
-  resource_instance?: string;
+  resource_instance?: string | null;
   /**
    * role id or key that the user is requesting access to
    */

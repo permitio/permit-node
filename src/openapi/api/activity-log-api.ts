@@ -28,28 +28,28 @@ import type { LimitedPaginatedResultActivityLogEventRead } from '../types';
 export const ActivityLogApiAxiosParamCreator = function (configuration?: Configuration) {
   return {
     /**
-     * Fetches all API History events for given filters. Available to members with Viewer (or higher) role.
+     * Fetches all API History events for given filters. Available to org admins and org-level admin API keys.
      * @summary List Activity Events
-     * @param {Array<string>} [actorId] Actor ID to search
-     * @param {string} [actorDisplayName] Actor display name to search
-     * @param {Array<string>} [actorType] Actor type to search (member, user, api_key)
-     * @param {Array<string>} [projectId] Projects to include in search
-     * @param {Array<string>} [envId] Environments to include in search
-     * @param {number} [timestampFrom] Retrieve only events after this timestamp (seconds since epoch)
-     * @param {number} [timestampUntil] Retrieve only events before this timestamp (seconds since epoch)
+     * @param {Array<string> | null} [actorId] Actor ID to search
+     * @param {string | null} [actorDisplayName] Actor display name to search
+     * @param {Array<string> | null} [actorType] Actor type to search (member, user, api_key)
+     * @param {Array<string> | null} [projectId] Projects to include in search
+     * @param {Array<string> | null} [envId] Environments to include in search
+     * @param {number | null} [timestampFrom] Retrieve only events after this timestamp (seconds since epoch)
+     * @param {number | null} [timestampUntil] Retrieve only events before this timestamp (seconds since epoch)
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     listActivityEvents: async (
-      actorId?: Array<string>,
-      actorDisplayName?: string,
-      actorType?: Array<string>,
-      projectId?: Array<string>,
-      envId?: Array<string>,
-      timestampFrom?: number,
-      timestampUntil?: number,
+      actorId?: Array<string> | null,
+      actorDisplayName?: string | null,
+      actorType?: Array<string> | null,
+      projectId?: Array<string> | null,
+      envId?: Array<string> | null,
+      timestampFrom?: number | null,
+      timestampUntil?: number | null,
       page?: number,
       perPage?: number,
       options: RawAxiosRequestConfig = {},
@@ -169,28 +169,28 @@ export const ActivityLogApiFp = function (configuration?: Configuration) {
   const localVarAxiosParamCreator = ActivityLogApiAxiosParamCreator(configuration);
   return {
     /**
-     * Fetches all API History events for given filters. Available to members with Viewer (or higher) role.
+     * Fetches all API History events for given filters. Available to org admins and org-level admin API keys.
      * @summary List Activity Events
-     * @param {Array<string>} [actorId] Actor ID to search
-     * @param {string} [actorDisplayName] Actor display name to search
-     * @param {Array<string>} [actorType] Actor type to search (member, user, api_key)
-     * @param {Array<string>} [projectId] Projects to include in search
-     * @param {Array<string>} [envId] Environments to include in search
-     * @param {number} [timestampFrom] Retrieve only events after this timestamp (seconds since epoch)
-     * @param {number} [timestampUntil] Retrieve only events before this timestamp (seconds since epoch)
+     * @param {Array<string> | null} [actorId] Actor ID to search
+     * @param {string | null} [actorDisplayName] Actor display name to search
+     * @param {Array<string> | null} [actorType] Actor type to search (member, user, api_key)
+     * @param {Array<string> | null} [projectId] Projects to include in search
+     * @param {Array<string> | null} [envId] Environments to include in search
+     * @param {number | null} [timestampFrom] Retrieve only events after this timestamp (seconds since epoch)
+     * @param {number | null} [timestampUntil] Retrieve only events before this timestamp (seconds since epoch)
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
     async listActivityEvents(
-      actorId?: Array<string>,
-      actorDisplayName?: string,
-      actorType?: Array<string>,
-      projectId?: Array<string>,
-      envId?: Array<string>,
-      timestampFrom?: number,
-      timestampUntil?: number,
+      actorId?: Array<string> | null,
+      actorDisplayName?: string | null,
+      actorType?: Array<string> | null,
+      projectId?: Array<string> | null,
+      envId?: Array<string> | null,
+      timestampFrom?: number | null,
+      timestampUntil?: number | null,
       page?: number,
       perPage?: number,
       options?: RawAxiosRequestConfig,
@@ -259,7 +259,7 @@ export const ActivityLogApiFactory = function (
   const localVarFp = ActivityLogApiFp(configuration);
   return {
     /**
-     * Fetches all API History events for given filters. Available to members with Viewer (or higher) role.
+     * Fetches all API History events for given filters. Available to org admins and org-level admin API keys.
      * @summary List Activity Events
      * @param {ActivityLogApiListActivityEventsRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -303,37 +303,37 @@ export interface ActivityLogApiListActivityEventsRequest {
   /**
    * Actor ID to search
    */
-  readonly actorId?: Array<string>;
+  readonly actorId?: Array<string> | null;
 
   /**
    * Actor display name to search
    */
-  readonly actorDisplayName?: string;
+  readonly actorDisplayName?: string | null;
 
   /**
    * Actor type to search (member, user, api_key)
    */
-  readonly actorType?: Array<string>;
+  readonly actorType?: Array<string> | null;
 
   /**
    * Projects to include in search
    */
-  readonly projectId?: Array<string>;
+  readonly projectId?: Array<string> | null;
 
   /**
    * Environments to include in search
    */
-  readonly envId?: Array<string>;
+  readonly envId?: Array<string> | null;
 
   /**
    * Retrieve only events after this timestamp (seconds since epoch)
    */
-  readonly timestampFrom?: number;
+  readonly timestampFrom?: number | null;
 
   /**
    * Retrieve only events before this timestamp (seconds since epoch)
    */
-  readonly timestampUntil?: number;
+  readonly timestampUntil?: number | null;
 
   /**
    * Page number of the results to fetch, starting at 1.
@@ -351,7 +351,7 @@ export interface ActivityLogApiListActivityEventsRequest {
  */
 export class ActivityLogApi extends BaseAPI {
   /**
-   * Fetches all API History events for given filters. Available to members with Viewer (or higher) role.
+   * Fetches all API History events for given filters. Available to org admins and org-level admin API keys.
    * @summary List Activity Events
    * @param {ActivityLogApiListActivityEventsRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

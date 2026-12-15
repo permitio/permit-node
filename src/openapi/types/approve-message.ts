@@ -10,6 +10,9 @@
  * Do not edit the class manually.
  */
 
+/**
+ * The body of an approve route\'s 400 or 403 refusal — the key FastAPI\'s own `HTTPException` uses.
+ */
 export interface ApproveMessage {
-  message: string;
+  detail: string;
 }

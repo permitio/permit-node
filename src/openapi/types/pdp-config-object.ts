@@ -13,4 +13,4 @@
 // May contain unused imports in some cases
 import type { PdpConfigObj } from './pdp-config-obj';
 
-export type PdpConfigObject = PdpConfigObj | object;
+export type PdpConfigObject = PdpConfigObj | { [key: string]: any };

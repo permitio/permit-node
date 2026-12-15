@@ -26,5 +26,5 @@ export interface RelationshipTupleCreate {
   /**
    * The tenant the subject and object belong to. Required when neither resource instance exists yet - both are created in it. When exactly one exists, a tenant that disagrees with that instance\'s tenant is rejected; when both exist it is ignored, since each instance\'s tenant is taken from storage. Either way both instances must end up in the same tenant or the request is rejected. Accepts a tenant key, or a tenant id except on the bulk endpoint when neither instance exists yet (there a key is required).
    */
-  tenant?: string;
+  tenant?: string | null;
 }

@@ -10,10 +10,6 @@
  * Do not edit the class manually.
  */
 
-/**
- * An enumeration.
- */
-
 export const EnvironmentCopyConflictStrategy = {
   Fail: 'fail',
   Overwrite: 'overwrite',

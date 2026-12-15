@@ -14,11 +14,11 @@
  * Generic decision log format for external or custom integrations.  Accepts a flat JSON payload with explicit fields rather than requiring engine-specific nested structures. Unknown fields are rejected to prevent unbounded storage growth.
  */
 export interface GenericEngineDecisionLog {
-  engine?: GenericEngineDecisionLogEngineEnum | null;
+  engine?: GenericEngineDecisionLogEngineEnum;
   timestamp: string;
   decision: boolean;
-  decision_id?: string | null;
-  process_time_ms?: number | null;
+  decision_id?: string;
+  process_time_ms?: number;
   query?: string | null;
   user_key?: string | null;
   user_email?: string | null;

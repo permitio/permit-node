@@ -45,5 +45,5 @@ export interface OrganizationRead {
   /**
    * the settings for this project
    */
-  settings?: object;
+  settings?: { [key: string]: any } | null;
 }

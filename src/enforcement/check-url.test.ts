@@ -129,7 +129,6 @@ const invalidInputs: { name: string; args: unknown[] }[] = [
   { name: 'numeric key', args: [{ key: 7 }, 'GET', url] },
   { name: 'array user', args: [[], 'GET', url] },
   { name: 'nonstring user field', args: [{ key: 'alice', email: false }, 'GET', url] },
-  { name: 'null user attributes', args: [{ key: 'alice', attributes: null }, 'GET', url] },
   { name: 'array user attributes', args: [{ key: 'alice', attributes: [] }, 'GET', url] },
   { name: 'numeric HTTP method', args: ['alice', 7, url] },
   { name: 'null URL', args: ['alice', 'GET', null] },

@@ -38,7 +38,7 @@ export interface EnvironmentRead {
    * Date and time when the environment was last updated/modified (ISO_8601 format).
    */
   updated_at: string;
-  avp_policy_store_id?: string;
+  avp_policy_store_id?: string | null;
   /**
    * The name of the environment
    */
@@ -46,17 +46,21 @@ export interface EnvironmentRead {
   /**
    * an optional longer description of the environment
    */
-  description?: string;
+  description?: string | null;
   /**
    * when using gitops feature, an optional branch name for the environment
    */
-  custom_branch_name?: string;
+  custom_branch_name?: string | null;
   /**
    * jwks for element frontend only login
    */
-  jwks?: JwksConfig;
+  jwks?: JwksConfig | null;
   /**
    * the settings for this environment
    */
-  settings?: object;
+  settings?: { [key: string]: any } | null;
+  /**
+   * Read-only. Which of `jwks.issuer` and `jwks.audience` this environment leaves unset: Elements login takes each of those from the token itself, so it checks nothing, and any application whose tokens the same JWKS signs can log in. On a JWKS that must pin both (Firebase Auth\'s always; a shared IdP host, such as Entra ID or Google, once the deployment refuses unpinned shared configs) Elements login and invite approval are refused instead. Empty when both are set or no JWKS is configured.
+   */
+  jwks_unpinned?: Array<string>;
 }

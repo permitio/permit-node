@@ -17,14 +17,14 @@ import type { MemberAccessObj } from './member-access-obj';
 
 export interface Permission {
   organization_id: string;
-  project_id?: string;
-  environment_id?: string;
+  project_id?: string | null;
+  environment_id?: string | null;
   object_type: MemberAccessObj;
   access_level: MemberAccessLevel;
-  organization_key?: string;
-  project_key?: string;
-  environment_key?: string;
-  organization_name?: string;
-  project_name?: string;
-  environment_name?: string;
+  organization_key?: string | null;
+  project_key?: string | null;
+  environment_key?: string | null;
+  organization_name?: string | null;
+  project_name?: string | null;
+  environment_name?: string | null;
 }

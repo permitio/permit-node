@@ -21,7 +21,7 @@ export interface AttributeBlockRead {
   /**
    * optional description string explaining what data this attribute will store
    */
-  description?: string;
+  description?: string | null;
   /**
    * Unique id of the attribute
    */
@@ -29,5 +29,5 @@ export interface AttributeBlockRead {
   /**
    * action key
    */
-  key?: string;
+  key?: string | null;
 }

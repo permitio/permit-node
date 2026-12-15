@@ -56,41 +56,9 @@ const correctedComments = Object.fromEntries(
   ]),
 );
 const cleanTypes = {
-  'task-result-environment-read.ts': `export interface TaskResultEnvironmentRead {
-    task_id: string;
-    status: TaskStatus;
-    result?: EnvironmentRead | null;
-    error?: ErrorDetails | null;
-  }`,
-  'apikey-read.ts': `export interface APIKeyRead {
-    organization_id: string;
-    owner_type: APIKeyOwnerType;
-    id: string;
-    created_at: string;
-    project_id?: string | null;
-    environment_id?: string | null;
-    object_type?: MemberAccessObj | null;
-    access_level?: MemberAccessLevel | null;
-    name?: string | null;
-    secret?: string | null;
-    created_by_member?: OrgMemberRead | null;
-    last_used_at?: string | null;
-    env?: EnvironmentRead | null;
-    project?: ProjectRead | null;
-  }`,
-  'paginated-result-apikey-read.ts': `export interface PaginatedResultAPIKeyRead {
-    data: Array<APIKeyRead>;
-    total_count: number;
-    page_count?: number | null;
-  }`,
-
-  'apikey-scope-read.ts': `export interface APIKeyScopeRead {
-    organization_id: string;
-    project_id?: string | null;
-    environment_id?: string | null;
-  }`,
   ...correctedComments,
   'callbacks-inner.ts': 'export type CallbacksInner = Array<any> | string;',
+  'data.ts': 'export type Data = Array<JSONPatchAction> | Array<any> | object;',
   'role-create.ts': "export interface RoleCreate { 'key': string; 'extends'?: Array<string>; }",
   'resource-role-create.ts': "export interface ResourceRoleCreate { 'extends'?: Array<string>; }",
   'group-assign-user.ts': "export interface GroupAssignUser { 'tenant': string; }",
@@ -221,7 +189,7 @@ test('uses the repository pin from another directory and relative paths with spa
   const result = run(dir, { TMPDIR: dir });
   expect(result.status, result.output).toBe(0);
   expect(result.output).toMatch(/7\.25\.0/);
-  expect(result.output).toMatch(/36 property shapes and 24 field requiredness checks verified/);
+  expect(result.output).toMatch(/12 property shapes and 8 field requiredness checks verified/);
   const invocation = JSON.parse(readFileSync(join(dir, 'invocation.json'), 'utf8'));
   expect(invocation.pwd).toBe(dir);
   expect(invocation.initCwd).toBe(dir);
@@ -339,15 +307,9 @@ test('rejects lost OpenAPI 3.1 nullability', () => {
   fails(setup({ types }), /nullable_string/);
 });
 
-test('checks corrected production read models in fixture mode', () => {
-  const types = {
-    ...cleanTypes,
-    'apikey-scope-read.ts': cleanTypes['apikey-scope-read.ts'].replace(
-      'project_id?: string | null',
-      'project_id?: string',
-    ),
-  };
-  fails(setup({ types }), /apikey-scope-read\.ts:project_id: expected string\|null/);
+test('rejects a Data union other than the one the historical document describes', () => {
+  const types = { ...cleanTypes, 'data.ts': 'export type Data = Array<any> | object;' };
+  fails(setup({ types }), /data\.ts: unexpected any in type alias Data/);
 });
 
 test('rejects Set output for the monthly tenants JSON array', () => {

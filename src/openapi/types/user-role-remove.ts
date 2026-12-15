@@ -22,5 +22,5 @@ export interface UserRoleRemove {
   /**
    * the resource instance the role is associated with (accepts either the resource instance id or key using this format resource_type:resource_instance)
    */
-  resource_instance?: string;
+  resource_instance?: string | null;
 }

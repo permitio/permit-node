@@ -10,10 +10,6 @@
  * Do not edit the class manually.
  */
 
-/**
- * An enumeration.
- */
-
 export const ElementsPermissionLevel = {
   Level1: 'LEVEL_1',
   Level2: 'LEVEL_2',

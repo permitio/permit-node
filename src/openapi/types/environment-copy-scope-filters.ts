@@ -12,11 +12,11 @@
 
 export interface EnvironmentCopyScopeFilters {
   /**
-   * Objects to include (use * as wildcard)
+   * Objects to include: an object is included when its key matches any of these patterns, or when none is given. Patterns match object keys case-sensitively; `*` is the only wildcard, and `_`, `%` and `\\` match themselves. `custom_policies` patterns match file paths instead
    */
   include?: Array<string>;
   /**
-   * Object to exclude (use * as wildcard)
+   * Objects to exclude: an object whose key matches any of these patterns is not copied, even when an include pattern matches it. Patterns match object keys case-sensitively; `*` is the only wildcard, and `_`, `%` and `\\` match themselves. `custom_policies` patterns match file paths instead
    */
   exclude?: Array<string>;
 }

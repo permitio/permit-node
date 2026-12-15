@@ -22,5 +22,5 @@ export interface OperationApprovalCreateDetails {
   /**
    * resource instance id or key that the user is requesting operation approval for
    */
-  resource_instance?: string;
+  resource_instance?: string | null;
 }
