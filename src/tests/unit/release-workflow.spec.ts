@@ -377,7 +377,7 @@ test('GITHUB_OUTPUT is written only through appendGithubOutput', () => {
     .filter((name) => name !== 'github-output.mjs')
     .map((name) => join(root, 'scripts', name));
   const workflows = readdirSync(join(root, '.github/workflows'))
-    .filter((name) => name.endsWith('.yaml'))
+    .filter((name) => /\.ya?ml$/u.test(name))
     .map((name) => join(root, '.github/workflows', name));
   const unexpected: string[] = [];
   for (const file of [...scripts, ...workflows]) {

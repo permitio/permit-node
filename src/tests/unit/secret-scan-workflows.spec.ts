@@ -440,7 +440,7 @@ test('only the gitleaks history job may write code scanning results', () => {
   });
   expect(historyTrufflehog.permissions).toStrictEqual({ contents: 'read' });
   const writers = readdirSync(workflowDir)
-    .filter((file) => file.endsWith('.yaml'))
+    .filter((file) => /\.ya?ml$/u.test(file))
     .flatMap((file) =>
       Object.entries(loadWorkflow(file).jobs)
         .filter(([, job]) => job.permissions?.['security-events'] === 'write')
