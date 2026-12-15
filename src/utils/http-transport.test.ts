@@ -276,6 +276,23 @@ test('does not schedule a retry whose delay exhausts the total timeout budget', 
   expect(timer).not.toHaveBeenCalled();
 });
 
+test('does not retry a request that used up its timeout, even if the condition agrees', async () => {
+  const caller = axios.create({ timeout: 10 });
+  const request = vi.spyOn(caller, 'request');
+  const retryCondition = vi.fn(() => true);
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  caller.defaults.adapter = async (config) => {
+    now += 10;
+    throw failed(config, 'ECONNABORTED');
+  };
+  await expect(owned(caller, { ...policy, retryCondition }).get('/slow')).rejects.toMatchObject({
+    code: 'ECONNABORTED',
+  });
+  expect(retryCondition).toHaveReturnedWith(true);
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
 test('a retry budget under 1 ms ends the request instead of disabling the timeout', async () => {
   const caller = axios.create({ timeout: 10 });
   const request = vi.spyOn(caller, 'request');

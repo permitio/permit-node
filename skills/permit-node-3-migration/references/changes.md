@@ -482,7 +482,8 @@ import { Permit } from 'permitio';
 export const permit = new Permit({
   token: 'your-api-key',
   retry: {
-    retryCondition: (error) => error.message.includes('timeout') || error.response?.status === 503,
+    retryCondition: (error) =>
+      error.message.includes('ECONNREFUSED') || error.response?.status === 503,
   },
 });
 ```
@@ -494,14 +495,15 @@ import { Permit } from 'permitio';
 export const permit = new Permit({
   token: 'your-api-key',
   retry: {
-    retryCondition: (error) =>
-      ['ECONNABORTED', 'ETIMEDOUT'].includes(error.code ?? '') || error.response?.status === 503,
+    retryCondition: (error) => error.code === 'ECONNREFUSED' || error.response?.status === 503,
   },
 });
 ```
 
 A positive timeout covers failed attempts plus delays; each retry receives the remaining Axios
 timeout. Caller adapters must honor it; arbitrary hooks are not interrupted by a wall-clock timer.
+A request that used up its timeout is not retried, even when `retryCondition` returns `true`;
+2.7.6 and 2.7.7 gave each attempt the full timeout, so they retried such a request.
 Per-call timeout `0` disables that timeout instead of falling through to the configured value.
 SDK timeout applies to PDP/OPA; REST/Elements use the caller transport's timeout defaults.
 When less than 1 ms of the budget remains, no further retry is sent and the last error is thrown.

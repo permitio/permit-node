@@ -95,7 +95,8 @@ export interface IRetryConfig {
   /**
    * Custom function to determine if a request should be retried.
    * If not provided, retries recognized transient network errors and retryable status codes.
-   * Cancellation, invalid request configuration and unsafe REST methods cannot be overridden.
+   * Cancellation, invalid request configuration, unsafe REST methods and a used-up timeout cannot
+   * be overridden.
    *
    * The function receives an {@link IRetryConditionError}: `code`, `response.status`, the
    * `retry-after` response header and `config.method`. It is not the Axios error, so it holds no
