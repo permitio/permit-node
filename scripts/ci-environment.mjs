@@ -6,6 +6,11 @@ import { appendGithubOutput } from '#scripts/github-output.mjs';
 
 const maxAttempts = 4;
 const retryableStatuses = [408, 429, 500, 502, 503, 504];
+const firstPauseMs = 1000;
+const longestPauseMs = 30_000;
+const longestRetryAfterMs = 60_000;
+// All the waiting one cleanup does, shared by its environments, within the job's time limit.
+const cleanupPatienceMs = 180_000;
 const diagnosticLimit = 500;
 const secretPattern = /^[\x21-\x7e]+$/u;
 
@@ -52,9 +57,93 @@ function isApiNotFound(reply) {
   );
 }
 
-function clientFor(env, fetch) {
+/**
+ * Opens the API with the CI project's key.
+ * @param env - Workflow environment with `PROJECT_API_KEY` and `PROJECT_ID`.
+ * @param fetch - Network boundary.
+ * @returns The request function of `cloudControlRequest`.
+ * @throws When a variable is missing.
+ */
+export function clientFor(env, fetch) {
   requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
   return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+}
+
+// A Retry-After header is a number of seconds or an HTTP date.
+function retryAfterMs(value) {
+  if (value === undefined) return 0;
+  const asked = /^\d+$/u.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now();
+  return Number.isNaN(asked) ? 0 : Math.min(Math.max(asked, 0), longestRetryAfterMs);
+}
+
+/**
+ * Makes requests that are sent again, after a growing pause, while the API gives no answer or a
+ * transient one.
+ * @param options - The API's request function, the waiting left as `patience.remainingMs`, which
+ * every pause reduces and callers may share, and the sleep function.
+ * @returns `send`, which resolves to the last reply or undefined when there was none, and `pause`,
+ * which resolves to false without waiting once the patience does not cover the next pause.
+ */
+export function patientRequests({ request, patience, sleep: wait = sleep }) {
+  let nextPauseMs = firstPauseMs;
+  const pause = async (reply) => {
+    const pauseMs = Math.max(nextPauseMs, retryAfterMs(reply?.retryAfter));
+    if (pauseMs > patience.remainingMs) return false;
+    patience.remainingMs -= pauseMs;
+    nextPauseMs = Math.min(nextPauseMs * 2, longestPauseMs);
+    await wait(pauseMs);
+    return true;
+  };
+  const send = async (options) => {
+    for (;;) {
+      let reply;
+      try {
+        reply = await request(options);
+      } catch {
+        reply = undefined;
+      }
+      const answered = reply !== undefined && !retryableStatuses.includes(reply.status);
+      if (answered || !(await pause(reply))) return reply;
+    }
+  };
+  return { send, pause };
+}
+
+function describeReply(reply) {
+  return reply === undefined ? 'no HTTP response' : `HTTP ${reply.status}`;
+}
+
+/**
+ * Deletes one environment and checks that the API no longer finds it.
+ * @param options - The API's request function, the project ID, the environment's `refs` (its ID,
+ * its key, or both), the waiting left as `patience.remainingMs`, and the sleep function.
+ * @returns `deleted` or `absent` as `state` once a GET by every ref answers the API's 404, else
+ * `failed` with the `reason`.
+ */
+export async function deleteEnvironment({ request, projectId, refs, patience, sleep: wait }) {
+  const { send, pause } = patientRequests({ request, patience, sleep: wait });
+  const pathOf = (ref) => `/v2/projects/${projectId}/envs/${ref}`;
+  // Whether any ref finds the environment; a reply that says neither ends the deletion.
+  const findsIt = async (method) => {
+    for (const ref of refs) {
+      const reply = await send({ method, path: pathOf(ref) });
+      if (isSuccess(reply?.status)) return { found: true };
+      if (!isApiNotFound(reply)) return { reason: describeReply(reply) };
+    }
+    return { found: false };
+  };
+  let deleted = false;
+  for (;;) {
+    const deletion = await findsIt('DELETE');
+    if (deletion.reason) return { state: 'failed', reason: deletion.reason };
+    deleted ||= deletion.found;
+    const check = await findsIt('GET');
+    if (check.reason) {
+      return { state: 'failed', reason: `checking that it is gone got ${check.reason}` };
+    }
+    if (!check.found) return { state: deleted ? 'deleted' : 'absent' };
+    if (!(await pause())) return { state: 'failed', reason: 'it still exists after its delete' };
+  }
 }
 
 /**
@@ -139,10 +228,10 @@ function ownedEnvironmentKeys(env) {
 /**
  * Deletes every temporary environment of this run, for each attempt and matrix lane.
  * @param options - Workflow environment with the key prefix, lane labels and run attempt,
- * optional fetch boundary and retry delay.
- * @returns Exit code 0 when each environment was deleted or was already absent, else 1.
+ * optional fetch boundary and sleep function.
+ * @returns Exit code 0 when the API no longer finds any of the environments, else 1.
  */
-export async function cleanupEnvironments({ env, fetch, retryDelayMs = 1000 }) {
+export async function cleanupEnvironments({ env, fetch, sleep: wait }) {
   if (!env.PROJECT_API_KEY || !env.PROJECT_ID) {
     console.log('::notice::Backend secrets are not set; no temp env was provisioned.');
     return 0;
@@ -150,26 +239,23 @@ export async function cleanupEnvironments({ env, fetch, retryDelayMs = 1000 }) {
   requireEnv(env, ['ENV_KEY_PREFIX', 'NODE_LABELS', 'GITHUB_RUN_ATTEMPT']);
   const keys = ownedEnvironmentKeys(env);
   const request = clientFor(env, fetch);
+  const patience = { remainingMs: cleanupPatienceMs };
   let failures = 0;
   for (const key of keys) {
-    let reply;
-    try {
-      reply = await requestWithRetries(
-        () => request({ method: 'DELETE', path: `/v2/projects/${env.PROJECT_ID}/envs/${key}` }),
-        retryDelayMs,
-      );
-    } catch {
-      reply = undefined;
-    }
-    const status = reply?.status;
-    if (isSuccess(status)) {
+    const { state, reason } = await deleteEnvironment({
+      request,
+      projectId: env.PROJECT_ID,
+      refs: [key],
+      patience,
+      sleep: wait,
+    });
+    if (state === 'deleted') {
       console.log(`Deleted temp env ${key}.`);
-    } else if (isApiNotFound(reply)) {
+    } else if (state === 'absent') {
       console.log(`Temp env ${key} does not exist; nothing to delete.`);
     } else {
-      const response = status === undefined ? 'no HTTP response' : `HTTP ${status}`;
       const action = 'delete that environment key from the CI project by hand.';
-      console.error(`::error::Temp env ${key} was not deleted (${response}); ${action}`);
+      console.error(`::error::Temp env ${key} was not deleted (${reason}); ${action}`);
       failures += 1;
     }
   }

@@ -13,6 +13,7 @@ const WORKFLOWS = [
   { file: "security.yaml", secret: "SECURITY_SLACK_WEBHOOK_URL", shows: "GITHUB_REF_NAME" },
   { file: "node_sdk_publish.yaml", secret: "SLACK_WEBHOOK_URL", shows: "RELEASE_TAG" },
   { file: "reference-pages.yaml", secret: "SLACK_WEBHOOK_URL", shows: "GITHUB_REF_NAME" },
+  { file: "scratch-env-sweep.yaml", secret: "SLACK_WEBHOOK_URL", shows: "GITHUB_REF_NAME" },
 ] as const;
 
 const BASE_ENV = {
@@ -21,6 +22,7 @@ const BASE_ENV = {
   RELEASE_TAG: "3.1.0",
   PUBLISH_RESULT: "failure",
   DEPLOY_RESULT: "failure",
+  SWEEP_RESULT: "failure",
 };
 
 const RUN_LINK = "<https://github.com/permitio/permit-node/actions/runs/42|View the run>";

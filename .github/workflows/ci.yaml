@@ -185,7 +185,11 @@ jobs:
                   }
                 }
                 const text = Buffer.concat(chunks).toString('utf8');
-                return { status: response.status, body: parseReplyBody(text, response.status) };
+                return {
+                  status: response.status,
+                  body: parseReplyBody(text, response.status),
+                  retryAfter: response.headers.get('retry-after') ?? void 0,
+                };
               } catch {
                 throw new Error(
                   'Cloud control-plane operation failed; no raw response is reported.',
@@ -361,7 +365,11 @@ jobs:
                   }
                 }
                 const text = Buffer.concat(chunks).toString('utf8');
-                return { status: response.status, body: parseReplyBody(text, response.status) };
+                return {
+                  status: response.status,
+                  body: parseReplyBody(text, response.status),
+                  retryAfter: response.headers.get('retry-after') ?? void 0,
+                };
               } catch {
                 throw new Error(
                   'Cloud control-plane operation failed; no raw response is reported.',
@@ -571,7 +579,8 @@ jobs:
     needs: test
     if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # The waiting between retries stops after three minutes; the rest is for slow answers.
+    timeout-minutes: 10
     env:
       # Keep in sync with the test job's node labels.
       NODE_LABELS: 22 24 lts
@@ -584,9 +593,9 @@ jobs:
           node-version: '22.13.0'
           package-manager-cache: false
 
-      # A 404 means the env was never created or is already gone. Attempt every
-      # owned deletion, for every run attempt, and fail the gate if any environment
-      # still needs removal.
+      # Delete every environment this run owns, for every run attempt, and check that the
+      # API no longer finds it. A 404 means it was never created or is already gone. Fail
+      # the gate if any environment may still exist; scratch-env-sweep.yaml finds those.
       - name: Delete temp Permit envs
         if: env.BACKEND_REQUIRED == 'true'
         env:
@@ -675,7 +684,11 @@ jobs:
                   }
                 }
                 const text = Buffer.concat(chunks).toString('utf8');
-                return { status: response.status, body: parseReplyBody(text, response.status) };
+                return {
+                  status: response.status,
+                  body: parseReplyBody(text, response.status),
+                  retryAfter: response.headers.get('retry-after') ?? void 0,
+                };
               } catch {
                 throw new Error(
                   'Cloud control-plane operation failed; no raw response is reported.',
@@ -685,8 +698,11 @@ jobs:
           }
 
           // scripts/ci-environment.mjs
-          var maxAttempts = 4;
           var retryableStatuses = [408, 429, 500, 502, 503, 504];
+          var firstPauseMs = 1e3;
+          var longestPauseMs = 3e4;
+          var longestRetryAfterMs = 6e4;
+          var cleanupPatienceMs = 18e4;
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -694,18 +710,6 @@ jobs:
           }
           function isSuccess(status) {
             return typeof status === 'number' && status >= 200 && status < 300;
-          }
-          async function requestWithRetries(send, retryDelayMs) {
-            for (let attempt = 1; ; attempt += 1) {
-              const last = attempt === maxAttempts;
-              try {
-                const reply = await send();
-                if (last || !retryableStatuses.includes(reply.status)) return reply;
-              } catch (error) {
-                if (last) throw error;
-              }
-              await sleep(retryDelayMs * attempt);
-            }
           }
           function isApiNotFound(reply) {
             return (
@@ -718,6 +722,65 @@ jobs:
           function clientFor(env, fetch) {
             requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
             return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+          }
+          function retryAfterMs(value) {
+            if (value === void 0) return 0;
+            const asked = /^\d+$/u.test(value)
+              ? Number(value) * 1e3
+              : Date.parse(value) - Date.now();
+            return Number.isNaN(asked) ? 0 : Math.min(Math.max(asked, 0), longestRetryAfterMs);
+          }
+          function patientRequests({ request, patience, sleep: wait = sleep }) {
+            let nextPauseMs = firstPauseMs;
+            const pause = async (reply) => {
+              const pauseMs = Math.max(nextPauseMs, retryAfterMs(reply?.retryAfter));
+              if (pauseMs > patience.remainingMs) return false;
+              patience.remainingMs -= pauseMs;
+              nextPauseMs = Math.min(nextPauseMs * 2, longestPauseMs);
+              await wait(pauseMs);
+              return true;
+            };
+            const send = async (options) => {
+              for (;;) {
+                let reply;
+                try {
+                  reply = await request(options);
+                } catch {
+                  reply = void 0;
+                }
+                const answered = reply !== void 0 && !retryableStatuses.includes(reply.status);
+                if (answered || !(await pause(reply))) return reply;
+              }
+            };
+            return { send, pause };
+          }
+          function describeReply(reply) {
+            return reply === void 0 ? 'no HTTP response' : `HTTP ${reply.status}`;
+          }
+          async function deleteEnvironment({ request, projectId, refs, patience, sleep: wait }) {
+            const { send, pause } = patientRequests({ request, patience, sleep: wait });
+            const pathOf = (ref) => `/v2/projects/${projectId}/envs/${ref}`;
+            const findsIt = async (method) => {
+              for (const ref of refs) {
+                const reply = await send({ method, path: pathOf(ref) });
+                if (isSuccess(reply?.status)) return { found: true };
+                if (!isApiNotFound(reply)) return { reason: describeReply(reply) };
+              }
+              return { found: false };
+            };
+            let deleted = false;
+            for (;;) {
+              const deletion = await findsIt('DELETE');
+              if (deletion.reason) return { state: 'failed', reason: deletion.reason };
+              deleted ||= deletion.found;
+              const check = await findsIt('GET');
+              if (check.reason) {
+                return { state: 'failed', reason: `checking that it is gone got ${check.reason}` };
+              }
+              if (!check.found) return { state: deleted ? 'deleted' : 'absent' };
+              if (!(await pause()))
+                return { state: 'failed', reason: 'it still exists after its delete' };
+            }
           }
           var suiteEnvironmentSuffixes = ['env-1', 'env-2'];
           function ownedEnvironmentKeys(env) {
@@ -736,7 +799,7 @@ jobs:
             }
             return keys;
           }
-          async function cleanupEnvironments({ env, fetch, retryDelayMs = 1e3 }) {
+          async function cleanupEnvironments({ env, fetch, sleep: wait }) {
             if (!env.PROJECT_API_KEY || !env.PROJECT_ID) {
               console.log('::notice::Backend secrets are not set; no temp env was provisioned.');
               return 0;
@@ -744,30 +807,23 @@ jobs:
             requireEnv(env, ['ENV_KEY_PREFIX', 'NODE_LABELS', 'GITHUB_RUN_ATTEMPT']);
             const keys = ownedEnvironmentKeys(env);
             const request = clientFor(env, fetch);
+            const patience = { remainingMs: cleanupPatienceMs };
             let failures = 0;
             for (const key of keys) {
-              let reply;
-              try {
-                reply = await requestWithRetries(
-                  () =>
-                    request({
-                      method: 'DELETE',
-                      path: `/v2/projects/${env.PROJECT_ID}/envs/${key}`,
-                    }),
-                  retryDelayMs,
-                );
-              } catch {
-                reply = void 0;
-              }
-              const status = reply?.status;
-              if (isSuccess(status)) {
+              const { state, reason } = await deleteEnvironment({
+                request,
+                projectId: env.PROJECT_ID,
+                refs: [key],
+                patience,
+                sleep: wait,
+              });
+              if (state === 'deleted') {
                 console.log(`Deleted temp env ${key}.`);
-              } else if (isApiNotFound(reply)) {
+              } else if (state === 'absent') {
                 console.log(`Temp env ${key} does not exist; nothing to delete.`);
               } else {
-                const response = status === void 0 ? 'no HTTP response' : `HTTP ${status}`;
                 const action = 'delete that environment key from the CI project by hand.';
-                console.error(`::error::Temp env ${key} was not deleted (${response}); ${action}`);
+                console.error(`::error::Temp env ${key} was not deleted (${reason}); ${action}`);
                 failures += 1;
               }
             }

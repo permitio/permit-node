@@ -76,7 +76,11 @@ export function cloudControlRequest({ credential, fetch: fetchBoundary = globalT
         }
       }
       const text = Buffer.concat(chunks).toString('utf8');
-      return { status: response.status, body: parseReplyBody(text, response.status) };
+      return {
+        status: response.status,
+        body: parseReplyBody(text, response.status),
+        retryAfter: response.headers.get('retry-after') ?? undefined,
+      };
     } catch {
       throw new Error('Cloud control-plane operation failed; no raw response is reported.');
     }

@@ -1,0 +1,36 @@
+{
+  "message": "scratch-env-sweep",
+  "case": "nothing-found-manual",
+  "channel": "rnd",
+  "when": "A sweep started by hand finds no leftover.",
+  "payload": {
+    "text": ":white_check_mark: No leftover scratch environments in permitio/permit-node.",
+    "blocks": [
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": ":white_check_mark: *No leftover scratch environments in permitio/permit-node*. The CI project holds no environment older than 6 hours that this repository's CI made."
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "How the sweep works: <https://github.com/permitio/permit-node/blob/main/.github/CONTRIBUTING.md#leftover-scratch-environments|Leftover scratch environments>."
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

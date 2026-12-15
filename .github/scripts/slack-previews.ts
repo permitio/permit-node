@@ -18,6 +18,7 @@ import { dirname, join } from "node:path";
 import { main as referencePagesMain } from "./reference-pages-slack.ts";
 import { main as releaseMain } from "./release-slack.ts";
 import { runFailedStep } from "./run-failed-step.ts";
+import { main as scratchEnvSweepMain } from "./scratch-env-sweep-slack.ts";
 import { main as securityMain } from "./security-slack.ts";
 import {
   auditFiles,
@@ -94,6 +95,16 @@ const SPECIAL =
   "<!channel> @here & *bold* _it_ ~s~ `code` |pipe| <https://evil.example|click> " +
   "‮rtl​\nnext line \u{1F680}";
 const LONG_BRANCH = `feature/${"a-very-long-branch-name-".repeat(9)}${SPECIAL}`;
+
+const NOT_ALL_SWEPT = {
+  SWEEP_RESULT: "failure",
+  SWEEP_EXIT: "1",
+  FOUND: "3",
+  DELETED: "2",
+  FAILED: "1",
+  MODE: "delete",
+};
+const NO_SWEEP_COUNTS = { SWEEP_EXIT: "", FOUND: "", DELETED: "", FAILED: "" };
 
 const ABSENT = join(TESTDATA, "slack-previews-absent");
 
@@ -575,6 +586,100 @@ export const MESSAGES: readonly PreviewMessage[] = [
           "The post above did not succeed, here because the checkout failed, so the job's last " +
           "step posts this with bash, jq and curl.",
         main: runFailedStep("reference-pages.yaml"),
+      },
+    ],
+  },
+  {
+    message: "scratch-env-sweep",
+    channel: "rnd",
+    secretName: "SLACK_WEBHOOK_URL",
+    main: scratchEnvSweepMain,
+    env: {
+      GITHUB_EVENT_NAME: "schedule",
+      MAX_AGE_HOURS: "6",
+      SWEEP_RESULT: "success",
+      SWEEP_EXIT: "0",
+      FOUND: "0",
+      DELETED: "0",
+      FAILED: "0",
+      MODE: "dry-run",
+    },
+    cases: [
+      {
+        case: "found-not-deleted",
+        when:
+          "The sweep finds leftover scratch environments and only lists them, because " +
+          "deleting is off.",
+        env: { FOUND: "3" },
+      },
+      {
+        case: "deleted",
+        when: "The sweep finds leftover scratch environments and deletes every one.",
+        env: { FOUND: "4", DELETED: "4", MODE: "delete" },
+      },
+      {
+        case: "could-not-delete",
+        when:
+          "The sweep deletes the leftovers it finds, but one still exists after its delete, " +
+          "so the sweep job fails.",
+        env: NOT_ALL_SWEPT,
+      },
+      {
+        case: "sweep-did-not-run",
+        when:
+          "The sweep cannot run, here because the CI project's environments could not be " +
+          "listed, so the sweep job fails with no counts.",
+        env: { SWEEP_RESULT: "failure", ...NO_SWEEP_COUNTS, SWEEP_EXIT: "2", MODE: "delete" },
+      },
+      {
+        case: "job-stopped",
+        when:
+          "The sweep job fails before the sweep writes its counts, for example when the " +
+          "checkout fails.",
+        env: { SWEEP_RESULT: "failure", ...NO_SWEEP_COUNTS, MODE: "" },
+      },
+      {
+        case: "job-cancelled",
+        when: "The sweep job is cancelled while the sweep deletes, before it writes its counts.",
+        env: { SWEEP_RESULT: "cancelled", ...NO_SWEEP_COUNTS, MODE: "delete" },
+      },
+      {
+        case: "nothing-found",
+        when: "A scheduled sweep finds no leftover, so nothing is posted.",
+      },
+      {
+        case: "nothing-found-manual",
+        when: "A sweep started by hand finds no leftover.",
+        env: { GITHUB_EVENT_NAME: "workflow_dispatch" },
+      },
+      {
+        case: "post-refused",
+        when:
+          "Slack refuses the sweep alert, here because the webhook was removed, so the notify " +
+          "job fails and the run shows red.",
+        env: NOT_ALL_SWEPT,
+        slackAnswer: { status: 404, body: "no_service" },
+      },
+      {
+        case: "worst-case",
+        when:
+          "A test of the limits, not a real run: large counts and a long branch name with " +
+          "special characters.",
+        env: {
+          ...NOT_ALL_SWEPT,
+          GITHUB_REF_NAME: LONG_BRANCH,
+          FOUND: "123456",
+          DELETED: "123000",
+          FAILED: "456",
+        },
+      },
+      {
+        case: "fallback",
+        when:
+          "The sweep alert did not succeed, here because the checkout failed, so the job's " +
+          "last step posts this with bash, jq and curl.",
+        env: NOT_ALL_SWEPT,
+        main: runFailedStep("scratch-env-sweep.yaml"),
       },
     ],
   },

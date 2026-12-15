@@ -32,6 +32,7 @@ const EXPRESSIONS: Readonly<Record<string, string>> = {
   "github.event.release.tag_name": "RELEASE_TAG",
   "needs.publish_node_sdk.result": "PUBLISH_RESULT",
   "needs.deploy.result": "DEPLOY_RESULT",
+  "needs.sweep.result": "SWEEP_RESULT",
   "secrets.SLACK_WEBHOOK_URL": "SLACK_WEBHOOK_URL",
   "secrets.SECURITY_SLACK_WEBHOOK_URL": "SECURITY_SLACK_WEBHOOK_URL",
 };

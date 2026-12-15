@@ -1,0 +1,7 @@
+{
+  "message": "scratch-env-sweep",
+  "case": "nothing-found",
+  "channel": "rnd",
+  "when": "A scheduled sweep finds no leftover, so nothing is posted.",
+  "payload": null
+}

@@ -96,7 +96,13 @@ const notifyWorkflows = [
   ['security.yaml', 'SECURITY_SLACK_WEBHOOK_URL'],
   ['node_sdk_publish.yaml', 'SLACK_WEBHOOK_URL'],
   ['reference-pages.yaml', 'SLACK_WEBHOOK_URL'],
+  ['scratch-env-sweep.yaml', 'SLACK_WEBHOOK_URL'],
 ] as const;
+
+// A scheduled sweep that found nothing is the one run that has nothing to say.
+const sweepHasNews =
+  "always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && " +
+  "(needs.sweep.result != 'success' || needs.sweep.outputs.found != '0')))";
 
 /*
  * The posts that go through no script: one fixed sentence with trusted context only, so plain
@@ -127,6 +133,7 @@ test('only the Slack scripts, their fallback and the two simple notices read a w
       'security.yaml:notify/Post the results to Slack',
       'node_sdk_publish.yaml:notify/Post the release to Slack',
       'reference-pages.yaml:notify/Post the publication to Slack',
+      'scratch-env-sweep.yaml:notify/Post the sweep to Slack',
       ...notifyWorkflows.map(([file]) => `${file}:notify/${runFailed}`),
       ...simpleNotices.map(({ file, step }) => `${file}:alert/${step}`),
     ].toSorted(),
@@ -144,7 +151,7 @@ test('only the Slack scripts, their fallback and the two simple notices read a w
 
 test('every Slack script fails its job when Slack refuses the post', () => {
   const scripts = steps.filter(({ step }) => slackScript.test(step.run ?? ''));
-  expect(scripts.map(({ where }) => where)).toHaveLength(4);
+  expect(scripts.map(({ where }) => where)).toHaveLength(5);
   for (const { where, job, step } of scripts) {
     expect(step, where).not.toHaveProperty('continue-on-error');
     expect(job, where).not.toHaveProperty('continue-on-error');
@@ -165,7 +172,7 @@ test.each(notifyWorkflows)(
   'the notify job of %s runs after anything and says when it did not post',
   (file, secret) => {
     const job = jobOf(file, 'notify');
-    expect(job.if).toBe(expression('always()'));
+    expect(job.if).toBe(expression(file === 'scratch-env-sweep.yaml' ? sweepHasNews : 'always()'));
     expect(job).not.toHaveProperty('continue-on-error');
 
     const posts = (job.steps ?? []).filter((step) => step.id === 'post');
@@ -313,6 +320,31 @@ test('the reference message gets the result of every job', () => {
     DEPLOY_RESULT: expression('needs.deploy.result'),
     SLACK_WEBHOOK_URL: expression('secrets.SLACK_WEBHOOK_URL'),
   });
+});
+
+test('the sweep message gets the sweep job result, its outputs and the age limit', () => {
+  const outputs = ['exit', 'found', 'deleted', 'failed', 'mode'];
+  expect(jobOf('scratch-env-sweep.yaml', 'sweep').outputs).toStrictEqual(
+    Object.fromEntries(outputs.map((name) => [name, expression(`steps.sweep.outputs.${name}`)])),
+  );
+  const job = jobOf('scratch-env-sweep.yaml', 'notify');
+  expect(job.needs).toStrictEqual(['sweep']);
+  expect(job.permissions).toStrictEqual({ contents: 'read' });
+
+  const post = stepOf(job, 'Post the sweep to Slack');
+  expect(post.run).toBe('node .github/scripts/scratch-env-sweep-slack.ts');
+  expect(post.env).toStrictEqual({
+    SWEEP_RESULT: expression('needs.sweep.result'),
+    SWEEP_EXIT: expression('needs.sweep.outputs.exit'),
+    FOUND: expression('needs.sweep.outputs.found'),
+    DELETED: expression('needs.sweep.outputs.deleted'),
+    FAILED: expression('needs.sweep.outputs.failed'),
+    MODE: expression('needs.sweep.outputs.mode'),
+    SLACK_WEBHOOK_URL: expression('secrets.SLACK_WEBHOOK_URL'),
+  });
+  // The script reads MAX_AGE_HOURS from the workflow's env, as the sweep step does.
+  const text = readFileSync(join(workflowDir, 'scratch-env-sweep.yaml'), 'utf8');
+  expect((parse(text) as { readonly env?: Values }).env).toStrictEqual({ MAX_AGE_HOURS: '6' });
 });
 
 test('CI type-checks and tests the Slack scripts with the pnpm their package.json pins', () => {

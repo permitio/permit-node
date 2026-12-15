@@ -5,10 +5,12 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import {
   cleanupEnvironments,
+  deleteEnvironment,
   fetchEnvironmentKey,
   provisionEnvironment,
   runCiEnvironment,
 } from '#scripts/ci-environment.mjs';
+import { cloudControlRequest } from '#scripts/cloud-http.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const workflow = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
@@ -39,6 +41,35 @@ function fakeFetch(reply) {
 
 function json(body, status) {
   return new Response(JSON.stringify(body), { status });
+}
+
+const notFound = () => json({ error_code: 'NOT_FOUND' }, 404);
+
+// Records each wait instead of waiting.
+function fakeSleep() {
+  const waits = [];
+  return { waits, sleep: async (ms) => void waits.push(ms) };
+}
+
+const { sleep: noSleep } = fakeSleep();
+
+/*
+ * The CI project's environments as the API answers for them: a DELETE removes the one it names. A
+ * test can answer a request itself with `reply`, which returns nothing for the rest.
+ */
+function fakeProject({ keys, reply = () => {} }) {
+  const held = new Set(keys);
+  const api = fakeFetch((url, options, count) => {
+    const key = url.pathname.split('/').pop();
+    const chosen = reply({ key, method: options.method, count });
+    if (chosen) return chosen;
+    if (!held.has(key)) return notFound();
+    if (options.method === 'GET') return json({ key }, 200);
+    held.delete(key);
+    return new Response(null, { status: 204 });
+  });
+  const requests = () => api.calls.map(({ url, method }) => `${method} ${url.split('/').pop()}`);
+  return { ...api, held, requests };
 }
 
 function environment(extra = {}) {
@@ -166,70 +197,52 @@ test('fetch-key refuses a 2xx reply without a secret and prints no body', async 
   expect(output.logs()).toEqual([]);
 });
 
+const laneKeys = ['owned-1-n22', 'owned-1-n22-env-1', 'owned-1-n22-env-2'];
+const oneLane = { ENV_KEY_PREFIX: 'owned', NODE_LABELS: '22', GITHUB_RUN_ATTEMPT: '1' };
+
 test.each([
-  [['200', '404'], 0],
-  [['500', '204'], 1],
-  [['404', '503'], 1],
-  [['network', '404'], 1],
-])('cleanup attempts both environments and reports %j', async (statuses, expected) => {
+  ['an HTTP 500', () => json({}, 500), 'HTTP 500'],
+  [
+    'no answer',
+    () => {
+      throw new TypeError('fetch failed');
+    },
+    'no HTTP response',
+  ],
+])('cleanup goes on to the other environments after %s', async (_name, refuse, reason) => {
   const output = captureConsole();
-  const [first, second] = statuses;
-  const { fetch, calls } = fakeFetch((url) => {
-    if (url.pathname.endsWith('/owned-1-n22')) {
-      if (first === 'network') throw new TypeError('fetch failed');
-      return json({}, Number(first));
-    }
-    return json({}, Number(second));
+  const project = fakeProject({
+    keys: laneKeys,
+    reply: ({ key }) => (key === 'owned-1-n22' ? refuse() : undefined),
   });
-  const env = environment({
-    ENV_KEY_PREFIX: 'owned',
-    NODE_LABELS: '22 24',
-    GITHUB_RUN_ATTEMPT: '1',
-  });
-  expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(expected);
-  expect(new Set(calls.map((call) => call.url.split('/').pop()))).toStrictEqual(
-    new Set([
-      'owned-1-n22',
-      'owned-1-n22-env-1',
-      'owned-1-n22-env-2',
-      'owned-1-n24',
-      'owned-1-n24-env-1',
-      'owned-1-n24-env-2',
-    ]),
-  );
-  if (expected === 1) {
-    expect(output.errors().join('\n')).toContain('::error::Temp env owned-1-n');
-  }
+  const env = environment(oneLane);
+  expect(await cleanupEnvironments({ env, fetch: project.fetch, sleep: noSleep })).toBe(1);
+  expect([...project.held]).toStrictEqual(['owned-1-n22']);
+  expect(output.errors()).toStrictEqual([
+    `::error::Temp env owned-1-n22 was not deleted (${reason}); ` +
+      'delete that environment key from the CI project by hand.',
+  ]);
 });
 
 test('cleanup deletes the keys of every earlier attempt and tolerates absent ones', async () => {
   const output = captureConsole();
-  const { fetch, calls } = fakeFetch((url) => {
-    return json({}, url.pathname.includes('-2-') ? 404 : 200);
-  });
-  const env = environment({
-    ENV_KEY_PREFIX: 'owned',
-    NODE_LABELS: '22',
-    GITHUB_RUN_ATTEMPT: '2',
-  });
-  expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(0);
-  expect(calls.map((call) => call.url.split('/').pop())).toStrictEqual([
-    'owned-1-n22',
-    'owned-1-n22-env-1',
-    'owned-1-n22-env-2',
-    'owned-2-n22',
-    'owned-2-n22-env-1',
-    'owned-2-n22-env-2',
+  const project = fakeProject({ keys: laneKeys });
+  const env = environment({ ...oneLane, GITHUB_RUN_ATTEMPT: '2' });
+  expect(await cleanupEnvironments({ env, fetch: project.fetch, sleep: noSleep })).toBe(0);
+  const keys = [...laneKeys, 'owned-2-n22', 'owned-2-n22-env-1', 'owned-2-n22-env-2'];
+  expect(project.requests()).toStrictEqual(keys.flatMap((key) => [`DELETE ${key}`, `GET ${key}`]));
+  expect(output.logs()).toStrictEqual([
+    ...laneKeys.map((key) => `Deleted temp env ${key}.`),
+    ...keys.slice(3).map((key) => `Temp env ${key} does not exist; nothing to delete.`),
   ]);
-  expect(calls.map((call) => call.method)).toStrictEqual(Array.from({ length: 6 }, () => 'DELETE'));
   expect(output.errors()).toEqual([]);
 });
 
 test('cleanup fails on a non-JSON 404 instead of treating the environment as absent', async () => {
   const output = captureConsole();
   const { fetch } = fakeFetch(() => new Response('<html>not found</html>', { status: 404 }));
-  const env = environment({ ENV_KEY_PREFIX: 'owned', NODE_LABELS: '22', GITHUB_RUN_ATTEMPT: '1' });
-  expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(1);
+  const env = environment(oneLane);
+  expect(await cleanupEnvironments({ env, fetch, sleep: noSleep })).toBe(1);
   expect(output.errors()).toContain(
     '::error::Temp env owned-1-n22 was not deleted (HTTP 404); ' +
       'delete that environment key from the CI project by hand.',
@@ -237,16 +250,137 @@ test('cleanup fails on a non-JSON 404 instead of treating the environment as abs
   expect(output.logs().join('\n')).not.toContain('does not exist');
 });
 
+test('the environments of one cleanup share its waiting time', async () => {
+  captureConsole();
+  const { fetch } = fakeFetch(() => json({}, 503));
+  const { waits, sleep } = fakeSleep();
+  expect(await cleanupEnvironments({ env: environment(oneLane), fetch, sleep })).toBe(1);
+  const total = waits.reduce((sum, ms) => sum + ms, 0);
+  expect(total).toBeGreaterThan(150_000);
+  expect(total).toBeLessThanOrEqual(180_000);
+});
+
+// Deletes one environment that has an ID and a key, with three minutes of waiting.
+function deleteOwned({ fetch, sleep = noSleep, refs = ['owned-id', 'owned-key'] }) {
+  const request = cloudControlRequest({ credential: 'local-token', fetch });
+  const patience = { remainingMs: 180_000 };
+  return deleteEnvironment({ request, projectId: 'local-project', refs, patience, sleep });
+}
+
+test('a deletion goes by the ID, then checks that the ID and the key are gone', async () => {
+  const project = fakeProject({ keys: ['owned-id'] });
+  expect(await deleteOwned(project)).toStrictEqual({ state: 'deleted' });
+  expect(project.requests()).toStrictEqual(['DELETE owned-id', 'GET owned-id', 'GET owned-key']);
+});
+
+test('a deletion goes by the key when the ID finds nothing', async () => {
+  const project = fakeProject({ keys: ['owned-key'] });
+  expect(await deleteOwned(project)).toStrictEqual({ state: 'deleted' });
+  expect(project.requests().slice(0, 2)).toStrictEqual(['DELETE owned-id', 'DELETE owned-key']);
+  expect(project.held.size).toBe(0);
+});
+
+test('an environment that neither the ID nor the key finds is absent', async () => {
+  const project = fakeProject({ keys: [] });
+  expect(await deleteOwned(project)).toStrictEqual({ state: 'absent' });
+});
+
+test('an environment still there after an accepted delete is deleted again', async () => {
+  const project = fakeProject({
+    keys: ['owned-key'],
+    reply: ({ count }) => (count === 1 ? json({}, 200) : undefined),
+  });
+  const { waits, sleep } = fakeSleep();
+  const deletion = deleteOwned({ ...project, sleep, refs: ['owned-key'] });
+  expect(await deletion).toStrictEqual({ state: 'deleted' });
+  expect(project.requests()).toStrictEqual([
+    'DELETE owned-key',
+    'GET owned-key',
+    'DELETE owned-key',
+    'GET owned-key',
+  ]);
+  expect(waits).toStrictEqual([1000]);
+});
+
+test('a delete that takes effect after the first check counts as deleted', async () => {
+  const project = fakeProject({
+    keys: ['owned-key'],
+    reply: ({ count }) => (count === 2 ? json({}, 200) : undefined),
+  });
+  const deletion = deleteOwned({ ...project, refs: ['owned-key'] });
+  expect(await deletion).toStrictEqual({ state: 'deleted' });
+  expect(project.requests()).toHaveLength(4);
+});
+
+test('an environment that never goes fails its deletion', async () => {
+  const { fetch } = fakeFetch(() => json({}, 200));
+  expect(await deleteOwned({ fetch })).toStrictEqual({
+    state: 'failed',
+    reason: 'it still exists after its delete',
+  });
+});
+
+test('a check that cannot tell whether the environment is gone fails its deletion', async () => {
+  const project = fakeProject({
+    keys: ['owned-id'],
+    reply: ({ method }) => (method === 'GET' ? json({}, 403) : undefined),
+  });
+  expect(await deleteOwned(project)).toStrictEqual({
+    state: 'failed',
+    reason: 'checking that it is gone got HTTP 403',
+  });
+});
+
+test.each([400, 401, 403, 409, 422])('a delete refused with HTTP %i is final', async (status) => {
+  const { fetch, calls } = fakeFetch(() => json({}, status));
+  expect(await deleteOwned({ fetch })).toStrictEqual({
+    state: 'failed',
+    reason: `HTTP ${status}`,
+  });
+  expect(calls).toHaveLength(1);
+});
+
+test.each([408, 429, 500, 502, 503, 504])(
+  'HTTP %i is sent again with a doubling pause of at most 30 seconds',
+  async (status) => {
+    const { fetch, calls } = fakeFetch(() => json({}, status));
+    const { waits, sleep } = fakeSleep();
+    expect(await deleteOwned({ fetch, sleep })).toStrictEqual({
+      state: 'failed',
+      reason: `HTTP ${status}`,
+    });
+    const seconds = [1, 2, 4, 8, 16, 30, 30, 30, 30];
+    expect(waits).toStrictEqual(seconds.map((value) => value * 1000));
+    expect(new Set(calls.map(({ url }) => url)).size).toBe(1);
+  },
+);
+
+test.each([
+  ['7', 7000],
+  ['0', 1000],
+  ['3600', 60_000],
+  ['soon', 1000],
+  ['Tue, 15 Dec 2026 12:00:20 GMT', 20_000],
+  ['Tue, 15 Dec 2026 11:00:00 GMT', 1000],
+])('a Retry-After of %j waits %i ms', async (header, expected) => {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-15T12:00:00Z'));
+  const project = fakeProject({
+    keys: ['owned-id'],
+    reply: ({ count }) =>
+      count === 1
+        ? new Response('{}', { status: 429, headers: { 'retry-after': header } })
+        : undefined,
+  });
+  const { waits, sleep } = fakeSleep();
+  expect(await deleteOwned({ ...project, sleep })).toStrictEqual({ state: 'deleted' });
+  expect(waits).toStrictEqual([expected]);
+});
+
 test('a failed cleanup names the environment key and not the CI project ID', async () => {
   const output = captureConsole();
   const { fetch } = fakeFetch(() => json({ detail: 'server error' }, 500));
-  const env = environment({
-    PROJECT_ID: 'secret-project-id',
-    ENV_KEY_PREFIX: 'owned',
-    NODE_LABELS: '22',
-    GITHUB_RUN_ATTEMPT: '1',
-  });
-  expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(1);
+  const env = environment({ ...oneLane, PROJECT_ID: 'secret-project-id' });
+  expect(await cleanupEnvironments({ env, fetch, sleep: noSleep })).toBe(1);
   expect(output.errors().join('\n')).toContain('Temp env owned-1-n22 was not deleted');
   expect(output.errors().join('\n')).not.toContain('secret-project-id');
 });
@@ -344,20 +478,19 @@ test('cleanup deletes exactly the keys that each matrix lane provisions', async 
     created.push(JSON.parse(calls[0].body).key);
   }
 
-  const { fetch, calls } = fakeFetch(() => json({}, 200));
+  // Attempt 1 is an earlier attempt of this run, so its lane and suite keys are deleted too.
+  const earlierAttempt = created.map((key) => key.replace('-2-', '-1-'));
+  const lanes = [...created, ...earlierAttempt];
+  const project = fakeProject({ keys: [...lanes, ...suiteKeys(lanes), 'another-repository'] });
   const env = environment({
     ENV_KEY_PREFIX: expandRun(prefixTemplate, ''),
     NODE_LABELS: cleanupLabels,
     GITHUB_RUN_ATTEMPT: '2',
   });
-  expect(await cleanupEnvironments({ env, fetch, retryDelayMs: 0 })).toBe(0);
-  const deleted = calls.map((call) => call.url.split('/').pop());
-
-  // Attempt 1 is an earlier attempt of this run, so its lane and suite keys are deleted too.
-  const earlierAttempt = created.map((key) => key.replace('-2-', '-1-'));
+  expect(await cleanupEnvironments({ env, fetch: project.fetch, sleep: noSleep })).toBe(0);
   expect(new Set(created).size).toBe(created.length);
-  expect(deleted.sort()).toStrictEqual(
-    [...created, ...suiteKeys(created), ...earlierAttempt, ...suiteKeys(earlierAttempt)].sort(),
-  );
+  expect([...project.held]).toStrictEqual(['another-repository']);
+  const deletions = project.calls.filter(({ method }) => method === 'DELETE');
+  expect(deletions).toHaveLength(lanes.length * 3);
   expect(output.errors()).toEqual([]);
 });

@@ -75,6 +75,14 @@ test.each([401, 403, 404, 429, 500])(
   },
 );
 
+test('a reply carries the Retry-After header it came with', async () => {
+  const invoke = cloudControlRequest({
+    credential,
+    fetch: async () => new Response('{}', { status: 429, headers: { 'retry-after': '7' } }),
+  });
+  expect(await invoke(request)).toEqual({ status: 429, body: {}, retryAfter: '7' });
+});
+
 test('a gateway HTML error keeps its status with a null body', async () => {
   const invoke = cloudControlRequest({
     credential,

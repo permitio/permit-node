@@ -183,7 +183,8 @@ Two repository secrets hold the Slack webhooks. No other secret posts to Slack.
   never the secret.
 
 - `SLACK_WEBHOOK_URL` posts to the R&D channel: each release or failed release
-  (`node_sdk_publish.yaml`), each reference deployment or failed one (`reference-pages.yaml`), and
+  (`node_sdk_publish.yaml`), each reference deployment or failed one (`reference-pages.yaml`), the
+  leftover environments the daily sweep found or could not delete (`scratch-env-sweep.yaml`), and
   one line when `CI` or the published API contract check does not pass on `main`.
 
 The scripts in `.github/scripts` word and post every message except those one-line notices.
@@ -306,9 +307,9 @@ unit/tooling tests, workflow checks, generated contracts, the versioned archive,
 the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
 local checks; same-repository backend runs fail when PROJECT_API_KEY or CI_PROJECT_ID is
-missing. Failed
-cleanup attempts every owned environment deletion, then fails the aggregate rather than warning
-and reporting success.
+missing. Cleanup
+deletes every environment the run owns and checks that the API no longer finds it. When one may
+still exist, it goes on to the others, then fails the aggregate.
 
 The Monday and Thursday security scan (`security.yaml`, also run by manual dispatch) uploads a
 redacted gitleaks SARIF report of every branch and tag to code scanning without failing. TruffleHog
@@ -318,6 +319,34 @@ verifies a candidate by signing in with it.
 Both scanners and the CI secret scan run release binaries pinned by version and SHA-256, which
 Dependabot does not update: change a version and its checksum together, and keep the CI gitleaks
 version equal to the frozen prek hook.
+
+### Leftover scratch environments
+
+The `test` jobs of `ci.yaml` create environments in the CI project, with keys that start with
+`node-sdk-ci-<run id>-<attempt>-`, and the cleanup job deletes them. A run that is killed before that
+job, or whose delete fails, leaves them behind with their API keys.
+
+`scratch-env-sweep.yaml` runs every day at 05:37 UTC. It finds the environments whose key this
+repository's CI made and that are older than 6 hours, which is past the end of any run that could
+still use them. Other repositories' CI shares the project, and the sweep takes no other key. Its job
+summary lists each leftover, its age and what became of it.
+
+The sweep only lists until someone asks it to delete:
+
+- once: run the workflow with `delete` ticked, or
+  `gh workflow run scratch-env-sweep.yaml -f delete=true`;
+- on every scheduled run: set the repository variable `SCRATCH_ENV_SWEEP` to `delete`.
+
+It posts to the R&D channel on every manual run, and on a scheduled run that found a leftover or did
+not pass:
+
+- **found, none deleted**: the run only listed them. Each key names the run that left it, and that
+  run's cleanup job says why. Then run the workflow with `delete` ticked.
+- **deleted**: nothing is left to delete. Look at the runs that left them, as above.
+- **could not all be deleted**: the job summary says what the API answered for each one. Run the
+  workflow again, or delete them by hand in the CI project.
+- **did not complete**: there is no result, which is not a clean one. Read the log and run the
+  workflow again.
 
 To release, create a GitHub Release. `node_sdk_publish.yaml` runs the shared candidate, which
 tests, builds and scans the archive, then publishes that archive to npm with trusted publishing.

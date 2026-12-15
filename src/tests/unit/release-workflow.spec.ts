@@ -298,6 +298,7 @@ test('always() stays only on cleanup, aggregate and Slack jobs', () => {
       'node_sdk_publish.yaml:notify',
       'reference-pages.yaml:notify',
       'release-candidate.yaml:candidate-ready',
+      'scratch-env-sweep.yaml:notify',
       'security.yaml:notify',
     ].sort(),
   );

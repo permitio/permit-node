@@ -1,0 +1,51 @@
+{
+  "message": "scratch-env-sweep",
+  "case": "post-refused",
+  "channel": "rnd",
+  "when": "Slack refuses the sweep alert, here because the webhook was removed, so the notify job fails and the run shows red.",
+  "payload": {
+    "text": ":rotating_light: Leftover scratch environments could not all be deleted in permitio/permit-node: 3 found, 2 deleted, 1 still there.",
+    "blocks": [
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": ":rotating_light: Leftover scratch environments could not all be deleted: permitio/permit-node",
+          "emoji": true
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": ":x: *3 found, 2 deleted, 1 still there.* The job summary says what the API answered for each one still there."
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "What to do: <https://github.com/permitio/permit-node/blob/main/.github/CONTRIBUTING.md#leftover-scratch-environments|Leftover scratch environments>."
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  },
+  "slackAnswer": {
+    "status": 404,
+    "body": "no_service"
+  },
+  "log": [
+    "::error title=Slack post failed::Slack answered 404 (no_service). Check the SLACK_WEBHOOK_URL secret."
+  ]
+}
