@@ -1,13 +1,7 @@
-import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
-
-import { onTestFinished } from 'vitest';
-
-const root = fileURLToPath(new URL('../../../', import.meta.url));
+import {
+  compileStrictConsumer,
+  STRICT_CONSUMER_TIMEOUT,
+} from '#src/tests/module-imports/strict-consumer';
 
 const consumer = `
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends
@@ -109,52 +103,9 @@ void [concrete, interfaceResult, cloned, attrs, nullable, total, rows, optionalP
 declare const results: Results;
 void results;
 `;
-test('strict consumers preserve literal and dynamic tenant-list shapes', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'permit-tenant-totals-types-'));
-  onTestFinished(() => rm(directory, { recursive: true, force: true }));
-  await mkdir(join(directory, 'node_modules'));
-  await symlink(root, join(directory, 'node_modules/permitio'), 'dir');
-  const esmFile = join(directory, 'consumer.mts');
-  const cjsFile = join(directory, 'consumer.cts');
-  await writeFile(esmFile, `import * as sdk from 'permitio';\n${consumer}`);
-  await writeFile(cjsFile, `import sdk = require('permitio');\n${consumer}`);
-  const config = join(directory, 'tsconfig.json');
-  await writeFile(
-    config,
-    JSON.stringify({
-      compilerOptions: {
-        target: 'ES2023',
-        module: 'NodeNext',
-        moduleResolution: 'NodeNext',
-        strict: true,
-        noUncheckedIndexedAccess: true,
-        exactOptionalPropertyTypes: true,
-        noImplicitOverride: true,
-        noPropertyAccessFromIndexSignature: true,
-        verbatimModuleSyntax: true,
-        isolatedModules: true,
-        types: ['node'],
-        typeRoots: [join(root, 'node_modules/@types')],
-        noEmit: true,
-      },
-      files: [esmFile, cjsFile],
-    }),
-  );
-  const { stdout, stderr } = await promisify(execFile)(
-    process.execPath,
-    [join(root, 'node_modules/typescript/lib/tsc.js'), '-p', config],
-    { cwd: root, encoding: 'utf8', timeout: 30_000 },
-  ).catch((error: unknown) => {
-    if (error instanceof Error && 'stdout' in error && 'stderr' in error) {
-      throw new Error(
-        `Tenant totals consumer compilation failed:\n${error.stdout}\n${error.stderr}`,
-        {
-          cause: error,
-        },
-      );
-    }
-    throw error;
-  });
-  expect(stdout).toBe('');
-  expect(stderr).toBe('');
-});
+
+test(
+  'strict consumers preserve literal and dynamic tenant-list shapes',
+  () => compileStrictConsumer('Tenant totals', consumer),
+  STRICT_CONSUMER_TIMEOUT,
+);
