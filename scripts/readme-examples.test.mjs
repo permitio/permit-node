@@ -83,8 +83,9 @@ function preludeFor(code) {
  * @returns {string[]} Compiler diagnostics as `source:line:column TSxxxx message`.
  */
 function compileExamples(examples) {
+  const prefix = join(tmpdir(), 'permit-readme-examples-');
   // tsc prints paths relative to the real directory, which differs from tmpdir() on macOS.
-  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'permit-readme-examples-')));
+  const directory = realpathSync(mkdtempSync(prefix));
   try {
     mkdirSync(join(directory, 'node_modules'));
     // The real package directory, so 'permitio' resolves through package.json exports.

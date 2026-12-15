@@ -1,9 +1,9 @@
 import { PermitApiError } from '#src/api/base';
-import {
-  type ResourceAttributeCreate,
-  type ResourceAttributeUpdate,
+import type {
+  ResourceAttributeCreate,
+  ResourceAttributeUpdate,
 } from '#src/api/resource-attributes';
-import { Permit } from '#src/index';
+import type { Permit } from '#src/index';
 import { AttributeType } from '#src/openapi/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
@@ -129,7 +129,7 @@ describe('ResourceAttributesApi (unit)', () => {
 
       const error = await permit.api.resourceAttributes
         .get(RESOURCE, 'missing')
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -140,7 +140,7 @@ describe('ResourceAttributesApi (unit)', () => {
 
       const error = await permit.api.resourceAttributes
         .create(RESOURCE, { key: 'owner', type: AttributeType.String })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

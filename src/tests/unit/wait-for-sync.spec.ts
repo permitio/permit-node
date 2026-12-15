@@ -1,6 +1,7 @@
-import { type InternalAxiosRequestConfig } from 'axios';
+import type { InternalAxiosRequestConfig } from 'axios';
+import { readFile } from 'node:fs/promises';
 
-import { Permit } from '#src/index';
+import { type FactsSyncTimeoutPolicy, Permit } from '#src/index';
 
 // Neither address is an SDK default, so a request sent to one of them used the configured value.
 const PDP_URL = 'http://pdp.test:7000';
@@ -65,6 +66,26 @@ it('waitForSync(timeout, policy) sends both headers', async () => {
   const [write] = roleAssignmentWrites(sent);
   expect(write?.headers.get('X-Wait-Timeout')).toBe('5');
   expect(write?.headers.get('X-Timeout-Policy')).toBe('fail');
+});
+
+// No PDP OpenAPI document defines these headers, so sources.json records what the PDP code reads.
+it('waitForSync sends the headers and policies the reviewed PDP source reads', async () => {
+  const sources = JSON.parse(
+    await readFile(new URL('../../../api-coverage/sources.json', import.meta.url), 'utf8'),
+  ) as { factsSyncHeaders: { headers: Record<string, { values?: string[] }> } };
+  const { headers } = sources.factsSyncHeaders;
+  // The type makes a policy the SDK adds or drops a compile error here.
+  const policies: Record<FactsSyncTimeoutPolicy, true> = { ignore: true, fail: true };
+  const permit = createPermit(true);
+  const sent = captureRequests(permit);
+
+  await permit.api.users.assignRole(assignment);
+  await permit.api.users.waitForSync(5, 'fail').assignRole(assignment);
+
+  const [plain, waiting] = roleAssignmentWrites(sent).map((write) => Object.keys(write.headers));
+  const added = waiting?.filter((name) => !plain?.includes(name));
+  expect(added?.toSorted()).toEqual(Object.keys(headers).toSorted());
+  expect(Object.keys(policies).toSorted()).toEqual(headers['X-Timeout-Policy']?.values?.toSorted());
 });
 
 it('waitForSync leaves the headers of the client it was called on unchanged', async () => {

@@ -1,6 +1,6 @@
-import pino from 'pino';
+import type pino from 'pino';
 
-import { type IPermitClient } from '#src/index';
+import type { IPermitClient } from '#src/index';
 import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
 import { waitForCheck } from '#src/tests/helpers/wait-for';
 
@@ -42,7 +42,8 @@ async function expectRuleGone(): Promise<void> {
 }
 
 afterAll(async () => {
-  if (!permit) return; // beforeAll never initialized the client (e.g. missing key)
+  // beforeAll never initialized the client (e.g. missing key)
+  if (!permit) return;
   // Teardown in dependency order (rule -> condition sets -> user attribute -> users ->
   // resource). Every step runs even if an earlier one failed; a 404 means the entity was never
   // created. The rule is checked while its sets still exist, then each entity by its key.

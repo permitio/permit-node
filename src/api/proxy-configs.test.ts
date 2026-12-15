@@ -6,7 +6,7 @@ import pino from 'pino';
 
 import { PermitApiError } from '#src/api/base';
 import { PermitContextError } from '#src/api/context';
-import { ProxyConfigsApi, type IProxyConfigsApi } from '#src/api/proxy-configs';
+import { type IProxyConfigsApi, ProxyConfigsApi } from '#src/api/proxy-configs';
 import {
   AuthMechanism,
   MappingRuleHttpMethod,
@@ -76,7 +76,7 @@ function wire(proxyFactsViaPdp = true) {
         });
         const result = response(config, reply.data, reply.status);
         if (reply.error) throw new AxiosError('Fixture transport failed', reply.error, config);
-        if (reply.status >= 400)
+        if (reply.status >= 400) {
           throw new AxiosError(
             'Proxy configuration rejected',
             'ERR_BAD_RESPONSE',
@@ -84,6 +84,7 @@ function wire(proxyFactsViaPdp = true) {
             undefined,
             result,
           );
+        }
         return result;
       },
     }),
@@ -110,7 +111,8 @@ test.each([true, false])(
       secret: { 'X-Secret': 'inert-create-header' },
       auth_mechanism: AuthMechanism.Headers,
     };
-    expect(await api.create(Object.freeze(structuredClone(input)))).toEqual(reply.data);
+    const frozenInput = Object.freeze(structuredClone(input));
+    expect(await api.create(frozenInput)).toEqual(reply.data);
     expect(await api.create(headers)).toEqual(reply.data);
     expect(await api.get(key)).toEqual(reply.data);
     expect(await api.update(key, Object.freeze(update))).toEqual(reply.data);
@@ -162,16 +164,16 @@ test('snapshots nested write bodies and pagination before asynchronous scope che
       },
     ],
   };
-  const expected = structuredClone(patch),
-    update = permit.api.proxyConfigs.update(key, patch);
-  assert(typeof patch.secret === 'object' && patch.secret !== null);
+  const expected = structuredClone(patch);
+  const update = permit.api.proxyConfigs.update(key, patch);
+  assert.ok(typeof patch.secret === 'object' && patch.secret !== null);
   patch.secret['X-Secret'] = 'after';
   patch.mapping_rules![0]!.should_delete = true;
   await update;
   expect(JSON.parse(String(calls[1]?.body))).toEqual(expected);
   reply.data = [];
-  const params = { page: 2, perPage: 3 },
-    list = permit.api.proxyConfigs.list(params);
+  const params = { page: 2, perPage: 3 };
+  const list = permit.api.proxyConfigs.list(params);
   params.page = 9;
   params.perPage = 10;
   expect(await list).toEqual([]);
@@ -203,11 +205,12 @@ test('partial update preserves empty, false, zero and rule removal values exactl
     },
   ]) {
     await permit.api.proxyConfigs.update(key, body);
-    expect(JSON.parse(String(calls.at(-1)?.body))).toEqual(body);
+    const sent = String(calls.at(-1)?.body);
+    expect(JSON.parse(sent)).toEqual(body);
   }
 });
 
-const operations: Array<[string, (api: IProxyConfigsApi) => Promise<unknown>]> = [
+const operations: [string, (api: IProxyConfigsApi) => Promise<unknown>][] = [
   ['list', (api) => api.list()],
   ['get', (api) => api.get(key)],
   ['create', (api) => api.create(input)],
@@ -244,7 +247,7 @@ test.each(operations)(
       reply.status = status;
       reply.data = { detail: 'Proxy configuration operation denied' };
       const error: unknown = await call(permit.api.proxyConfigs).catch((caught: unknown) => caught);
-      assert(error instanceof PermitApiError);
+      assert.ok(error instanceof PermitApiError);
       expect(error.status).toBe(status);
       expect(error.response?.status).toBe(status);
       expect(error.code).toBe('ERR_BAD_RESPONSE');
@@ -260,7 +263,7 @@ test.each(operations)(
     for (const code of ['ERR_NETWORK', 'ECONNABORTED']) {
       reply.error = code;
       const error: unknown = await call(permit.api.proxyConfigs).catch((caught: unknown) => caught);
-      assert(error instanceof PermitApiError);
+      assert.ok(error instanceof PermitApiError);
       expect(error.code).toBe(code);
       expect(error.status).toBeUndefined();
       expect(error.message).toContain('Fixture transport failed');
@@ -275,13 +278,13 @@ test.each(['create', 'update'] as const)(
     const { permit, calls } = wire();
     const cyclic: Record<string, unknown> = { ...input };
     cyclic['secret'] = cyclic;
-    for (const value of [cyclic, { ...input, secret: 1n }, { ...input, secret: () => undefined }]) {
+    for (const value of [cyclic, { ...input, secret: 1n }, { ...input, secret: () => {} }]) {
       const error: unknown = await (
         method === 'create'
           ? permit.api.proxyConfigs.create(value as unknown as ProxyConfigCreate)
           : permit.api.proxyConfigs.update(key, value as ProxyConfigUpdate)
       ).catch((caught: unknown) => caught);
-      assert(error instanceof PermitApiError);
+      assert.ok(error instanceof PermitApiError);
       expect(error.message).toContain('Cannot serialize proxy configuration');
     }
     expect(calls).toHaveLength(0);
@@ -332,10 +335,10 @@ test('discovers environment once and leaves scope failures named', async () => {
 test.each(['create', 'update'] as const)(
   '%s cannot leak input secrets through errors, logs or cause',
   async (method) => {
-    const token = 'inert-proxy-token-canary',
-      basic = 'inert-basic-canary:password',
-      header = 'inert-header-secret-canary',
-      mapping = 'inert-mapping-header-canary';
+    const basic = 'inert-basic-canary:password';
+    const header = 'inert-header-secret-canary';
+    const mapping = 'inert-mapping-header-canary';
+    const token = 'inert-proxy-token-canary';
     const body = {
       ...input,
       secret: { 'X-Authorization': header, 'X-Basic': basic },
@@ -346,8 +349,8 @@ test.each(['create', 'update'] as const)(
         },
       ],
     };
-    const logs: string[] = [],
-      callerErrors: AxiosError[] = [];
+    const logs: string[] = [];
+    const callerErrors: AxiosError[] = [];
     const logger = pino(
       { level: 'error' },
       {
@@ -380,7 +383,7 @@ test.each(['create', 'update'] as const)(
     const error: unknown = await (
       method === 'create' ? api.create(body) : api.update(key, body)
     ).catch((caught: unknown) => caught);
-    assert(error instanceof PermitApiError);
+    assert.ok(error instanceof PermitApiError);
     expect(error.status).toBe(422);
     const diagnostics = [
       error.message,
@@ -425,14 +428,15 @@ test.each(['string', 'headers', 'nested', 'response header'] as const)(
     const error: unknown = await new ProxyConfigsApi(permit.config, logger)
       .get('payments')
       .catch((caught: unknown) => caught);
-    assert(error instanceof PermitApiError);
-    assert(callerError);
+    assert.ok(error instanceof PermitApiError);
+    assert.ok(callerError);
     const directCause = new PermitContextError('Proxy context unavailable', { cause: callerError });
     expect(error.status).toBe(422);
     expect(error.code).toBeUndefined();
     expect(error.message).toBe('Proxy configuration denied');
-    if (location === 'nested')
+    if (location === 'nested') {
       expect(error.response?.data).toMatchObject({ errors: [{ msg: 'Invalid proxy' }] });
+    }
     expect(directCause.code).toBeUndefined();
     for (const failure of [error, directCause]) {
       for (const value of [
@@ -440,8 +444,9 @@ test.each(['string', 'headers', 'nested', 'response header'] as const)(
         JSON.stringify(failure),
         inspect(failure, { showHidden: true, depth: Infinity }),
         ...logs,
-      ])
+      ]) {
         expect(value).not.toContain(secret);
+      }
     }
     expect(callerError.code).toBe(secret);
     expect(callerError.message).toContain(secret);
@@ -475,7 +480,7 @@ test.each(['ERR_BAD_RESPONSE', 'ECONNRESET', 'CUSTOM_PROXY_FAILURE'])(
     const error: unknown = await client.api.proxyConfigs
       .get('payments')
       .catch((caught: unknown) => caught);
-    assert(error instanceof PermitApiError);
+    assert.ok(error instanceof PermitApiError);
     expect(error.code).toBe(code);
     expect(error.status).toBe(422);
     expect(error.message).toBe('Proxy configuration denied');

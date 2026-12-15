@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type AxiosResponse } from 'axios';
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
 import {
   type FactsSyncTimeoutPolicy,
@@ -200,17 +200,15 @@ export abstract class BasePermitApi {
       await this.setContextFromApiKey();
     }
 
-    if (requiredAccessLevel !== this.config.apiContext.permittedAccessLevel) {
-      if (
-        API_ACCESS_LEVELS.indexOf(requiredAccessLevel) <
-        API_ACCESS_LEVELS.indexOf(this.config.apiContext.permittedAccessLevel)
-      ) {
-        throw new PermitContextError(
-          `You're trying to use an SDK method that requires an API Key with access level: ` +
-            `${requiredAccessLevel}, however the SDK is running with an API key with level ` +
-            `${this.config.apiContext.permittedAccessLevel}.`,
-        );
-      }
+    if (
+      API_ACCESS_LEVELS.indexOf(requiredAccessLevel) <
+      API_ACCESS_LEVELS.indexOf(this.config.apiContext.permittedAccessLevel)
+    ) {
+      throw new PermitContextError(
+        `You're trying to use an SDK method that requires an API Key with access level: ` +
+          `${requiredAccessLevel}, however the SDK is running with an API key with level ` +
+          `${this.config.apiContext.permittedAccessLevel}.`,
+      );
     }
   }
 
@@ -320,11 +318,10 @@ export abstract class BaseFactsPermitAPI extends BasePermitApi implements IWaitF
       }
 
       return clone;
-    } else {
-      this.logger.warn(
-        "Attempted to wait for sync, but 'proxyFactsViaPdp' is not enabled. Ignoring.",
-      );
-      return this;
     }
+    this.logger.warn(
+      "Attempted to wait for sync, but 'proxyFactsViaPdp' is not enabled. Ignoring.",
+    );
+    return this;
   }
 }

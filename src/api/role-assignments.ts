@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   RoleAssignmentsApi as AutogenRoleAssignmentsApi,
   type BulkRoleAssignmentReport,
@@ -235,8 +235,8 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -256,8 +256,8 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
   public async list(
     params: IListRoleAssignments,
   ): Promise<
-    | Array<RoleAssignmentRead>
-    | Array<RoleAssignmentDetailedRead>
+    | RoleAssignmentRead[]
+    | RoleAssignmentDetailedRead[]
     | PaginatedResultRoleAssignmentRead
     | PaginatedResultRoleAssignmentDetailedRead
   > {
@@ -287,8 +287,8 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
           ...(includeTotalCount !== undefined && { includeTotalCount }),
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -311,8 +311,8 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
           roleAssignmentCreate: assignment,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -333,8 +333,8 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
         ...this.config.apiContext.environmentContext,
         roleAssignmentRemove: unassignment,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -358,8 +358,8 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
           roleAssignmentCreate: assignments,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -385,8 +385,8 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
           roleAssignmentRemove: unassignments,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

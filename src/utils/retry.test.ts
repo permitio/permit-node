@@ -28,9 +28,10 @@ for (const value of [
   { retryMethods: 'GET' },
   { retryMethods: ['invalid'] },
   { retryMethods: [3] },
-  { retryMethods: Array(1) },
+  // An array with a hole, which array methods such as every() skip.
+  { retryMethods: Object.assign([], { length: 1 }) },
 ]) {
   test(`rejects invalid JavaScript retry configuration ${JSON.stringify(value)}`, () => {
-    expect(() => Reflect.apply(resolveRetryConfig, undefined, [value])).toThrow(/Invalid retry/);
+    expect(() => Reflect.apply(resolveRetryConfig, undefined, [value])).toThrow(/Invalid retry/u);
   });
 }

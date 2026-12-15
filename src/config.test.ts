@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { ApiContext, ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 import { ConfigFactory, type IPermitOptions } from '#src/config';
-import { Permit, type IPermitClient, type IRetryConditionError } from '#src/index';
+import { type IPermitClient, type IRetryConditionError, Permit } from '#src/index';
 import { LoggerFactory } from '#src/logger';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
 
@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 const marker = 'private-option-value';
-const invalidOptions: Array<[string, unknown]> = [
+const invalidOptions: [string, unknown][] = [
   ['null options', null],
   ['array options', []],
   ['string options', marker],
@@ -25,7 +25,7 @@ const invalidOptions: Array<[string, unknown]> = [
   ['empty token', { token: '' }],
   ['whitespace token', { token: `${marker} ` }],
   ['embedded token whitespace', { token: `${marker}\nkey` }],
-  ['control token', { token: `${marker}\u007f` }],
+  ['control token', { token: `${marker}\u007F` }],
   ['numeric API URL', { apiUrl: 42 }],
   ['relative API URL', { apiUrl: `/${marker}` }],
   ['credential URL with invalid scheme', { apiUrl: `ftp://user:${marker}@api.invalid` }],
@@ -72,6 +72,19 @@ const invalidOptions: Array<[string, unknown]> = [
   ['invalid retry callback', { retry: { retryCondition: {} } }],
   ['invalid PDP retry callback', { pdpRetry: { retryCondition: marker } }],
 ];
+
+test.each([
+  [{ retry: { maxRetries: -1 } }, 'Invalid retry.maxRetries'],
+  [{ pdpRetry: { maxRetries: -1 } }, 'Invalid pdpRetry.maxRetries'],
+  [{ pdpRetry: { enabled: 1 } }, 'Invalid pdpRetry.enabled'],
+  [{ pdpRetry: { maxDelay: -1 } }, 'Invalid pdpRetry.maxDelay'],
+  [{ pdpRetry: { backoffMultiplier: 0 } }, 'Invalid pdpRetry.backoffMultiplier'],
+  [{ pdpRetry: { retryCondition: 1 } }, 'Invalid pdpRetry.retryCondition'],
+  [{ pdpRetry: { retryMethods: 'GET' } }, 'Invalid pdpRetry.retryMethods'],
+  [{ pdpRetry: null }, 'Invalid pdpRetry configuration'],
+])('names the retry option that is invalid in %j', (options, message) => {
+  expect(() => Reflect.construct(Permit, [{ token: 'test-token', ...options }])).toThrow(message);
+});
 
 test.each(invalidOptions)('rejects %s before creating a logger or transport', (_name, value) => {
   const logger = vi.spyOn(LoggerFactory, 'createLogger');
@@ -124,17 +137,17 @@ test.each(baseUrlOptions)('rejects malformed %s before logger and transport', (n
   const logger = vi.spyOn(LoggerFactory, 'createLogger');
   const transport = vi.spyOn(axios, 'create');
   for (const value of invalidBaseUrls) {
-    let failure: unknown;
+    let outcome: unknown;
     try {
-      new Permit({ token: 'test-token', [name]: value });
+      outcome = new Permit({ token: 'test-token', [name]: value });
     } catch (error) {
-      failure = error;
+      outcome = error;
     }
-    expect(failure).toBeInstanceOf(TypeError);
-    expect(failure).toHaveProperty('message', invalidUrlMessage(name));
-    expect(inspect(failure)).not.toContain(marker);
-    expect(JSON.stringify(failure)).not.toContain(marker);
-    expect(failure).not.toHaveProperty('cause');
+    expect(outcome).toBeInstanceOf(TypeError);
+    expect(outcome).toHaveProperty('message', invalidUrlMessage(name));
+    expect(inspect(outcome)).not.toContain(marker);
+    expect(JSON.stringify(outcome)).not.toContain(marker);
+    expect(outcome).not.toHaveProperty('cause');
   }
   expect(logger).not.toHaveBeenCalled();
   expect(transport).not.toHaveBeenCalled();
@@ -250,8 +263,9 @@ test('snapshots and freezes owned settings while keeping clients and callbacks l
   options.token = 'changed';
   if (options.log) options.log.level = 'debug';
   if (options.multiTenancy) options.multiTenancy.defaultTenant = 'changed-tenant';
-  if (options.retry && options.retry.retryMethods)
+  if (options.retry && options.retry.retryMethods) {
     Reflect.set(options.retry.retryMethods, 0, 'POST');
+  }
   expect(config.token).toBe('original');
   expect(config.log.level).toBe('silent');
   expect(config.multiTenancy.defaultTenant).toBe('original-tenant');
@@ -274,7 +288,7 @@ test('snapshots and freezes owned settings while keeping clients and callbacks l
 });
 
 test('rejects malformed callable Axios facades', () => {
-  const incomplete = Object.assign(() => undefined, { request: () => undefined, defaults: {} });
+  const incomplete = Object.assign(() => {}, { request: () => {}, defaults: {} });
   expect(() => Reflect.construct(Permit, [{ token: 'test', axiosInstance: incomplete }])).toThrow(
     'Invalid axiosInstance',
   );
@@ -359,8 +373,9 @@ test('the readonly context bridge exposes only detached permission and selection
   if (typeof bridge !== 'function') throw new TypeError('Context fixture has no snapshot bridge.');
   const snapshot: unknown = Reflect.apply(bridge, context, []);
   expect(snapshot).toStrictEqual(validSnapshot);
-  if (snapshot === null || typeof snapshot !== 'object')
+  if (snapshot === null || typeof snapshot !== 'object') {
     throw new Error('Invalid snapshot fixture.');
+  }
   const scope: unknown = Reflect.get(snapshot, 'scope');
   const selection: unknown = Reflect.get(snapshot, 'selection');
   if (
@@ -391,12 +406,12 @@ test('a fake partial context cannot pass as an option via a snapshot-shaped func
 });
 
 const contextMethods = {
-  _saveApiKeyAccessibleScope: () => undefined,
-  setOrganizationLevelContext: () => undefined,
-  setProjectLevelContext: () => undefined,
-  setEnvironmentLevelContext: () => undefined,
+  _saveApiKeyAccessibleScope: () => {},
+  setOrganizationLevelContext: () => {},
+  setProjectLevelContext: () => {},
+  setEnvironmentLevelContext: () => {},
 };
-const incompleteContexts: Array<[string, () => object]> = [
+const incompleteContexts: [string, () => object][] = [
   [
     'the context methods and a valid bridge without the context properties',
     () =>
@@ -420,7 +435,7 @@ test.each(incompleteContexts)('rejects %s', (_name, build) => {
   );
 });
 
-const malformedSnapshots: Array<[string, unknown]> = [
+const malformedSnapshots: [string, unknown][] = [
   ['null', null],
   ['array', []],
   ['missing fields', {}],
@@ -607,17 +622,17 @@ const takesAxiosError = (error: AxiosError): boolean => error.response?.status =
 // Strict compilation checks these unreachable calls without running invalid constructors.
 function constructorTypeChecks(): void {
   const caller = axios.create();
-  new Permit({ token: 'test', axiosInstance: caller, retry: { retryCondition: () => true } });
+  void new Permit({ token: 'test', axiosInstance: caller, retry: { retryCondition: () => true } });
   // @ts-expect-error An incomplete object is not an AxiosInstance.
-  new Permit({ token: 'test', axiosInstance: { defaults: {} } });
+  void new Permit({ token: 'test', axiosInstance: { defaults: {} } });
   // @ts-expect-error OPA also requires an intact AxiosInstance.
-  new Permit({ token: 'test', opaAxiosInstance: { request: () => undefined } });
+  void new Permit({ token: 'test', opaAxiosInstance: { request: () => {} } });
   // @ts-expect-error A retry callback must be callable.
-  new Permit({ token: 'test', retry: { retryCondition: {} } });
+  void new Permit({ token: 'test', retry: { retryCondition: {} } });
   // @ts-expect-error Retry callbacks return boolean decisions.
-  new Permit({ token: 'test', retry: { retryCondition: () => 'yes' } });
+  void new Permit({ token: 'test', retry: { retryCondition: () => 'yes' } });
   // Functions written for the Axios error of 2.7.6 and 2.7.7 still compile when they read these.
-  new Permit({
+  void new Permit({
     token: 'test',
     retry: {
       retryCondition: (error) =>
@@ -629,22 +644,22 @@ function constructorTypeChecks(): void {
     pdpRetry: { retryCondition: ({ code, response }) => !response && code === 'ENOTFOUND' },
   });
   // @ts-expect-error Request headers, which hold the API key, are not passed.
-  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.config.headers } });
+  void new Permit({ token: 'test', retry: { retryCondition: (error) => !error.config.headers } });
   // @ts-expect-error The request body is not passed.
-  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.config.data } });
+  void new Permit({ token: 'test', retry: { retryCondition: (error) => !error.config.data } });
   // @ts-expect-error The response body is not passed.
-  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.response?.data } });
-  new Permit({
+  void new Permit({ token: 'test', retry: { retryCondition: (error) => !error.response?.data } });
+  void new Permit({
     token: 'test',
     // @ts-expect-error Other response headers are not passed.
     retry: { retryCondition: ({ response }) => !response?.headers['date'] },
   });
   // @ts-expect-error The message, which can name the host, is not passed.
-  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.message } });
+  void new Permit({ token: 'test', retry: { retryCondition: (error) => !error.message } });
   // @ts-expect-error A function that asks for the whole Axios error does not get one.
-  new Permit({ token: 'test', retry: { retryCondition: takesAxiosError } });
+  void new Permit({ token: 'test', retry: { retryCondition: takesAxiosError } });
   // @ts-expect-error API context must preserve its complete class type.
-  new Permit({ token: 'test', apiContext: {} });
+  void new Permit({ token: 'test', apiContext: {} });
   const permit = new Permit({ token: 'test' });
   const facade: IPermitClient = permit;
   // @ts-expect-error The exported client interface also preserves the config binding.

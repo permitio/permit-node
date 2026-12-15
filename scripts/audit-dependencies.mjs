@@ -11,8 +11,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
+import { pathToFileURL } from 'node:url';
 
 export const TRIVY_VERSION = '0.74.0';
 const SKILL = 'skills/permit-node-3-migration';
@@ -97,7 +97,7 @@ export function parseTrivy(result, roots, expectedPackages) {
   requireValid(data.SchemaVersion === 2 && Array.isArray(data.Results), 'Trivy omitted results.');
   const reports = data.Results.filter((entry) => entry.Type === 'pnpm');
   requireValid(reports.length === 1, 'Trivy must scan exactly one pnpm lockfile.');
-  const report = reports[0];
+  const [report] = reports;
   requireValid(
     Array.isArray(report.Packages) && report.Packages.length > 0,
     'Trivy scanned no packages.',
@@ -131,7 +131,7 @@ export function parseTrivy(result, roots, expectedPackages) {
     }
     requireValid(pending.length > 0, 'Runtime dependencies are empty.');
   } else pending.push(...inventory.keys());
-  while (pending.length) {
+  while (pending.length > 0) {
     const id = pending.pop();
     if (reachable.has(id)) continue;
     reachable.add(id);
@@ -148,9 +148,9 @@ export function parseTrivy(result, roots, expectedPackages) {
         return `${pkg.Name}@${pkg.Version}`;
       }),
     ),
-  ].sort();
+  ].toSorted();
   requireValid(
-    isDeepStrictEqual(observed, [...expectedPackages].sort()),
+    isDeepStrictEqual(observed, [...expectedPackages].toSorted()),
     'Trivy graph differs from the independent pnpm lock inventory.',
   );
   requireValid(
@@ -200,7 +200,8 @@ export function summarize(lanes) {
         ),
     );
   const fail = lanes.some((lane) => lane.scans.some((scan) => scan.findings.some(blocked)));
-  return invalid ? 'INVALID' : fail ? 'FAIL' : 'PASS';
+  if (invalid) return 'INVALID';
+  return fail ? 'FAIL' : 'PASS';
 }
 
 function command(binary, args, cwd) {
@@ -232,7 +233,7 @@ function exactDependencies(manifest) {
   requireValid(Object.keys(dependencies).length > 0, 'Published runtime dependencies are empty.');
   for (const [name, version] of Object.entries(dependencies)) {
     requireValid(
-      typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version),
+      typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u.test(version),
       `${name} needs an exact runtime pin; add supported-range lanes before widening it.`,
     );
   }
@@ -261,9 +262,9 @@ export function parseInventory(result) {
           object(pkg) && nonempty(pkg.version),
           'Lock inventory package has no version.',
         );
-        if (!/^(?:link:|file:|workspace:)/.test(pkg.version)) {
+        if (!/^(?:link:|file:|workspace:)/u.test(pkg.version)) {
           requireValid(
-            /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(pkg.version),
+            /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u.test(pkg.version),
             `Unsupported lock inventory version ${name}@${pkg.version}.`,
           );
           packages.add(`${pkg.from ?? name}@${pkg.version}`);
@@ -272,9 +273,9 @@ export function parseInventory(result) {
       }
     }
   }
-  projects.forEach(visit);
+  for (const project of projects) visit(project);
   requireValid(packages.size > 0, 'pnpm lock inventory scanned no registry packages.');
-  return [...packages].sort();
+  return [...packages].toSorted();
 }
 
 const npmPackageName = /^(?:@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/iu;
@@ -302,7 +303,9 @@ export function registryPackuments(registry) {
         signal: AbortSignal.timeout(60_000),
       });
     } catch (error) {
-      throw new Error(`Registry metadata for ${name} failed: ${error.cause?.message ?? error}`);
+      throw new Error(`Registry metadata for ${name} failed: ${error.cause?.message ?? error}`, {
+        cause: error,
+      });
     }
     requireValid(response.ok, `Registry metadata for ${name} returned HTTP ${response.status}.`);
     const data = await response.json();
@@ -382,7 +385,7 @@ export async function resolveLowestTree(roots, packument, semver) {
       level.push([edge.name, edge.version]);
     }
   }
-  return { roots, packages: [...packages].sort(), overrides, edges, metadata };
+  return { roots, packages: [...packages].toSorted(), overrides, edges, metadata };
 }
 
 function patchedBy(version, fixedVersions, semver) {
@@ -397,10 +400,14 @@ function patchedBy(version, fixedVersions, semver) {
     );
 }
 
+/**
+ * The first newer compatible release of an SDK pin that drops the vulnerable dependency or
+ * requires a patched version of it, or undefined when there is none.
+ */
 function raisedFloor(edge, finding, tree, semver) {
   const at = edge.parent.lastIndexOf('@');
   const [name, version] = [edge.parent.slice(0, at), edge.parent.slice(at + 1)];
-  if (tree.roots[name] !== version) return undefined;
+  if (tree.roots[name] !== version) return;
   const published = Object.keys(tree.metadata.get(edge.name).versions);
   const releases = tree.metadata.get(name).versions;
   const newer = Object.keys(releases)
@@ -410,16 +417,16 @@ function raisedFloor(edge, finding, tree, semver) {
         semver.gt(candidate, version) &&
         semver.satisfies(candidate, `^${version}`),
     )
-    .sort(semver.compare);
+    .toSorted(semver.compare);
   for (const candidate of newer) {
     const range = declaredDependencies(releases[candidate], `${name}@${candidate}`)[edge.name];
     if (range === undefined) return `${name}@${candidate}`;
     const lowest =
       semver.validRange(range) === null ? null : semver.minSatisfying(published, range);
-    if (lowest !== null && patchedBy(lowest, finding.fixedVersions, semver))
+    if (lowest !== null && patchedBy(lowest, finding.fixedVersions, semver)) {
       return `${name}@${candidate}`;
+    }
   }
-  return undefined;
 }
 
 /**
@@ -438,10 +445,11 @@ export function classifyLowestFindings(findings, tree, semver) {
     if (edges.length === 0) continue;
     const raise = edges.map((edge) => raisedFloor(edge, finding, tree, semver)).find(Boolean);
     if (raise) finding.raiseFloor = raise;
-    else
+    else {
       finding.consumerRisk = edges.map(
         (edge) => `${edge.parent} allows ${edge.name}@${edge.range}`,
       );
+    }
   }
 }
 
@@ -528,7 +536,7 @@ function scanLane({ name, cwd, roots, prod, filter, out, scratch, classify }) {
       lane.errors.push(`${scanner}: ${error.message}`);
     }
   }
-  if (lane.errors.length) lane.status = 'INVALID';
+  if (lane.errors.length > 0) lane.status = 'INVALID';
   return lane;
 }
 
@@ -549,6 +557,13 @@ function scanSkill({ read, out, scratch }) {
   }
 }
 
+function floorNote(finding) {
+  if (finding.consumerRisk) {
+    return `; UNRESOLVED CONSUMER RISK: ${finding.consumerRisk.join(', ')}`;
+  }
+  return finding.raiseFloor ? `; raise the floor with ${finding.raiseFloor}` : '';
+}
+
 function markdown(report) {
   const lines = [
     `# Dependency security: ${report.status}`,
@@ -564,8 +579,9 @@ function markdown(report) {
     'floor; otherwise it is UNRESOLVED CONSUMER RISK that an existing application lock may keep.',
     '',
   ];
-  if (report.consumerRisk > 0)
+  if (report.consumerRisk > 0) {
     lines.push(`Unresolved consumer risk: ${report.consumerRisk} findings in the lowest tree.`, '');
+  }
   if (report.artifact) lines.push(`Artifact SHA256: ${report.artifact.sha256}`, '');
   for (const lane of report.lanes) {
     lines.push(`## ${lane.name}: ${lane.status}`, '');
@@ -574,28 +590,108 @@ function markdown(report) {
       lines.push(
         `- ${scan.scanner}: ${scan.packageCount} packages, ${scan.findings.length} findings.`,
       );
-      if (scan.severityCounts)
-        lines.push(
-          `  - Registry totals (including meta-vulnerabilities): ` +
-            JSON.stringify(scan.severityCounts),
-        );
+      if (scan.severityCounts) {
+        const totals = JSON.stringify(scan.severityCounts);
+        lines.push(`  - Registry totals (including meta-vulnerabilities): ${totals}`);
+      }
       for (const finding of scan.findings) {
-        const floor = finding.consumerRisk
-          ? `; UNRESOLVED CONSUMER RISK: ${finding.consumerRisk.join(', ')}`
-          : finding.raiseFloor
-            ? `; raise the floor with ${finding.raiseFloor}`
-            : '';
+        const versions = finding.versions.join(', ');
         lines.push(
-          `  - ${finding.severity.toUpperCase()} ${finding.package}@` +
-            `${finding.versions.join(', ')}: ` +
-            `${finding.id}; fix: ${finding.fixedVersions || 'not available'}; ${finding.url}` +
-            floor,
+          `  - ${finding.severity.toUpperCase()} ${finding.package}@${versions}: ` +
+            `${finding.id}; fix: ${finding.fixedVersions || 'not available'}; ` +
+            `${finding.url}${floorNote(finding)}`,
         );
       }
     }
     lines.push('');
   }
   return lines.join('\n');
+}
+
+/**
+ * Scans a fresh consumer of the packed SDK. `lowest` forces the lowest version that every
+ * transitive range allows; otherwise the consumer gets the newest versions.
+ */
+async function scanConsumer({
+  name,
+  lowest,
+  packed,
+  packedRoots,
+  packageManager,
+  artifact,
+  out,
+  scratch,
+}) {
+  const cwd = join(scratch, `${name}-consumer`);
+  mkdirSync(cwd);
+  writeFileSync(
+    join(cwd, 'package.json'),
+    JSON.stringify({
+      private: true,
+      name: `permit-security-${name}`,
+      version: '1.0.0',
+      packageManager,
+      dependencies: { [packed.name]: `file:${artifact}` },
+    }),
+  );
+  let lane;
+  try {
+    let settings =
+      'packages: []\nignoreScripts: true\nminimumReleaseAge: 1440\n' +
+      'autoInstallPeers: false\nresolutionMode: highest\n';
+    let tree;
+    let classify;
+    if (lowest) {
+      // Loaded here so --locked-only still runs before dependencies are installed.
+      const { default: semver } = await import('semver');
+      const registry = checked('pnpm', ['config', 'get', 'registry'], cwd).trim();
+      tree = await resolveLowestTree(packedRoots, registryPackuments(registry), semver);
+      classify = (findings) => classifyLowestFindings(findings, tree, semver);
+      writeFileSync(
+        join(out, `${name}-tree.json`),
+        JSON.stringify({ overrides: tree.overrides, edges: tree.edges }, null, 2),
+      );
+      const forced = Object.entries(tree.overrides);
+      if (forced.length > 0) {
+        settings += 'overrides:\n';
+        for (const [selector, version] of forced) {
+          settings += `  ${JSON.stringify(selector)}: ${JSON.stringify(version)}\n`;
+        }
+      }
+    }
+    writeFileSync(join(cwd, 'pnpm-workspace.yaml'), settings);
+    // Resolve a lockfile without installing packages or running lifecycle scripts.
+    checked(
+      'pnpm',
+      ['install', '--lockfile-only', '--ignore-scripts', '--prod', '--no-frozen-lockfile'],
+      cwd,
+    );
+    copyFileSync(join(cwd, 'pnpm-lock.yaml'), join(out, `${name}-pnpm-lock.yaml`));
+    lane = scanLane({
+      name,
+      cwd,
+      roots: { [packed.name]: packed.version },
+      prod: true,
+      out,
+      scratch,
+      classify,
+    });
+    const sdk = `${packed.name}@${packed.version}`;
+    const resolved = lane.expectedPackages.filter((id) => id !== sdk);
+    if (tree && !isDeepStrictEqual(resolved, tree.packages)) {
+      lane.status = 'INVALID';
+      lane.errors.push('The minimum consumer lock differs from the computed lowest tree.');
+    }
+    if (lane.status === 'PASS') {
+      checked('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts', '--prod'], cwd);
+    }
+    return lane;
+  } catch (error) {
+    if (!lane) return { name, status: 'INVALID', scans: [], errors: [error.message] };
+    lane.status = 'INVALID';
+    lane.errors.push(error.message);
+    return lane;
+  }
 }
 
 /**
@@ -653,7 +749,7 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
       artifact = resolve(artifact);
       const bytes = readFileSync(artifact);
       report.artifact = {
-        name: artifact.split(/[\\/]/).pop(),
+        name: artifact.split(/[\\/]/u).pop(),
         sha256: createHash('sha256').update(bytes).digest('hex'),
       };
       const packed = JSON.parse(checked('tar', ['-xOf', artifact, 'package/package.json'], root));
@@ -675,74 +771,17 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
         ['minimum-runtime', true],
         ['newest-runtime', false],
       ]) {
-        const cwd = join(scratch, `${name}-consumer`);
-        mkdirSync(cwd);
-        writeFileSync(
-          join(cwd, 'package.json'),
-          JSON.stringify({
-            private: true,
-            name: `permit-security-${name}`,
-            version: '1.0.0',
-            packageManager: manifest.packageManager,
-            dependencies: { [packed.name]: `file:${artifact}` },
-          }),
-        );
-        try {
-          let settings =
-            'packages: []\nignoreScripts: true\nminimumReleaseAge: 1440\n' +
-            'autoInstallPeers: false\nresolutionMode: highest\n';
-          let tree;
-          let classify;
-          if (lowest) {
-            // Loaded here so --locked-only still runs before dependencies are installed.
-            const { default: semver } = await import('semver');
-            const registry = checked('pnpm', ['config', 'get', 'registry'], cwd).trim();
-            tree = await resolveLowestTree(packedRoots, registryPackuments(registry), semver);
-            classify = (findings) => classifyLowestFindings(findings, tree, semver);
-            writeFileSync(
-              join(out, `${name}-tree.json`),
-              JSON.stringify({ overrides: tree.overrides, edges: tree.edges }, null, 2),
-            );
-            const forced = Object.entries(tree.overrides);
-            if (forced.length > 0) {
-              settings += 'overrides:\n';
-              for (const [selector, version] of forced)
-                settings += `  ${JSON.stringify(selector)}: ${JSON.stringify(version)}\n`;
-            }
-          }
-          writeFileSync(join(cwd, 'pnpm-workspace.yaml'), settings);
-          // Resolve a lockfile without installing packages or running lifecycle scripts.
-          checked(
-            'pnpm',
-            ['install', '--lockfile-only', '--ignore-scripts', '--prod', '--no-frozen-lockfile'],
-            cwd,
-          );
-          copyFileSync(join(cwd, 'pnpm-lock.yaml'), join(out, `${name}-pnpm-lock.yaml`));
-          const lane = scanLane({
-            name,
-            cwd,
-            roots: { [packed.name]: packed.version },
-            prod: true,
-            out,
-            scratch,
-            classify,
-          });
-          report.lanes.push(lane);
-          const sdk = `${packed.name}@${packed.version}`;
-          const resolved = lane.expectedPackages.filter((id) => id !== sdk);
-          if (tree && !isDeepStrictEqual(resolved, tree.packages)) {
-            lane.status = 'INVALID';
-            lane.errors.push('The minimum consumer lock differs from the computed lowest tree.');
-          }
-          if (lane.status === 'PASS')
-            checked('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts', '--prod'], cwd);
-        } catch (error) {
-          const lane = report.lanes.find((entry) => entry.name === name);
-          if (lane) {
-            lane.status = 'INVALID';
-            lane.errors.push(error.message);
-          } else report.lanes.push({ name, status: 'INVALID', scans: [], errors: [error.message] });
-        }
+        const lane = await scanConsumer({
+          name,
+          lowest,
+          packed,
+          packedRoots,
+          packageManager: manifest.packageManager,
+          artifact,
+          out,
+          scratch,
+        });
+        report.lanes.push(lane);
       }
     }
     requireValid(report.lanes.length === (lockedOnly ? 3 : 5), 'Not every required lane ran.');
@@ -753,11 +792,12 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
   } catch (error) {
     report.lanes.push({ name: 'setup', status: 'INVALID', scans: [], errors: [error.message] });
   }
-  writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  writeFileSync(join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   const summary = markdown(report);
   writeFileSync(join(out, 'report.md'), summary);
-  if (process.env['GITHUB_STEP_SUMMARY'])
+  if (process.env['GITHUB_STEP_SUMMARY']) {
     appendFileSync(process.env['GITHUB_STEP_SUMMARY'], summary);
+  }
   console.log(summary);
   rmSync(scratch, { recursive: true, force: true });
   return report;
@@ -796,14 +836,16 @@ export function gateExitCode({ dirs }) {
     try {
       report = JSON.parse(readFileSync(reportPath, 'utf8'));
     } catch (error) {
-      throw new Error(`Cannot read the scan report ${reportPath}: ${error.message}`);
+      throw new Error(`Cannot read the scan report ${reportPath}: ${error.message}`, {
+        cause: error,
+      });
     }
     code = Math.max(code, exitCodeFor({ status: report.status }));
   }
   return code;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const { values, positionals } = parseArgs({
       allowPositionals: true,

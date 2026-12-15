@@ -1,4 +1,4 @@
-import { createServer, Socket } from 'node:net';
+import { createServer, type Socket } from 'node:net';
 
 import {
   assertLogs,
@@ -45,7 +45,10 @@ async function startResettingPdp(): Promise<FailingPdp> {
   return { url: `http://127.0.0.1:${address.port}`, received: () => connections };
 }
 
-async function startFailingPdp(scenario: 401 | 500 | 'reset'): Promise<FailingPdp> {
+/** The status the PDP answers with, or a connection it closes without an answer. */
+type FailureScenario = 401 | 500 | 'reset';
+
+async function startFailingPdp(scenario: FailureScenario): Promise<FailingPdp> {
   if (scenario === 'reset') {
     return startResettingPdp();
   }
@@ -76,8 +79,9 @@ describe('SDK logging over HTTP (unit)', () => {
   });
 
   const modes: LogMode[] = ['json', 'env', 'pretty'];
-  for (const mode of modes) {
-    it(`PER-16493: ${mode} HTTP debug output keeps authorization out of logs`, async () => {
+  it.each(modes)(
+    'PER-16493: %s HTTP debug output keeps authorization out of logs',
+    async (mode) => {
       const pdp = await startPdp({ status: 200, body: { allow: true } });
       const output = await captureLogs(child, mode, pdp.url);
       assertLogs(output, mode);
@@ -95,8 +99,8 @@ describe('SDK logging over HTTP (unit)', () => {
           context: {},
         },
       });
-    });
-  }
+    },
+  );
 
   const operations: PdpOperation[] = [
     'check',
@@ -104,24 +108,32 @@ describe('SDK logging over HTTP (unit)', () => {
     'getUserPermissions',
     'checkAllTenants',
   ];
+
+  async function expectFailureLogged(
+    mode: 'json' | 'pretty',
+    operation: PdpOperation,
+    scenario: FailureScenario,
+    throwOnError: boolean,
+  ): Promise<void> {
+    const pdp = await startFailingPdp(scenario);
+    const output = await captureLogs(child, mode, pdp.url, {
+      operation,
+      throwOnError,
+      failure: scenario === 'reset' ? 'transport' : 'status',
+    });
+    assertLogs(output, mode, throwOnError);
+    expect(pdp.received()).toBe(1);
+    if (mode === 'json' && throwOnError) {
+      assertOneErrorRecord(output.stdout, operation);
+    }
+  }
+
   for (const mode of ['json', 'pretty'] as const) {
     for (const operation of operations) {
       for (const scenario of [401, 500, 'reset'] as const) {
         for (const throwOnError of [true, false]) {
           const title = `PER-16493: ${mode} ${operation} ${scenario} throw=${throwOnError}`;
-          it(title, async () => {
-            const pdp = await startFailingPdp(scenario);
-            const output = await captureLogs(child, mode, pdp.url, {
-              operation,
-              throwOnError,
-              failure: scenario === 'reset' ? 'transport' : 'status',
-            });
-            assertLogs(output, mode, throwOnError);
-            expect(pdp.received()).toBe(1);
-            if (mode === 'json' && throwOnError) {
-              assertOneErrorRecord(output.stdout, operation);
-            }
-          });
+          it(title, () => expectFailureLogged(mode, operation, scenario, throwOnError));
         }
       }
     }

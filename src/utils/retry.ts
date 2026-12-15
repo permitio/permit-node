@@ -1,4 +1,4 @@
-import { AxiosError, isCancel } from 'axios';
+import { type AxiosError, isCancel } from 'axios';
 
 /**
  * HTTP status codes that should trigger a retry.
@@ -214,8 +214,8 @@ export function evaluateRetryCondition(
   let decision: unknown;
   try {
     decision = config.retryCondition(received);
-  } catch (error_) {
-    throw error_ === received ? error : error_;
+  } catch (caught) {
+    throw caught === received ? error : caught;
   }
   if (typeof decision !== 'boolean') {
     // An async condition gives a Promise, or another library's thenable. Nothing awaits it, so a
@@ -267,7 +267,7 @@ export const DEFAULT_RETRY_CONFIG: IResolvedRetryConfig = Object.freeze({
   maxRetries: 3,
   retryDelay: 1000,
   backoffMultiplier: 2,
-  maxDelay: 30000,
+  maxDelay: 30_000,
   retryCondition: defaultRetryCondition,
   respectRetryAfter: true,
   // Cast keeps the public IResolvedRetryConfig.retryMethods type as string[];
@@ -288,13 +288,13 @@ export function parseRetryAfter(value: unknown): number | null {
   // Try parsing as delta-seconds. Per the Retry-After spec this must be
   // digits only, so reject values like "5abc" that parseInt would accept.
   const trimmed = value.trim();
-  if (/^\d+$/.test(trimmed)) {
+  if (/^\d+$/u.test(trimmed)) {
     const milliseconds = Number(trimmed) * 1000;
     return Number.isFinite(milliseconds) ? milliseconds : null;
   }
 
   // Try parsing as HTTP-date (e.g., "Wed, 21 Oct 2015 07:28:00 GMT")
-  if (!/^[A-Za-z]{3,9},?\s/.test(trimmed)) return null;
+  if (!/^[A-Za-z]{3,9},?\s/u.test(trimmed)) return null;
   const date = Date.parse(trimmed);
   if (!isNaN(date)) {
     return Math.max(0, date - Date.now());
@@ -331,10 +331,7 @@ export function calculateRetryDelay(
   const exponentialDelay =
     config.retryDelay === 0
       ? 0
-      : Math.min(
-          config.retryDelay * Math.pow(config.backoffMultiplier, attemptNumber),
-          config.maxDelay,
-        );
+      : Math.min(config.retryDelay * config.backoffMultiplier ** attemptNumber, config.maxDelay);
 
   // Add jitter (0-10% of the delay) to prevent thundering herd
   const jitter = Math.random() * 0.1 * exponentialDelay;
@@ -347,10 +344,12 @@ export function calculateRetryDelay(
  * Resolve user-provided retry config with defaults
  *
  * @param userConfig - User-provided retry configuration or false to disable
+ * @param option - The client option that holds it, which a validation error names
  * @returns Resolved configuration with all defaults applied
  */
 export function resolveRetryConfig(
   userConfig: IRetryConfig | false | undefined,
+  option: 'retry' | 'pdpRetry' = 'retry',
 ): IResolvedRetryConfig {
   // No retry config (undefined) or explicit `false` => retries are off.
   // Return a fresh object with a cloned retryMethods array so callers can
@@ -363,7 +362,7 @@ export function resolveRetryConfig(
     };
   }
 
-  validateRetryConfig(userConfig);
+  validateRetryConfig(userConfig, option);
   // Providing a retry config object opts you in, unless `enabled: false` is set.
   const retryMethods = userConfig.retryMethods ?? DEFAULT_RETRY_CONFIG.retryMethods;
   return {
@@ -376,7 +375,7 @@ export function resolveRetryConfig(
     respectRetryAfter: userConfig.respectRetryAfter ?? DEFAULT_RETRY_CONFIG.respectRetryAfter,
     // Normalize to uppercase so lowercase user methods match the owned transport,
     // which uppercases the request method.
-    retryMethods: retryMethods.map((m) => m.toUpperCase()),
+    retryMethods: retryMethods.map((method) => method.toUpperCase()),
   };
 }
 
@@ -393,20 +392,20 @@ const httpMethods = new Set([
   'CONNECT',
 ]);
 
-function validateRetryConfig(config: IRetryConfig): void {
+function validateRetryConfig(config: IRetryConfig, option: string): void {
   if (config === null || typeof config !== 'object' || Array.isArray(config)) {
-    throw new TypeError('Invalid retry configuration: use an options object or false.');
+    throw new TypeError(`Invalid ${option} configuration: use an options object or false.`);
   }
   for (const key of ['enabled', 'respectRetryAfter'] as const) {
     if (config[key] !== undefined && typeof config[key] !== 'boolean') {
-      throw new TypeError(`Invalid retry.${key}: expected a boolean.`);
+      throw new TypeError(`Invalid ${option}.${key}: expected a boolean.`);
     }
   }
   if (
     config.maxRetries !== undefined &&
     (!Number.isSafeInteger(config.maxRetries) || config.maxRetries < 0)
   ) {
-    throw new TypeError('Invalid retry.maxRetries: expected a nonnegative safe integer.');
+    throw new TypeError(`Invalid ${option}.maxRetries: expected a nonnegative safe integer.`);
   }
   for (const key of ['retryDelay', 'maxDelay'] as const) {
     const value = config[key];
@@ -415,7 +414,7 @@ function validateRetryConfig(config: IRetryConfig): void {
       (!Number.isFinite(value) || value < 0 || value > maximumTimerDelay)
     ) {
       throw new TypeError(
-        `Invalid retry.${key}: expected milliseconds between 0 and ${maximumTimerDelay}.`,
+        `Invalid ${option}.${key}: expected milliseconds between 0 and ${maximumTimerDelay}.`,
       );
     }
   }
@@ -423,18 +422,22 @@ function validateRetryConfig(config: IRetryConfig): void {
     config.backoffMultiplier !== undefined &&
     (!Number.isFinite(config.backoffMultiplier) || config.backoffMultiplier < 1)
   ) {
-    throw new TypeError('Invalid retry.backoffMultiplier: expected a finite number of at least 1.');
+    throw new TypeError(
+      `Invalid ${option}.backoffMultiplier: expected a finite number of at least 1.`,
+    );
   }
   if (config.retryCondition !== undefined && typeof config.retryCondition !== 'function') {
-    throw new TypeError('Invalid retry.retryCondition: expected a function returning a boolean.');
+    throw new TypeError(
+      `Invalid ${option}.retryCondition: expected a function returning a boolean.`,
+    );
   }
   if (
     config.retryMethods !== undefined &&
     (!Array.isArray(config.retryMethods) ||
-      Array.from(config.retryMethods).some(
+      [...config.retryMethods].some(
         (method) => typeof method !== 'string' || !httpMethods.has(method.toUpperCase()),
       ))
   ) {
-    throw new TypeError('Invalid retry.retryMethods: expected an array of HTTP method names.');
+    throw new TypeError(`Invalid ${option}.retryMethods: expected an array of HTTP method names.`);
   }
 }

@@ -34,7 +34,8 @@ export interface CheckUrlConfig extends CheckConfig {
  * Stores global context merged into each authorization query.
  */
 export class ContextStore {
-  private baseContext: Context = {}; // cross-query context (global context)
+  /** Global context, added to every query. */
+  private baseContext: Context = {};
 
   /**
    * add context to the base context

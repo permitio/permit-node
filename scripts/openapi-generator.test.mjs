@@ -52,11 +52,11 @@ test('verifies a downloaded artifact before caching it, then reuses it offline',
 });
 
 for (const [name, response, pattern] of [
-  ['HTTP failure', { ok: false, status: 404 }, /HTTP 404/],
+  ['HTTP failure', { ok: false, status: 404 }, /HTTP 404/u],
   [
     'wrong archive',
     { ok: true, arrayBuffer: async () => Buffer.from('wrong bytes') },
-    /hash differs/,
+    /hash differs/u,
   ],
 ]) {
   test(`rejects ${name} without installing an unverified archive`, async () => {
@@ -87,7 +87,7 @@ test('a missing Java executable preserves the spawn failure as its cause', async
   await expect(
     generateOpenApi({ root, input: join(root, 'input.json'), output: join(root, 'output') }),
   ).rejects.toMatchObject({
-    message: expect.stringMatching(/Cannot execute Java.*ENOENT.*install Java 17/),
+    message: expect.stringMatching(/Cannot execute Java.*ENOENT.*install Java 17/u),
     cause: expect.objectContaining({ code: 'ENOENT' }),
   });
 });
@@ -119,7 +119,7 @@ fs.writeSync(1, Buffer.alloc(12 * 1024 * 1024, 'x'));
   expect(readFileSync(join(root, 'java-executed'), 'utf8')).toBe('yes');
   expect(failure).toBeInstanceOf(Error);
   expect(failure).toMatchObject({ cause: expect.objectContaining({ code: 'ENOBUFS' }) });
-  expect(failure.message).toMatch(/generator 7\.25\.0 exceeded its 10 MiB output limit/);
+  expect(failure.message).toMatch(/generator 7\.25\.0 exceeded its 10 MiB output limit/u);
   expect(failure.message).toContain('stdout before overflow');
   expect(failure.message).toContain('stderr before overflow');
   expect(failure.message).toContain('[output truncated]');
@@ -139,7 +139,7 @@ test('a Java permission failure preserves its cause and names executable permiss
   await expect(
     generateOpenApi({ root, input: join(root, 'input.json'), output: join(root, 'output') }),
   ).rejects.toMatchObject({
-    message: expect.stringMatching(/Cannot execute Java.*EACCES.*check executable permissions/),
+    message: expect.stringMatching(/Cannot execute Java.*EACCES.*check executable permissions/u),
     cause: expect.objectContaining({ code: 'EACCES' }),
   });
 });
@@ -152,7 +152,7 @@ test('rejects changed pin provenance before download', async () => {
     join(root, 'openapitools.json'),
     JSON.stringify({ 'generator-cli': { version: '8.0.0' } }),
   );
-  await expect(verifyGeneratorArtifact(root)).rejects.toThrow(/pin and reviewed artifact/);
+  await expect(verifyGeneratorArtifact(root)).rejects.toThrow(/pin and reviewed artifact/u);
   expect(download).not.toHaveBeenCalled();
 });
 
@@ -198,7 +198,7 @@ function commentFixture() {
   for (const [model, property, filename] of wrappedProperties) {
     schemas[model] = { properties: { [property]: { description: 'First line.\nSecond line.' } } };
     writeFileSync(
-      join(models, filename + '.ts'),
+      join(models, `${filename}.ts`),
       `/**\n     * First line. Second line.\n     */\n    '${property}'?: string;`,
     );
   }
@@ -211,7 +211,7 @@ test('restores only checked property-comment lines without changing surrounding 
   const { root, models, input } = commentFixture();
   repairPropertyDescriptions(root, 'types', input);
   for (const [, property, filename] of wrappedProperties) {
-    expect(readFileSync(join(models, filename + '.ts'), 'utf8')).toBe(
+    expect(readFileSync(join(models, `${filename}.ts`), 'utf8')).toBe(
       `/**\n     * First line.\n     * Second line.\n     */\n    '${property}'?: string;`,
     );
   }
@@ -222,7 +222,7 @@ test.each(wrappedProperties)(
   (model, property, filename) => {
     for (const mode of ['missing', 'changed', 'duplicate']) {
       const { root, models, input } = commentFixture();
-      const path = join(models, filename + '.ts');
+      const path = join(models, `${filename}.ts`);
       const text = readFileSync(path, 'utf8');
       const changed = mode === 'duplicate' ? text + text : text.replace('First line.', 'Changed.');
       writeFileSync(path, changed);
@@ -232,7 +232,7 @@ test.each(wrappedProperties)(
         writeFileSync(input, JSON.stringify(spec));
       }
       expect(() => repairPropertyDescriptions(root, 'types', input)).toThrow(
-        /comment.*changed; review/i,
+        /comment.*changed; review/iu,
       );
     }
   },

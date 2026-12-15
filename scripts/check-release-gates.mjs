@@ -35,13 +35,15 @@ export function checkGateResults(results, stage, pullRequest = false) {
     Array.isArray(results) ||
     Object.keys(results).length !== expected.length ||
     expected.some((name) => !Object.hasOwn(results, name))
-  )
+  ) {
     throw new Error(`Missing or unexpected required jobs for ${stage}.`);
+  }
   const failed = expected.filter(
     (name) => results[name]?.result !== expectedResult(name, stage, pullRequest),
   );
-  if (failed.length)
+  if (failed.length > 0) {
     throw new Error(`Required ${stage} checks did not succeed: ${failed.join(', ')}.`);
+  }
 }
 
 function parseFlag(name) {

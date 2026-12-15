@@ -5,7 +5,7 @@ import { requireCommitCi, requireMainHead } from '#scripts/check-commit-ci.mjs';
 
 const repository = 'permitio/permit-node';
 const sha = 'c'.repeat(40);
-const githubActionsAppId = 15368;
+const githubActionsAppId = 15_368;
 const run = (name, status = 'completed', conclusion = 'success', appId = githubActionsAppId) => ({
   name,
   status,
@@ -18,7 +18,7 @@ function stubApi(pages, status = 200) {
   const fetchImpl = async (url) => {
     requests.push(url);
     const page = Number(new URL(url).searchParams.get('page'));
-    return new Response(JSON.stringify({ check_runs: pages[page - 1] ?? [] }), { status });
+    return Response.json({ check_runs: pages[page - 1] ?? [] }, { status });
   };
   return { fetchImpl, requests };
 }
@@ -77,14 +77,14 @@ test('a stale failed CI run cannot be outvoted by a later success', async () => 
 });
 
 test('CI found on a later page of check runs passes', async () => {
-  const filler = Array.from({ length: 100 }, (_, index) => run('job-' + index));
+  const filler = Array.from({ length: 100 }, (_, index) => run(`job-${index}`));
   const { fetchImpl, requests } = stubApi([filler, [run('CI')]]);
   await expect(callWith(fetchImpl)).resolves.toBeUndefined();
   expect(requests).toHaveLength(2);
 });
 
 test('a commit with more check runs than the page limit fails closed', async () => {
-  const full = Array.from({ length: 100 }, (_, index) => run('job-' + index));
+  const full = Array.from({ length: 100 }, (_, index) => run(`job-${index}`));
   const { fetchImpl, requests } = stubApi(Array.from({ length: 20 }, () => full));
   await expect(callWith(fetchImpl)).rejects.toThrow('more check runs than the 20-page limit');
   expect(requests).toHaveLength(20);
@@ -107,7 +107,7 @@ function stubMainRef(object, status = 200) {
   const requests = [];
   const fetchImpl = async (url) => {
     requests.push(url);
-    return new Response(JSON.stringify({ object }), { status });
+    return Response.json({ object }, { status });
   };
   return { fetchImpl, requests };
 }
@@ -148,9 +148,7 @@ test('refuses an unreadable repository, SHA or token for the main head check', a
 const script = fileURLToPath(new URL('check-commit-ci.mjs', import.meta.url));
 const mainRef = `https://api.github.com/repos/${repository}/git/ref/heads/main`;
 // The CLI's fetch stub: CI passed, main is at STUB_MAIN_SHA, and it prints each URL on exit.
-const fetchStub =
-  'data:text/javascript,' +
-  encodeURIComponent(`
+const fetchStub = `data:text/javascript,${encodeURIComponent(`
 const requests = [];
 globalThis.fetch = async (url) => {
   requests.push(url);
@@ -161,7 +159,7 @@ globalThis.fetch = async (url) => {
   return new Response(JSON.stringify(body), { status: 200 });
 };
 process.on('exit', () => console.log('requests=' + JSON.stringify(requests)));
-`);
+`)}`;
 
 function runCli(args, mainSha = sha) {
   return spawnSync(process.execPath, ['--import', fetchStub, script, ...args], {

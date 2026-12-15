@@ -146,10 +146,11 @@ describe('packed customer migration tooling', () => {
     const manifest = JSON.parse(await readFile(join(skill, 'package.json'), 'utf8'));
     expect(manifest.dependencies).toEqual({ semver: '7.8.6', typescript: '6.0.3' });
     const require = createRequire(pathToFileURL(join(skill, 'package.json')));
+    const skillModules = join(await realpath(skill), 'node_modules');
     const compiler = require.resolve('typescript');
-    expect(compiler.startsWith(join(await realpath(skill), 'node_modules'))).toBe(true);
+    expect(compiler.startsWith(skillModules)).toBe(true);
     const semver = require.resolve('semver');
-    expect(semver.startsWith(join(await realpath(skill), 'node_modules'))).toBe(true);
+    expect(semver.startsWith(skillModules)).toBe(true);
     expect(require('typescript').version).toBe('6.0.3');
     expect(require('semver/package.json').version).toBe('7.8.6');
     const lock = await readFile(join(skill, 'pnpm-lock.yaml'), 'utf8');
@@ -274,7 +275,7 @@ describe('packed customer migration tooling', () => {
 
   it('ships a skill workspace that only installs releases at least 7 days old', async () => {
     const workspace = parse(await readFile(join(skill, 'pnpm-workspace.yaml'), 'utf8'));
-    expect(workspace.minimumReleaseAge).toBe(10080);
+    expect(workspace.minimumReleaseAge).toBe(10_080);
   });
 
   it('fails clearly when the copied compiler prerequisite is absent', async () => {
@@ -362,7 +363,7 @@ describe('packed customer migration tooling', () => {
           body: text ? JSON.parse(text) : undefined,
         });
         let reply;
-        const method = request.method;
+        const { method } = request;
         if (method === 'GET' && path.pathname === '/v2/api-key/scope') {
           reply = { organization_id: 'org', project_id: 'project', environment_id: 'env' };
         } else if (method === 'GET' && path.pathname === '/v2/facts/project/env/users') {
@@ -453,7 +454,9 @@ describe('packed customer migration tooling', () => {
         });
       } finally {
         server.closeAllConnections();
-        await new Promise((done) => server.close(done));
+        await new Promise((done) => {
+          server.close(done);
+        });
       }
     },
   );

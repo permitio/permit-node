@@ -1,5 +1,5 @@
 import { createServer, type IncomingHttpHeaders } from 'node:http';
-import { Socket } from 'node:net';
+import type { Socket } from 'node:net';
 import { SDK_VERSION } from '#src/version';
 
 export const TEST_TOKEN = 'permit-test-token-do-not-log';

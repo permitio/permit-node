@@ -1,9 +1,9 @@
 import { PermitApiError } from '#src/api/base';
-import {
-  type RelationshipTupleCreate,
-  type RelationshipTupleDelete,
+import type {
+  RelationshipTupleCreate,
+  RelationshipTupleDelete,
 } from '#src/api/relationship-tuples';
-import { Permit } from '#src/index';
+import type { Permit } from '#src/index';
 import { createMockPermit, MOCK_PDP_ORIGIN, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // Facts modules dispatch on the REST transport; the env-scoped default context
@@ -96,8 +96,9 @@ describe('RelationshipTuplesApi (unit)', () => {
     it('DELETEs with the tuple as the request body', async () => {
       rest.resolveWith({});
 
-      await permit.api.relationshipTuples.delete(tuple);
+      const result = await permit.api.relationshipTuples.delete(tuple);
 
+      expect(result).toBeUndefined();
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(COLLECTION);
       expect(rest.last?.data).toEqual(tuple);
@@ -167,7 +168,7 @@ describe('RelationshipTuplesApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.relationshipTuples.list({}).catch((err) => err);
+      const error = await permit.api.relationshipTuples.list({}).catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -178,7 +179,7 @@ describe('RelationshipTuplesApi (unit)', () => {
 
       const error = await permit.api.relationshipTuples
         .create({ subject: 'user:alice', relation: 'parent', object: 'folder:root' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

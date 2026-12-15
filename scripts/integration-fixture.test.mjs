@@ -3,13 +3,12 @@ import { mkdtempSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { expect, onTestFinished, test } from 'vitest';
 
 import { discoverTestFiles, evaluateTestReport } from '#scripts/test-report.mjs';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = dirname(import.meta.dirname);
 const sharedProject = { id: 'proj', key: 'provided-project', name: 'Provided Project' };
 // CI's ENV_KEY for one Node leg; the suite derives the keys it creates from it.
 const OWNER = 'node-sdk-ci-1-1-nfixture';
@@ -24,6 +23,96 @@ async function integrationFixture({ lostProjectReply = false, absenceStatus = 40
   const requests = [];
   const failures = [];
   let created = false;
+  const absent = () => (created ? absenceStatus : 404);
+
+  /** Replies to one request from the stored state, or throws when the suite must not send it. */
+  function answer({ request, response, url, body, reply }) {
+    const path = url.pathname;
+    if (path === '/v2/api-key/scope' && request.method === 'GET') {
+      const token = request.headers.authorization;
+      if (token === 'Bearer org-key') return reply(200, { organization_id: 'org' });
+      if (token === 'Bearer project-key') {
+        return reply(200, { organization_id: 'org', project_id: sharedProject.id });
+      }
+      if (token === 'Bearer env-key') {
+        return reply(200, {
+          organization_id: 'org',
+          project_id: 'proj',
+          environment_id: 'env',
+        });
+      }
+      throw new Error('Unexpected loopback scope key');
+    }
+    if (path === '/v2/facts/proj/env/users' && request.method === 'GET') {
+      expect(url.searchParams.get('search')).toMatch(/^absent-/u);
+      expect(url.searchParams.get('page')).toBe('1');
+      expect(url.searchParams.get('per_page')).toBe('2');
+      return reply(200, { data: [], total_count: 0 });
+    }
+    if (path === '/v2/projects' && request.method === 'POST') {
+      if (projects.has(body.key)) return reply(409, { message: 'project exists' });
+      const project = { ...body, id: `id-${body.key}`, description: null };
+      projects.set(project.key, project);
+      created = true;
+      if (lostProjectReply) return response.destroy();
+      return reply(201, project);
+    }
+    const segments = path.split('/').filter(Boolean);
+    if (segments[0] === 'v2' && segments[1] === 'projects') {
+      const project = [...projects.values()].find((value) =>
+        [value.key, value.id].includes(segments[2]),
+      );
+      if (request.method === 'GET' && segments.length === 3) {
+        return reply(project ? 200 : absent(), project ?? { message: 'absent' });
+      }
+      if (request.method === 'DELETE' && segments.length === 3) {
+        expect(segments[2]).not.toBe(sharedProject.key);
+        expect(segments[2]).not.toBe(sharedProject.id);
+        if (!projects.delete(segments[2])) return reply(404, { message: 'absent' });
+        for (const key of environments.keys()) {
+          if (key.startsWith(`${segments[2]}/`)) environments.delete(key);
+        }
+        return reply(204);
+      }
+      if (project && segments[3] === 'envs') {
+        const key = `${project.key}/${segments[4]}`;
+        if (request.method === 'POST' && segments.length === 4) {
+          const entry = `${project.key}/${body.key}`;
+          if (environments.has(entry)) return reply(409, { message: 'environment exists' });
+          const environment = {
+            ...body,
+            id: `id-${body.key}`,
+            project_id: project.id,
+            description: null,
+          };
+          environments.set(entry, environment);
+          created = true;
+          return reply(201, environment);
+        }
+        if (request.method === 'GET' && segments.length === 4) {
+          return reply(
+            200,
+            [...environments.entries()]
+              .filter(([entry]) => entry.startsWith(`${project.key}/`))
+              .map(([, value]) => value),
+          );
+        }
+        if (request.method === 'DELETE' && segments.length === 5) {
+          if (!environments.delete(key)) return reply(404, { message: 'absent' });
+          return reply(204);
+        }
+        if (request.method === 'GET' && segments.length === 5) {
+          const environment = environments.get(key);
+          return reply(environment ? 200 : absent(), environment ?? { message: 'absent' });
+        }
+      }
+      if (!project && segments[3] === 'envs') {
+        return reply(absent(), { message: 'project absent' });
+      }
+    }
+    throw new Error(`Unqueued integration fixture request: ${request.method} ${path}`);
+  }
+
   const server = createServer((request, response) => {
     let text = '';
     request.setEncoding('utf8');
@@ -33,101 +122,15 @@ async function integrationFixture({ lostProjectReply = false, absenceStatus = 40
     request.on('end', () => {
       try {
         const url = new URL(request.url, 'http://127.0.0.1');
-        const path = url.pathname;
         const body = text ? JSON.parse(text) : undefined;
-        const captured = { method: request.method, path, body };
+        const captured = { method: request.method, path: url.pathname, body };
         requests.push(captured);
-        function reply(status, value) {
+        const reply = (status, value) => {
           captured.status = status;
           response.writeHead(status, { 'Content-Type': 'application/json' });
           response.end(JSON.stringify(value));
-        }
-        if (path === '/v2/api-key/scope' && request.method === 'GET') {
-          const token = request.headers.authorization;
-          if (token === 'Bearer org-key') return reply(200, { organization_id: 'org' });
-          if (token === 'Bearer project-key') {
-            return reply(200, { organization_id: 'org', project_id: sharedProject.id });
-          }
-          if (token === 'Bearer env-key') {
-            return reply(200, {
-              organization_id: 'org',
-              project_id: 'proj',
-              environment_id: 'env',
-            });
-          }
-          throw new Error('Unexpected loopback scope key');
-        }
-        if (path === '/v2/facts/proj/env/users' && request.method === 'GET') {
-          expect(url.searchParams.get('search')).toMatch(/^absent-/);
-          expect(url.searchParams.get('page')).toBe('1');
-          expect(url.searchParams.get('per_page')).toBe('2');
-          return reply(200, { data: [], total_count: 0 });
-        }
-        const absent = () => (created ? absenceStatus : 404);
-        if (path === '/v2/projects' && request.method === 'POST') {
-          if (projects.has(body.key)) return reply(409, { message: 'project exists' });
-          const project = { ...body, id: `id-${body.key}`, description: null };
-          projects.set(project.key, project);
-          created = true;
-          if (lostProjectReply) return response.destroy();
-          return reply(201, project);
-        }
-        const segments = path.split('/').filter(Boolean);
-        if (segments[0] === 'v2' && segments[1] === 'projects') {
-          const project = [...projects.values()].find((value) =>
-            [value.key, value.id].includes(segments[2]),
-          );
-          if (segments.length === 3) {
-            if (request.method === 'GET') {
-              return reply(project ? 200 : absent(), project ?? { message: 'absent' });
-            }
-            if (request.method === 'DELETE') {
-              expect(segments[2]).not.toBe(sharedProject.key);
-              expect(segments[2]).not.toBe(sharedProject.id);
-              if (!projects.delete(segments[2])) return reply(404, { message: 'absent' });
-              for (const key of environments.keys()) {
-                if (key.startsWith(`${segments[2]}/`)) environments.delete(key);
-              }
-              return reply(204, undefined);
-            }
-          }
-          if (project && segments[3] === 'envs') {
-            const key = `${project.key}/${segments[4]}`;
-            if (request.method === 'POST' && segments.length === 4) {
-              const entry = `${project.key}/${body.key}`;
-              if (environments.has(entry)) return reply(409, { message: 'environment exists' });
-              const environment = {
-                ...body,
-                id: `id-${body.key}`,
-                project_id: project.id,
-                description: null,
-              };
-              environments.set(entry, environment);
-              created = true;
-              return reply(201, environment);
-            }
-            if (request.method === 'GET' && segments.length === 4) {
-              return reply(
-                200,
-                [...environments.entries()]
-                  .filter(([entry]) => entry.startsWith(`${project.key}/`))
-                  .map(([, value]) => value),
-              );
-            }
-            if (request.method === 'DELETE' && segments.length === 5) {
-              if (!environments.delete(key)) return reply(404, { message: 'absent' });
-              return reply(204, undefined);
-            }
-            if (request.method === 'GET' && segments.length === 5) {
-              const environment = environments.get(key);
-              return reply(environment ? 200 : absent(), environment ?? { message: 'absent' });
-            }
-          }
-          if (!project && segments[3] === 'envs') {
-            return reply(absent(), { message: 'project absent' });
-          }
-        }
-        throw new Error(`Unqueued integration fixture request: ${request.method} ${path}`);
+        };
+        answer({ request, response, url, body, reply });
       } catch (error) {
         failures.push(error);
         response.writeHead(500).end('{"message":"integration fixture failed"}');
@@ -139,13 +142,15 @@ async function integrationFixture({ lostProjectReply = false, absenceStatus = 40
     server.listen(0, '127.0.0.1', resolve);
   });
   onTestFinished(async () => {
-    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => {
+      server.close(resolve);
+    });
     expect(failures).toStrictEqual([]);
   });
   return { url: `http://127.0.0.1:${server.address().port}`, projects, environments, requests };
 }
 
-async function runIntegration(fixture, optionalKeys = {}, testName) {
+async function runIntegration(fixture, optionalKeys, testName) {
   const directory = mkdtempSync(join(tmpdir(), 'permit-integration-fixture-'));
   const output = join(directory, 'report.json');
   onTestFinished(() => {
@@ -290,7 +295,8 @@ test('project cleanup is registered before a committed create loses its response
   const create = fixture.requests.find((request) => request.method === 'POST');
   expect(create).toBeDefined();
   const path = `/v2/projects/${create.body.key}`;
-  expect(fixture.requests.slice(-2).map(({ method, path }) => `${method} ${path}`)).toStrictEqual([
+  const lastRequests = fixture.requests.slice(-2);
+  expect(lastRequests.map((request) => `${request.method} ${request.path}`)).toStrictEqual([
     `DELETE ${path}`,
     `GET ${path}`,
   ]);

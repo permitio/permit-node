@@ -9,21 +9,21 @@ describe('ContextStore (unit)', () => {
 
   describe('add / getDerivedContext', () => {
     it('overlays the per-query context on top of the base context', () => {
-      store.add({ a: 1, b: 2 });
+      store.add({ base: 1, shared: 2 });
 
-      const derived = store.getDerivedContext({ b: 99, c: 3 });
+      const derived = store.getDerivedContext({ shared: 99, query: 3 });
 
-      // The query value for `b` wins over the base value.
-      expect(derived).toEqual({ a: 1, b: 99, c: 3 });
+      // The query value for `shared` wins over the base value.
+      expect(derived).toEqual({ base: 1, shared: 99, query: 3 });
     });
 
     it('does not mutate the base context when deriving', () => {
-      store.add({ a: 1, b: 2 });
+      store.add({ base: 1, shared: 2 });
 
-      store.getDerivedContext({ b: 99, c: 3 });
+      store.getDerivedContext({ shared: 99, query: 3 });
 
       // A fresh derivation must still see the original, unmodified base.
-      expect(store.getDerivedContext({})).toEqual({ a: 1, b: 2 });
+      expect(store.getDerivedContext({})).toEqual({ base: 1, shared: 2 });
     });
 
     it('returns a new object rather than the stored base', () => {

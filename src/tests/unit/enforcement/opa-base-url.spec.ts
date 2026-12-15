@@ -89,7 +89,7 @@ describe('buildOpaBaseUrl', () => {
       // not rejected.
       const error = errorThrownBy(() => buildOpaBaseUrl(pdp));
       expect(error).toBeInstanceOf(PermitError);
-      expect((error as PermitError).message).toMatch(/"pdp" option.*absolute http\(s\) URL/);
+      expect((error as PermitError).message).toMatch(/"pdp" option.*absolute http\(s\) URL/u);
     },
   );
 });
@@ -102,7 +102,7 @@ describe('Permit with a configured PDP URL', () => {
     expect(error).toBeInstanceOf(TypeError);
     expect(error).toHaveProperty(
       'message',
-      expect.stringMatching(/Invalid pdp:.*valid http:\/\/ or https:\/\/ URL/),
+      expect.stringMatching(/Invalid pdp:.*valid http:\/\/ or https:\/\/ URL/u),
     );
     // Serialize the way the SDK's pino logger would, so enumerable error fields are covered too.
     expect(JSON.stringify(pino.stdSerializers.err(error as Error))).not.toContain('pdp-secret');

@@ -7,11 +7,13 @@ import { parse } from 'yaml';
 const workflowDir = resolve(import.meta.dirname, '../../../.github/workflows');
 const ciPath = resolve(workflowDir, 'ci.yaml');
 
-type Matrix = { readonly include?: readonly { readonly node?: unknown }[] };
-type Job = {
+interface Matrix {
+  readonly include?: readonly { readonly node?: unknown }[];
+}
+interface Job {
   readonly env?: Readonly<Record<string, unknown>>;
   readonly strategy?: { readonly matrix?: Matrix };
-};
+}
 
 const ci = parse(readFileSync(ciPath, 'utf8')) as { readonly jobs: Readonly<Record<string, Job>> };
 
@@ -59,6 +61,6 @@ describe('CI runtime pins', () => {
     const cleanupLabels = String(cleanupJob?.env?.['NODE_LABELS'] ?? '')
       .split(/\s+/u)
       .filter(Boolean);
-    expect(matrixLabels.sort()).toStrictEqual(cleanupLabels.sort());
+    expect(matrixLabels.toSorted()).toStrictEqual(cleanupLabels.toSorted());
   });
 });

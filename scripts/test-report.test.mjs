@@ -11,13 +11,12 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { expect, onTestFinished, test } from 'vitest';
 
 import { discoverTestFiles, evaluateTestReport } from '#scripts/test-report.mjs';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = dirname(import.meta.dirname);
 const boundary = 'src/api/http-boundary.test.ts';
 const scopeFile = 'src/tests/endpoints/test-environments.spec.ts';
 const scopeTitle = 'environment creation with org level api key';
@@ -52,7 +51,9 @@ function report(results) {
   };
 }
 
-function evaluate(raw, expectedFiles = { unit: [boundary] }, env = {}) {
+const boundaryOnly = { unit: [boundary] };
+
+function evaluate(raw, expectedFiles = boundaryOnly, env = {}) {
   return evaluateTestReport(raw, { root, expectedFiles, env });
 }
 

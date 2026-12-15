@@ -13,15 +13,16 @@ import { appendGithubOutput } from '#scripts/github-output.mjs';
 export function recordReleaseIdentity({ identityFile, output }) {
   const identity = JSON.parse(readFileSync(identityFile, 'utf8'));
   for (const key of ['sha256', 'version']) {
-    if (typeof identity[key] !== 'string')
+    if (typeof identity[key] !== 'string') {
       throw new TypeError(`${identityFile} has no string ${key}; rebuild the release candidate.`);
+    }
   }
   appendGithubOutput({ file: output, name: 'sha256', value: identity.sha256 });
   appendGithubOutput({ file: output, name: 'version', value: identity.version });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const identityFile = process.argv[2];
+  const [identityFile] = process.argv.slice(2);
   if (!identityFile) throw new Error('Usage: node scripts/release-identity-output.mjs <identity>');
   recordReleaseIdentity({ identityFile, output: process.env['GITHUB_OUTPUT'] });
 }

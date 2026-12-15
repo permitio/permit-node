@@ -91,8 +91,8 @@ export class UserAttributesApi extends BasePermitApi implements IUserAttributesA
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -107,8 +107,8 @@ export class UserAttributesApi extends BasePermitApi implements IUserAttributesA
           attributeId: attributeKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -123,8 +123,8 @@ export class UserAttributesApi extends BasePermitApi implements IUserAttributesA
           resourceAttributeCreate: attribute,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -143,8 +143,8 @@ export class UserAttributesApi extends BasePermitApi implements IUserAttributesA
           resourceAttributeUpdate: attribute,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -157,8 +157,8 @@ export class UserAttributesApi extends BasePermitApi implements IUserAttributesA
         ...this.config.apiContext.environmentContext,
         attributeId: attributeKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

@@ -1,11 +1,11 @@
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { onTestFinished } from 'vitest';
+import {
+  compileStrictConsumer,
+  STRICT_CONSUMER_TIMEOUT,
+} from '#src/tests/module-imports/strict-consumer';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -69,58 +69,20 @@ test('package-name CJS/ESM contexts keep permissions and separate mutable select
   expect(stdout.trim()).toBe('MIXED_CONTEXT_OK');
 });
 
-test('strict consumers can pass complete contexts in both module directions', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'permit-mixed-context-types-'));
-  onTestFinished(() => rm(directory, { recursive: true, force: true }));
-  await mkdir(join(directory, 'node_modules'));
-  await symlink(root, join(directory, 'node_modules/permitio'), 'dir');
-  const consumer = join(directory, 'consumer.mts');
-  await writeFile(
-    consumer,
-    `
-import { ApiContext, Permit } from 'permitio';
+const consumer = `
 import commonjs = require('permitio');
-const fromCommonjs: ApiContext = new commonjs.ApiContext();
-new Permit({ token: 'typecheck-only', apiContext: fromCommonjs });
-const fromEsm: commonjs.ApiContext = new ApiContext();
+const fromCommonjs: sdk.ApiContext = new commonjs.ApiContext();
+new sdk.Permit({ token: 'typecheck-only', apiContext: fromCommonjs });
+const fromEsm: commonjs.ApiContext = new sdk.ApiContext();
 new commonjs.Permit({ token: 'typecheck-only', apiContext: fromEsm });
 // @ts-expect-error Both directions require the complete ApiContext type.
-new Permit({ token: 'typecheck-only', apiContext: { setEnvironmentLevelContext() {} } });
+new sdk.Permit({ token: 'typecheck-only', apiContext: { setEnvironmentLevelContext() {} } });
 // @ts-expect-error A CJS consumer also rejects an incomplete context.
 new commonjs.Permit({ token: 'typecheck-only', apiContext: {} });
-`,
-  );
-  const config = join(directory, 'tsconfig.json');
-  await writeFile(
-    config,
-    JSON.stringify({
-      compilerOptions: {
-        target: 'ES2023',
-        module: 'NodeNext',
-        moduleResolution: 'NodeNext',
-        strict: true,
-        noUncheckedIndexedAccess: true,
-        exactOptionalPropertyTypes: true,
-        noImplicitOverride: true,
-        noPropertyAccessFromIndexSignature: true,
-        verbatimModuleSyntax: true,
-        isolatedModules: true,
-        types: ['node'],
-        typeRoots: [join(root, 'node_modules/@types')],
-        noEmit: true,
-      },
-      files: [consumer],
-    }),
-  );
-  const { stdout, stderr } = await promisify(execFile)(
-    process.execPath,
-    [join(root, 'node_modules/typescript/lib/tsc.js'), '-p', config],
-    {
-      cwd: root,
-      encoding: 'utf8',
-      timeout: 30_000,
-    },
-  );
-  expect(stdout).toBe('');
-  expect(stderr).toBe('');
-});
+`;
+
+test(
+  'strict consumers can pass complete contexts in both module directions',
+  () => compileStrictConsumer('Mixed context', consumer),
+  STRICT_CONSUMER_TIMEOUT,
+);

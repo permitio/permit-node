@@ -100,9 +100,8 @@ for (const [severity, fix, expected] of [
     const parsed = parsePnpmAudit(response(data, 1));
     expect(parsed.findings).toHaveLength(1);
     expect(parsed.findings[0].paths).toEqual(['.>fixture>child']);
-    expect(summarize([lane([parsed, parseTrivy(response(cleanTrivy()), roots, inventory)])])).toBe(
-      expected,
-    );
+    const trivy = parseTrivy(response(cleanTrivy()), roots, inventory);
+    expect(summarize([lane([parsed, trivy])])).toBe(expected);
   });
 }
 
@@ -118,7 +117,8 @@ for (const [severity, fix, expected] of [
     data.Results[0].Vulnerabilities.push(trivyAdvisory(severity, fix));
     const parsed = parseTrivy(response(data), roots, inventory);
     expect(parsed.findings).toHaveLength(1);
-    expect(summarize([lane([parsePnpmAudit(response(cleanPnpm())), parsed])])).toBe(expected);
+    const pnpm = parsePnpmAudit(response(cleanPnpm()));
+    expect(summarize([lane([pnpm, parsed])])).toBe(expected);
   });
 }
 
@@ -142,14 +142,14 @@ for (const fixed of [undefined, '', [], 0]) {
     const data = cleanPnpm();
     data.advisories['123'] = { ...advisory(), patched_versions: fixed };
     data.metadata.vulnerabilities.high = 1;
-    expect(() => parsePnpmAudit(response(data, 1))).toThrow(/incomplete advisory/);
+    expect(() => parsePnpmAudit(response(data, 1))).toThrow(/incomplete advisory/u);
   });
 }
 
 test('pnpm advisory/count disagreement cannot erase a finding', () => {
   const data = cleanPnpm();
   data.advisories['123'] = advisory();
-  expect(() => parsePnpmAudit(response(data))).toThrow(/disagree/);
+  expect(() => parsePnpmAudit(response(data))).toThrow(/disagree/u);
 });
 
 for (const [name, mutate] of [
@@ -213,7 +213,7 @@ for (const edges of [undefined, []]) {
   test(`Trivy omitted runtime edges ${JSON.stringify(edges)} cannot hide a package`, () => {
     const data = cleanTrivy();
     data.Results[0].Packages[0].DependsOn = edges;
-    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/independent pnpm lock/);
+    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/independent pnpm lock/u);
   });
 }
 
@@ -221,7 +221,7 @@ for (const fixed of [[], {}, null]) {
   test(`Trivy malformed fix ${JSON.stringify(fixed)} cannot turn HIGH into unfixable`, () => {
     const data = cleanTrivy();
     data.Results[0].Vulnerabilities.push(trivyAdvisory('HIGH', fixed));
-    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/required evidence/);
+    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/required evidence/u);
   });
 }
 
@@ -229,18 +229,20 @@ for (const mismatch of [{ PkgName: 'other' }, { InstalledVersion: '2.0.0' }]) {
   test(`Trivy advisory identity mismatch ${JSON.stringify(mismatch)} is invalid`, () => {
     const data = cleanTrivy();
     data.Results[0].Vulnerabilities.push({ ...trivyAdvisory(), ...mismatch });
-    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/required evidence/);
+    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/required evidence/u);
   });
 }
 
 for (const expected of [[], ['fixture@1.0.0'], [...inventory, 'extra@1.0.0']]) {
   test(`Trivy requires matching independent inventory ${JSON.stringify(expected)}`, () => {
-    expect(() => parseTrivy(response(cleanTrivy()), roots, expected)).toThrow(/inventory/);
+    expect(() => parseTrivy(response(cleanTrivy()), roots, expected)).toThrow(/inventory/u);
   });
 }
 
 test('Trivy process failure cannot become clean from valid stdout', () => {
-  expect(() => parseTrivy(response(cleanTrivy(), 1), roots, inventory)).toThrow(/did not complete/);
+  expect(() => parseTrivy(response(cleanTrivy(), 1), roots, inventory)).toThrow(
+    /did not complete/u,
+  );
 });
 
 test('runtime excludes disconnected tooling; the tooling lane retains its findings', () => {
@@ -278,7 +280,7 @@ test('the lowest tree takes the lowest version each transitive range allows', as
       versions: {
         '1.0.0': {
           dependencies: { a: '^1.2.0', b: '~2.0.0' },
-          optionalDependencies: { c: '>=3' },
+          optionalDependencies: { optional: '>=3' },
           peerDependencies: { peer: '*' },
         },
       },
@@ -299,24 +301,24 @@ test('the lowest tree takes the lowest version each transitive range allows', as
         '2.1.0': {},
       },
     },
-    c: { versions: { '3.0.0-rc.1': {}, '3.0.0': {}, '4.0.0': {} } },
+    optional: { versions: { '3.0.0-rc.1': {}, '3.0.0': {}, '4.0.0': {} } },
   };
   const tree = await resolveLowestTree({ root: '1.0.0' }, lookup(data), semver);
-  expect(tree.packages).toEqual(['a@1.2.0', 'b@2.0.0', 'b@2.0.1', 'c@3.0.0', 'root@1.0.0']);
+  expect(tree.packages).toEqual(['a@1.2.0', 'b@2.0.0', 'b@2.0.1', 'optional@3.0.0', 'root@1.0.0']);
   expect(tree.overrides).toEqual({
     'root@1.0.0>a': '1.2.0',
     'root@1.0.0>b': '2.0.0',
-    'root@1.0.0>c': '3.0.0',
+    'root@1.0.0>optional': '3.0.0',
     'a@1.2.0>b': '2.0.1',
     'b@2.0.0>a': '1.2.0',
   });
 });
 
 for (const [range, message] of [
-  ['npm:other@1.0.0', /not a registry semver range/],
-  ['github:owner/repo', /not a registry semver range/],
-  ['latest', /not a registry semver range/],
-  ['^9.0.0', /No published a satisfies \^9\.0\.0 \(root@1\.0\.0\)/],
+  ['npm:other@1.0.0', /not a registry semver range/u],
+  ['github:owner/repo', /not a registry semver range/u],
+  ['latest', /not a registry semver range/u],
+  ['^9.0.0', /No published a satisfies \^9\.0\.0 \(root@1\.0\.0\)/u],
 ]) {
   test(`the lowest tree rejects ${range} instead of guessing a floor`, async () => {
     const data = {
@@ -332,24 +334,28 @@ for (const [range, message] of [
 test('the lowest tree rejects metadata without the pin or with invalid fields', async () => {
   const missing = { root: { versions: { '1.0.0': {} } } };
   await expect(resolveLowestTree({ root: '9.9.9' }, lookup(missing), semver)).rejects.toThrow(
-    /omits root@9\.9\.9/,
+    /omits root@9\.9\.9/u,
   );
   const invalid = { root: { versions: { '1.0.0': { dependencies: 'a' } } } };
   await expect(resolveLowestTree({ root: '1.0.0' }, lookup(invalid), semver)).rejects.toThrow(
-    /invalid dependencies/,
+    /invalid dependencies/u,
   );
 });
 
-async function serveRegistry(packuments, requests = []) {
-  const server = createServer((request, response) => {
+async function serveRegistry(registry, requests = []) {
+  const server = createServer((request, reply) => {
     requests.push(request.url);
-    const body = packuments[decodeURIComponent(request.url.slice(1))];
-    response.writeHead(body ? 200 : 404, { 'content-type': 'application/json' });
-    response.end(JSON.stringify(body ?? {}));
+    const body = registry[decodeURIComponent(request.url.slice(1))];
+    reply.writeHead(body ? 200 : 404, { 'content-type': 'application/json' });
+    reply.end(JSON.stringify(body ?? {}));
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  onTestFinished(() => new Promise((done) => server.close(done)));
+  onTestFinished(async () => {
+    await new Promise((done) => {
+      server.close(done);
+    });
+  });
   return `http://127.0.0.1:${server.address().port}/`;
 }
 
@@ -363,9 +369,9 @@ test('registry metadata is fetched once per package and failures are explicit', 
   await packument('@scope/pkg');
   await packument('@scope/pkg');
   expect(requests).toEqual(['/@scope%2fpkg']);
-  await expect(packument('absent')).rejects.toThrow(/absent returned HTTP 404/);
-  await expect(packument('empty')).rejects.toThrow(/empty lists no versions/);
-  expect(() => registryPackuments('file:///registry')).toThrow(/Unsupported registry/);
+  await expect(packument('absent')).rejects.toThrow(/absent returned HTTP 404/u);
+  await expect(packument('empty')).rejects.toThrow(/empty lists no versions/u);
+  expect(() => registryPackuments('file:///registry')).toThrow(/Unsupported registry/u);
 });
 
 test.each(['@scope/pkg/extra', 'a/b', '..', '../secrets', '@scope/', '%2e%2e', ''])(
@@ -373,7 +379,7 @@ test.each(['@scope/pkg/extra', 'a/b', '..', '../secrets', '@scope/', '%2e%2e', '
   async (name) => {
     const requests = [];
     const packument = registryPackuments(await serveRegistry({}, requests));
-    await expect(packument(name)).rejects.toThrow(/not an npm package name/);
+    await expect(packument(name)).rejects.toThrow(/not an npm package name/u);
     expect(requests).toEqual([]);
   },
 );
@@ -481,7 +487,7 @@ test('pnpm HIGH counts cannot be hidden behind a LOW advisory', () => {
   const data = cleanPnpm();
   data.metadata.vulnerabilities.high = 1;
   data.advisories['123'] = advisory('low');
-  expect(() => parsePnpmAudit(response(data, 1))).toThrow(/findings\/counts disagree/);
+  expect(() => parsePnpmAudit(response(data, 1))).toThrow(/findings\/counts disagree/u);
 });
 
 test('pnpm retains legitimate extra LOW meta-vulnerability counts', () => {
@@ -491,9 +497,8 @@ test('pnpm retains legitimate extra LOW meta-vulnerability counts', () => {
   data.advisories['123'] = advisory('high');
   const parsed = parsePnpmAudit(response(data, 1));
   expect(parsed.severityCounts.low).toBe(2);
-  expect(summarize([lane([parsed, parseTrivy(response(cleanTrivy()), roots, inventory)])])).toBe(
-    'FAIL',
-  );
+  const trivy = parseTrivy(response(cleanTrivy()), roots, inventory);
+  expect(summarize([lane([parsed, trivy])])).toBe('FAIL');
 });
 
 const SKILL = 'skills/permit-node-3-migration';
@@ -503,7 +508,7 @@ const sdkTree = (child) => ({
   fixture: { version: '1.0.0', dependencies: { child: { version: child } } },
 });
 
-function packuments(fixtureReleases = { '1.0.0': '^1.0.0' }, childVersions = ['1.0.0']) {
+function packuments(fixtureReleases, childVersions) {
   return {
     fixture: {
       versions: Object.fromEntries(
@@ -545,7 +550,7 @@ async function fixture({
   skillLock = skill,
   packedSkill = skill,
   packedSkillLock = packedSkill,
-  registry = packuments(),
+  registry = packuments({ '1.0.0': '^1.0.0' }, ['1.0.0']),
 } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), 'permit audit '));
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
@@ -653,7 +658,10 @@ process.stdout.write(require('node:fs').readFileSync(file, 'utf8'));`,
     read: (file) => readFileSync(join(cwd, file), 'utf8'),
     lines(file) {
       if (!existsSync(join(cwd, file))) return [];
-      return readFileSync(join(cwd, file), 'utf8').trim().split('\n').map(JSON.parse);
+      return readFileSync(join(cwd, file), 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line));
     },
     run(args = [], env = {}) {
       const script = join(process.cwd(), 'scripts/audit-dependencies.mjs');
@@ -711,18 +719,18 @@ for (const [name, input, expected] of [
   ],
 ]) {
   test(`CLI ${name} exits ${expected} with persistent evidence`, async () => {
-    const f = await fixture(input);
-    const result = await f.run();
+    const project = await fixture(input);
+    const result = await project.run();
     expect(result.status, result.stderr + result.stdout).toBe(expected);
     expect(result.report.lanes).toHaveLength(3);
     expect(result.report.status).toBe(['PASS', 'FAIL', 'INVALID'][expected]);
-    expect(f.read('report/report.md')).toContain(result.report.status);
+    expect(project.read('report/report.md')).toContain(result.report.status);
   });
 }
 
 test('both scanners audit the repository skill lock before installation', async () => {
-  const f = await fixture();
-  const result = await f.run();
+  const project = await fixture();
+  const result = await project.run();
   expect(result.status, result.stderr + result.stdout).toBe(0);
   expect(result.report.lanes.map((entry) => entry.name)).toEqual([
     'locked-runtime',
@@ -734,19 +742,21 @@ test('both scanners audit the repository skill lock before installation', async 
     ['pnpm', 1],
     ['trivy', 1],
   ]);
-  expect(JSON.parse(f.read('report/migration-skill-inventory.json'))).toEqual(['skill-tool@2.0.0']);
-  expect(f.read('report/migration-skill-pnpm-lock.yaml')).toBe(
-    f.read(`${SKILL}/compiler-lock.yaml`),
+  expect(JSON.parse(project.read('report/migration-skill-inventory.json'))).toEqual([
+    'skill-tool@2.0.0',
+  ]);
+  expect(project.read('report/migration-skill-pnpm-lock.yaml')).toBe(
+    project.read(`${SKILL}/compiler-lock.yaml`),
   );
 });
 
 for (const args of [[], ['--artifact', 'artifact.tgz']]) {
-  const gateName = args.length ? 'full' : 'locked';
+  const gateName = args.length > 0 ? 'full' : 'locked';
   test(`a vulnerable skill lock pin fails the ${gateName} gate`, async () => {
-    const f = await fixture({
+    const project = await fixture({
       vulnerable: [{ name: 'skill-tool', version: '2.0.0', severity: 'critical', fixed: '2.0.1' }],
     });
-    const result = await f.run(args);
+    const result = await project.run(args);
     expect(result.status, result.stderr + result.stdout).toBe(1);
     const skill = laneNamed(result.report, 'migration-skill');
     expect(skill.status).toBe('FAIL');
@@ -756,66 +766,66 @@ for (const args of [[], ['--artifact', 'artifact.tgz']]) {
     ]);
     const others = result.report.lanes.filter((entry) => entry !== skill);
     for (const entry of others) expect(entry.status).toBe('PASS');
-    expect(f.read('report/report.md')).toContain('CRITICAL skill-tool@2.0.0');
+    expect(project.read('report/report.md')).toContain('CRITICAL skill-tool@2.0.0');
   });
 }
 
 test('the full gate scans the packed skill rather than the repository copy', async () => {
-  const f = await fixture({
+  const project = await fixture({
     skill: { 'skill-tool': '2.0.1' },
     packedSkill: { 'skill-tool': '2.0.0' },
     vulnerable: [{ name: 'skill-tool', version: '2.0.0', severity: 'high', fixed: '2.0.1' }],
   });
-  const locked = await f.run();
+  const locked = await project.run();
   expect(locked.status, locked.stderr + locked.stdout).toBe(0);
-  const full = await f.run(['--artifact', 'artifact.tgz']);
+  const full = await project.run(['--artifact', 'artifact.tgz']);
   expect(full.status, full.stderr + full.stdout).toBe(1);
   expect(laneNamed(full.report, 'migration-skill').status).toBe('FAIL');
 });
 
 test('a skill manifest bump without a refreshed compiler-lock.yaml is INVALID', async () => {
-  const f = await fixture({
+  const project = await fixture({
     skill: { 'skill-tool': '2.0.1' },
     skillLock: { 'skill-tool': '2.0.0' },
   });
-  const result = await f.run();
+  const result = await project.run();
   expect(result.status, result.stderr + result.stdout).toBe(2);
   const skill = laneNamed(result.report, 'migration-skill');
   expect(skill.status).toBe('INVALID');
-  expect(skill.errors.join(' ')).toMatch(/omitted runtime root skill-tool@2\.0\.1/);
+  expect(skill.errors.join(' ')).toMatch(/omitted runtime root skill-tool@2\.0\.1/u);
 });
 
 test('a missing skill lock is INVALID', async () => {
-  const f = await fixture();
-  rmSync(join(f.cwd, SKILL, 'compiler-lock.yaml'));
-  const result = await f.run();
+  const project = await fixture();
+  rmSync(join(project.cwd, SKILL, 'compiler-lock.yaml'));
+  const result = await project.run();
   expect(result.status, result.stderr + result.stdout).toBe(2);
   expect(laneNamed(result.report, 'migration-skill').errors.join(' ')).toMatch(
-    /skills\/permit-node-3-migration: .*compiler-lock\.yaml/,
+    /skills\/permit-node-3-migration: .*compiler-lock\.yaml/u,
   );
 });
 
 test('the lowest tree differs from newest and reports a transitive HIGH as risk', async () => {
-  const f = await fixture({
+  const project = await fixture({
     lockedChild: '1.0.1',
     newestChild: '1.0.1',
     registry: packuments({ '1.0.0': '^1.0.0' }, ['1.0.0', '1.0.1']),
     vulnerable: [{ name: 'child', version: '1.0.0', severity: 'high', fixed: '1.0.1' }],
   });
-  const result = await f.run(['--artifact', 'artifact.tgz']);
+  const result = await project.run(['--artifact', 'artifact.tgz']);
   expect(result.status, result.stderr + result.stdout).toBe(0);
-  const inventory = (name) => JSON.parse(f.read(`report/${name}-inventory.json`));
-  expect(inventory('minimum-runtime')).toEqual([
+  const inventoryOf = (name) => JSON.parse(project.read(`report/${name}-inventory.json`));
+  expect(inventoryOf('minimum-runtime')).toEqual([
     'child@1.0.0',
     'fixture-sdk@1.0.0',
     'fixture@1.0.0',
   ]);
-  expect(inventory('newest-runtime')).toEqual([
+  expect(inventoryOf('newest-runtime')).toEqual([
     'child@1.0.1',
     'fixture-sdk@1.0.0',
     'fixture@1.0.0',
   ]);
-  expect(JSON.parse(f.read('report/minimum-runtime-tree.json')).overrides).toEqual({
+  expect(JSON.parse(project.read('report/minimum-runtime-tree.json')).overrides).toEqual({
     'fixture@1.0.0>child': '1.0.0',
   });
   const minimum = laneNamed(result.report, 'minimum-runtime');
@@ -831,26 +841,26 @@ test('the lowest tree differs from newest and reports a transitive HIGH as risk'
   }
   expect(findingsOf(laneNamed(result.report, 'newest-runtime'))).toEqual([]);
   expect(result.report.consumerRisk).toBe(2);
-  const summary = f.read('report/report.md');
+  const summary = project.read('report/report.md');
   expect(summary).toContain('Unresolved consumer risk: 2 findings in the lowest tree.');
   expect(summary).toContain('UNRESOLVED CONSUMER RISK: fixture@1.0.0 allows child@^1.0.0');
 });
 
 test('the lowest tree fails where a newer compatible SDK dependency raises the floor', async () => {
-  const f = await fixture({
+  const project = await fixture({
     lockedChild: '1.0.1',
     newestChild: '1.0.1',
     registry: packuments({ '1.0.0': '^1.0.0', '1.1.0': '^1.0.1' }, ['1.0.0', '1.0.1']),
     vulnerable: [{ name: 'child', version: '1.0.0', severity: 'high', fixed: '1.0.1' }],
   });
-  const result = await f.run(['--artifact', 'artifact.tgz']);
+  const result = await project.run(['--artifact', 'artifact.tgz']);
   expect(result.status, result.stderr + result.stdout).toBe(1);
   const minimum = laneNamed(result.report, 'minimum-runtime');
   expect(minimum.status).toBe('FAIL');
   for (const finding of findingsOf(minimum)) expect(finding.raiseFloor).toBe('fixture@1.1.0');
   expect(result.report.consumerRisk).toBe(0);
-  expect(f.read('report/report.md')).toContain('raise the floor with fixture@1.1.0');
-  expect(f.lines('installed')).toHaveLength(1);
+  expect(project.read('report/report.md')).toContain('raise the floor with fixture@1.1.0');
+  expect(project.lines('installed')).toHaveLength(1);
 });
 
 /*
@@ -862,17 +872,17 @@ const { buildWeeklyMessage, parseAuditReport } = await import(
 );
 
 test('the Slack message reads the findings a report holds', async () => {
-  const f = await fixture({
+  const project = await fixture({
     lockedChild: '1.0.1',
     newestChild: '1.0.1',
     registry: packuments({ '1.0.0': '^1.0.0', '1.1.0': '^1.0.1' }, ['1.0.0', '1.0.1']),
     vulnerable: [{ name: 'child', version: '1.0.0', severity: 'high', fixed: '1.0.1' }],
   });
-  const { report } = await f.run(['--artifact', 'artifact.tgz']);
+  const { report } = await project.run(['--artifact', 'artifact.tgz']);
 
   const read = parseAuditReport(report);
   expect(read.status).toBe('FAIL');
-  expect(read.lanes.map((lane) => lane.name)).toEqual(report.lanes.map((lane) => lane.name));
+  expect(read.lanes.map((entry) => entry.name)).toEqual(report.lanes.map((entry) => entry.name));
   const minimum = laneNamed(read, 'minimum-runtime');
   expect(minimum.status).toBe('FAIL');
   expect(minimum.findings).toHaveLength(findingsOf(laneNamed(report, 'minimum-runtime')).length);
@@ -891,10 +901,10 @@ test('a HIGH advisory with no known fix passes and stays in the report and in Sl
   const pnpm = cleanPnpm();
   pnpm.advisories['123'] = advisory('high', null);
   pnpm.metadata.vulnerabilities.high = 1;
-  const f = await fixture({ pnpm, pnpmStatus: 1 });
-  const result = await f.run();
+  const project = await fixture({ pnpm, pnpmStatus: 1 });
+  const result = await project.run();
   expect(result.status, result.stderr + result.stdout).toBe(0);
-  expect(f.read('report/report.md')).toContain(
+  expect(project.read('report/report.md')).toContain(
     'HIGH child@1.0.0: GHSA-fixture; fix: not available; https://example.test/advisory',
   );
 
@@ -923,44 +933,44 @@ test('a HIGH advisory with no known fix passes and stays in the report and in Sl
 });
 
 test('the Slack message reads why a lane of a report is INVALID', async () => {
-  const f = await fixture();
-  rmSync(join(f.cwd, SKILL, 'compiler-lock.yaml'));
-  const { report } = await f.run();
+  const project = await fixture();
+  rmSync(join(project.cwd, SKILL, 'compiler-lock.yaml'));
+  const { report } = await project.run();
 
   const read = parseAuditReport(report);
   expect(read.status).toBe('INVALID');
   const skill = laneNamed(read, 'migration-skill');
   expect(skill.status).toBe('INVALID');
-  expect(skill.errors.join(' ')).toMatch(/compiler-lock\.yaml/);
+  expect(skill.errors.join(' ')).toMatch(/compiler-lock\.yaml/u);
 });
 
 test('a minimum consumer lock that ignores the forced versions is INVALID', async () => {
-  const f = await fixture({
+  const project = await fixture({
     newestChild: '1.0.1',
     registry: packuments({ '1.0.0': '^1.0.0' }, ['1.0.0', '1.0.1']),
   });
-  const result = await f.run(['--artifact', 'artifact.tgz'], { IGNORE_OVERRIDES: '1' });
+  const result = await project.run(['--artifact', 'artifact.tgz'], { IGNORE_OVERRIDES: '1' });
   expect(result.status, result.stderr + result.stdout).toBe(2);
   const minimum = laneNamed(result.report, 'minimum-runtime');
   expect(minimum.status).toBe('INVALID');
   expect(minimum.errors).toContain(
     'The minimum consumer lock differs from the computed lowest tree.',
   );
-  expect(f.lines('installed')).toHaveLength(1);
+  expect(project.lines('installed')).toHaveLength(1);
 });
 
 test('missing registry metadata is INVALID before the minimum consumer resolves', async () => {
-  const f = await fixture({ registry: {} });
-  const result = await f.run(['--artifact', 'artifact.tgz']);
+  const project = await fixture({ registry: {} });
+  const result = await project.run(['--artifact', 'artifact.tgz']);
   expect(result.status, result.stderr + result.stdout).toBe(2);
   const minimum = laneNamed(result.report, 'minimum-runtime');
-  expect(minimum.errors.join(' ')).toMatch(/Registry metadata for fixture returned HTTP 404/);
-  expect(f.lines('calls').filter((args) => args.includes('--lockfile-only'))).toHaveLength(1);
+  expect(minimum.errors.join(' ')).toMatch(/Registry metadata for fixture returned HTTP 404/u);
+  expect(project.lines('calls').filter((args) => args.includes('--lockfile-only'))).toHaveLength(1);
 });
 
 test('full gate audits both independent consumers before frozen script-free install', async () => {
-  const f = await fixture();
-  const result = await f.run(['--artifact', 'artifact.tgz']);
+  const project = await fixture();
+  const result = await project.run(['--artifact', 'artifact.tgz']);
   expect(result.status, result.stderr + result.stdout).toBe(0);
   expect(result.report.lanes.map((entry) => entry.name)).toEqual([
     'locked-runtime',
@@ -969,65 +979,66 @@ test('full gate audits both independent consumers before frozen script-free inst
     'minimum-runtime',
     'newest-runtime',
   ]);
-  expect(result.report.artifact.sha256).toMatch(/^[a-f0-9]{64}$/);
-  const installs = f.lines('installed');
+  expect(result.report.artifact.sha256).toMatch(/^[a-f0-9]{64}$/u);
+  const installs = project.lines('installed');
   expect(installs).toHaveLength(2);
-  for (const args of installs)
+  for (const args of installs) {
     expect(args).toEqual(['install', '--frozen-lockfile', '--ignore-scripts', '--prod']);
-  const all = f.lines('calls');
+  }
+  const all = project.lines('calls');
   expect(all).toHaveLength(4);
   for (const args of all) expect(args).toContain('--ignore-scripts');
 });
 
 for (const status of [1, 2]) {
   test(`failed or invalid scans (${status}) never install consumer packages`, async () => {
-    const f = await fixture(
+    const project = await fixture(
       status === 1
         ? { vulnerable: [{ name: 'fixture', version: '1.0.0', severity: 'high', fixed: '1.0.1' }] }
         : { trivyStatus: 17 },
     );
-    const result = await f.run(['--artifact', 'artifact.tgz']);
+    const result = await project.run(['--artifact', 'artifact.tgz']);
     expect(result.status, result.stdout + result.stderr).toBe(status);
     expect(result.report.lanes).toHaveLength(5);
-    expect(existsSync(join(f.cwd, 'installed'))).toBe(false);
+    expect(existsSync(join(project.cwd, 'installed'))).toBe(false);
   });
 }
 
 for (const variable of ['RESOLVE_STATUS', 'INSTALL_STATUS']) {
   test(`${variable} failure is INVALID and retained in the report`, async () => {
-    const f = await fixture();
-    const result = await f.run(['--artifact', 'artifact.tgz'], { [variable]: '42' });
+    const project = await fixture();
+    const result = await project.run(['--artifact', 'artifact.tgz'], { [variable]: '42' });
     expect(result.status, result.stdout + result.stderr).toBe(2);
     expect(result.report.lanes.filter((entry) => entry.status === 'INVALID')).toHaveLength(2);
   });
 }
 
 test('missing artifact is INVALID and cannot reach consumer installation', async () => {
-  const f = await fixture();
-  const result = await f.run(['--artifact', 'missing.tgz']);
+  const project = await fixture();
+  const result = await project.run(['--artifact', 'missing.tgz']);
   expect(result.status).toBe(2);
-  expect(existsSync(join(f.cwd, 'installed'))).toBe(false);
+  expect(existsSync(join(project.cwd, 'installed'))).toBe(false);
 });
 
 test('a tarball with mismatched version or dependencies is INVALID', async () => {
-  const f = await fixture();
-  const packed = JSON.parse(f.read('artifact-manifest.json'));
+  const project = await fixture();
+  const packed = JSON.parse(project.read('artifact-manifest.json'));
   packed.version = '2.0.0';
-  writeFileSync(join(f.cwd, 'artifact-manifest.json'), JSON.stringify(packed));
-  const result = await f.run(['--artifact', 'artifact.tgz']);
+  writeFileSync(join(project.cwd, 'artifact-manifest.json'), JSON.stringify(packed));
+  const result = await project.run(['--artifact', 'artifact.tgz']);
   expect(result.status, result.stdout + result.stderr).toBe(2);
-  expect(result.report.lanes.at(-1).errors.join(' ')).toMatch(/does not match/);
-  expect(existsSync(join(f.cwd, 'installed'))).toBe(false);
+  expect(result.report.lanes.at(-1).errors.join(' ')).toMatch(/does not match/u);
+  expect(existsSync(join(project.cwd, 'installed'))).toBe(false);
 });
 
 test('widened direct ranges require supported-range lanes, not silent newest', async () => {
-  const f = await fixture();
-  const manifest = JSON.parse(f.read('package.json'));
+  const project = await fixture();
+  const manifest = JSON.parse(project.read('package.json'));
   manifest.dependencies.fixture = '^1.0.0';
-  writeFileSync(join(f.cwd, 'package.json'), JSON.stringify(manifest));
-  const result = await f.run();
+  writeFileSync(join(project.cwd, 'package.json'), JSON.stringify(manifest));
+  const result = await project.run();
   expect(result.status).toBe(2);
-  expect(result.report.lanes.at(-1).errors.join(' ')).toMatch(/exact runtime pin/);
+  expect(result.report.lanes.at(-1).errors.join(' ')).toMatch(/exact runtime pin/u);
 });
 
 for (const [status, expected] of [
@@ -1041,7 +1052,7 @@ for (const [status, expected] of [
 }
 
 test('an unknown gate status is rejected rather than passed', () => {
-  expect(() => exitCodeFor({ status: 'WARN' })).toThrow(/WARN/);
+  expect(() => exitCodeFor({ status: 'WARN' })).toThrow(/WARN/u);
 });
 
 /** Writes a scan directory whose report.json has the given gate status. */
@@ -1062,25 +1073,25 @@ test('the gate takes the worst exit code across every scan directory', () => {
 test('the gate fails closed when a scan directory has no report', () => {
   const dir = mkdtempSync(join(tmpdir(), 'gate-missing-'));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-  expect(() => gateExitCode({ dirs: [dir] })).toThrow(/Cannot read the scan report/);
+  expect(() => gateExitCode({ dirs: [dir] })).toThrow(/Cannot read the scan report/u);
 });
 
 test('the gate rejects a report that is not JSON', () => {
   const dir = scanDirectory('PASS');
   writeFileSync(join(dir, 'report.json'), '{truncated');
-  expect(() => gateExitCode({ dirs: [dir] })).toThrow(/Cannot read the scan report/);
+  expect(() => gateExitCode({ dirs: [dir] })).toThrow(/Cannot read the scan report/u);
 });
 
 test('the gate with no directories is INVALID', () => {
-  expect(() => gateExitCode({ dirs: [] })).toThrow(/at least one/);
+  expect(() => gateExitCode({ dirs: [] })).toThrow(/at least one/u);
 });
 
 test('only the runtime lane leaves out the development dependencies of the workspace', async () => {
-  const f = await fixture();
-  const { status } = await f.run();
+  const project = await fixture();
+  const { status } = await project.run();
   expect(status).toBe(0);
   // The skill's lane reads its own lockfile, which has no development dependencies.
-  const workspaceScans = f.lines('scans').slice(0, 4);
+  const workspaceScans = project.lines('scans').slice(0, 4);
   expect(workspaceScans.map((args) => args.join(' '))).toStrictEqual([
     '--filter fixture-sdk list --lockfile-only --depth Infinity --json --prod',
     '--filter fixture-sdk audit --json --audit-level info --prod',

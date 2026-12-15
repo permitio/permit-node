@@ -1,4 +1,4 @@
-import { type IPermitClient } from '#src/index';
+import type { IPermitClient } from '#src/index';
 import { cleanUp, createTestClient } from '#src/tests/fixtures';
 import { waitFor } from '#src/tests/helpers/wait-for';
 
@@ -8,7 +8,7 @@ let permit: IPermitClient;
 // created, so they hold regardless of what other suites leave in the shared
 // environment (no absolute-count assertions).
 const PREFIX = `lists-${process.pid}-${Date.now()}`;
-const USER_KEYS = Array.from({ length: 10 }).map((_, i) => `${PREFIX}-user-${i}`);
+const USER_KEYS = Array.from({ length: 10 }).map((_, index) => `${PREFIX}-user-${index}`);
 
 beforeAll(async () => {
   ({ permit } = createTestClient());
@@ -20,7 +20,7 @@ beforeAll(async () => {
     (users) => users.total_count === 10,
     {
       timeoutMs: 60_000,
-      intervalMs: 1_000,
+      intervalMs: 1000,
       message: 'created users not yet listable',
       describe: (users) => `total_count=${users.total_count}`,
     },
@@ -28,7 +28,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (!permit) return; // beforeAll never initialized the client (e.g. missing key)
+  // beforeAll never initialized the client (e.g. missing key)
+  if (!permit) return;
   await cleanUp({
     [`users ${PREFIX}-user-*`]: () => permit.api.users.bulkUserDelete(USER_KEYS),
     // Bulk delete is eventually consistent; wait until none of the users is listed.
@@ -58,7 +59,7 @@ it('List users with pagination over the scoped subset', async () => {
 });
 
 it('List users searching a single full key returns one user', async () => {
-  const oneKey = USER_KEYS[0];
+  const [oneKey] = USER_KEYS;
   assert(oneKey !== undefined);
   const users = await permit.api.users.list({ search: oneKey });
   expect(users.total_count).toBe(1);

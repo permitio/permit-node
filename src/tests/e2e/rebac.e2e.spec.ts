@@ -1,7 +1,7 @@
-import pino from 'pino';
+import type pino from 'pino';
 
-import { type IPermitClient, type IResource } from '#src/index';
-import { type RoleAssignmentCreate } from '#src/openapi/index';
+import type { IPermitClient, IResource } from '#src/index';
+import type { RoleAssignmentCreate } from '#src/openapi/index';
 import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
 import { waitFor } from '#src/tests/helpers/wait-for';
 
@@ -221,7 +221,7 @@ interface CheckAssertion {
 
 interface TestStep {
   name: string;
-  assignments: Array<RoleAssignmentCreate & { tenant: string }>;
+  assignments: (RoleAssignmentCreate & { tenant: string })[];
   assertions: CheckAssertion[];
 }
 
@@ -482,9 +482,10 @@ const assignmentsAndAssertions: TestStep[] = [
 function describeMismatches(assertions: CheckAssertion[], results: boolean[]): string {
   return assertions
     .filter((assertion, index) => results[index] !== assertion.result)
-    .map(({ user, action, resource_instance: { type, key, tenant }, result }) => {
-      return `${user} ${action} ${type}:${key} in ${tenant} returned ${!result}`;
-    })
+    .map(
+      ({ user, action, resource_instance: { type, key, tenant }, result }) =>
+        `${user} ${action} ${type}:${key} in ${tenant} returned ${!result}`,
+    )
     .join('; ');
 }
 
@@ -532,7 +533,7 @@ beforeAll(async () => {
   await Promise.all(
     [viewerRoleKey, commenterRoleKey, editorRoleKey].map((role) =>
       permit.api.resourceRoles.createRoleDerivation(document.key, role, {
-        role: role,
+        role,
         on_resource: folder.key,
         linked_by_relation: 'parent',
       }),
@@ -560,7 +561,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (!permit) return; // beforeAll never initialized the client (e.g. missing key)
+  // beforeAll never initialized the client (e.g. missing key)
+  if (!permit) return;
   // Deleting users and tenants removes their role assignments, and deleting a resource removes
   // its roles, relations, instances and relationship tuples. Resources go in reverse order of
   // their references: document points at folder, folder at account.
@@ -584,29 +586,32 @@ afterAll(async () => {
   }
 });
 
+/** Assigns the roles, waits for every check to return its expected result, and unassigns them. */
+async function runStep({ assignments, assertions }: TestStep): Promise<void> {
+  for (const assignment of assignments) {
+    const ra = await permit.api.roleAssignments.assign(assignment);
+    expect(ra.user).toBe(assignment.user);
+    expect(ra.role).toBe(assignment.role);
+    expect(ra.resource_instance).toBe(assignment.resource_instance);
+    expect(ra.tenant).toBe(assignment.tenant);
+  }
+  // Poll until every check returns its expected result, the negatives included, so the step
+  // also waits for the previous step's unassignments to reach the PDP.
+  await waitFor(
+    () => Promise.all(assertions.map((a) => permit.check(a.user, a.action, a.resource_instance))),
+    (results) => results.every((allowed, index) => allowed === assertions[index]?.result),
+    {
+      timeoutMs: STEP_TIMEOUT_MS,
+      message: 'some checks kept returning the wrong result',
+      describe: (results) => describeMismatches(assertions, results),
+    },
+  );
+  for (const assignment of assignments) {
+    await permit.api.roleAssignments.unassign(assignment);
+  }
+}
+
 // The steps run in order: each one removes its role assignments before the next begins.
-for (const { name, assignments, assertions } of assignmentsAndAssertions) {
-  it(name, async () => {
-    for (const assignment of assignments) {
-      const ra = await permit.api.roleAssignments.assign(assignment);
-      expect(ra.user).toBe(assignment.user);
-      expect(ra.role).toBe(assignment.role);
-      expect(ra.resource_instance).toBe(assignment.resource_instance);
-      expect(ra.tenant).toBe(assignment.tenant);
-    }
-    // Poll until every check returns its expected result, the negatives included, so the step
-    // also waits for the previous step's unassignments to reach the PDP.
-    await waitFor(
-      () => Promise.all(assertions.map((a) => permit.check(a.user, a.action, a.resource_instance))),
-      (results) => results.every((allowed, index) => allowed === assertions[index]?.result),
-      {
-        timeoutMs: STEP_TIMEOUT_MS,
-        message: 'some checks kept returning the wrong result',
-        describe: (results) => describeMismatches(assertions, results),
-      },
-    );
-    for (const assignment of assignments) {
-      await permit.api.roleAssignments.unassign(assignment);
-    }
-  });
+for (const step of assignmentsAndAssertions) {
+  it(step.name, () => runStep(step));
 }

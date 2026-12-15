@@ -20,21 +20,27 @@ const projectNames = ['unit', 'module-imports', 'integration', 'e2e', 'codegen']
 /** Whether a test file matches a project's include globs in vitest.config.mts. */
 function runsIn(project, file) {
   switch (project) {
-    case 'unit':
+    case 'unit': {
       return (
         (file.startsWith('src/tests/unit/') && file.endsWith('.spec.ts')) ||
         (file.startsWith('src/') && file.endsWith('.test.ts'))
       );
-    case 'module-imports':
+    }
+    case 'module-imports': {
       return file.startsWith('src/tests/module-imports/') && file.endsWith('.spec.ts');
-    case 'integration':
+    }
+    case 'integration': {
       return file.startsWith('src/tests/endpoints/') && file.endsWith('.spec.ts');
-    case 'e2e':
+    }
+    case 'e2e': {
       return file.startsWith('src/tests/e2e/') && file.endsWith('.spec.ts');
-    case 'codegen':
-      return file === 'scripts/check-codegen.spec.mjs' || /^scripts\/[^/]+\.test\.mjs$/.test(file);
-    default:
+    }
+    case 'codegen': {
+      return file === 'scripts/check-codegen.spec.mjs' || /^scripts\/[^/]+\.test\.mjs$/u.test(file);
+    }
+    default: {
       throw new Error(`Unknown test project: ${project}`);
+    }
   }
 }
 
@@ -78,9 +84,9 @@ function allowedSkip(file, test, env) {
   if (
     test.fullName !== test.title ||
     !Array.isArray(test.ancestorTitles) ||
-    test.ancestorTitles.length !== 0
+    test.ancestorTitles.length > 0
   ) {
-    return undefined;
+    return;
   }
   let reason;
   let status = 'UNAVAILABLE';
@@ -144,8 +150,9 @@ export function evaluateTestReport(report, { root, expectedFiles, env = {} }) {
       continue;
     }
     const file = relative(root, result.name).replaceAll('\\', '/');
-    if (!required.has(file) || seen.has(file))
+    if (!required.has(file) || seen.has(file)) {
       errors.push(`Unexpected or duplicate test file: ${file}`);
+    }
     seen.add(file);
     if (result.status !== 'passed') errors.push(`Test file did not pass: ${file}`);
     if (result.assertionResults.length === 0) errors.push(`No tests collected in ${file}`);
@@ -188,8 +195,11 @@ export function evaluateTestReport(report, { root, expectedFiles, env = {} }) {
   ) {
     errors.push('Native report counts are missing or inconsistent');
   }
+  let status = 'PASS';
+  if (errors.length > 0) status = 'FAIL';
+  else if (limitations.length > 0) status = 'PARTIAL';
   return {
-    status: errors.length ? 'FAIL' : limitations.length ? 'PARTIAL' : 'PASS',
+    status,
     executed,
     executedByProject,
     limitations,

@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   PolicyDecisionPointsApi as AutogenPolicyDecisionPointsApi,
   type PDPDataRefreshResponse,
@@ -71,8 +71,8 @@ export class PdpsApi extends BasePermitApi implements IPdpsApi {
           ...(request !== undefined && { pDPDataRefreshRequest: request }),
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

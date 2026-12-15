@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   ProjectsApi as AutogenProjectsApi,
   type ProjectCreate,
@@ -136,8 +136,8 @@ export class ProjectsApi extends BasePermitApi implements IProjectsApi {
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -159,8 +159,8 @@ export class ProjectsApi extends BasePermitApi implements IProjectsApi {
           projId: projectKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -210,8 +210,8 @@ export class ProjectsApi extends BasePermitApi implements IProjectsApi {
           projectCreate: projectData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -235,8 +235,8 @@ export class ProjectsApi extends BasePermitApi implements IProjectsApi {
           projectUpdate: projectData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -256,8 +256,8 @@ export class ProjectsApi extends BasePermitApi implements IProjectsApi {
       await this.projects.deleteProject({
         projId: projectKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

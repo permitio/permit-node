@@ -19,7 +19,7 @@ const projectPatienceMs = 5000;
 // The secret that the workflows give these scripts as PROJECT_API_KEY, for messages about the key.
 const keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
 const diagnosticLimit = 500;
-const secretPattern = /^[\x21-\x7e]+$/u;
+const secretPattern = /^[\u0021-\u007E]+$/u;
 // The API writes an ID in a reply as 32 hex digits without dashes.
 const uuidPattern = /^[\da-f]{8}(?:-?[\da-f]{4}){3}-?[\da-f]{12}$/iu;
 // Without dashes, only 32 hex digits on their own are an ID: hashes and image digests are longer.

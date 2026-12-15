@@ -3,7 +3,7 @@ import { inspect } from 'node:util';
 import axios from 'axios';
 import { expect, test } from 'vitest';
 
-import { type UserCreate } from '#src/api/users';
+import type { UserCreate } from '#src/api/users';
 import { Permit, PermitApiError } from '#src/index';
 import { startApi } from '#src/tests/helpers/api-test-server';
 
@@ -34,17 +34,19 @@ const received = {
   future: { enabled: false, values: [null, 0, ''] },
 };
 
-for (const proxy of [false, true])
-  for (const kind of ['inline', 'empty', 'omitted'] as const)
+/** A user whose roles are given inline, given as an empty list, or left out. */
+function createPayload(roles: 'inline' | 'empty' | 'omitted'): UserCreate {
+  if (roles === 'inline') return structuredClone(inline);
+  if (roles === 'empty') return { key: inline.key, role_assignments: [] };
+  return { key: inline.key };
+}
+
+for (const proxy of [false, true]) {
+  for (const kind of ['inline', 'empty', 'omitted'] as const) {
     test(`user create forwards ${kind} roles via ${proxy ? 'PDP' : 'API'}`, async () => {
       const api = await startApi();
       const facts = proxy ? await startApi() : api;
-      const payload: UserCreate =
-        kind === 'inline'
-          ? structuredClone(inline)
-          : kind === 'empty'
-            ? { key: inline.key, role_assignments: [] }
-            : { key: inline.key };
+      const payload = createPayload(kind);
       const before = structuredClone(payload);
       api.enqueue({ method: 'GET', path: '/v2/api-key/scope' }, { body: scope });
       facts.enqueue({ method: 'POST', path: users, body: before }, { status: 201, body: received });
@@ -68,8 +70,10 @@ for (const proxy of [false, true])
       expect(calls[1]?.body).toStrictEqual(before);
       expect(calls.every((call) => !call.path.includes('role_assignments'))).toBe(true);
     });
+  }
+}
 
-for (const status of [409, 500])
+for (const status of [409, 500]) {
   test(`user create preserves HTTP ${status}, input and error privacy`, async () => {
     const api = await startApi();
     const payload = structuredClone(inline);
@@ -107,3 +111,4 @@ for (const status of [409, 500])
       expect(value).not.toContain(token);
     }
   });
+}

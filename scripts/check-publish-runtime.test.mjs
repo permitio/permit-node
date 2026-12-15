@@ -22,6 +22,6 @@ for (const versions of [
   { node: '9007199254740993.0.0', npm: '11.5.1' },
 ]) {
   test(`Trusted Publishing rejects ${JSON.stringify(versions)}`, () => {
-    expect(() => checkPublishingRuntime(versions)).toThrow(/Trusted Publishing needs/);
+    expect(() => checkPublishingRuntime(versions)).toThrow(/Trusted Publishing needs/u);
   });
 }

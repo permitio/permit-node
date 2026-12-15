@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const requiredCheckName = 'CI';
-const githubActionsAppId = 15368;
+const githubActionsAppId = 15_368;
 const pageSize = 100;
 const maximumPages = 20;
 
@@ -30,28 +30,29 @@ export async function requireCommitCi({ repository, sha, token, fetchImpl = fetc
         },
       },
     );
-    if (!response.ok)
+    if (!response.ok) {
       throw new Error(`Reading check runs for ${sha} failed with HTTP ${response.status}.`);
+    }
     const body = await response.json();
     runs.push(...body.check_runs);
     if (body.check_runs.length < pageSize) break;
-    if (page === maximumPages)
+    if (page === maximumPages) {
       throw new Error(`Commit ${sha} has more check runs than the ${maximumPages}-page limit.`);
+    }
   }
   const ci = runs.filter(
     (run) => run.name === requiredCheckName && run.app?.id === githubActionsAppId,
   );
-  if (ci.length === 0)
+  if (ci.length === 0) {
     throw new Error(`No "${requiredCheckName}" check run exists for ${sha}; it has not passed.`);
+  }
   const unsuccessful = ci.filter(
     (run) => run.status !== 'completed' || run.conclusion !== 'success',
   );
-  if (unsuccessful.length > 0)
-    throw new Error(
-      `"${requiredCheckName}" for ${sha} has not succeeded: ` +
-        unsuccessful.map((run) => `${run.status}/${run.conclusion ?? 'none'}`).join(', ') +
-        '.',
-    );
+  if (unsuccessful.length > 0) {
+    const states = unsuccessful.map((run) => `${run.status}/${run.conclusion ?? 'none'}`);
+    throw new Error(`"${requiredCheckName}" for ${sha} has not succeeded: ${states.join(', ')}.`);
+  }
 }
 
 /**
@@ -72,23 +73,28 @@ export async function requireMainHead({ repository, sha, token, fetchImpl = fetc
       },
     },
   );
-  if (!response.ok)
+  if (!response.ok) {
     throw new Error(`Reading the main branch head failed with HTTP ${response.status}.`);
+  }
   const body = await response.json();
   const head = body.object?.sha;
-  if (typeof head !== 'string')
+  if (typeof head !== 'string') {
     throw new TypeError(
       'The main branch ref has no commit SHA; it cannot be compared to the commit.',
     );
-  if (head !== sha)
+  }
+  if (head !== sha) {
     throw new Error(`main is now at ${head}, not ${sha}; dispatch the current main head.`);
+  }
 }
 
 function assertReadable({ repository, sha, token }) {
-  if (!/^[\w.-]+\/[\w.-]+$/u.test(repository ?? ''))
+  if (!/^[\w.-]+\/[\w.-]+$/u.test(repository ?? '')) {
     throw new Error('Repository must be owner/name to read commit check runs.');
-  if (!/^[a-f0-9]{40}$/u.test(sha ?? ''))
+  }
+  if (!/^[a-f0-9]{40}$/u.test(sha ?? '')) {
     throw new Error('Commit SHA must be a full 40-character SHA to read check runs.');
+  }
   if (!token) throw new Error('A token with checks read access is required.');
 }
 
@@ -98,10 +104,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     const flags = process.argv.slice(2);
     const unknown = flags.filter((flag) => flag !== requireMainHeadFlag);
-    if (unknown.length > 0)
+    if (unknown.length > 0) {
       throw new Error(
         `Unknown argument ${unknown.join(' ')}; the only accepted one is ${requireMainHeadFlag}.`,
       );
+    }
     const options = {
       repository: process.env['GITHUB_REPOSITORY'],
       sha: process.env['GITHUB_SHA'],

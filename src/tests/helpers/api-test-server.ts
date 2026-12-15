@@ -1,5 +1,5 @@
 import { createServer, type IncomingHttpHeaders } from 'node:http';
-import { type Socket } from 'node:net';
+import type { Socket } from 'node:net';
 
 import { expect, onTestFinished } from 'vitest';
 

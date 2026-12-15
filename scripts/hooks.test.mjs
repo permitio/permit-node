@@ -3,8 +3,8 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -38,7 +38,8 @@ const gitDir = (cwd) => git(cwd, 'rev-parse', '--absolute-git-dir');
 const hooksPath = (cwd) => git(cwd, 'rev-parse', '--path-format=absolute', '--git-path', 'hooks');
 
 function temporaryRoot() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'permit hooks ')));
+  const prefix = join(tmpdir(), 'permit hooks ');
+  const root = realpathSync(mkdtempSync(prefix));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   return root;
 }
@@ -79,7 +80,7 @@ function fixture(sharedPath) {
     const file = join(directory, 'pre-commit');
     const text = '#!/bin/sh\nprintf shared > shared-hook-ran\n';
     writeFileSync(file, text, { mode: 0o755 });
-    hooks.set(file, { text, names: readdirSync(directory).sort() });
+    hooks.set(file, { text, names: readdirSync(directory).toSorted() });
   }
   return { primary, sibling, hooks };
 }
@@ -129,7 +130,7 @@ function expectInstalledHookRuns(cwd, message) {
 function runInstaller(cwd) {
   const result = spawnSync(
     process.execPath,
-    [fileURLToPath(new URL('./hooks.mjs', import.meta.url))],
+    [fileURLToPath(new URL('hooks.mjs', import.meta.url))],
     { cwd, encoding: 'utf8' },
   );
   expect(result.error).toBeUndefined();
@@ -157,7 +158,7 @@ for (const target of ['primary', 'sibling']) {
         expect(hooksPath(other)).toBe(otherHooks);
         for (const [file, original] of state.hooks) {
           expect(readFileSync(file, 'utf8')).toBe(original.text);
-          expect(readdirSync(dirname(file)).sort()).toEqual(original.names);
+          expect(readdirSync(dirname(file)).toSorted()).toEqual(original.names);
         }
         expectInstalledHookRuns(cwd, `Run hook ${iteration}`);
         expect(existsSync(join(cwd, 'shared-hook-ran'))).toBe(false);
@@ -183,7 +184,7 @@ test(
     expect(existsSync(join(primaryGitDir, 'config.worktree'))).toBe(false);
     for (const [file, original] of state.hooks) {
       expect(readFileSync(file, 'utf8')).toBe(original.text);
-      expect(readdirSync(dirname(file)).sort()).toEqual(original.names);
+      expect(readdirSync(dirname(file)).toSorted()).toEqual(original.names);
     }
   },
 );
@@ -219,7 +220,8 @@ test.each(Object.keys(sharedWorktreeLayouts))(
     expect(result.stderr).toContain(`to ${join(common, 'config.worktree')}`);
     expect(result.stderr).toContain('git-worktree(1)');
     expect(readFileSync(configFile, 'utf8')).toBe(before);
-    expect(existsSync(join(gitDir(cwd), 'permit-hooks'))).toBe(false);
+    const installedHooks = join(gitDir(cwd), 'permit-hooks');
+    expect(existsSync(installedHooks)).toBe(false);
     expect(existsSync(join(common, 'config.worktree'))).toBe(false);
     for (const checkout of [cwd, sibling]) {
       git(checkout, 'status', '--porcelain');

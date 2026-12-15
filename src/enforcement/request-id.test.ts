@@ -90,7 +90,7 @@ test.each([false, true])(
   },
 );
 
-test.each(['', '  \t ', '\u00a0', null, false, [], ['first', 'second']])(
+test.each(['', '  \t ', '\u00A0', null, false, [], ['first', 'second']])(
   'generates an ID for unusable inherited value %j',
   async (value) => {
     const state = inherited(value);
@@ -124,7 +124,7 @@ test('request ID generation leaves OPA and control-plane transports untouched', 
   const opa = await startPdp({ status: 200, body: { result: { allow: true } } });
   const caller = axios.create({ proxy: false, headers: { 'X-Caller': 'unchanged' } });
   caller.interceptors.request.use((request) => {
-    request.baseURL = opa.url + '/v1/data/permit/';
+    request.baseURL = `${opa.url}/v1/data/permit/`;
     return request;
   });
   const before = structuredClone(caller.defaults.headers);
@@ -162,8 +162,9 @@ test.each(['top-level-id', false])(
   async (value) => {
     const before = structuredClone(axios.defaults.headers);
     onTestFinished(() => {
-      for (const key of Object.keys(axios.defaults.headers))
+      for (const key of Object.keys(axios.defaults.headers)) {
         Reflect.deleteProperty(axios.defaults.headers, key);
+      }
       Object.assign(axios.defaults.headers, before);
     });
     Reflect.set(axios.defaults.headers, 'x-ReQuEsT-Id', value);

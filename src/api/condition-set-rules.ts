@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   ConditionSetRulesApi as AutogenConditionSetRulesApi,
   type ConditionSetRuleCreate,
@@ -114,8 +114,8 @@ export class ConditionSetRulesApi extends BasePermitApi implements IConditionSet
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -132,6 +132,7 @@ export class ConditionSetRulesApi extends BasePermitApi implements IConditionSet
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
+      // oxlint-disable-next-line prefer-destructuring -- [0] reads a non-array body as no rule.
       const created = (
         await this.setRules.assignSetPermissions({
           ...this.config.apiContext.environmentContext,
@@ -144,8 +145,8 @@ export class ConditionSetRulesApi extends BasePermitApi implements IConditionSet
         );
       }
       return created;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -162,14 +163,12 @@ export class ConditionSetRulesApi extends BasePermitApi implements IConditionSet
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
-      return (
-        await this.setRules.unassignSetPermissions({
-          ...this.config.apiContext.environmentContext,
-          conditionSetRuleRemove: rule,
-        })
-      ).data;
-    } catch (err) {
-      this.handleApiError(err);
+      await this.setRules.unassignSetPermissions({
+        ...this.config.apiContext.environmentContext,
+        conditionSetRuleRemove: rule,
+      });
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

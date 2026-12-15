@@ -11,7 +11,7 @@ test('issues exactly one HTTPS request with redirects forbidden and credentials'
     credential,
     fetch: async (url, options) => {
       calls.push({ url: url.href, ...options });
-      return new Response(JSON.stringify({ id: 'received-id', secret: canary }), { status: 201 });
+      return Response.json({ id: 'received-id', secret: canary }, { status: 201 });
     },
   });
   expect(await invoke(request)).toEqual({
@@ -29,10 +29,10 @@ test('issues exactly one HTTPS request with redirects forbidden and credentials'
   expect(calls[0].signal).toBeInstanceOf(AbortSignal);
 });
 
-test.each(['', 'space credential', 'line\ncredential', '\tcontrol', 'nonascii\u00a0'])(
+test.each(['', 'space credential', 'line\ncredential', '\tcontrol', 'nonascii\u00A0'])(
   'refuses malformed explicit credential %j',
-  (credential) => {
-    expect(() => cloudControlRequest({ credential, fetch: async () => {} })).toThrow(
+  (malformed) => {
+    expect(() => cloudControlRequest({ credential: malformed, fetch: async () => {} })).toThrow(
       'explicit valid',
     );
   },
@@ -42,7 +42,7 @@ test.each([
   '/v2/../outside',
   '/v2/%2e%2e/outside',
   '/v2/path/%2foutside',
-  '/v2/\\outside',
+  String.raw`/v2/\outside`,
   '//foreign.invalid/v2/',
   'https://foreign.invalid/v2/',
   '/v2/path#fragment',
@@ -67,7 +67,7 @@ test.each([401, 403, 404, 429, 500])(
       credential,
       fetch: async () => {
         calls += 1;
-        return new Response(JSON.stringify({ secret: canary }), { status });
+        return Response.json({ secret: canary }, { status });
       },
     });
     expect(await invoke(request)).toEqual({ status, body: { secret: canary } });

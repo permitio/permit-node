@@ -11,7 +11,7 @@ import {
   type PaginatedResultElementsUserInviteRead,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
-import { BasePermitApi, PermitApiError, type IPagination } from '#src/api/base';
+import { BasePermitApi, type IPagination, PermitApiError } from '#src/api/base';
 import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 import type { UserRead } from '#src/api/users';
 import { diagnosticAxiosError, diagnosticMetadata } from '#src/utils/diagnostics';
@@ -136,8 +136,8 @@ export class UserInvitesApi extends BasePermitApi implements IUserInvitesApi {
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -152,8 +152,8 @@ export class UserInvitesApi extends BasePermitApi implements IUserInvitesApi {
           elementsUserInviteCreate: invite,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -168,8 +168,8 @@ export class UserInvitesApi extends BasePermitApi implements IUserInvitesApi {
           userInviteId,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -188,8 +188,8 @@ export class UserInvitesApi extends BasePermitApi implements IUserInvitesApi {
           elementsUserInviteUpdate: invite,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -202,8 +202,8 @@ export class UserInvitesApi extends BasePermitApi implements IUserInvitesApi {
         ...this.config.apiContext.environmentContext,
         userInviteId,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -222,9 +222,9 @@ export class UserInvitesApi extends BasePermitApi implements IUserInvitesApi {
       });
       // Preserve real nullable values; an explicit Attributes argument is a caller assertion.
       return response.data as UserInviteApprovalRead<Attributes>;
-    } catch (err) {
-      if (isAxiosError(err) && diagnosticMetadata(err).status === 400) {
-        const snapshot = diagnosticAxiosError(err, [this.config.token]);
+    } catch (error) {
+      if (isAxiosError(error) && diagnosticMetadata(error).status === 400) {
+        const snapshot = diagnosticAxiosError(error, [this.config.token]);
         // A wrong-email refusal contains stored data absent from this request's private values.
         const refusal = new AxiosError(
           'User invite approval refused. Check the invite status, matching email and role target.',
@@ -236,7 +236,7 @@ export class UserInvitesApi extends BasePermitApi implements IUserInvitesApi {
         this.logger.error({ err: failure, operation: 'REST' }, 'Permit REST API request failed');
         throw failure;
       }
-      this.handleApiError(err);
+      this.handleApiError(error);
     }
   }
 }

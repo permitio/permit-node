@@ -64,8 +64,9 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
   artifact = resolve(artifact);
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const inspected = validatePackageSurface(inspectReleaseArchive(artifact), manifest);
-  if (sha256 !== undefined && inspected.sha256 !== sha256)
+  if (sha256 !== undefined && inspected.sha256 !== sha256) {
     throw new Error('Packed consumer input hash differs from the validated candidate.');
+  }
   const directory = mkdtempSync(join(tmpdir(), 'permit-packed-consumer-'));
   try {
     const consumer = join(directory, 'consumer');
@@ -89,12 +90,15 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
     });
     checked('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts'], { cwd: consumer });
     const packageRoot = realpathSync(join(consumer, 'node_modules/permitio'));
-    if (packageRoot.startsWith(realpathSync(root) + sep))
+    if (packageRoot.startsWith(realpathSync(root) + sep)) {
       throw new Error('Consumer resolved the working tree instead of the supplied archive.');
-    for (const file of ['consumer.mts', 'consumer.cts'])
+    }
+    for (const file of ['consumer.mts', 'consumer.cts']) {
       cpSync(join(root, 'scripts/fixtures/migration/after', file), join(consumer, file));
-    for (const file of ['types.mts', 'types.cts'])
+    }
+    for (const file of ['types.mts', 'types.cts']) {
       cpSync(join(root, 'scripts/fixtures/migration', file), join(consumer, file));
+    }
     cpSync(join(root, 'scripts/fixtures/packed-consumer.mts'), join(consumer, 'mixed.mts'));
     for (const extension of ['mts', 'cts']) {
       cpSync(
@@ -149,17 +153,18 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
       };
       const config = join(consumer, 'tsconfig.json');
       writeFileSync(config, JSON.stringify({ compilerOptions: options, files }));
-      for (const { tsc, version } of compilers)
+      for (const { tsc, version } of compilers) {
         checked(process.execPath, [tsc, '-p', config], {
           cwd: consumer,
           name: `TypeScript ${version} ${moduleResolution}`,
         });
+      }
       const program = ts.createProgram(
         files.map((file) => join(consumer, file)),
         ts.convertCompilerOptionsFromJson(options, consumer).options,
       );
       const diagnostics = ts.getPreEmitDiagnostics(program);
-      if (diagnostics.length)
+      if (diagnostics.length > 0) {
         throw new Error(
           ts.formatDiagnosticsWithColorAndContext(diagnostics, {
             getCurrentDirectory: () => consumer,
@@ -167,6 +172,7 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
             getNewLine: () => '\n',
           }),
         );
+      }
       for (const [entry, format, extension] of [
         ['consumer.mts', ts.ModuleKind.ESNext, '.d.mts'],
         ['consumer.cts', ts.ModuleKind.CommonJS, '.d.ts'],
@@ -186,8 +192,9 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
           !resolved ||
           realpathSync(resolved.resolvedFileName) !== expected ||
           source?.impliedNodeFormat !== format
-        )
+        ) {
           throw new Error(`${moduleResolution} resolved the wrong ${entry} declaration format.`);
+        }
       }
       modes.push(moduleResolution);
     }
@@ -243,8 +250,9 @@ console.log('PACKED_LOADERS_PASS');
       expectedFiles: { codegen: ['scripts/migration-package.test.mjs'] },
       env: process.env,
     });
-    if (migration.status !== 'PASS' || migration.executed < 7)
+    if (migration.status !== 'PASS' || migration.executed < 7) {
       throw new Error('Packed migration fixture did not execute every required behavior test.');
+    }
     return {
       status: 'PASS',
       node: process.versions.node,
@@ -286,5 +294,6 @@ export function main(args = process.argv.slice(2)) {
   return report.status === 'PASS' ? 0 : 2;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   process.exitCode = main();
+}

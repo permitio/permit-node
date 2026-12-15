@@ -1,12 +1,12 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   RelationshipTuplesApi as AutogenRelationshipTuplesApi,
+  type PaginatedResultRelationshipTupleDetailedRead,
   type RelationshipTupleCreate,
   type RelationshipTupleDelete,
   type RelationshipTupleRead,
-  type PaginatedResultRelationshipTupleDetailedRead,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
 
@@ -194,8 +194,8 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -222,8 +222,8 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
         })
       ).data;
       return Array.isArray(response) ? response : response.data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -247,8 +247,8 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
           relationshipTupleCreate: tuple,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -265,14 +265,12 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
-      return (
-        await this.relationshipTuples.deleteRelationshipTuple({
-          ...this.config.apiContext.environmentContext,
-          relationshipTupleDelete: tuple,
-        })
-      ).data;
-    } catch (err) {
-      this.handleApiError(err);
+      await this.relationshipTuples.deleteRelationshipTuple({
+        ...this.config.apiContext.environmentContext,
+        relationshipTupleDelete: tuple,
+      });
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -299,8 +297,8 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
           },
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -327,8 +325,8 @@ export class RelationshipTuplesApi extends BaseFactsPermitAPI implements IRelati
           },
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

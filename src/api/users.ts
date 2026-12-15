@@ -1,19 +1,19 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   RoleAssignmentsApi as AutogenRoleAssignmentsApi,
   UsersApi as AutogenUsersApi,
+  type PaginatedResultUserRead as GeneratedPaginatedResultUserRead,
+  type UserRead as GeneratedUserRead,
   type PaginatedResultRoleAssignmentDetailedRead,
   type PaginatedResultRoleAssignmentRead,
-  type PaginatedResultUserRead as GeneratedPaginatedResultUserRead,
   type RoleAssignmentCreate,
   type RoleAssignmentDetailedRead,
   type RoleAssignmentRead,
   type RoleAssignmentRemove,
   type SearchOperator,
   type UserCreate,
-  type UserRead as GeneratedUserRead,
   type UserUpdate,
 } from '#src/openapi/index';
 import { BulkOperationsApi } from '#src/openapi/api/bulk-operations-api';
@@ -21,7 +21,7 @@ import { BASE_PATH } from '#src/openapi/base';
 
 import { BaseFactsPermitAPI, type IPagination, type IWaitForSync } from '#src/api/base';
 import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
-import { type ReturnListRoleAssignments } from '#src/api/role-assignments';
+import type { ReturnListRoleAssignments } from '#src/api/role-assignments';
 
 export {
   type RoleAssignmentCreate,
@@ -349,8 +349,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
           perPage,
         })
       ).data as PaginatedResultUserRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -375,8 +375,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
           userId: userKey,
         })
       ).data as UserRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -433,8 +433,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
           userCreate: userData,
         })
       ).data as UserRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -462,8 +462,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
           userUpdate: userData,
         })
       ).data as UserRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -495,8 +495,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
         user: response.data as UserRead<Attributes>,
         created: response.status === 201,
       };
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -517,8 +517,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
         ...this.config.apiContext.environmentContext,
         userId: userKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -541,8 +541,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
           roleAssignmentCreate: assignment,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -563,8 +563,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
         ...this.config.apiContext.environmentContext,
         roleAssignmentRemove: unassignment,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -589,8 +589,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
           },
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -615,8 +615,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
           },
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -643,8 +643,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
           },
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -689,8 +689,8 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
           includeTotalCount,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

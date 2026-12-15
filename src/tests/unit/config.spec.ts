@@ -11,6 +11,18 @@ const ENV_KEYS = [
   'PERMIT_LOG_JSON',
 ] as const;
 
+function setLogJsonEnv(value: string | undefined): void {
+  if (value === undefined) {
+    delete process.env['PERMIT_LOG_JSON'];
+  } else {
+    process.env['PERMIT_LOG_JSON'] = value;
+  }
+}
+
+function envLabel(value: string | undefined): string {
+  return value === undefined ? 'unset' : JSON.stringify(value);
+}
+
 describe('ConfigFactory (unit)', () => {
   let saved: Record<string, string | undefined>;
 
@@ -105,18 +117,6 @@ describe('ConfigFactory (unit)', () => {
   });
 
   describe('PERMIT_LOG_JSON', () => {
-    function setLogJsonEnv(value: string | undefined): void {
-      if (value === undefined) {
-        delete process.env['PERMIT_LOG_JSON'];
-      } else {
-        process.env['PERMIT_LOG_JSON'] = value;
-      }
-    }
-
-    function envLabel(value: string | undefined): string {
-      return value === undefined ? 'unset' : JSON.stringify(value);
-    }
-
     const envCases: [string | undefined, boolean][] = [
       [undefined, true],
       ['true', true],

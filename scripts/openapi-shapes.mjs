@@ -156,12 +156,16 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
       ts.ScriptTarget.Latest,
       true,
     );
-    if (source.parseDiagnostics.length) {
+    if (source.parseDiagnostics.length > 0) {
       throw new Error(`Invalid generated TypeScript in ${file}; inspect the generator output.`);
     }
     for (const declaration of source.statements) {
-      if (ts.isTypeAliasDeclaration(declaration))
-        aliases.set(file, declaration.type.getText(source).replace(/\s+/g, '').replace(/^\|/, ''));
+      if (ts.isTypeAliasDeclaration(declaration)) {
+        aliases.set(
+          file,
+          declaration.type.getText(source).replaceAll(/\s+/gu, '').replace(/^\|/u, ''),
+        );
+      }
       // DataSourceEntryWithPollingInterval.data explicitly includes unconstrained array items.
       // Permit only its exact reviewed union, never a whole-model any exemption.
       if (
@@ -172,8 +176,9 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
         problems.push(`${file}: unexpected any in type alias ${declaration.name.text}`);
       }
       if (!ts.isInterfaceDeclaration(declaration)) continue;
-      if (declaration.members.length === 0 && !declaration.heritageClauses?.length)
+      if (declaration.members.length === 0 && !declaration.heritageClauses?.length) {
         problems.push(`${file}: empty interface loses its schema`);
+      }
       for (const member of declaration.members) {
         if (
           ts.isIndexSignatureDeclaration(member) &&
@@ -184,7 +189,7 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
         }
         if (!ts.isPropertySignature(member)) continue;
         const key = `${file}:${member.name.text}`;
-        properties.set(key, member.type?.getText(source).replace(/\s+/g, ''));
+        properties.set(key, member.type?.getText(source).replaceAll(/\s+/gu, ''));
         optionalProperties.set(key, Boolean(member.questionToken));
         if ((!member.type || containsAny(member.type)) && !FREE_FORM.has(key)) {
           problems.push(`${key}: unexpected any (named type lost)`);
@@ -208,11 +213,12 @@ export async function assertModelShapes(typesDir, files, { fixture = false } = {
   if (!fixture) {
     for (const [file, expected] of Object.entries(UNIONS)) {
       const actual = aliases.get(file);
-      if (actual !== expected)
+      if (actual !== expected) {
         problems.push(`${file}: expected union ${expected}, got ${actual ?? 'missing'}`);
+      }
     }
   }
-  if (problems.length) {
+  if (problems.length > 0) {
     throw new Error(
       `${problems.length} type-shape regression(s):\n  ${problems.slice(0, 12).join('\n  ')}\n` +
         'Inspect the fixture and models before changing the generator pin or expectations.',

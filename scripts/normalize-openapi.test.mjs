@@ -78,7 +78,7 @@ export function header(headers?: Record<string, string>) { return headers?.conte
     expect(normalized).not.toContain('Unused');
     expect(normalized).not.toContain('@export');
     expect(normalized).not.toContain('@memberof');
-    expect(normalized).not.toMatch(/configuration\. +\n/);
+    expect(normalized).not.toMatch(/configuration\. +\n/u);
     const result = spawnSync(
       process.execPath,
       [join(process.cwd(), 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.build.json'],
@@ -97,15 +97,15 @@ export function header(headers?: Record<string, string>) { return headers?.conte
 test('reports a missing compiler configuration', () => {
   const root = fixture();
   rmSync(join(root, 'tsconfig.build.json'));
-  expect(() => normalizeOpenApi(root)).toThrow(/repair the compiler configuration/);
+  expect(() => normalizeOpenApi(root)).toThrow(/repair the compiler configuration/u);
 });
 
 for (const [name, source, diagnostic] of [
-  ['malformed generated source', 'export interface Broken {', /TS1005/],
+  ['malformed generated source', 'export interface Broken {', /TS1005/u],
   [
     'unsupported generated assignment',
     'export const value: string = 123;',
-    /TypeScript 7[\s\S]*TS2322/,
+    /TypeScript 7[\s\S]*TS2322/u,
   ],
 ]) {
   test(`rejects ${name}`, () => {
@@ -118,7 +118,7 @@ for (const [name, source, diagnostic] of [
 test('rejects invalid compiler options instead of silently normalizing a partial program', () => {
   const root = fixture();
   writeFileSync(join(root, 'tsconfig.build.json'), '{"compilerOptions":{"target":"invalid"}}');
-  expect(() => normalizeOpenApi(root)).toThrow(/TS6046/);
+  expect(() => normalizeOpenApi(root)).toThrow(/TS6046/u);
 });
 
 test('removes imports used only by generated required-parameter documentation', () => {

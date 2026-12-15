@@ -62,8 +62,18 @@ export function contractShape(value, names = false) {
 
 function validateServers(servers, context) {
   if (servers === undefined) return;
-  if (!Array.isArray(servers) || servers.some((server) => !isMap(server) || !nonempty(server.url)))
+  if (
+    !Array.isArray(servers) ||
+    servers.some((server) => !isMap(server) || !nonempty(server.url))
+  ) {
     throw new Error(`${context}: servers must be an array of objects with nonempty URLs.`);
+  }
+}
+
+function operationLifecycle(operation) {
+  if (operation.deprecated) return 'deprecated';
+  const text = [...(operation.tags ?? []), operation.summary ?? ''].join(' ');
+  return /\bEAP\b/u.test(text) ? 'EAP' : 'GA';
 }
 
 /** Enumerates supported OpenAPI structures; empty or unsupported route inputs cannot pass. */
@@ -71,24 +81,27 @@ export function specInventory(spec, source) {
   if (
     !isMap(spec) ||
     typeof spec.openapi !== 'string' ||
-    !/^3\.\d+\.\d+$/.test(spec.openapi) ||
+    !/^3\.\d+\.\d+$/u.test(spec.openapi) ||
     !isMap(spec.paths) ||
     !isMap(spec.components?.schemas)
-  )
+  ) {
     throw new Error(`${source}: expected an OpenAPI 3 document with paths and schemas.`);
+  }
   validateServers(spec.servers, source);
   const operations = [];
   const ids = new Set();
   for (const [path, item] of Object.entries(spec.paths)) {
     if (!isMap(item)) throw new Error(`${source}: path ${path} is not an object.`);
-    if (Object.hasOwn(item, '$ref'))
+    if (Object.hasOwn(item, '$ref')) {
       throw new Error(
         `${source}: referenced Path Item ${path} is unsupported; ` +
           'review and resolve its routes before adoption.',
       );
+    }
     validateServers(item.servers, `${source}: path ${path}`);
-    if (item.parameters !== undefined && !Array.isArray(item.parameters))
+    if (item.parameters !== undefined && !Array.isArray(item.parameters)) {
       throw new Error(`${source}: path ${path} parameters must be an array.`);
+    }
     if (!path.startsWith('/')) throw new Error(`${source}: invalid API path ${path}.`);
     for (const [method, operation] of Object.entries(item)) {
       if (!verbs.has(method)) continue;
@@ -97,47 +110,50 @@ export function specInventory(spec, source) {
         !nonempty(operation.operationId) ||
         ids.has(operation.operationId) ||
         !isMap(operation.responses) ||
-        !Object.keys(operation.responses).length
-      )
+        Object.keys(operation.responses).length === 0
+      ) {
         throw new Error(`${source}: operation ${method} ${path} has no unique ID/responses.`);
+      }
       validateServers(operation.servers, `${source}: ${method} ${path}`);
-      if (operation.requestBody !== undefined && !isMap(operation.requestBody))
+      if (operation.requestBody !== undefined && !isMap(operation.requestBody)) {
         throw new Error(`${source}: ${method} ${path} requestBody must be an object.`);
-      if (operation.deprecated !== undefined && typeof operation.deprecated !== 'boolean')
+      }
+      if (operation.deprecated !== undefined && typeof operation.deprecated !== 'boolean') {
         throw new Error(`${source}: ${method} ${path} deprecated must be boolean.`);
+      }
       for (const [status, response] of Object.entries(operation.responses)) {
-        if (!isMap(response) || (status !== 'default' && !/^[1-5][0-9X]{2}$/.test(status)))
+        if (!isMap(response) || (status !== 'default' && !/^[1-5][0-9X]{2}$/u.test(status))) {
           throw new Error(`${source}: invalid response map for ${method} ${path}.`);
-        for (const field of ['headers', 'content']) {
-          if (response[field] !== undefined && !isMap(response[field]))
-            throw new Error(`${source}: invalid response ${field} for ${method} ${path}.`);
+        }
+        const invalidField = ['headers', 'content'].find(
+          (field) => response[field] !== undefined && !isMap(response[field]),
+        );
+        if (invalidField) {
+          throw new Error(`${source}: invalid response ${invalidField} for ${method} ${path}.`);
         }
       }
-      if (operation.parameters !== undefined && !Array.isArray(operation.parameters))
+      if (operation.parameters !== undefined && !Array.isArray(operation.parameters)) {
         throw new Error(`${source}: ${method} ${path} parameters must be an array.`);
+      }
       if (
         operation.tags !== undefined &&
         (!Array.isArray(operation.tags) || operation.tags.some((tag) => typeof tag !== 'string'))
-      )
+      ) {
         throw new Error(`${source}: ${method} ${path} tags must be string arrays.`);
+      }
       for (const parameter of [...(item.parameters ?? []), ...(operation.parameters ?? [])]) {
-        if (!isMap(parameter))
+        if (!isMap(parameter)) {
           throw new Error(`${source}: invalid parameter object for ${method} ${path}.`);
+        }
       }
       ids.add(operation.operationId);
-      const tags = operation.tags ?? [];
-      const lifecycle = operation.deprecated
-        ? 'deprecated'
-        : /\bEAP\b/.test([...tags, operation.summary ?? ''].join(' '))
-          ? 'EAP'
-          : 'GA';
       operations.push({
         source,
         method: method.toUpperCase(),
         path,
         id: operation.operationId,
-        tags,
-        lifecycle,
+        tags: operation.tags ?? [],
+        lifecycle: operationLifecycle(operation),
         contract: contractShape({
           parameters: [...(item.parameters ?? []), ...(operation.parameters ?? [])],
           requestBody: operation.requestBody ?? null,
@@ -152,8 +168,9 @@ export function specInventory(spec, source) {
       });
     }
   }
-  if (!operations.length || !Object.keys(spec.components.schemas).length)
+  if (operations.length === 0 || Object.keys(spec.components.schemas).length === 0) {
     throw new Error(`${source}: operation or schema inventory is empty.`);
+  }
   function validateRefs(value, names = false) {
     if (!value || typeof value !== 'object') return;
     if (Array.isArray(value)) {
@@ -161,13 +178,14 @@ export function specInventory(spec, source) {
       return;
     }
     if (!names && Object.hasOwn(value, '$ref')) {
-      if (typeof value.$ref !== 'string' || !value.$ref.startsWith('#/'))
+      if (typeof value.$ref !== 'string' || !value.$ref.startsWith('#/')) {
         throw new Error(`${source}: unsupported external reference.`);
+      }
       const target = value.$ref
         .slice(2)
         .split('/')
         .reduce((parent, key) => {
-          const name = key.replace(/~1/g, '/').replace(/~0/g, '~');
+          const name = key.replaceAll('~1', '/').replaceAll('~0', '~');
           return parent && typeof parent === 'object' && Object.hasOwn(parent, name)
             ? parent[name]
             : undefined;
@@ -175,13 +193,14 @@ export function specInventory(spec, source) {
       if (target === undefined) throw new Error(`${source}: unresolved ${value.$ref}.`);
     }
     for (const [key, child] of Object.entries(value)) {
-      if (names || (!annotations.has(key) && !literalValues.has(key) && !key.startsWith('x-')))
+      if (names || (!annotations.has(key) && !literalValues.has(key) && !key.startsWith('x-'))) {
         validateRefs(child, !names && dictionaries.has(key));
+      }
     }
   }
   validateRefs(spec);
   return {
-    operations: operations.sort((a, b) => compareStrings(routeKey(a), routeKey(b))),
+    operations: operations.toSorted((a, b) => compareStrings(routeKey(a), routeKey(b))),
     schemas: contractShape(spec.components.schemas, true),
     document: contractShape({
       openapi: spec.openapi,
@@ -209,28 +228,33 @@ export function loadContractSources(root) {
   for (const record of provenance.sources) {
     if (sources[record.name]) throw new Error(`Duplicate source ${record.name}.`);
     const bytes = readFileSync(join(root, record.file));
-    if (createHash('sha256').update(bytes).digest('hex') !== record.sha256)
+    if (createHash('sha256').update(bytes).digest('hex') !== record.sha256) {
       throw new Error(
         `${record.name}: snapshot hash changed without a reviewed provenance update.`,
       );
+    }
     const inventory = specInventory(JSON.parse(bytes), record.name);
-    if (digest(inventory.counts) !== digest(record.counts))
+    if (digest(inventory.counts) !== digest(record.counts)) {
       throw new Error(`${record.name}: reviewed denominator differs from the source document.`);
+    }
     sources[record.name] = inventory;
   }
-  if (Object.keys(sources).sort().join(',') !== 'control-plane,pdp-cloud,pdp-container')
+  if (Object.keys(sources).toSorted().join(',') !== 'control-plane,pdp-cloud,pdp-container') {
     throw new Error('Control-plane, container PDP and cloud PDP source inventories are required.');
+  }
   return { provenance, sources };
+}
+
+function withoutSource(route) {
+  return Object.fromEntries(Object.entries(route).filter(([key]) => key !== 'source'));
 }
 
 /** Captures route, signature and model semantics without unstable source line numbers. */
 export function sdkSnapshot(sdk) {
-  const route = (value) =>
-    Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'source'));
   return canonical({
     exports: sdk.exports,
     generated: Object.fromEntries(
-      sdk.generated.map((entry) => [entry.generatedMethod, route(entry)]),
+      sdk.generated.map((entry) => [entry.generatedMethod, withoutSource(entry)]),
     ),
     methods: Object.fromEntries(
       [...sdk.methods, ...sdk.helpers].map((entry) => [
@@ -249,9 +273,9 @@ export function sdkSnapshot(sdk) {
                     path: call.path,
                     supporting: call.supporting ?? false,
                   }
-                : route(call),
+                : withoutSource(call),
             )
-            .sort((a, b) => compareStrings(routeKey(a), routeKey(b))),
+            .toSorted((a, b) => compareStrings(routeKey(a), routeKey(b))),
         },
       ]),
     ),
@@ -289,12 +313,14 @@ export function compareShapes(expected, actual, path = '', differences = []) {
     typeof actual === 'object'
   ) {
     for (const key of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
-      const pointer = `${path}/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`;
-      if (!Object.hasOwn(actual, key))
+      const pointer = `${path}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`;
+      if (!Object.hasOwn(actual, key)) {
         differences.push({ kind: 'removed', path: pointer, expected: expected[key] });
-      else if (!Object.hasOwn(expected, key))
+      } else if (Object.hasOwn(expected, key)) {
+        compareShapes(expected[key], actual[key], pointer, differences);
+      } else {
         differences.push({ kind: 'added', path: pointer, actual: actual[key] });
-      else compareShapes(expected[key], actual[key], pointer, differences);
+      }
     }
   } else differences.push({ kind: 'changed', path, expected, actual });
   return differences;
@@ -322,7 +348,7 @@ const shapeSections = new Set(['authoredShapes', 'modelShapes', 'generatedReques
 function breakingReason(difference, exported) {
   const segments = difference.path
     .split('/')
-    .map((segment) => segment.replace(/~1/g, '/').replace(/~0/g, '~'));
+    .map((segment) => segment.replaceAll('~1', '/').replaceAll('~0', '~'));
   const [section, key, field] = segments.slice(2);
   if (difference.kind === 'removed' && segments.length === 4) {
     if (section === 'exports') return 'Package export removed; callers that import it break.';
@@ -334,10 +360,12 @@ function breakingReason(difference, exported) {
     Array.isArray(difference.actual) &&
     difference.expected.some((item) => !difference.actual.includes(item));
   if (!lost) return null;
-  if (section === 'methods' && field === 'publicSignatures')
+  if (section === 'methods' && field === 'publicSignatures') {
     return 'Public method overload removed or changed; callers that use it may break.';
-  if (shapeSections.has(section) && exported.has(key) && ['members', 'extends'].includes(field))
+  }
+  if (shapeSections.has(section) && exported.has(key) && ['members', 'extends'].includes(field)) {
     return 'Exported declaration member removed or changed; callers that use it may break.';
+  }
   return null;
 }
 
@@ -354,27 +382,80 @@ function sdkFailure(difference, exported) {
   };
 }
 
+/** How an SDK call reaches a published operation, or null when it does not. */
+function matchMode({ source, operation, method, call, aliases }) {
+  if (
+    (source === 'control-plane' && !call.target) ||
+    (source.startsWith('pdp-') && call.target === 'pdp')
+  ) {
+    return routeKey(call) === routeKey(operation) ? source : null;
+  }
+  if (
+    source === 'pdp-container' &&
+    method.factsProxy &&
+    !call.supporting &&
+    !call.target &&
+    call.path.startsWith(`${aliases.from}/`)
+  ) {
+    const path = aliases.to + call.path.slice(aliases.from.length);
+    return call.method === operation.method && path === operation.path
+      ? 'container-facts-compatibility-alias'
+      : null;
+  }
+  return null;
+}
+
+/** Lists the SDK methods that call a published operation, directly or in support. */
+function operationCallers({ source, operation, sdk, aliases }) {
+  const methods = [];
+  const supporting = [];
+  for (const method of sdk.methods) {
+    for (const call of method.routes) {
+      const mode = matchMode({ source, operation, method, call, aliases });
+      if (mode) {
+        (call.supporting ? supporting : methods).push({
+          name: method.name,
+          deprecated: method.deprecated,
+          mode,
+          source: method.source,
+        });
+      }
+    }
+  }
+  return { methods, supporting };
+}
+
+function operationCoverage({ methods, supporting, generated }) {
+  if (methods.length > 0) {
+    return methods.every((method) => method.deprecated) ? 'deprecated-only' : 'exposed';
+  }
+  if (supporting.length > 0) return 'supporting-only';
+  return generated ? 'generated-only' : 'missing';
+}
+
 /** Builds operation evidence without turning source/type checks into backend execution claims. */
 export function coverageReport({ sdk, sources, provenance, decisions, baseline }) {
   if (
-    !sdk.methods.length ||
-    !sdk.generated.length ||
-    !Object.keys(sdk.modelShapes).length ||
-    !Object.keys(baseline.sdk?.methods ?? {}).length ||
-    !Object.keys(baseline.sdk?.generated ?? {}).length ||
-    !Object.keys(baseline.sdk?.modelShapes ?? {}).length
-  )
+    sdk.methods.length === 0 ||
+    sdk.generated.length === 0 ||
+    Object.keys(sdk.modelShapes).length === 0 ||
+    Object.keys(baseline.sdk?.methods ?? {}).length === 0 ||
+    Object.keys(baseline.sdk?.generated ?? {}).length === 0 ||
+    Object.keys(baseline.sdk?.modelShapes ?? {}).length === 0
+  ) {
     throw new Error(
       'SDK extraction and reviewed baseline must contain methods, routes and models.',
     );
+  }
   const failures = [];
   const sourceDrift = [];
   const rows = [];
   const usedDecisions = new Set();
   const snapshot = sdkSnapshot(sdk);
   const exported = new Set(Object.values(baseline.sdk.exports ?? {}));
-  for (const difference of compareShapes(baseline.sdk, snapshot, '/sdk'))
+  for (const difference of compareShapes(baseline.sdk, snapshot, '/sdk')) {
     failures.push(sdkFailure(difference, exported));
+  }
   const generated = new Set(sdk.generated.map(routeKey));
   const aliases = provenance.containerFactsAlias;
   const allMethods = [...sdk.methods, ...sdk.helpers];
@@ -390,65 +471,32 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
         !nonempty(decision.reason) ||
         !nonempty(decision.owner) ||
         !nonempty(decision.source)
-      )
+      ) {
         failures.push({
           kind: 'undecided-operation',
           path: key,
           reason: 'No reviewed operation decision with an owner and reason.',
         });
-      else if (decision.lifecycle !== operation.lifecycle)
+      } else if (decision.lifecycle !== operation.lifecycle) {
         failures.push({
           kind: 'stale-decision',
           path: key,
           reason: 'Operation lifecycle changed; review the decision.',
         });
-      const methods = [];
-      const supporting = [];
-      for (const method of sdk.methods) {
-        for (const call of method.routes) {
-          let matches = false;
-          let mode = 'control-plane';
-          if (source === 'control-plane' && !call.target)
-            matches = routeKey(call) === routeKey(operation);
-          else if (source.startsWith('pdp-') && call.target === 'pdp') {
-            matches = routeKey(call) === routeKey(operation);
-            mode = source;
-          } else if (
-            source === 'pdp-container' &&
-            method.factsProxy &&
-            !call.supporting &&
-            !call.target &&
-            call.path.startsWith(aliases.from + '/')
-          ) {
-            const path = aliases.to + call.path.slice(aliases.from.length);
-            matches = call.method === operation.method && path === operation.path;
-            mode = 'container-facts-compatibility-alias';
-          }
-          if (matches)
-            (call.supporting ? supporting : methods).push({
-              name: method.name,
-              deprecated: method.deprecated,
-              mode,
-              source: method.source,
-            });
-        }
       }
-      const exposed = methods.length > 0;
-      if (exposed && decision?.action === 'exclude')
+      const { methods, supporting } = operationCallers({ source, operation, sdk, aliases });
+      if (methods.length > 0 && decision?.action === 'exclude') {
         failures.push({
           kind: 'stale-exclusion',
           path: key,
           reason: 'The excluded operation now has a public SDK method.',
         });
-      const coverage = exposed
-        ? methods.every((method) => method.deprecated)
-          ? 'deprecated-only'
-          : 'exposed'
-        : supporting.length
-          ? 'supporting-only'
-          : source === 'control-plane' && generated.has(routeKey(operation))
-            ? 'generated-only'
-            : 'missing';
+      }
+      const coverage = operationCoverage({
+        methods,
+        supporting,
+        generated: source === 'control-plane' && generated.has(routeKey(operation)),
+      });
       rows.push({
         ...operation,
         contract: undefined,
@@ -512,7 +560,7 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
     const actualRoutes = inventory.operations.map(
       (operation) => `${operation.id} ${routeKey(operation)}`,
     );
-    if (digest(expectedRoutes) !== digest(actualRoutes))
+    if (digest(expectedRoutes) !== digest(actualRoutes)) {
       failures.push({
         kind: 'denominator-drift',
         path: source,
@@ -520,30 +568,34 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
         actual: actualRoutes,
         reason: 'Published operation inventory changed; review additions and removals explicitly.',
       });
+    }
   }
   for (const key of Object.keys(decisions.operations)) {
-    if (!usedDecisions.has(key))
+    if (!usedDecisions.has(key)) {
       failures.push({
         kind: 'stale-decision',
         path: key,
         reason: 'The decision refers to an operation absent from the source inventory.',
       });
+    }
   }
   for (const method of sdk.helpers) {
-    if (!nonempty(decisions.helpers[method.name]))
+    if (!nonempty(decisions.helpers[method.name])) {
       failures.push({
         kind: 'unresolved-public-method',
         path: method.name,
         reason: 'No extracted HTTP route and no reviewed local-helper reason.',
       });
+    }
   }
   for (const name of Object.keys(decisions.helpers)) {
-    if (!sdk.helpers.some((method) => method.name === name))
+    if (!sdk.helpers.some((method) => method.name === name)) {
       failures.push({
         kind: 'stale-helper',
         path: name,
         reason: 'The reviewed helper is no longer a route-free public method.',
       });
+    }
   }
   const sdkOnly = [];
   for (const method of allMethods) {
@@ -553,12 +605,13 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
       if (
         call.target === 'opa' ||
         !sources[source].operations.some((entry) => routeKey(entry) === routeKey(call))
-      )
+      ) {
         sdkOnly.push({ name: method.name, ...call, runtime });
+      }
       if (
         method.factsProxy &&
         !call.target &&
-        call.path.startsWith(aliases.from + '/') &&
+        call.path.startsWith(`${aliases.from}/`) &&
         !rows.some(
           (row) =>
             row.methods.some(
@@ -568,8 +621,9 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
             row.method === call.method &&
             row.path === aliases.to + call.path.slice(aliases.from.length),
         )
-      )
+      ) {
         sdkOnly.push({ name: method.name, ...call, target: 'pdp-forwarding', runtime });
+      }
     }
   }
   const usedSdkOnly = new Set();
@@ -577,35 +631,38 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
     const key = `${entry.target ?? 'control-plane'} ${routeKey(entry)}`;
     usedSdkOnly.add(key);
     const decision = decisions.sdkOnly[key];
-    if (!nonempty(decision?.reason) || !nonempty(decision?.owner) || !nonempty(decision?.source))
+    if (!nonempty(decision?.reason) || !nonempty(decision?.owner) || !nonempty(decision?.source)) {
       failures.push({
         kind: 'unresolved-sdk-route',
         path: key,
         reason: 'SDK-only route lacks reviewed provenance and an owner.',
       });
+    }
     entry.decision = decision ?? null;
   }
   for (const key of Object.keys(decisions.sdkOnly)) {
-    if (!usedSdkOnly.has(key))
+    if (!usedSdkOnly.has(key)) {
       failures.push({
         kind: 'stale-sdk-route',
         path: key,
         reason: 'SDK-only route decision no longer matches an extracted route.',
       });
+    }
   }
   for (const route of sdk.generated) {
     if (
       !sources['control-plane'].operations.some((op) => routeKey(op) === routeKey(route)) &&
       !decisions.sdkOnly[`control-plane ${routeKey(route)}`]
-    )
+    ) {
       failures.push({
         kind: 'unresolved-generated-route',
         path: routeKey(route),
         reason: 'Generated route is absent from the reviewed public source and supplements.',
       });
+    }
   }
   return {
-    integrity: failures.length ? 'FAIL' : 'PASS',
+    integrity: failures.length > 0 ? 'FAIL' : 'PASS',
     sharedTarget: provenance.unmeasuredCapabilities.sharedTarget,
     capabilityLimits: provenance.unmeasuredCapabilities,
     coverage: rows.some(

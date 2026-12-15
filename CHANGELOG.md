@@ -30,7 +30,8 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   pages. The `listRoles()` and `getAssignedRoles(user, tenant)` replacements return up to 100 rows
   on page 1, where the flat methods sent no pagination and got the API's default of 30.
 - **A2**: Remove getMethods, five legacy exports, and ApiContext.level.
-- **A3**: Adapt page/sync/rule results; reject empty rule creation and return void on unassign.
+- **A3**: Adapt page/sync/rule results; reject empty rule creation. Unassigning a role and deleting
+  a relationship tuple, a condition-set rule or a role derivation return nothing.
 - **A4**: Allow omitted/partial condition filters; permission filters use the action key/ID.
 - **F1**: Validate effective constructor options and default unset logging format to JSON.
   `pdp` and `apiUrl` must start with `http://` or `https://` (any case) and contain no backslash,
@@ -141,11 +142,12 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   it. A shorter `Retry-After` on any retried response is waited exactly. Raise `maxDelay` to wait
   longer.
 - **E2**: Error and log messages remove a credential (Basic or proxy auth, including a supplied
-  Axios instance's defaults, URL user information, or a request or HTTP client default header other
-  than the protocol and SDK headers) at any length, inside longer words too. Other request values
-  shorter than 8 characters are removed only where they stand as a whole word: `admin` is removed
-  from `role admin`, and `administrator` stays. They stay in a connection failure's own description
-  and in the configured PDP and API addresses.
+  Axios instance's defaults, URL user information, a supplied Axios instance's default query
+  parameters, or a request or HTTP client default header other than the protocol and SDK headers) at
+  any length, inside longer words too. Other request values shorter than 8 characters are removed
+  only where they stand as a whole word: `admin` is removed from `role admin`, and `administrator`
+  stays. They stay in a connection failure's own description and in the configured PDP and API
+  addresses.
 - **E2**: Each control character in an error's text, such as a line break or a terminal escape
   sequence in a PDP reply, becomes a space in the thrown error and in the logs.
 - A partly redacted error body keeps its surrounding text when a later error layer sanitizes it

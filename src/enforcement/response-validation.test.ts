@@ -4,10 +4,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import axios from 'axios';
 
 import { Permit, PermitError, PermitPDPStatusError } from '#src/index';
-import { type ICheckQuery } from '#src/enforcement/interfaces';
+import type { ICheckQuery } from '#src/enforcement/interfaces';
 import { startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 import { rejectionOf } from '#src/tests/helpers/rejection';
-import { type CheckConfig } from '#src/utils/context';
+import type { CheckConfig } from '#src/utils/context';
 
 const checks: ICheckQuery[] = [
   { user: 'user', action: 'read', resource: 'document:one' },
@@ -292,7 +292,7 @@ for (const operation of operations.filter(
     };
     const strict = new Permit(options);
     await expect(operation.call(strict, { useOpa: true })).rejects.toBeInstanceOf(PermitError);
-    await expect(operation.call(strict, { useOpa: true })).rejects.toThrow(/useOpa.*check/);
+    await expect(operation.call(strict, { useOpa: true })).rejects.toThrow(/useOpa.*check/u);
     expect(await operation.call(strict, { useOpa: true, throwOnError: false })).toStrictEqual(
       operation.denied,
     );

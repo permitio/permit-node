@@ -120,13 +120,35 @@ jobs:
               return null;
             }
           }
+          async function readReplyText(body) {
+            if (!body) return '';
+            const chunks = [];
+            let size = 0;
+            const reader = body.getReader();
+            try {
+              for (;;) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                size += value.byteLength;
+                if (size > 1024 * 1024) {
+                  await reader.cancel();
+                  throw new Error('Cloud HTTP response exceeds its size limit.');
+                }
+                chunks.push(Buffer.from(value));
+              }
+            } finally {
+              reader.releaseLock();
+            }
+            return Buffer.concat(chunks).toString('utf8');
+          }
           function cloudControlRequest({ credential, fetch: fetchBoundary = globalThis.fetch }) {
             if (
               typeof credential !== 'string' ||
-              !/^[\x21-\x7e]+$/u.test(credential) ||
+              !/^[\u0021-\u007E]+$/u.test(credential) ||
               typeof fetchBoundary !== 'function'
-            )
+            ) {
               throw new Error('Cloud HTTP boundary requires an explicit valid step credential.');
+            }
             return async ({ method, path, body }) => {
               try {
                 if (
@@ -143,11 +165,13 @@ jobs:
                       const decoded = decodeURIComponent(part);
                       return ['.', '..'].includes(decoded) || /[/\\]/u.test(decoded);
                     })
-                )
+                ) {
                   throw new Error('Invalid cloud HTTP inputs.');
+                }
                 const target = new URL(path, CLOUD_CONTROL_ORIGIN);
-                if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/'))
+                if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/')) {
                   throw new Error('Invalid cloud HTTP destination.');
+                }
                 const response = await fetchBoundary(target, {
                   method,
                   redirect: 'error',
@@ -162,28 +186,10 @@ jobs:
                   !Number.isInteger(response.status) ||
                   response.status < 100 ||
                   response.status > 599
-                )
+                ) {
                   throw new Error('Invalid cloud HTTP response status.');
-                const chunks = [];
-                let size = 0;
-                if (response.body) {
-                  const reader = response.body.getReader();
-                  try {
-                    for (;;) {
-                      const { value, done } = await reader.read();
-                      if (done) break;
-                      size += value.byteLength;
-                      if (size > 1024 * 1024) {
-                        await reader.cancel();
-                        throw new Error('Cloud HTTP response exceeds its size limit.');
-                      }
-                      chunks.push(Buffer.from(value));
-                    }
-                  } finally {
-                    reader.releaseLock();
-                  }
                 }
-                const text = Buffer.concat(chunks).toString('utf8');
+                const text = await readReplyText(response.body);
                 return {
                   status: response.status,
                   body: parseReplyBody(text, response.status),
@@ -382,13 +388,35 @@ jobs:
               return null;
             }
           }
+          async function readReplyText(body) {
+            if (!body) return '';
+            const chunks = [];
+            let size = 0;
+            const reader = body.getReader();
+            try {
+              for (;;) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                size += value.byteLength;
+                if (size > 1024 * 1024) {
+                  await reader.cancel();
+                  throw new Error('Cloud HTTP response exceeds its size limit.');
+                }
+                chunks.push(Buffer.from(value));
+              }
+            } finally {
+              reader.releaseLock();
+            }
+            return Buffer.concat(chunks).toString('utf8');
+          }
           function cloudControlRequest({ credential, fetch: fetchBoundary = globalThis.fetch }) {
             if (
               typeof credential !== 'string' ||
-              !/^[\x21-\x7e]+$/u.test(credential) ||
+              !/^[\u0021-\u007E]+$/u.test(credential) ||
               typeof fetchBoundary !== 'function'
-            )
+            ) {
               throw new Error('Cloud HTTP boundary requires an explicit valid step credential.');
+            }
             return async ({ method, path, body }) => {
               try {
                 if (
@@ -405,11 +433,13 @@ jobs:
                       const decoded = decodeURIComponent(part);
                       return ['.', '..'].includes(decoded) || /[/\\]/u.test(decoded);
                     })
-                )
+                ) {
                   throw new Error('Invalid cloud HTTP inputs.');
+                }
                 const target = new URL(path, CLOUD_CONTROL_ORIGIN);
-                if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/'))
+                if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/')) {
                   throw new Error('Invalid cloud HTTP destination.');
+                }
                 const response = await fetchBoundary(target, {
                   method,
                   redirect: 'error',
@@ -424,28 +454,10 @@ jobs:
                   !Number.isInteger(response.status) ||
                   response.status < 100 ||
                   response.status > 599
-                )
+                ) {
                   throw new Error('Invalid cloud HTTP response status.');
-                const chunks = [];
-                let size = 0;
-                if (response.body) {
-                  const reader = response.body.getReader();
-                  try {
-                    for (;;) {
-                      const { value, done } = await reader.read();
-                      if (done) break;
-                      size += value.byteLength;
-                      if (size > 1024 * 1024) {
-                        await reader.cancel();
-                        throw new Error('Cloud HTTP response exceeds its size limit.');
-                      }
-                      chunks.push(Buffer.from(value));
-                    }
-                  } finally {
-                    reader.releaseLock();
-                  }
                 }
-                const text = Buffer.concat(chunks).toString('utf8');
+                const text = await readReplyText(response.body);
                 return {
                   status: response.status,
                   body: parseReplyBody(text, response.status),
@@ -487,7 +499,7 @@ jobs:
           var projectPatienceMs = 5e3;
           var keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
           var diagnosticLimit = 500;
-          var secretPattern = /^[\x21-\x7e]+$/u;
+          var secretPattern = /^[\u0021-\u007E]+$/u;
           var uuidPattern = /^[\da-f]{8}(?:-?[\da-f]{4}){3}-?[\da-f]{12}$/iu;
           var uuidsInText =
             /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
@@ -783,13 +795,35 @@ jobs:
               return null;
             }
           }
+          async function readReplyText(body) {
+            if (!body) return '';
+            const chunks = [];
+            let size = 0;
+            const reader = body.getReader();
+            try {
+              for (;;) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                size += value.byteLength;
+                if (size > 1024 * 1024) {
+                  await reader.cancel();
+                  throw new Error('Cloud HTTP response exceeds its size limit.');
+                }
+                chunks.push(Buffer.from(value));
+              }
+            } finally {
+              reader.releaseLock();
+            }
+            return Buffer.concat(chunks).toString('utf8');
+          }
           function cloudControlRequest({ credential, fetch: fetchBoundary = globalThis.fetch }) {
             if (
               typeof credential !== 'string' ||
-              !/^[\x21-\x7e]+$/u.test(credential) ||
+              !/^[\u0021-\u007E]+$/u.test(credential) ||
               typeof fetchBoundary !== 'function'
-            )
+            ) {
               throw new Error('Cloud HTTP boundary requires an explicit valid step credential.');
+            }
             return async ({ method, path, body }) => {
               try {
                 if (
@@ -806,11 +840,13 @@ jobs:
                       const decoded = decodeURIComponent(part);
                       return ['.', '..'].includes(decoded) || /[/\\]/u.test(decoded);
                     })
-                )
+                ) {
                   throw new Error('Invalid cloud HTTP inputs.');
+                }
                 const target = new URL(path, CLOUD_CONTROL_ORIGIN);
-                if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/'))
+                if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/')) {
                   throw new Error('Invalid cloud HTTP destination.');
+                }
                 const response = await fetchBoundary(target, {
                   method,
                   redirect: 'error',
@@ -825,28 +861,10 @@ jobs:
                   !Number.isInteger(response.status) ||
                   response.status < 100 ||
                   response.status > 599
-                )
+                ) {
                   throw new Error('Invalid cloud HTTP response status.');
-                const chunks = [];
-                let size = 0;
-                if (response.body) {
-                  const reader = response.body.getReader();
-                  try {
-                    for (;;) {
-                      const { value, done } = await reader.read();
-                      if (done) break;
-                      size += value.byteLength;
-                      if (size > 1024 * 1024) {
-                        await reader.cancel();
-                        throw new Error('Cloud HTTP response exceeds its size limit.');
-                      }
-                      chunks.push(Buffer.from(value));
-                    }
-                  } finally {
-                    reader.releaseLock();
-                  }
                 }
-                const text = Buffer.concat(chunks).toString('utf8');
+                const text = await readReplyText(response.body);
                 return {
                   status: response.status,
                   body: parseReplyBody(text, response.status),

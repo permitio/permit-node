@@ -90,7 +90,8 @@ function git(cwd: string, ...args: string[]): string {
 }
 
 function temporary(prefix: string): string {
-  const directory = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  const pathPrefix = join(tmpdir(), prefix);
+  const directory = realpathSync(mkdtempSync(pathPrefix));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
   return directory;
 }
@@ -284,6 +285,10 @@ test('a shallow checkout fails even when it holds both commits', () => {
   expect(existsSync(args)).toBe(false);
 });
 
+function collapseWhitespace(value: unknown): string {
+  return String(value).replaceAll(/\s+/gu, ' ').trim();
+}
+
 test('the CI secret scan runs on every event with full history and env-passed commits', () => {
   expect(ciScan.if).toBeUndefined();
   expect(ciScan.needs).toBeUndefined();
@@ -292,12 +297,11 @@ test('the CI secret scan runs on every event with full history and env-passed co
   const checkout = stepOf(ciScan, 'Checkout full history without credentials');
   expect(checkout.uses).toBe(checkoutAction);
   expect(checkout.with).toStrictEqual({ 'fetch-depth': 0, 'persist-credentials': false });
-  const collapse = (value: unknown) => String(value).replace(/\s+/gu, ' ').trim();
-  expect(collapse(scanStep.env?.['SCAN_BASE'])).toBe(
+  expect(collapseWhitespace(scanStep.env?.['SCAN_BASE'])).toBe(
     "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || " +
       'github.event.before }}',
   );
-  expect(collapse(scanStep.env?.['SCAN_HEAD'])).toBe(
+  expect(collapseWhitespace(scanStep.env?.['SCAN_HEAD'])).toBe(
     "${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || " +
       'github.sha }}',
   );

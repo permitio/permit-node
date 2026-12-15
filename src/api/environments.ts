@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   type APIKeyRead,
   APIKeysApi as AutogenAPIKeysApi,
@@ -105,7 +105,8 @@ export interface IEnvironmentsApi {
 
   /**
    * Retrieves the API key that grants access for an environment (and only the requested
-   * environment). Must be requested with an organization-level api key.
+   * environment). An organization-, project- or environment-level API key can request it, if
+   * the key covers that environment and has write access.
    *
    * @param projectKey - The project key.
    * @param environmentKey - The environment key.
@@ -272,8 +273,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -298,8 +299,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           envId: environmentKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -356,14 +357,15 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           envId: environmentKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
   /**
    * Retrieves the API key that grants access for an environment (and only the requested
-   * environment). Must be requested with an organization-level api key.
+   * environment). An organization-, project- or environment-level API key can request it, if
+   * the key covers that environment and has write access.
    *
    * @param projectKey - The project key.
    * @param environmentKey - The environment key.
@@ -383,8 +385,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           envId: environmentKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -412,8 +414,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           environmentCreate: environmentData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -444,8 +446,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           environmentUpdate: environmentData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -481,8 +483,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           environmentCopy: copyParams,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -516,8 +518,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           ...(wait === undefined ? {} : { wait }),
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -540,8 +542,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           ...(wait === undefined ? {} : { wait }),
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -574,8 +576,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
         projId: projectKey,
         envId: environmentKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

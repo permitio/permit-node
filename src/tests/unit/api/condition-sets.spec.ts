@@ -1,6 +1,6 @@
 import { PermitApiError } from '#src/api/base';
-import { type ConditionSetCreate, type ConditionSetUpdate } from '#src/api/condition-sets';
-import { Permit } from '#src/index';
+import type { ConditionSetCreate, ConditionSetUpdate } from '#src/api/condition-sets';
+import type { Permit } from '#src/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // The mock seeds an environment-level context with these defaults, so every
@@ -148,7 +148,7 @@ describe('ConditionSetsApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.conditionSets.get('missing').catch((err) => err);
+      const error = await permit.api.conditionSets.get('missing').catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -159,7 +159,7 @@ describe('ConditionSetsApi (unit)', () => {
 
       const error = await permit.api.conditionSets
         .create({ key: 'us-employees', name: 'US based employees', type: 'userset' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

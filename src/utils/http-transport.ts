@@ -1,16 +1,17 @@
 import axios, {
-  CanceledError,
-  isAxiosError,
   type AxiosDefaults,
   type AxiosInstance,
   type AxiosRequestConfig,
+  type AxiosRequestTransformer,
   type AxiosResponse,
+  CanceledError,
   type InternalAxiosRequestConfig,
+  isAxiosError,
 } from 'axios';
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
 import {
-  diagnosticCredentialSecrets,
+  diagnosticCallerSecrets,
   diagnosticRequestSecrets,
   diagnosticStatus,
   diagnosticUrl,
@@ -21,9 +22,9 @@ import {
 import {
   calculateRetryDelay,
   evaluateRetryCondition,
+  type IResolvedRetryConfig,
   isNonRetryableError,
   readRetryAfter,
-  type IResolvedRetryConfig,
 } from '#src/utils/retry';
 
 interface TransportOptions {
@@ -110,6 +111,19 @@ function waitForRetry(
   });
 }
 
+/** Axios takes one request transform, a list of them, or none. */
+function transformList(
+  transforms: AxiosRequestConfig['transformRequest'],
+): AxiosRequestTransformer[] {
+  if (Array.isArray(transforms)) return transforms;
+  return transforms ? [transforms] : [];
+}
+
+function clearDefaultBasicAuth(this: InternalAxiosRequestConfig, data: unknown): unknown {
+  delete this.auth;
+  return data;
+}
+
 async function dispatch(
   options: TransportOptions,
   config: InternalAxiosRequestConfig,
@@ -132,7 +146,7 @@ async function dispatch(
   }
   // Read now: a caller may rotate a default credential, such as a refreshed token, mid-request.
   // Its default Basic auth is cleared from each attempt below, so no failure's config holds it.
-  const callerCredentials = diagnosticCredentialSecrets(options.caller.defaults);
+  const callerCredentials = diagnosticCallerSecrets(options.caller.defaults);
   // The request body is walked on first use (a debug line, a retry warning or a failure).
   let privacy: ReturnType<typeof diagnosticRequestSecrets> | undefined;
   const requestPrivacy = () =>
@@ -147,9 +161,11 @@ async function dispatch(
     ));
   const debug = options.logger.isLevelEnabled('debug');
   const started = performance.now();
+  // Zero and undefined both mean no timeout.
+  const timeLimit = timeout || Infinity;
   // Axios sets the method before it calls an adapter.
   const method = String(forward.method).toUpperCase();
-  const retry = options.retry;
+  const { retry } = options;
   const canRetry = retry.enabled && retry.retryMethods.includes(method);
   let retries = 0;
   let cancellationConfig = forward;
@@ -160,19 +176,16 @@ async function dispatch(
       // Axios applies default Basic auth after merging headers. Keep the SDK's explicit Bearer
       // token authoritative without touching caller defaults; caller hooks may still replace
       // transforms.
-      const transforms = options.caller.defaults.transformRequest;
       forward.transformRequest = [
-        ...(Array.isArray(transforms) ? transforms : transforms ? [transforms] : []),
-        function clearDefaultBasicAuth(this: InternalAxiosRequestConfig, data: unknown): unknown {
-          delete this.auth;
-          return data;
-        },
+        ...transformList(options.caller.defaults.transformRequest),
+        clearDefaultBasicAuth,
       ];
-      if (debug)
+      if (debug) {
         options.logger.debug(
           { transport: options.name, method, url: requestUrl() },
           `Sending HTTP request: ${method} ${requestUrl()}`,
         );
+      }
       try {
         // Plain headers let a caller's other Axios module instance merge its live defaults.
         const response = await options.caller.request({
@@ -191,6 +204,9 @@ async function dispatch(
             `Received HTTP response: ${method} ${requestUrl()}, status: ${status ?? 'unknown'}`,
           );
         }
+        // The SDK reports an accepted response with an unexpected status or body as an error.
+        recordDiagnosticSecrets(response, callerCredentials);
+        recordDiagnosticSecrets(response, diagnosticCallerSecrets(options.caller.defaults));
         return response;
       } catch (error) {
         throwIfCancelled(forward);
@@ -202,13 +218,13 @@ async function dispatch(
           !isAxiosError(error) ||
           !retry.retryMethods.includes((error.config?.method ?? method).toUpperCase()) ||
           isNonRetryableError(error)
-        )
+        ) {
           throw error;
+        }
         if (!evaluateRetryCondition(retry, error, method)) throw error;
         const delay = calculateRetryDelay(retries, retry, readRetryAfter(error));
         if (delay === null) throw error;
-        if (timeout !== undefined && timeout > 0 && performance.now() - started + delay >= timeout)
-          throw error;
+        if (performance.now() - started + delay >= timeLimit) throw error;
         retries += 1;
         const status = diagnosticStatus(error.response?.status);
         options.logger.warn(
@@ -224,18 +240,16 @@ async function dispatch(
         );
         await waitForRetry(delay, [forward, cancellationConfig]);
         throwIfCancelled(cancellationConfig);
-        if (timeout !== undefined && timeout > 0) {
-          // Whole milliseconds: Axios parseInt()s the timeout, and 0 would turn it off.
-          const remaining = Math.floor(timeout - (performance.now() - started));
-          if (remaining < 1) throw error;
-          forward.timeout = remaining;
-        }
+        // Whole milliseconds: Axios parseInt()s the timeout, and 0 would turn it off.
+        const remaining = Math.floor(timeLimit - (performance.now() - started));
+        if (remaining < 1) throw error;
+        if (remaining !== Infinity) forward.timeout = remaining;
       }
     }
   } catch (error) {
     recordDiagnosticSecrets(error, requestPrivacy());
     // A retry sends the caller's defaults as they are then, so the current ones are kept out too.
-    recordDiagnosticSecrets(error, diagnosticCredentialSecrets(options.caller.defaults));
+    recordDiagnosticSecrets(error, diagnosticCallerSecrets(options.caller.defaults));
     throw error;
   }
 }

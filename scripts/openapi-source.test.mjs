@@ -28,45 +28,47 @@ test('preserves the reviewed source and prepares only the documented corrections
 for (const [name, mutate, pattern] of [
   [
     'schema version',
-    (s) => {
-      s.openapi = '3.0.3';
+    (changed) => {
+      changed.openapi = '3.0.3';
     },
-    /3.1.0/,
+    /3.1.0/u,
   ],
   [
     'corrected upstream tag',
-    (s) => {
-      s.tags.splice(19, 1);
+    (changed) => {
+      changed.tags.splice(19, 1);
     },
-    /stale/,
+    /stale/u,
   ],
   [
     'unrelated duplicated tag',
-    (s) => {
-      s.tags.push(s.tags[0]);
+    (changed) => {
+      changed.tags.push(changed.tags[0]);
     },
-    /Unexpected duplicate/,
+    /Unexpected duplicate/u,
   ],
   [
     'new published Elements login',
-    (s) => {
-      s.paths['/v2/auth/elements_login_as'] = supplement.paths['/v2/auth/elements_login_as'];
+    (changed) => {
+      changed.paths['/v2/auth/elements_login_as'] = supplement.paths['/v2/auth/elements_login_as'];
     },
-    /now published/,
+    /now published/u,
   ],
   [
     'unresolved reference',
-    (s) => {
-      s.components.schemas.RoleRead.properties.name = { $ref: '#/components/schemas/Missing' };
+    (changed) => {
+      changed.components.schemas.RoleRead.properties.name = {
+        $ref: '#/components/schemas/Missing',
+      };
     },
-    /Unresolved.*Missing/,
+    /Unresolved.*Missing/u,
   ],
   [
     'invalid primitive',
-    (s) => {
-      s.components.schemas.RoleRead.properties.name.type = 'NamedString';
+    (changed) => {
+      changed.components.schemas.RoleRead.properties.name.type = 'NamedString';
     },
-    /Invalid schema type NamedString/,
+    /Invalid schema type NamedString/u,
   ],
 ]) {
   test(`fails closed for ${name}`, () => {
@@ -94,24 +96,24 @@ test('does not interpret application example values as schema keywords', () => {
 for (const [file, mutate, pattern] of [
   [
     'permit-api.json',
-    (s) => {
-      s.info.title = 'unreviewed';
+    (changed) => {
+      changed.info.title = 'unreviewed';
     },
-    /snapshot hash changed/,
+    /snapshot hash changed/u,
   ],
   [
     'elements-login.json',
-    (s) => {
-      s.paths = {};
+    (changed) => {
+      changed.paths = {};
     },
-    /supplement changed/,
+    /supplement changed/u,
   ],
   [
     'provenance.json',
-    (s) => {
-      s.counts.operations = 0;
+    (changed) => {
+      changed.counts.operations = 0;
     },
-    /inventory.*stale/,
+    /inventory.*stale/u,
   ],
 ]) {
   test(`rejects unreviewed ${file} changes before generating files`, () => {
@@ -263,7 +265,7 @@ test('preserves unique UUID arrays while correcting exactly nine descriptions', 
 test.each(reviewedDescriptions)('rejects stale reviewed %s.%s description', (model, property) => {
   const changed = structuredClone(source);
   changed.components.schemas[model].properties[property].description += ' changed upstream';
-  expect(() => prepareOpenApi(changed, supplement)).toThrow(/description is stale/);
+  expect(() => prepareOpenApi(changed, supplement)).toThrow(/description is stale/u);
 });
 
 test('preserves wrapped reviewed descriptions in generated property JSDoc', () => {
@@ -272,8 +274,8 @@ test('preserves wrapped reviewed descriptions in generated property JSDoc', () =
     const filename =
       model === 'data_generator_lib__schemas__schema_opal_data__DerivationSettings'
         ? 'data-generator-lib-schemas-schema-opal-data-derivation-settings'
-        : model.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`).slice(1);
-    const file = join(root, 'src/openapi/types', filename + '.ts');
+        : model.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`).slice(1);
+    const file = join(root, 'src/openapi/types', `${filename}.ts`);
     const parsed = ts.createSourceFile(
       file,
       readFileSync(file, 'utf8'),
@@ -299,7 +301,7 @@ test.each([
 ])('rejects changed monthly_tenants %s before generation', (field, value) => {
   const changed = structuredClone(source);
   changed.components.schemas.MonthlyUsage.properties.monthly_tenants[field] = value;
-  expect(() => prepareOpenApi(changed, supplement)).toThrow(/monthly_tenants is stale/);
+  expect(() => prepareOpenApi(changed, supplement)).toThrow(/monthly_tenants is stale/u);
 });
 
 test.each(['model', 'property'])(
@@ -309,7 +311,7 @@ test.each(['model', 'property'])(
     if (missing === 'model') delete changed.components.schemas.GroupAssignment;
     else delete changed.components.schemas.GroupAssignment.properties.group_instance_key;
     expect(() => prepareOpenApi(changed, supplement)).toThrow(
-      /GroupAssignment\/group_instance_key\/description is stale/,
+      /GroupAssignment\/group_instance_key\/description is stale/u,
     );
   },
 );
@@ -318,7 +320,7 @@ test('rejects a removed monthly usage model with its source location', () => {
   const changed = structuredClone(source);
   delete changed.components.schemas.MonthlyUsage;
   expect(() => prepareOpenApi(changed, supplement)).toThrow(
-    /MonthlyUsage.*monthly_tenants is stale/,
+    /MonthlyUsage.*monthly_tenants is stale/u,
   );
 });
 

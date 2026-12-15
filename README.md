@@ -354,11 +354,11 @@ original stacks and raw causes. Response diagnostics keep only `message`, `detai
 Request header values remain redacted except known protocol/SDK headers. Response header values
 are redacted except content type, content length and retry timing. URLs lose their user
 information, query values and fragments. Error descriptions never show a known credential: the API
-key, Basic or proxy auth (including a supplied Axios instance's defaults), URL user information,
-or a request or HTTP client default header other than the protocol/SDK ones, at any length and
-inside longer words too. Other request values of 8 or more
-characters are removed the same way; shorter ones where they stand as a whole word, so `admin` is
-removed from `role admin` and `administrator` stays readable. They stay in a connection failure's
+key, Basic or proxy auth (including a supplied Axios instance's defaults), URL user information, a
+supplied Axios instance's default query parameters, or a request or HTTP client default header other
+than the protocol/SDK ones, at any length and inside longer words too. Other request values of 8 or
+more characters are removed the same way; shorter ones where they stand as a whole word, so `admin`
+is removed from `role admin` and `administrator` stays readable. They stay in a connection failure's
 own description, such as `connect ECONNREFUSED 127.0.0.1:7766`, and in the configured PDP and API
 addresses. Oversized or deeply nested requests cause descriptions to be redacted. Failures from
 caller adapters, interceptors and retry hooks follow the same rules; uninspectable primitive

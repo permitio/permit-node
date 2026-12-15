@@ -9,9 +9,9 @@ import { onTestFinished, test, vi } from 'vitest';
 import { PermitApiError } from '#src/api/base';
 import { PermitContextError } from '#src/api/context';
 import {
-  UserInvitesApi,
   type ElementsUserInviteCreate,
   type IUserInvitesApi,
+  UserInvitesApi,
 } from '#src/api/user-invites';
 import { Permit } from '#src/index';
 
@@ -78,7 +78,7 @@ async function wire(proxyFactsViaPdp = true) {
       }),
   );
   const address = server.address();
-  assert(address && typeof address !== 'string');
+  assert.ok(address && typeof address !== 'string');
   const permit = new Permit({
     token: 'invite-fixture',
     apiUrl: `http://127.0.0.1:${address.port}`,
@@ -158,7 +158,7 @@ test('list snapshots filters and preserves IDs and complete pages', async () => 
   expect(calls[2]?.path).toBe(`${prefix}/id%20%2F%20encoded`);
 });
 
-const operations: Array<[string, (api: IUserInvitesApi) => Promise<unknown>]> = [
+const operations: [string, (api: IUserInvitesApi) => Promise<unknown>][] = [
   ['list', (api) => api.list()],
   ['create', (api) => api.create(invite)],
   ['get', (api) => api.get(id)],
@@ -194,7 +194,7 @@ test.each(operations)('%s retains normal HTTP failures and status metadata', asy
     reply.status = status;
     reply.data = { detail: 'Invite operation rejected', error_code: 'INVITE_REJECTED' };
     const error: unknown = await call(permit.api.userInvites).catch((caught: unknown) => caught);
-    assert(error instanceof PermitApiError);
+    assert.ok(error instanceof PermitApiError);
     expect(error.status).toBe(status);
     expect(error.message).toContain('Invite operation rejected');
     expect(error.response?.status).toBe(status);
@@ -209,8 +209,10 @@ test('real HTTP approval refusal drops unknown stored email text and body', asyn
   reply.data = {
     detail: `Requested ${approval.email} differs from stored ${storedEmail}`,
   };
-  const error: unknown = await permit.api.userInvites.approve(id, approval).catch((e) => e);
-  assert(error instanceof PermitApiError);
+  const error: unknown = await permit.api.userInvites
+    .approve(id, approval)
+    .catch((caught) => caught);
+  assert.ok(error instanceof PermitApiError);
   expect(error.status).toBe(400);
   expect(error.message).toContain('approval refused');
   expect(error.response).toBeUndefined();
@@ -263,8 +265,8 @@ test('approval refusal detaches public/log surfaces and preserves caller error',
       },
     ),
   );
-  const error: unknown = await api.approve(id, approval).catch((e) => e);
-  assert(error instanceof PermitApiError);
+  const error: unknown = await api.approve(id, approval).catch((caught) => caught);
+  assert.ok(error instanceof PermitApiError);
   expect(error.status).toBe(400);
   expect(error.code).toBe('ERR_BAD_REQUEST');
   expect(error.response).toBeUndefined();

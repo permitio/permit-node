@@ -20,7 +20,7 @@ test('generated usage declarations describe optional arrays through nested stati
 test.each([{ tenants: tenantIds }, { tenants: [] }])(
   'source-generated Axios statistics preserve JSON arrays without Set conversion: %j',
   async ({ tenants }) => {
-    const requests: Array<{ method: string | undefined; url: string; auth: unknown }> = [];
+    const requests: { method: string | undefined; url: string; auth: unknown }[] = [];
     const body: OrganizationStats = {
       key: 'organization',
       id: 'fcfbd383-de5f-46bc-aa02-bc3bde32032f',

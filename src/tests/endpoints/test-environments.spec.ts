@@ -1,5 +1,5 @@
-import pino from 'pino';
-import { type TestContext } from 'vitest';
+import type pino from 'pino';
+import type { TestContext } from 'vitest';
 
 import {
   ApiKeyLevel,
@@ -63,13 +63,13 @@ function deleteTestProject(client: Permit): Promise<void> {
 }
 
 /** Deletes the test's environments from the project, tolerating ones that do not exist. */
-function deleteCreatedEnvironments(client: Permit, projectKey: string): Promise<void> {
+function deleteCreatedEnvironments(client: Permit, targetProjectKey: string): Promise<void> {
   const steps: Record<string, () => Promise<void>> = {};
   for (const key of CREATED_KEYS) {
-    steps[`environment ${key} in project ${projectKey}`] = () =>
-      client.api.environments.delete(projectKey, key);
+    steps[`environment ${key} in project ${targetProjectKey}`] = () =>
+      client.api.environments.delete(targetProjectKey, key);
     steps[`verify environment ${key} absent`] = () =>
-      expectNotFound(client.api.environments.get(projectKey, key), `environment ${key}`);
+      expectNotFound(client.api.environments.get(targetProjectKey, key), `environment ${key}`);
   }
   return cleanUp(steps);
 }
@@ -101,8 +101,11 @@ async function createEnvironments(client: Permit, project: ProjectRead): Promise
   }
 }
 
-async function expectCreatedEnvironmentsListed(client: Permit, projectKey: string): Promise<void> {
-  const environments = await client.api.environments.list({ projectKey });
+async function expectCreatedEnvironmentsListed(
+  client: Permit,
+  targetProjectKey: string,
+): Promise<void> {
+  const environments = await client.api.environments.list({ projectKey: targetProjectKey });
   const listedKeys = environments.map((env) => env.key);
   expect(listedKeys).toEqual(expect.arrayContaining(CREATED_KEYS));
 }

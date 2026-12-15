@@ -1,11 +1,7 @@
 import { PermitApiError } from '#src/api/base';
 import { PermitContextError } from '#src/api/context';
-import {
-  type EnvironmentCopy,
-  type EnvironmentCreate,
-  type EnvironmentUpdate,
-} from '#src/api/environments';
-import { Permit } from '#src/index';
+import type { EnvironmentCopy, EnvironmentCreate, EnvironmentUpdate } from '#src/api/environments';
+import type { Permit } from '#src/index';
 import { RequiredError } from '#src/openapi/base';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 import { rejectionOf } from '#src/tests/helpers/rejection';
@@ -232,7 +228,7 @@ describe('EnvironmentsApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.environments.get(PROJECT, 'missing').catch((err) => err);
+      const error = await permit.api.environments.get(PROJECT, 'missing').catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -243,7 +239,7 @@ describe('EnvironmentsApi (unit)', () => {
 
       const error = await permit.api.environments
         .create(PROJECT, { key: ENV, name: 'Environment A' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

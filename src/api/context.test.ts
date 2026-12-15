@@ -32,7 +32,7 @@ function response(config: InternalAxiosRequestConfig, data: unknown) {
   return { data, config, status: 200, statusText: 'OK', headers: {} };
 }
 
-function firstCalls(permit: Permit): Array<Promise<unknown>> {
+function firstCalls(permit: Permit): Promise<unknown>[] {
   return [
     permit.api.users.get('alice'),
     permit.api.roles.get('reader'),
@@ -115,7 +115,7 @@ test('a scope failure without a description gives the guidance once, then its co
   );
 });
 
-const malformedScopes: Array<[string, unknown]> = [
+const malformedScopes: [string, unknown][] = [
   ['null', null],
   ['array', []],
   ['missing organization', {}],
@@ -187,9 +187,9 @@ test.each(['network failure', 'malformed scope'] as const)(
     const context = permit.config.apiContext;
     context._saveApiKeyAccessibleScope('chosen-org');
     context.setEnvironmentLevelContext('chosen-org', 'chosen-project', 'chosen-environment');
-    if (outcome === 'network failure')
+    if (outcome === 'network failure') {
       pending.reject(new AxiosError('network fixture', 'ECONNRESET'));
-    else pending.resolve({ organization_id: 123 });
+    } else pending.resolve({ organization_id: 123 });
     const settled = await failed;
     expect(settled.every((result) => result.status === 'rejected')).toBe(true);
     expect(context.organization).toBe('chosen-org');

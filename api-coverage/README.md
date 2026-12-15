@@ -105,6 +105,11 @@ with unverified support, never treated as published local PDP operations. The op
 and retained Elements login supplement also have explicit SDK-only decisions. Missing or stale
 exceptions fail the gate.
 
+`factsSyncHeaders` in `sources.json` names the PDP source file that reads `X-Wait-Timeout` and
+`X-Timeout-Policy`, with the values it accepts, because no PDP OpenAPI document defines them.
+`src/tests/unit/wait-for-sync.spec.ts` fails when the SDK sends other names or policies than that
+record, and `src/tests/e2e/local-facts.e2e.spec.ts` fails when a running PDP stops reading them.
+
 The cloud schema lacks container-only routes such as all-tenants. A method's
 presence in one source never establishes support in another. Future and moving-latest PDPs need
 separate reviewed evidence. [PER-20914](https://linear.app/permit/issue/PER-20914) owns adding

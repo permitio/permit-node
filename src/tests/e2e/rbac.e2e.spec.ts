@@ -1,7 +1,7 @@
-import pino from 'pino';
+import type pino from 'pino';
 
-import { type IPermitClient } from '#src/index';
-import { type UserRead } from '#src/openapi/index';
+import type { IPermitClient } from '#src/index';
+import type { UserRead } from '#src/openapi/index';
 import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
 import { waitFor, waitForCheck } from '#src/tests/helpers/wait-for';
 
@@ -36,7 +36,8 @@ beforeAll(() => {
 });
 
 afterAll(async () => {
-  if (!permit) return; // beforeAll never initialized the client (e.g. missing key)
+  // beforeAll never initialized the client (e.g. missing key)
+  if (!permit) return;
   // Deleting the users and the tenant removes their role assignments; deleting the resource
   // removes its permissions from the roles.
   await cleanUp({
@@ -85,7 +86,7 @@ it('Permission check e2e test', async () => {
   expect(document.name).toBe('Document');
   expect(document.description).toBe('google drive document');
   expect(document.urn).toBe(`prn:gdrive:${DOCUMENT}`);
-  expect(Object.keys(document.actions ?? {}).sort()).toEqual([
+  expect(Object.keys(document.actions ?? {}).toSorted()).toEqual([
     'create',
     'delete',
     'read',

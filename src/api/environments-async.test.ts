@@ -8,12 +8,12 @@ import { EnvironmentsApi } from '#src/api/environments';
 import { PermitApiError } from '#src/api/base';
 import { PermitContextError } from '#src/api/context';
 import {
-  Permit,
-  TaskStatus,
   type EnvironmentCopy,
   type EnvironmentRead,
   type IRetryConfig,
+  Permit,
   type TaskResultEnvironmentRead,
+  TaskStatus,
 } from '#src/index';
 
 const project = 'project/one?é';
@@ -101,8 +101,9 @@ function wire(
         });
         if (reply.code) throw new AxiosError('Transport unavailable', reply.code, config);
         const result = response(config, reply.data, reply.status);
-        if (reply.status >= 400)
+        if (reply.status >= 400) {
           throw new AxiosError('Request rejected', 'ERR_BAD_RESPONSE', config, undefined, result);
+        }
         return result;
       },
     }),
@@ -241,7 +242,7 @@ test('snapshots nested inputs before delayed scope discovery, keeps explicit pat
   const expected = structuredClone(caller);
   const pending = permit.api.environments.copyAsync(project, source, caller, 0);
   await started;
-  assert(caller.target_env.new && caller.scope?.resources?.include);
+  assert.ok(caller.target_env.new && caller.scope?.resources?.include);
   caller.target_env.new.name = 'Mutated';
   caller.scope.resources.include.push('mutated');
   caller.conflict_strategy = 'fail';
@@ -278,8 +279,9 @@ test.each(['organization', 'project', 'environment'] as const)(
         PermitContextError,
       );
       expect(calls).toEqual([]);
-    } else
+    } else {
       expect(await permit.api.environments.copyAsync(project, source, body)).toEqual(processing);
+    }
     expect(await permit.api.environments.getCopyResult(project, source, taskId)).toEqual(
       processing,
     );
@@ -349,7 +351,7 @@ test('result keeps opt-in safe GET retries within the caller REST timeout budget
       adapter: async (config) => {
         timeouts.push(config.timeout ?? 0);
         attempts++;
-        if (attempts < 3)
+        if (attempts < 3) {
           throw new AxiosError(
             'Read unavailable',
             'ERR_BAD_RESPONSE',
@@ -357,6 +359,7 @@ test('result keeps opt-in safe GET retries within the caller REST timeout budget
             undefined,
             response(config, {}, 503),
           );
+        }
         return response(config, processing, 200);
       },
     }),

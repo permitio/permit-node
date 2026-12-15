@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
 import { normalizeOpenApi } from '#scripts/normalize-openapi.mjs';
 import { generateOpenApi } from '#scripts/openapi-generator.mjs';
@@ -27,7 +27,7 @@ export function assertSameOutput(expected, actual, context) {
       ...readdirSync(actual, { recursive: true }),
     ].filter((file) => file.endsWith('.ts')),
   );
-  for (const file of [...files].sort()) {
+  for (const file of [...files].toSorted()) {
     let left;
     let right;
     try {
@@ -57,7 +57,7 @@ export async function regenerateOpenApi(root, check = false) {
     // The staged target contains only generated source; repository exclusions must not hide it.
     writeFileSync(formatConfig, JSON.stringify({ ...formatter, ignorePatterns: [] }));
     writeFileSync(input, JSON.stringify(spec));
-    async function generate(name) {
+    const generate = async (name) => {
       const stage = join(work, name);
       const generated = join(stage, 'generated');
       const files = await generateOpenApi({ root, input, output: generated });
@@ -84,7 +84,7 @@ export async function regenerateOpenApi(root, check = false) {
         readdirSync(models).filter((file) => file.endsWith('.ts')),
       );
       return output;
-    }
+    };
     const first = await generate('first');
     const committed = join(root, 'src/openapi');
     if (check) {
@@ -112,16 +112,13 @@ export async function regenerateOpenApi(root, check = false) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const args = process.argv.slice(2);
     if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {
       throw new Error('Usage: node scripts/generate-openapi.mjs [--check]');
     }
-    await regenerateOpenApi(
-      resolve(dirname(fileURLToPath(import.meta.url)), '..'),
-      args[0] === '--check',
-    );
+    await regenerateOpenApi(resolve(import.meta.dirname, '..'), args[0] === '--check');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

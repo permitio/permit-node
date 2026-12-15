@@ -48,7 +48,8 @@ function write(directory, path, contents) {
  * @returns {string} The fixture directory, removed when the test finishes.
  */
 function repository(files) {
-  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'permit-secret-scanning-')));
+  const prefix = join(tmpdir(), 'permit-secret-scanning-');
+  const directory = realpathSync(mkdtempSync(prefix));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
   git(directory, 'init', '--quiet');
   for (const file of files) write(directory, file, readFileSync(join(root, file)));

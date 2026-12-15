@@ -5,7 +5,7 @@ import pino from 'pino';
 import { Permit } from '#src/index';
 import { ConfigFactory } from '#src/config';
 import { Enforcer, PermitConnectionError, PermitError } from '#src/enforcement/enforcer';
-import { type IResource } from '#src/enforcement/interfaces';
+import type { IResource } from '#src/enforcement/interfaces';
 import { parseAuthorizedUsersResponse, parseUserTenantsResponse } from '#src/enforcement/responses';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 
@@ -80,8 +80,9 @@ it.each(['getAuthorizedUsers', 'getUserTenants'] as const)(
     const global = Object.freeze({ globalOnly: true, shared: 'global' });
     const call = Object.freeze({ callOnly: true, shared: 'call', enabled: false, count: 0 });
     enforcer.contextStore.add(global);
-    if (method === 'getAuthorizedUsers') await enforcer.getAuthorizedUsers('read', resource, call);
-    else await enforcer.getUserTenants('alice', call);
+    await (method === 'getAuthorizedUsers'
+      ? enforcer.getAuthorizedUsers('read', resource, call)
+      : enforcer.getUserTenants('alice', call));
     expect(pdp.requests[0]?.body).toMatchObject({
       context: { globalOnly: true, callOnly: true, shared: 'call', enabled: false, count: 0 },
     });

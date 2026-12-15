@@ -1,23 +1,23 @@
 import { expectTypeOf } from 'vitest';
 
-import {
-  type ICreateOrUpdateUserResult,
-  type PaginatedResultResourceInstanceDetailedRead,
-  type PaginatedResultUserRead,
-  type PaginatedResultTenantRead,
-  type ResourceInstanceDetailedRead,
-  type ResourceInstanceRead,
-  type TenantRead,
-  type UserRead,
+import type {
+  ICreateOrUpdateUserResult,
+  PaginatedResultResourceInstanceDetailedRead,
+  PaginatedResultTenantRead,
+  PaginatedResultUserRead,
+  ResourceInstanceDetailedRead,
+  ResourceInstanceRead,
+  TenantRead,
+  UserRead,
 } from '#src/api/index';
-import {
-  type PaginatedResultResourceInstanceDetailedRead as GeneratedDetailedPage,
-  type PaginatedResultUserRead as GeneratedUserPage,
-  type PaginatedResultTenantRead as GeneratedTenantPage,
-  type ResourceInstanceDetailedRead as GeneratedDetailed,
-  type ResourceInstanceRead as GeneratedInstance,
-  type TenantRead as GeneratedTenant,
-  type UserRead as GeneratedUser,
+import type {
+  ResourceInstanceDetailedRead as GeneratedDetailed,
+  PaginatedResultResourceInstanceDetailedRead as GeneratedDetailedPage,
+  ResourceInstanceRead as GeneratedInstance,
+  TenantRead as GeneratedTenant,
+  PaginatedResultTenantRead as GeneratedTenantPage,
+  UserRead as GeneratedUser,
+  PaginatedResultUserRead as GeneratedUserPage,
 } from '#src/openapi/index';
 import { createMockPermit, MOCK_API_ORIGIN } from '#src/tests/helpers/mock-api';
 

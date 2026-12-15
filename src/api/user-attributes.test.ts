@@ -129,7 +129,7 @@ test('list snapshots pagination and preserves a plain empty array', async () => 
   expect(calls[2]?.url).toBe(`${prefix}?page=1&per_page=100`);
 });
 
-const operations: Array<[string, (api: IUserAttributesApi) => Promise<unknown>]> = [
+const operations: [string, (api: IUserAttributesApi) => Promise<unknown>][] = [
   ['list', (api) => api.list()],
   ['get', (api) => api.get(key)],
   ['create', (api) => api.create(attribute)],
@@ -170,7 +170,7 @@ test.each(operations)(
       const error: unknown = await call(permit.api.userAttributes).catch(
         (caught: unknown) => caught,
       );
-      assert(error instanceof PermitApiError);
+      assert.ok(error instanceof PermitApiError);
       expect(error.status).toBe(status);
       expect(error.code).toBe('ERR_BAD_RESPONSE');
       expect(error.message).toContain('Schema attribute operation rejected');
@@ -197,7 +197,7 @@ test('an ordinary transport failure surfaces without a fallback', async () => {
   const error: unknown = await permit.api.userAttributes
     .get(key)
     .catch((caught: unknown) => caught);
-  assert(error instanceof PermitApiError);
+  assert.ok(error instanceof PermitApiError);
   expect(error.message).toContain('Fixture transport unavailable');
   expect(error.status).toBeUndefined();
   expect(requests).toBe(1);

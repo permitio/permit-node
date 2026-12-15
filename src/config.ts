@@ -235,9 +235,9 @@ function logJsonFromEnv(): boolean {
 }
 
 /**
- * A factory class for the Permit SDK configuration
+ * A factory for the Permit SDK configuration
  */
-export class ConfigFactory {
+export const ConfigFactory = {
   /**
    * Builds the Permit SDK configuration from the values provided by the SDK user
    * and from the default SDK configuration when no specific values are set.
@@ -247,7 +247,7 @@ export class ConfigFactory {
    * @throws TypeError When an effective option is invalid, including a `[REDACTED]` token or a
    * fractional `timeout`; errors never echo caller values.
    */
-  static build(options: IPermitOptions = {}): IPermitConfig {
+  build(options: IPermitOptions = {}): IPermitConfig {
     objectOption(options, 'options');
     if (options.log !== undefined) objectOption(options.log, 'log');
     if (options.multiTenancy !== undefined) objectOption(options.multiTenancy, 'multiTenancy');
@@ -304,8 +304,9 @@ export class ConfigFactory {
     if (settings.timeout !== undefined && !isWholeMilliseconds(settings.timeout)) {
       throw new TypeError('Invalid timeout: expected whole milliseconds from 0 to 2147483647.');
     }
-    if (settings.factsSyncTimeout !== null)
+    if (settings.factsSyncTimeout !== null) {
       nonnegativeOption(settings.factsSyncTimeout, 'factsSyncTimeout');
+    }
     if (
       settings.factsSyncTimeoutPolicy !== null &&
       !['ignore', 'fail'].includes(settings.factsSyncTimeoutPolicy)
@@ -313,10 +314,11 @@ export class ConfigFactory {
       throw new TypeError('Invalid factsSyncTimeoutPolicy: use ignore, fail or null.');
     }
     if (options.axiosInstance !== undefined) axiosOption(options.axiosInstance, 'axiosInstance');
-    if (options.opaAxiosInstance !== undefined)
+    if (options.opaAxiosInstance !== undefined) {
       axiosOption(options.opaAxiosInstance, 'opaAxiosInstance');
-    const retry = snapshotRetry(options.retry);
-    const pdpRetry = snapshotRetry(options.pdpRetry);
+    }
+    const retry = snapshotRetry(options.retry, 'retry');
+    const pdpRetry = snapshotRetry(options.pdpRetry, 'pdpRetry');
     const apiContext =
       options.apiContext === undefined ? new ApiContext() : snapshotApiContext(options.apiContext);
     return Object.freeze(
@@ -336,8 +338,8 @@ export class ConfigFactory {
         'token',
       ),
     );
-  }
-}
+  },
+};
 
 /**
  * Makes `util.inspect()` and `JSON.stringify()` render an SDK-held object with one credential
@@ -354,9 +356,9 @@ export class ConfigFactory {
  * @returns The same object.
  */
 export function withRedactedField<T extends object>(target: T, field: keyof T & string): T {
-  const redacted = function (this: T): Record<string, unknown> {
+  function redacted(this: T): Record<string, unknown> {
     return { ...this, [field]: REDACTED };
-  };
+  }
   return Object.defineProperties(target, {
     toJSON: { value: redacted },
     [inspect.custom]: { value: redacted },
@@ -426,10 +428,10 @@ function urlOption(value: string, name: string): void {
   // to send (`missing "//" after protocol`), and reads any backslash as `/`. Require a literal
   // `//` after the scheme and no backslash, so the URL sent is the one configured.
   if (
-    /^https?:\/\//i.test(value) &&
+    /^https?:\/\//iu.test(value) &&
     URL.canParse(value) &&
     !/[\s\p{Cc}]/u.test(value) &&
-    !/[\\?#]/.test(value)
+    !/[\\?#]/u.test(value)
   ) {
     return;
   }
@@ -473,8 +475,9 @@ function axiosOption(value: unknown, name: string): void {
           )
         );
       })
-    )
+    ) {
       return;
+    }
   }
   throw new TypeError(
     `Invalid ${name}: expected a complete Axios instance created with axios.create().`,
@@ -483,8 +486,9 @@ function axiosOption(value: unknown, name: string): void {
 
 function snapshotRetry(
   value: IRetryConfig | false | undefined,
+  option: 'retry' | 'pdpRetry',
 ): Readonly<IRetryConfig> | false | undefined {
-  resolveRetryConfig(value);
+  resolveRetryConfig(value, option);
   if (value === false || value === undefined) return value;
   return Object.freeze({
     ...value,

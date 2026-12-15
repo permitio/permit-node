@@ -1,12 +1,12 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   ResourceInstancesApi as AutogenResourceInstancesApi,
-  type ResourceInstanceCreate,
-  type ResourceInstanceRead as GeneratedResourceInstanceRead,
   type PaginatedResultResourceInstanceDetailedRead as GeneratedDetailedPage,
   type ResourceInstanceDetailedRead as GeneratedResourceInstanceDetailedRead,
+  type ResourceInstanceRead as GeneratedResourceInstanceRead,
+  type ResourceInstanceCreate,
   type ResourceInstanceUpdate,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
@@ -223,8 +223,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
           perPage,
         })
       ).data as PaginatedResultResourceInstanceDetailedRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -255,8 +255,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
       return (
         Array.isArray(response) ? response : response.data
       ) as ResourceInstanceRead<Attributes>[];
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -281,8 +281,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
           instanceId: instanceKey,
         })
       ).data as ResourceInstanceRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -339,8 +339,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
           resourceInstanceCreate: instanceData,
         })
       ).data as ResourceInstanceRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -368,8 +368,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
           resourceInstanceUpdate: instanceData,
         })
       ).data as ResourceInstanceRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -390,8 +390,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
         ...this.config.apiContext.environmentContext,
         instanceId: instanceKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

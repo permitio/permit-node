@@ -19,7 +19,10 @@ const workflow = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
 const schema = JSON.parse(
   readFileSync(join(root, 'src/tests/codegen/fixtures/openapi-3.1.0.json'), 'utf8'),
 );
-const keyPattern = new RegExp(schema.components.schemas.EnvironmentCreate.properties.key.pattern);
+const keyPattern = new RegExp(
+  schema.components.schemas.EnvironmentCreate.properties.key.pattern,
+  'u',
+);
 const canary = 'response-only-secret-canary';
 
 afterEach(() => {
@@ -33,7 +36,7 @@ function outputFile() {
 }
 
 function json(body, status) {
-  return new Response(JSON.stringify(body), { status });
+  return Response.json(body, { status });
 }
 
 // The API writes IDs in its replies without dashes.

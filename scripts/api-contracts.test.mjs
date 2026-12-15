@@ -46,8 +46,9 @@ function temporaryRoot() {
 
 function sourceCopy() {
   const path = temporaryRoot();
-  for (const name of ['src', 'tsconfig.build.json', 'package.json'])
+  for (const name of ['src', 'tsconfig.build.json', 'package.json']) {
     cpSync(join(root, name), join(path, name), { recursive: true });
+  }
   symlinkSync(join(root, 'node_modules'), join(path, 'node_modules'), 'dir');
   return path;
 }
@@ -84,8 +85,8 @@ test('counts complete source denominators while leaving parity and backend gaps 
   expect(
     sdk.methods
       .find((method) => method.name === 'permit.check')
-      .routes.map((r) => r.target)
-      .sort(),
+      .routes.map((route) => route.target)
+      .toSorted(),
   ).toEqual(['opa', 'pdp']);
 });
 
@@ -123,7 +124,7 @@ test('exposes six API-key contracts directly while preserving supporting scope d
   for (const method of methods) {
     const primary = method.routes.filter((route) => !route.supporting);
     expect(primary).toHaveLength(1);
-    expect(primary[0].generatedMethod).toMatch(/^APIKeysApi\./);
+    expect(primary[0].generatedMethod).toMatch(/^APIKeysApi\./u);
     const operation = report.operations.find(
       (entry) => entry.method === primary[0].method && entry.path === primary[0].path,
     );
@@ -216,7 +217,7 @@ test('exposes reviewed PDP discovery and filter composition', () => {
     expect(permissions.decision.reason).toContain('request context');
   }
   const tenants = report.operations.filter((entry) => entry.path === '/user-tenants');
-  expect(tenants.map((entry) => entry.source).sort()).toEqual(['pdp-cloud', 'pdp-container']);
+  expect(tenants.map((entry) => entry.source).toSorted()).toEqual(['pdp-cloud', 'pdp-container']);
   for (const tenant of tenants) {
     expect(tenant.coverage).toBe('exposed');
     expect(tenant.methods.map((method) => method.name)).toEqual(['permit.getUserTenants']);
@@ -320,7 +321,7 @@ test('bypassing enforcement serialization remains a measured implementation chan
     'input',
   );
   const changed = evidence();
-  changed.baseline.sdk = sdkSnapshot(sdk);
+  changed.baseline.sdk = sdkSnapshot(changed.sdk);
   changed.sdk = extractSdk(copy);
   const report = coverageReport(changed);
   expect(report.integrity).toBe('FAIL');
@@ -339,7 +340,7 @@ test('exposes eight GA core Groups operations and keeps deferred and deprecated 
   expect(exposed).toHaveLength(8);
   expect(exposed.every((operation) => operation.lifecycle === 'GA')).toBe(true);
   expect(
-    exposed.flatMap((operation) => operation.methods.map((method) => method.name)).sort(),
+    exposed.flatMap((operation) => operation.methods.map((method) => method.name)).toSorted(),
   ).toEqual([
     'permit.api.groups.assignRole',
     'permit.api.groups.assignUser',
@@ -371,7 +372,7 @@ test('exposes five P1 operations and defers individual PDP refresh', () => {
     planned.every((operation) => operation.lifecycle === 'GA' && operation.coverage === 'exposed'),
   ).toBe(true);
   expect(
-    planned.flatMap((operation) => operation.methods.map((method) => method.name)).sort(),
+    planned.flatMap((operation) => operation.methods.map((method) => method.name)).toSorted(),
   ).toEqual([
     'permit.api.pdps.refresh',
     'permit.api.relationshipTuples.listDetailed',
@@ -424,8 +425,8 @@ test('extracts explicit control-plane calls while preserving older facts proxy r
 for (const [name, mutate, kind] of [
   [
     'new operation',
-    (e) =>
-      e.sources['pdp-cloud'].operations.push({
+    (changed) =>
+      changed.sources['pdp-cloud'].operations.push({
         source: 'pdp-cloud',
         id: 'unreviewed',
         method: 'POST',
@@ -436,60 +437,64 @@ for (const [name, mutate, kind] of [
       }),
     'undecided-operation',
   ],
-  ['removed operation', (e) => e.sources['pdp-cloud'].operations.pop(), 'denominator-drift'],
+  [
+    'removed operation',
+    (changed) => changed.sources['pdp-cloud'].operations.pop(),
+    'denominator-drift',
+  ],
   [
     'zero source inventory',
-    (e) => {
-      e.sources['pdp-cloud'].operations = [];
+    (changed) => {
+      changed.sources['pdp-cloud'].operations = [];
     },
     'denominator-drift',
   ],
   [
     'exposed exclusion',
-    (e) => {
-      e.decisions.operations['pdp-cloud POST /allowed'].action = 'exclude';
+    (changed) => {
+      changed.decisions.operations['pdp-cloud POST /allowed'].action = 'exclude';
     },
     'stale-exclusion',
   ],
   [
     'removed lifecycle flag',
-    (e) => {
-      e.sources['pdp-cloud'].operations[0].lifecycle = 'deprecated';
+    (changed) => {
+      changed.sources['pdp-cloud'].operations[0].lifecycle = 'deprecated';
     },
     'stale-decision',
   ],
   [
     'orphaned decision',
-    (e) => {
-      e.decisions.operations['pdp-cloud POST /gone'] = { reason: 'old' };
+    (changed) => {
+      changed.decisions.operations['pdp-cloud POST /gone'] = { reason: 'old' };
     },
     'stale-decision',
   ],
   [
     'missing SDK-only decision',
-    (e) => {
-      delete e.decisions.sdkOnly['opa POST /root'];
+    (changed) => {
+      delete changed.decisions.sdkOnly['opa POST /root'];
     },
     'unresolved-sdk-route',
   ],
   [
     'orphaned SDK-only decision',
-    (e) => {
-      e.decisions.sdkOnly['opa GET /gone'] = {};
+    (changed) => {
+      changed.decisions.sdkOnly['opa GET /gone'] = {};
     },
     'stale-sdk-route',
   ],
   [
     'lost helper classification',
-    (e) => {
-      delete e.decisions.helpers[sdk.helpers[0].name];
+    (changed) => {
+      delete changed.decisions.helpers[sdk.helpers[0].name];
     },
     'unresolved-public-method',
   ],
   [
     'orphaned helper',
-    (e) => {
-      e.decisions.helpers['permit.gone'] = 'local';
+    (changed) => {
+      changed.decisions.helpers['permit.gone'] = 'local';
     },
     'stale-helper',
   ],
@@ -506,43 +511,43 @@ for (const [name, mutate, kind] of [
 for (const [name, mutate, pointer] of [
   [
     'path count without a new operation',
-    (e) => {
-      e.sources['pdp-cloud'].counts.paths += 1;
+    (changed) => {
+      changed.sources['pdp-cloud'].counts.paths += 1;
     },
     '/counts/paths',
   ],
   [
     'request field type',
-    (e) => {
-      e.sources['pdp-cloud'].schemas.AllowedQuery.properties.action.type = 'number';
+    (changed) => {
+      changed.sources['pdp-cloud'].schemas.AllowedQuery.properties.action.type = 'number';
     },
     '/schemas/AllowedQuery/properties/action/type',
   ],
   [
     'response envelope',
-    (e) => {
-      e.sources['pdp-cloud'].schemas.AllowedResult.type = 'array';
+    (changed) => {
+      changed.sources['pdp-cloud'].schemas.AllowedResult.type = 'array';
     },
     '/schemas/AllowedResult/type',
   ],
   [
     'additive server field',
-    (e) => {
-      e.sources['pdp-cloud'].schemas.AllowedResult.properties.future = { type: 'string' };
+    (changed) => {
+      changed.sources['pdp-cloud'].schemas.AllowedResult.properties.future = { type: 'string' };
     },
     '/schemas/AllowedResult/properties/future',
   ],
   [
     'authentication type',
-    (e) => {
-      e.sources['pdp-cloud'].document.securitySchemes = { changed: { type: 'apiKey' } };
+    (changed) => {
+      changed.sources['pdp-cloud'].document.securitySchemes = { changed: { type: 'apiKey' } };
     },
     '/document/securitySchemes',
   ],
   [
     'operation response',
-    (e) => {
-      e.sources['pdp-cloud'].operations[0].contract.responses = {};
+    (changed) => {
+      changed.sources['pdp-cloud'].operations[0].contract.responses = {};
     },
     '/contracts/',
   ],
@@ -661,7 +666,7 @@ for (const [name, file, before, after, pathPart] of [
     const copy = sourceCopy();
     replace(join(copy, file), before, after);
     const changed = evidence();
-    changed.baseline.sdk = sdkSnapshot(sdk);
+    changed.baseline.sdk = sdkSnapshot(changed.sdk);
     changed.sdk = extractSdk(copy);
     const report = coverageReport(changed);
     expect(report.integrity).toBe('FAIL');
@@ -672,20 +677,20 @@ for (const [name, file, before, after, pathPart] of [
 test('unsupported authored Axios dispatch cannot silently disappear into a helper', () => {
   const copy = sourceCopy();
   replace(join(copy, 'src/enforcement/enforcer.ts'), '.post<', '.request<');
-  expect(() => extractSdk(copy)).toThrow(/Unsupported Axios dispatch/);
+  expect(() => extractSdk(copy)).toThrow(/Unsupported Axios dispatch/u);
 }, 20_000);
 
 test('removing all generated models rejects extraction', () => {
   const copy = sourceCopy();
   rmSync(join(copy, 'src/openapi/types'), { recursive: true });
-  expect(() => extractSdk(copy)).toThrow(/model inventory is empty/);
+  expect(() => extractSdk(copy)).toThrow(/model inventory is empty/u);
 }, 20_000);
 
 for (const [name, mutate, pattern] of [
   [
     'a missing root entry',
     (copy) => rmSync(join(copy, 'src/index.ts')),
-    /src\/index.ts is missing/,
+    /src\/index.ts is missing/u,
   ],
   [
     'an unresolved root export',
@@ -694,7 +699,7 @@ for (const [name, mutate, pattern] of [
         join(copy, 'src/index.ts'),
         "export { type IMissing } from '#src/enforcement/interfaces';\n",
       ),
-    /Root export IMissing must resolve to a declaration in src\//,
+    /Root export IMissing must resolve to a declaration in src\//u,
   ],
   [
     'a root export merged across files',
@@ -704,7 +709,7 @@ for (const [name, mutate, pattern] of [
         "declare module '#src/enforcement/interfaces' {\n" +
           '  interface IUser {\n    nickname?: string;\n  }\n}\n',
       ),
-    /Root export IUser is declared in more than one file/,
+    /Root export IUser is declared in more than one file/u,
   ],
 ]) {
   test(`extraction rejects ${name}`, () => {
@@ -717,12 +722,13 @@ for (const [name, mutate, pattern] of [
 for (const name of ['containerFactsAlias', 'unmeasuredCapabilities']) {
   test(`rejects unexplained ${name} provenance changes`, async () => {
     const copy = temporaryRoot();
-    for (const folder of ['api-coverage', 'openapi'])
+    for (const folder of ['api-coverage', 'openapi']) {
       cpSync(join(root, folder), join(copy, folder), { recursive: true });
+    }
     const changed = readJson(join(copy, 'api-coverage/sources.json'));
     changed[name] = {};
     writeFileSync(join(copy, 'api-coverage/sources.json'), JSON.stringify(changed));
-    await expect(inspectContracts({ root: copy })).rejects.toThrow(/provenance changed/);
+    await expect(inspectContracts({ root: copy })).rejects.toThrow(/provenance changed/u);
   });
 }
 
@@ -738,45 +744,45 @@ const sample = () => ({
 for (const [name, mutate, pattern] of [
   [
     'empty paths',
-    (s) => {
-      s.paths = {};
+    (document) => {
+      document.paths = {};
     },
-    /inventory is empty/,
+    /inventory is empty/u,
   ],
   [
     'empty schemas',
-    (s) => {
-      s.components.schemas = {};
+    (document) => {
+      document.components.schemas = {};
     },
-    /inventory is empty/,
+    /inventory is empty/u,
   ],
   [
     'missing response',
-    (s) => {
-      s.paths['/sample'].post.responses = {};
+    (document) => {
+      document.paths['/sample'].post.responses = {};
     },
-    /ID\/responses/,
+    /ID\/responses/u,
   ],
   [
     'duplicate ID',
-    (s) => {
-      s.paths['/other'] = s.paths['/sample'];
+    (document) => {
+      document.paths['/other'] = document.paths['/sample'];
     },
-    /unique ID/,
+    /unique ID/u,
   ],
   [
     'external reference',
-    (s) => {
-      s.components.schemas.Item.$ref = 'https://example.invalid';
+    (document) => {
+      document.components.schemas.Item.$ref = 'https://example.invalid';
     },
-    /external reference/,
+    /external reference/u,
   ],
   [
     'unresolved reference',
-    (s) => {
-      s.components.schemas.Item.$ref = '#/components/schemas/Gone';
+    (document) => {
+      document.components.schemas.Item.$ref = '#/components/schemas/Gone';
     },
-    /unresolved/,
+    /unresolved/u,
   ],
 ]) {
   test(`source parser rejects ${name}`, () => {
@@ -802,21 +808,17 @@ test('retains named properties and default data while ignoring prose and example
 });
 
 for (const [name, fetcher, pattern] of [
-  ['HTTP error', async () => new Response('', { status: 503 }), /HTTP 503/],
-  ['malformed JSON', async () => new Response('<html>'), /cannot inspect/],
-  [
-    'zero operations',
-    async () => new Response(JSON.stringify({ ...sample(), paths: {} })),
-    /inventory is empty/,
-  ],
+  ['HTTP error', async () => new Response('', { status: 503 }), /HTTP 503/u],
+  ['malformed JSON', async () => new Response('<html>'), /cannot inspect/u],
+  ['zero operations', async () => Response.json({ ...sample(), paths: {} }), /inventory is empty/u],
   [
     'network error',
     async () => {
       throw new Error('offline');
     },
-    /offline/,
+    /offline/u,
   ],
-  ['oversized body', async () => new Response('x'.repeat(10 * 1024 * 1024 + 1)), /response limit/],
+  ['oversized body', async () => new Response('x'.repeat(10 * 1024 * 1024 + 1)), /response limit/u],
 ]) {
   test(`does not report clean drift for ${name}`, async () => {
     await expect(fetchInventory(provenance.sources[0], fetcher)).rejects.toThrow(pattern);
@@ -825,14 +827,14 @@ for (const [name, fetcher, pattern] of [
 
 test('fetches only allowlisted public documentation and supplies a deadline', async () => {
   await expect(fetchInventory({ name: 'bad', url: 'http://localhost/secret' })).rejects.toThrow(
-    /Unapproved/,
+    /Unapproved/u,
   );
   const inventory = await fetchInventory(provenance.sources[0], async (url, options) => {
     expect(url).toBe('https://api.permit.io/v2/openapi.json');
     expect(options.signal).toBeInstanceOf(AbortSignal);
     expect(options.redirect).toBe('error');
     expect(options.headers).toEqual({ Accept: 'application/json' });
-    return new Response(JSON.stringify(sample()));
+    return Response.json(sample());
   });
   expect(inventory.counts.operations).toBe(1);
 });
@@ -845,7 +847,7 @@ function publishedSources(edit = () => {}) {
     const record = provenance.sources.find((entry) => entry.url === url);
     const document = readJson(join(root, record.file));
     edit(record.name, document);
-    return new Response(JSON.stringify(document));
+    return Response.json(document);
   };
   return { fetcher, requested };
 }
@@ -854,7 +856,7 @@ test('live drift fetches both public sources and passes when they match', async 
   const { fetcher, requested } = publishedSources();
   const report = await inspectContracts({ root, live: true, fetcher });
   expect(report).toMatchObject({ integrity: 'PASS', mode: 'public-source-drift' });
-  expect(requested.sort()).toEqual([
+  expect(requested.toSorted()).toEqual([
     'https://api.permit.io/v2/openapi.json',
     'https://cloudpdp.api.permit.io/openapi.json',
   ]);
@@ -889,7 +891,7 @@ test('an empty rebaseline cannot legitimize a zero SDK inventory', () => {
   const changed = evidence();
   changed.sdk.generated = [];
   changed.baseline.sdk.generated = {};
-  expect(() => coverageReport(changed)).toThrow(/must contain methods, routes and models/);
+  expect(() => coverageReport(changed)).toThrow(/must contain methods, routes and models/u);
 });
 
 test('cannot save evidence into an existing file and returns INVALID exit2', async () => {
@@ -910,8 +912,9 @@ test('the command returns 0 for local consistency without claiming parity', asyn
 
 test('the command returns 1 and retained evidence for a changed declared shape', async () => {
   const copy = sourceCopy();
-  for (const folder of ['api-coverage', 'openapi'])
+  for (const folder of ['api-coverage', 'openapi']) {
     cpSync(join(root, folder), join(copy, folder), { recursive: true });
+  }
   replace(join(copy, 'src/enforcement/interfaces.ts'), '  key: string;', '  key: number;');
   const output = temporaryRoot();
   expect(await main(['--output', output], copy)).toBe(1);
@@ -922,8 +925,9 @@ test('the command returns 1 and retained evidence for a changed declared shape',
 
 test('labels removed exports, members and overloads BREAKING, not internal removals', async () => {
   const copy = sourceCopy();
-  for (const folder of ['api-coverage', 'openapi'])
+  for (const folder of ['api-coverage', 'openapi']) {
     cpSync(join(root, folder), join(copy, folder), { recursive: true });
+  }
   replace(
     join(copy, 'src/index.ts'),
     '  type RetryConditionFn,\n  RETRYABLE_STATUS_CODES,\n',
@@ -946,7 +950,7 @@ test('labels removed exports, members and overloads BREAKING, not internal remov
   );
   const shape = '/sdk/authoredShapes/src~1enforcement~1interfaces.ts:';
   const breaking = [...failures.values()].filter((entry) => entry.breaking);
-  expect(breaking.map((entry) => entry.path).sort()).toEqual([
+  expect(breaking.map((entry) => entry.path).toSorted()).toEqual([
     '/sdk/authoredShapes/src~1api~1roles.ts:IRolesApi/members',
     `${shape}IUser/members`,
     '/sdk/exports/RETRYABLE_STATUS_CODES',
@@ -969,7 +973,7 @@ test('labels a removed method BREAKING, not an added overload or a moved export'
   methods['permit.api.tenants.list'].publicSignatures.pop();
   exports.IUser = 'src/user.ts:IUser';
   const failures = coverageReport(changed).failures.map((entry) => [entry.path, entry.breaking]);
-  expect(failures.sort()).toEqual([
+  expect(failures.toSorted()).toEqual([
     ['/sdk/exports/IUser', undefined],
     ['/sdk/methods/permit.api.retired', true],
     ['/sdk/methods/permit.api.tenants.list/publicSignatures', undefined],
@@ -997,7 +1001,7 @@ for (const section of ['properties', 'patternProperties', '$defs', 'dependentSch
     document.components.schemas.Item[section] = {
       description: { $ref: '#/components/schemas/Missing' },
     };
-    expect(() => specInventory(document, 'fixture')).toThrow(/unresolved/);
+    expect(() => specInventory(document, 'fixture')).toThrow(/unresolved/u);
   });
 }
 
@@ -1021,44 +1025,44 @@ test('keeps schema names, auth-scheme names and discriminator mapping names', ()
 for (const [name, mutate] of [
   [
     'response string',
-    (s) => {
-      s.paths['/sample'].post.responses = 'not a responses map';
+    (document) => {
+      document.paths['/sample'].post.responses = 'not a responses map';
     },
   ],
   [
     'response array',
-    (s) => {
-      s.paths['/sample'].post.responses = [];
+    (document) => {
+      document.paths['/sample'].post.responses = [];
     },
   ],
   [
     'response entry string',
-    (s) => {
-      s.paths['/sample'].post.responses[200] = 'not an object';
+    (document) => {
+      document.paths['/sample'].post.responses[200] = 'not an object';
     },
   ],
   [
     'invalid response status',
-    (s) => {
-      s.paths['/sample'].post.responses = { bad: {} };
+    (document) => {
+      document.paths['/sample'].post.responses = { bad: {} };
     },
   ],
   [
     'path scalar',
-    (s) => {
-      s.paths['/sample'] = true;
+    (document) => {
+      document.paths['/sample'] = true;
     },
   ],
   [
     'operation scalar',
-    (s) => {
-      s.paths['/sample'].post = 'invalid';
+    (document) => {
+      document.paths['/sample'].post = 'invalid';
     },
   ],
   [
     'parameter string',
-    (s) => {
-      s.paths['/sample'].post.parameters = 'invalid';
+    (document) => {
+      document.paths['/sample'].post.parameters = 'invalid';
     },
   ],
 ]) {
@@ -1098,15 +1102,17 @@ for (const field of ['__proto__', 'constructor', 'toString']) {
   }
 }
 
+/** Finds the object that declares the servers of one level of the sample document. */
+function serverOwner(document, level) {
+  if (level === 'document') return document;
+  const pathItem = document.paths['/sample'];
+  return level === 'path' ? pathItem : pathItem.post;
+}
+
 for (const level of ['document', 'path', 'operation']) {
   test(`tracks ${level} server destination and annotation-named variable defaults`, () => {
     const document = sample();
-    const target =
-      level === 'document'
-        ? document
-        : level === 'path'
-          ? document.paths['/sample']
-          : document.paths['/sample'].post;
+    const target = serverOwner(document, level);
     target.servers = [
       {
         url: 'https://{description}.example.invalid',
@@ -1168,14 +1174,13 @@ test('rejects a referenced Path Item even when its local target exists', async (
   specInventory(document, 'fixture');
   document.paths['/other'] = { $ref: '#/components/pathItems/Other' };
   expect(() => specInventory(document, 'fixture')).toThrow(
-    /referenced Path Item \/other is unsupported/,
+    /referenced Path Item \/other is unsupported/u,
   );
   await expect(
-    fetchInventory(
-      { name: 'fixture', url: 'https://api.permit.io/v2/openapi.json' },
-      async () => new Response(JSON.stringify(document)),
+    fetchInventory({ name: 'fixture', url: 'https://api.permit.io/v2/openapi.json' }, async () =>
+      Response.json(document),
     ),
-  ).rejects.toThrow(/referenced Path Item \/other is unsupported/);
+  ).rejects.toThrow(/referenced Path Item \/other is unsupported/u);
 });
 
 test('records a path-only denominator addition', () => {
@@ -1192,14 +1197,9 @@ for (const level of ['document', 'path', 'operation']) {
   for (const value of ['not an array', [null], [{ url: 7 }]]) {
     test(`rejects malformed ${level} servers ${JSON.stringify(value)}`, () => {
       const document = sample();
-      const target =
-        level === 'document'
-          ? document
-          : level === 'path'
-            ? document.paths['/sample']
-            : document.paths['/sample'].post;
+      const target = serverOwner(document, level);
       target.servers = value;
-      expect(() => specInventory(document, 'fixture')).toThrow(/servers must be an array/);
+      expect(() => specInventory(document, 'fixture')).toThrow(/servers must be an array/u);
     });
   }
 }
@@ -1216,11 +1216,11 @@ test('unreviewed transport factories cannot inherit a known facade classificatio
     "'#src/utils/http-transport'",
     "'#src/utils/unreviewed-transport'",
   );
-  expect(() => extractSdk(copy)).toThrow(/Unknown HTTP client/);
+  expect(() => extractSdk(copy)).toThrow(/Unknown HTTP client/u);
 }, 20_000);
 
 const reviewedFactory = "return withRedactedField(new Configuration(parameters), 'accessToken');";
-const unrecognizedFactory = /sdkConfiguration\(\) must be a single return of new Configuration/;
+const unrecognizedFactory = /sdkConfiguration\(\) must be a single return of new Configuration/u;
 
 for (const [name, lines] of [
   [
@@ -1324,7 +1324,7 @@ test('dynamic facade routing defaults cannot silently receive static route evide
     'defaults: { baseURL: `${this.config.pdp}/`, headers }',
     'defaults: Object.assign({}, { baseURL: `${this.config.pdp}/`, headers })',
   );
-  expect(() => extractSdk(copy)).toThrow(/routing defaults must be a checked object literal/);
+  expect(() => extractSdk(copy)).toThrow(/routing defaults must be a checked object literal/u);
 }, 20_000);
 
 test('changed facade destinations require an intentional contract review', () => {
@@ -1335,7 +1335,7 @@ test('changed facade destinations require an intentional contract review', () =>
     'baseURL: `${this.config.pdp}/changed/`',
   );
   const changed = evidence();
-  changed.baseline.sdk = sdkSnapshot(sdk);
+  changed.baseline.sdk = sdkSnapshot(changed.sdk);
   changed.sdk = extractSdk(copy);
   const report = coverageReport(changed);
   expect(report.integrity).toBe('FAIL');

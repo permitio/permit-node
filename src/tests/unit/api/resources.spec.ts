@@ -1,6 +1,6 @@
 import { PermitApiError } from '#src/api/base';
-import { type ResourceCreate, type ResourceReplace, type ResourceUpdate } from '#src/api/resources';
-import { Permit } from '#src/index';
+import type { ResourceCreate, ResourceReplace, ResourceUpdate } from '#src/api/resources';
+import type { Permit } from '#src/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // The mock seeds an environment-level context with these defaults, so every
@@ -163,7 +163,7 @@ describe('ResourcesApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.resources.get('missing').catch((err) => err);
+      const error = await permit.api.resources.get('missing').catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -174,7 +174,7 @@ describe('ResourcesApi (unit)', () => {
 
       const error = await permit.api.resources
         .create({ key: 'doc', name: 'Document', actions: { read: {} } })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

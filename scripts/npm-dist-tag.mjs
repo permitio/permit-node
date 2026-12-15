@@ -29,33 +29,36 @@ const SEMVER = new RegExp(
 /** Parses a normalized semantic version, or returns undefined. */
 export function parseVersion(version) {
   const match = typeof version === 'string' ? SEMVER.exec(version) : null;
-  if (!match) return undefined;
+  if (!match) return;
   const core = match.slice(1, 4).map(BigInt);
   return { core, prerelease: match[4] === undefined ? [] : match[4].split('.') };
 }
 
+function compareValues(left, right) {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
 function compareIdentifiers(left, right) {
-  const leftNumeric = /^\d+$/u.test(left),
-    rightNumeric = /^\d+$/u.test(right);
-  if (leftNumeric && rightNumeric) {
-    const a = BigInt(left),
-      b = BigInt(right);
-    return a === b ? 0 : a < b ? -1 : 1;
-  }
+  const leftNumeric = /^\d+$/u.test(left);
+  const rightNumeric = /^\d+$/u.test(right);
+  if (leftNumeric && rightNumeric) return compareValues(BigInt(left), BigInt(right));
   if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1;
-  return left === right ? 0 : left < right ? -1 : 1;
+  return compareValues(left, right);
 }
 
 /** Compares two versions by SemVer 2.0.0 precedence; build metadata is ignored. */
 export function compareVersions(left, right) {
-  const a = parseVersion(left),
-    b = parseVersion(right);
+  const a = parseVersion(left);
+  const b = parseVersion(right);
   if (!a || !b) throw new Error('Cannot compare invalid semantic versions.');
-  for (let index = 0; index < 3; index++)
+  for (let index = 0; index < 3; index++) {
     if (a.core[index] !== b.core[index]) return a.core[index] < b.core[index] ? -1 : 1;
+  }
   // A version without a prerelease ranks above the same core with one.
-  if (!a.prerelease.length || !b.prerelease.length)
-    return a.prerelease.length === b.prerelease.length ? 0 : a.prerelease.length ? -1 : 1;
+  const aHasPrerelease = a.prerelease.length > 0;
+  const bHasPrerelease = b.prerelease.length > 0;
+  if (aHasPrerelease !== bHasPrerelease) return aHasPrerelease ? -1 : 1;
   for (let index = 0; index < Math.max(a.prerelease.length, b.prerelease.length); index++) {
     if (a.prerelease[index] === undefined) return -1;
     if (b.prerelease[index] === undefined) return 1;
@@ -67,8 +70,9 @@ export function compareVersions(left, right) {
 
 function parseReleaseVersion(version) {
   const parsed = parseVersion(version);
-  if (!parsed || version.includes('+'))
+  if (!parsed || version.includes('+')) {
     throw new Error('The release version must be a normalized semantic version.');
+  }
   return parsed;
 }
 
@@ -81,13 +85,14 @@ function parseReleaseVersion(version) {
  */
 export function assertPrereleaseIdentifier(version) {
   const parsed = parseReleaseVersion(version);
-  if (!parsed.prerelease.length) return;
+  if (parsed.prerelease.length === 0) return;
   const [identifier] = parsed.prerelease;
-  if (!PRERELEASE_TAGS.has(identifier))
+  if (!PRERELEASE_TAGS.has(identifier)) {
     throw new Error(
       `Prerelease identifier must be one of ${[...PRERELEASE_TAGS].join(', ')}; ` +
         `got ${JSON.stringify(identifier)}.`,
     );
+  }
 }
 
 /** Returns the newest version in `distTags` whose major matches, or undefined when none does. */
@@ -114,9 +119,10 @@ function newestInMajor(distTags, major) {
 export function chooseDistTag({ version, distTags }) {
   const parsed = parseReleaseVersion(version);
   assertPrereleaseIdentifier(version);
-  if (!parseVersion(distTags.latest))
+  if (!parseVersion(distTags.latest)) {
     throw new Error('The registry latest dist-tag is missing or not a semantic version.');
-  if (!parsed.prerelease.length) {
+  }
+  if (parsed.prerelease.length === 0) {
     if (compareVersions(version, distTags.latest) > 0) return 'latest';
     throw new Error(
       `Refusing to publish ${version}: a stable release must be newer than the registry's ` +
@@ -129,13 +135,14 @@ export function chooseDistTag({ version, distTags }) {
   const blocking = [newest, current].find(
     (value) => parseVersion(value) !== undefined && compareVersions(value, version) > 0,
   );
-  if (blocking !== undefined)
+  if (blocking !== undefined) {
     throw new Error(
       `Refusing to tag ${version} as ${tag}: ${blocking} is already tagged and is newer. ` +
         'Publishing it needs a reviewed change to the dist-tag policy in ' +
         'scripts/npm-dist-tag.mjs (see CONTRIBUTING, npm dist-tags) and a new release; ' +
         'a maintainer must make that choice.',
     );
+  }
   return tag;
 }
 
@@ -166,10 +173,11 @@ export async function readRegistryPackage({ name, registry, request = fetch }) {
   } catch (error) {
     throw new Error(`Could not reach the npm registry: ${error.message}.`, { cause: error });
   }
-  if (response.status !== 200)
+  if (response.status !== 200) {
     throw new Error(
       `The npm registry answered ${response.status} for ${name}; its versions are unknown.`,
     );
+  }
   let document;
   try {
     document = await response.json();
@@ -178,12 +186,15 @@ export async function readRegistryPackage({ name, registry, request = fetch }) {
   }
   const versions = Object.keys(document?.versions ?? {});
   const distTags = document?.['dist-tags'] ?? {};
-  if (!versions.length) throw new Error('The npm registry answer lists no versions.');
-  if (distTags.latest === undefined)
+  if (versions.length === 0) throw new Error('The npm registry answer lists no versions.');
+  if (distTags.latest === undefined) {
     throw new Error('The npm registry answer has no latest dist-tag.');
-  for (const value of Object.values(distTags))
-    if (typeof value !== 'string')
+  }
+  for (const value of Object.values(distTags)) {
+    if (typeof value !== 'string') {
       throw new TypeError('The npm registry answer has a malformed dist-tag.');
+    }
+  }
   return { versions, distTags };
 }
 
@@ -192,10 +203,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const version = process.env['RELEASE_VERSION'];
     const prerelease = process.env['IS_PRERELEASE'];
     const parsed = parseVersion(version);
-    if (!parsed || !['true', 'false'].includes(prerelease))
+    if (!parsed || !['true', 'false'].includes(prerelease)) {
       throw new Error('RELEASE_VERSION and IS_PRERELEASE must be set.');
-    if (parsed.prerelease.length > 0 !== (prerelease === 'true'))
+    }
+    if (parsed.prerelease.length > 0 !== (prerelease === 'true')) {
       throw new Error('The release prerelease setting does not match the version.');
+    }
     const { versions, distTags } = await readRegistryPackage({
       name: 'permitio',
       // npm reads its registry from the same variable.

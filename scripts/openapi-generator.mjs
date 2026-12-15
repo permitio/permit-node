@@ -18,16 +18,18 @@ const KNOWN_WARNINGS = [
 export function generatorOptions(root) {
   const path = join(root, 'openapi/generator.json');
   const config = JSON.parse(readFileSync(path, 'utf8'));
-  if (config.generatorName !== 'typescript-axios')
+  if (config.generatorName !== 'typescript-axios') {
     throw new Error('Expected typescript-axios generator.');
+  }
   const allowed = ['generatorName', 'additionalProperties', 'globalProperties', 'typeMappings'];
-  if (Object.keys(config).some((key) => !allowed.includes(key)))
+  if (Object.keys(config).some((key) => !allowed.includes(key))) {
     throw new Error('Unsupported generator configuration option.');
+  }
   if (config.typeMappings?.set !== 'Array' || Object.keys(config.typeMappings).length !== 1) {
     throw new Error('Generator typeMappings must preserve unique JSON arrays with set: Array.');
   }
   for (const key of ['apiPackage', 'modelPackage']) {
-    if (!/^[a-z][a-z0-9-]*$/i.test(config.additionalProperties?.[key] ?? '')) {
+    if (!/^[A-Za-z][A-Za-z0-9-]*$/u.test(config.additionalProperties?.[key] ?? '')) {
       throw new Error(`Generator ${key} must be a single directory name.`);
     }
   }
@@ -38,25 +40,29 @@ export function generatorOptions(root) {
 export function assertGeneratedComplete(output, pin) {
   const metadata = join(output, '.openapi-generator');
   for (const file of ['VERSION', 'FILES']) {
-    if (!existsSync(join(metadata, file)))
+    if (!existsSync(join(metadata, file))) {
       throw new Error(`Missing completion metadata ${file}; rerun generation.`);
+    }
   }
   const version = readFileSync(join(metadata, 'VERSION'), 'utf8').trim();
-  if (version !== pin)
+  if (version !== pin) {
     throw new Error(`Generator ran ${version}, but openapitools.json pins ${pin}.`);
+  }
   const manifest = readFileSync(join(metadata, 'FILES'), 'utf8')
-    .split(/\r?\n/)
+    .split(/\r?\n/u)
     .filter((file) => file.endsWith('.ts'));
-  if (manifest.length === 0)
+  if (manifest.length === 0) {
     throw new Error('Completion manifest FILES lists no TypeScript files.');
+  }
   for (const file of manifest) {
     if (file.startsWith('/') || file.split('/').includes('..') || !existsSync(join(output, file))) {
       throw new Error(`Incomplete generation: manifest file ${file} is missing or invalid.`);
     }
   }
   const actual = readdirSync(output, { recursive: true }).filter((file) => file.endsWith('.ts'));
-  if (actual.length !== new Set(manifest).size)
+  if (actual.length !== new Set(manifest).size) {
     throw new Error('Generated files differ from the completion manifest FILES.');
+  }
   return manifest;
 }
 
@@ -64,11 +70,12 @@ export function assertGeneratedComplete(output, pin) {
 export function repairCallbackTuple(output, modelDirectory) {
   const file = join(output, modelDirectory, 'callbacks-inner.ts');
   const text = readFileSync(file, 'utf8');
-  const expected = /^export type CallbacksInner = Array<any> \| string;$/m;
-  if (!expected.test(text))
+  const expected = /^export type CallbacksInner = Array<any> \| string;$/mu;
+  if (!expected.test(text)) {
     throw new Error(
       'Callback tuple generator behavior changed; review the narrow tuple correction.',
     );
+  }
   writeFileSync(
     file,
     text.replace(
@@ -169,14 +176,14 @@ export function repairPathSegments(output, apiDirectory) {
     const text = readFileSync(join(directory, name), 'utf8');
     let operationStart = 0;
     let rewritten = 0;
-    const repaired = text.replace(pathStatement, (statement, path, calls, offset) => {
+    const repaired = text.replaceAll(pathStatement, (statement, path, calls, offset) => {
       const checked = new Map();
       for (const { groups } of text.slice(operationStart, offset).matchAll(requiredCheck)) {
         checked.set(groups.param, groups.operation);
       }
       operationStart = offset + statement.length;
-      if (calls.replace(pathCall, '') !== '') throw changed();
-      const encoded = calls.replace(pathCall, (call, param) => {
+      if (calls.replaceAll(pathCall, '') !== '') throw changed();
+      const encoded = calls.replaceAll(pathCall, (call, param) => {
         if (!checked.has(param)) throw changed();
         rewritten += 1;
         const checkedCall = `encodePathSegment('${checked.get(param)}', '${param}', ${param})`;
@@ -213,10 +220,10 @@ export function repairPropertyDescriptions(output, modelDirectory, input) {
       'superseded_by_direct_role',
       'data-generator-lib-schemas-schema-opal-data-derivation-settings',
     ],
-    ...['GroupAssignment', 'GroupCreate', 'GroupReadSchema'].map((model) => [
-      model,
+    ...['GroupAssignment', 'GroupCreate', 'GroupReadSchema'].map((groupModel) => [
+      groupModel,
       'group_instance_key',
-      model.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`).slice(1),
+      groupModel.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`).slice(1),
     ]),
     ['TenantBlockRead', 'attributes', 'tenant-block-read'],
   ]) {
@@ -224,14 +231,14 @@ export function repairPropertyDescriptions(output, modelDirectory, input) {
     if (typeof description !== 'string' || !description.includes('\n')) {
       throw new Error(`Checked comment source for ${model}.${property} changed; review it.`);
     }
-    const file = join(output, modelDirectory, filename + '.ts');
+    const file = join(output, modelDirectory, `${filename}.ts`);
     const text = readFileSync(file, 'utf8');
     const suffix = `\n     */\n    '${property}'`;
-    const original = '     * ' + description.replaceAll('\n', ' ') + suffix;
+    const original = `     * ${description.replaceAll('\n', ' ')}${suffix}`;
     if (text.split(original).length !== 2) {
       throw new Error(`Generated comment for ${model}.${property} changed; review the repair.`);
     }
-    const wrapped = '     * ' + description.split('\n').join('\n     * ') + suffix;
+    const wrapped = `     * ${description.split('\n').join('\n     * ')}${suffix}`;
     writeFileSync(file, text.replace(original, wrapped));
   }
 }
@@ -241,10 +248,10 @@ export async function verifyGeneratorArtifact(root) {
   const provenance = JSON.parse(readFileSync(join(root, 'openapi/provenance.json'), 'utf8'));
   const pin = JSON.parse(readFileSync(join(root, 'openapitools.json'), 'utf8'))['generator-cli']
     ?.version;
-  if (!/^\d+\.\d+\.\d+$/.test(pin ?? '')) {
+  if (!/^\d+\.\d+\.\d+$/u.test(pin ?? '')) {
     throw new Error('openapitools.json must pin an explicit stable generator version.');
   }
-  if (pin !== provenance.generator || !/^[a-f0-9]{64}$/.test(provenance.generatorSha256 ?? '')) {
+  if (pin !== provenance.generator || !/^[a-f0-9]{64}$/u.test(provenance.generatorSha256 ?? '')) {
     throw new Error('Generator pin and reviewed artifact provenance disagree.');
   }
   const jar = join(root, `node_modules/.cache/openapi-generator/${pin}.jar`);
@@ -266,8 +273,9 @@ export async function verifyGeneratorArtifact(root) {
     } catch (cause) {
       throw new Error(`Cannot download pinned generator ${pin} from Maven Central.`, { cause });
     }
-    if (!response.ok)
+    if (!response.ok) {
       throw new Error(`Generator download failed with HTTP ${response.status}: ${url}`);
+    }
     const bytes = Buffer.from(await response.arrayBuffer());
     verify(bytes);
     mkdirSync(dirname(jar), { recursive: true });
@@ -275,6 +283,15 @@ export async function verifyGeneratorArtifact(root) {
   }
   verify(readFileSync(jar));
   return pin;
+}
+
+/** Keeps the first and the last 8 KiB of a longer diagnostic. */
+function truncated(text) {
+  const limit = 16 * 1024;
+  if (text.length <= limit) return text;
+  const start = text.slice(0, limit / 2);
+  const end = text.slice(-limit / 2);
+  return `${start}\n[output truncated]\n${end}`;
 }
 
 /**
@@ -328,25 +345,18 @@ export async function generateOpenApi({ root, input, output }) {
         `OpenAPI generator ${pin} exceeded its 10 MiB output limit (ENOBUFS); ` +
         'inspect the captured diagnostics and reduce generator output.';
     }
-    const diagnosticLimit = 16 * 1024;
-    for (const [stream, output] of [
+    for (const [stream, text] of [
       ['stdout', result.stdout ?? ''],
       ['stderr', result.stderr ?? ''],
     ]) {
-      if (output.length === 0) continue;
-      const diagnostic =
-        output.length > diagnosticLimit
-          ? output.slice(0, diagnosticLimit / 2) +
-            '\n[output truncated]\n' +
-            output.slice(-diagnosticLimit / 2)
-          : output;
-      message += `\n${stream}:\n${diagnostic}`;
+      if (text.length > 0) message += `\n${stream}:\n${truncated(text)}`;
     }
     throw new Error(message, { cause: result.error });
   }
-  for (const warning of log.split(/\r?\n/).filter((line) => /\b(?:WARN|ERROR)\b/.test(line))) {
-    if (/\bERROR\b/.test(warning) || !KNOWN_WARNINGS.some((known) => warning.endsWith(known)))
+  for (const warning of log.split(/\r?\n/u).filter((line) => /\b(?:WARN|ERROR)\b/u.test(line))) {
+    if (/\bERROR\b/u.test(warning) || !KNOWN_WARNINGS.some((known) => warning.endsWith(known))) {
       throw new Error(`Unexpected generator diagnostic: ${warning}`);
+    }
   }
   const manifest = assertGeneratedComplete(output, pin);
   repairCallbackTuple(output, config.additionalProperties.modelPackage);

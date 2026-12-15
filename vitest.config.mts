@@ -10,7 +10,7 @@ import {
 type ProjectOptions = NonNullable<TestProjectInlineConfiguration['test']>;
 
 // The SDK version src/version.ts reports, as scripts/build.mjs injects it.
-const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const { version } = JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8'));
 
 // The integration and e2e suites share one Permit environment. A project with `isolate: true`,
 // `maxWorkers: 1` and the default `sequence.groupOrder` has its files placed in Vitest's single
@@ -59,8 +59,8 @@ const test: TestUserConfig = {
     define: { __PERMIT_SDK_VERSION__: JSON.stringify(version) },
     resolve: {
       alias: {
-        '#src': fileURLToPath(new URL('./src', import.meta.url)),
-        '#scripts': fileURLToPath(new URL('./scripts', import.meta.url)),
+        '#src': fileURLToPath(new URL('src', import.meta.url)),
+        '#scripts': fileURLToPath(new URL('scripts', import.meta.url)),
       },
     },
   })),

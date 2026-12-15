@@ -3,11 +3,10 @@ import { mkdtempSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { expect, onTestFinished, test } from 'vitest';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = dirname(import.meta.dirname);
 const sdkHeader = `node:${JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version}`;
 const resourcesPath = '/v2/schema/proj/env/resources';
 const usersPath = '/v2/facts/proj/env/users';
@@ -21,6 +20,135 @@ async function bulkFixture(fault) {
   const tuples = [];
   const requests = [];
   const failures = [];
+
+  /** Replies to one request from the stored state, or throws when the suite must not send it. */
+  function answer({ request, url, body, reply }) {
+    const path = url.pathname;
+    if (path === '/v2/api-key/scope' && request.method === 'GET') {
+      return reply(200, {
+        organization_id: 'org',
+        project_id: 'proj',
+        environment_id: 'env',
+      });
+    }
+    if (path === resourcesPath && request.method === 'POST') {
+      expect(body.key).toMatch(/^bulk_(folders|docs)_/u);
+      expect(body.actions).toStrictEqual({ read: {} });
+      resources.set(body.key, body);
+      return reply(201, { ...body, id: body.key });
+    }
+    if (path.startsWith(`${resourcesPath}/`)) {
+      const [, key, child] = path.slice(resourcesPath.length).split('/');
+      if (child === 'relations' && request.method === 'POST') {
+        expect(resources.has(key)).toBe(true);
+        expect(body.key).toBe('parent');
+        expect(resources.has(body.subject_resource)).toBe(true);
+        return reply(201, { ...body, id: 'relation', object_resource: key });
+      }
+      if (!child && request.method === 'DELETE') {
+        resources.delete(key);
+        for (const instance of instances) {
+          if (instance.startsWith(`${key}:`)) instances.delete(instance);
+        }
+        for (let index = tuples.length - 1; index >= 0; index--) {
+          if (
+            [tuples[index].subject, tuples[index].object].some((id) => id.startsWith(`${key}:`))
+          ) {
+            tuples.splice(index, 1);
+          }
+        }
+        return reply(204);
+      }
+      if (!child && request.method === 'GET') {
+        return reply(resources.has(key) ? 200 : 404, resources.get(key) ?? { message: 'absent' });
+      }
+    }
+    if (path === '/v2/facts/proj/env/resource_instances' && request.method === 'POST') {
+      expect(resources.has(body.resource)).toBe(true);
+      expect(body.tenant).toBe('default');
+      instances.add(`${body.resource}:${body.key}`);
+      return reply(201, { ...body, id: `${body.resource}:${body.key}` });
+    }
+    if (path === `${tuplesPath}/bulk` && request.method === 'POST') {
+      expect(Object.keys(body)).toStrictEqual(['operations']);
+      expect(body.operations).toHaveLength(2);
+      for (const [index, tuple] of body.operations.entries()) {
+        expect(instances.has(tuple.subject)).toBe(true);
+        expect(instances.has(tuple.object)).toBe(true);
+        expect(tuple.relation).toBe('parent');
+        expect(tuple.tenant).toBe('default');
+        if (fault !== 'missing tuples') tuples.push({ ...tuple, id: `tuple-${index}` });
+      }
+      return reply(200, {});
+    }
+    if (path === tuplesPath && request.method === 'GET') {
+      expect([...url.searchParams.keys()].toSorted()).toStrictEqual([
+        'object',
+        'page',
+        'per_page',
+        'relation',
+        'subject',
+        'tenant',
+      ]);
+      // list() sends page 1 and per_page 100 unless the caller passes page or perPage.
+      expect(url.searchParams.get('page')).toBe('1');
+      expect(url.searchParams.get('per_page')).toBe('100');
+      const values = tuples.filter((tuple) =>
+        [...url.searchParams]
+          .filter(([key]) => key !== 'page' && key !== 'per_page')
+          .every(([key, value]) => tuple[key] === value),
+      );
+      return reply(
+        200,
+        fault === 'tuple fields' ? values.map((tuple) => ({ ...tuple, id: null })) : values,
+      );
+    }
+    if (path === bulkUsersPath) {
+      if (request.method === 'POST' || request.method === 'PUT') {
+        expect(Object.keys(body)).toStrictEqual(['operations']);
+        expect(body.operations).toHaveLength(2);
+        for (const user of body.operations) {
+          expect(user.key).toMatch(/^bulk_user_maya_/u);
+          if (request.method === 'PUT') expect(['1', '2']).toContain(user.first_name);
+          if (fault === 'missing users' && request.method === 'POST') continue;
+          if (fault === 'unchanged replacement' && request.method === 'PUT') continue;
+          users.set(user.key, { ...user, id: user.key });
+        }
+        return reply(200, {});
+      }
+      if (request.method === 'DELETE') {
+        expect(Object.keys(body)).toStrictEqual(['idents']);
+        expect(body.idents).toHaveLength(2);
+        for (const key of body.idents) {
+          expect(users.has(key)).toBe(true);
+          users.delete(key);
+        }
+        return reply(200, {});
+      }
+    }
+    if (path === usersPath && request.method === 'GET') {
+      expect([...url.searchParams.keys()].toSorted()).toStrictEqual(['page', 'per_page', 'search']);
+      expect(url.searchParams.get('page')).toBe('1');
+      expect(url.searchParams.get('per_page')).toBe('100');
+      const search = url.searchParams.get('search');
+      expect(search).toMatch(/^bulk_user_maya_/u);
+      const data = [...users.values()].filter((user) => user.key.includes(search));
+      return reply(200, { data, total_count: data.length });
+    }
+    if (path.startsWith(`${usersPath}/`)) {
+      const key = path.slice(usersPath.length + 1);
+      expect(key).toMatch(/^bulk_user_maya_/u);
+      if (request.method === 'DELETE') {
+        const deleted = users.delete(key);
+        return reply(deleted ? 204 : 404, deleted ? undefined : { message: 'absent' });
+      }
+      if (request.method === 'GET') {
+        return reply(users.has(key) ? 200 : 404, users.get(key) ?? { message: 'absent' });
+      }
+    }
+    throw new Error(`Unqueued bulk fixture request: ${request.method} ${path}`);
+  }
+
   const server = createServer((request, response) => {
     let text = '';
     request.setEncoding('utf8');
@@ -30,144 +158,23 @@ async function bulkFixture(fault) {
     request.on('end', () => {
       try {
         const url = new URL(request.url, 'http://127.0.0.1');
-        const path = url.pathname;
         const body = text ? JSON.parse(text) : undefined;
-        const captured = { method: request.method, path, body, query: [...url.searchParams] };
+        const captured = {
+          method: request.method,
+          path: url.pathname,
+          body,
+          query: [...url.searchParams],
+        };
         requests.push(captured);
         expect(request.headers.authorization).toBe('Bearer fixture-key');
         expect(request.headers['x-permit-sdk-version']).toBe(sdkHeader);
         if (body) expect(request.headers['content-type']).toContain('application/json');
-        function reply(status, value) {
+        const reply = (status, value) => {
           captured.status = status;
           response.writeHead(status, { 'Content-Type': 'application/json' });
           response.end(JSON.stringify(value));
-        }
-        if (path === '/v2/api-key/scope' && request.method === 'GET') {
-          return reply(200, {
-            organization_id: 'org',
-            project_id: 'proj',
-            environment_id: 'env',
-          });
-        }
-        if (path === resourcesPath && request.method === 'POST') {
-          expect(body.key).toMatch(/^bulk_(folders|docs)_/);
-          expect(body.actions).toStrictEqual({ read: {} });
-          resources.set(body.key, body);
-          return reply(201, { ...body, id: body.key });
-        }
-        if (path.startsWith(`${resourcesPath}/`)) {
-          const [, key, child] = path.slice(resourcesPath.length).split('/');
-          if (child === 'relations' && request.method === 'POST') {
-            expect(resources.has(key)).toBe(true);
-            expect(body.key).toBe('parent');
-            expect(resources.has(body.subject_resource)).toBe(true);
-            return reply(201, { ...body, id: 'relation', object_resource: key });
-          }
-          if (!child && request.method === 'DELETE') {
-            resources.delete(key);
-            for (const instance of instances) {
-              if (instance.startsWith(`${key}:`)) instances.delete(instance);
-            }
-            for (let index = tuples.length - 1; index >= 0; index--) {
-              if (
-                [tuples[index].subject, tuples[index].object].some((id) => id.startsWith(`${key}:`))
-              ) {
-                tuples.splice(index, 1);
-              }
-            }
-            return reply(204, undefined);
-          }
-          if (!child && request.method === 'GET') {
-            return reply(
-              resources.has(key) ? 200 : 404,
-              resources.get(key) ?? { message: 'absent' },
-            );
-          }
-        }
-        if (path === '/v2/facts/proj/env/resource_instances' && request.method === 'POST') {
-          expect(resources.has(body.resource)).toBe(true);
-          expect(body.tenant).toBe('default');
-          instances.add(`${body.resource}:${body.key}`);
-          return reply(201, { ...body, id: `${body.resource}:${body.key}` });
-        }
-        if (path === `${tuplesPath}/bulk` && request.method === 'POST') {
-          expect(Object.keys(body)).toStrictEqual(['operations']);
-          expect(body.operations).toHaveLength(2);
-          for (const [index, tuple] of body.operations.entries()) {
-            expect(instances.has(tuple.subject)).toBe(true);
-            expect(instances.has(tuple.object)).toBe(true);
-            expect(tuple.relation).toBe('parent');
-            expect(tuple.tenant).toBe('default');
-            if (fault !== 'missing tuples') tuples.push({ ...tuple, id: `tuple-${index}` });
-          }
-          return reply(200, {});
-        }
-        if (path === tuplesPath && request.method === 'GET') {
-          expect([...url.searchParams.keys()].sort()).toStrictEqual([
-            'object',
-            'page',
-            'per_page',
-            'relation',
-            'subject',
-            'tenant',
-          ]);
-          // list() sends page 1 and per_page 100 unless the caller passes page or perPage.
-          expect(url.searchParams.get('page')).toBe('1');
-          expect(url.searchParams.get('per_page')).toBe('100');
-          const values = tuples.filter((tuple) =>
-            [...url.searchParams]
-              .filter(([key]) => key !== 'page' && key !== 'per_page')
-              .every(([key, value]) => tuple[key] === value),
-          );
-          return reply(
-            200,
-            fault === 'tuple fields' ? values.map((tuple) => ({ ...tuple, id: null })) : values,
-          );
-        }
-        if (path === bulkUsersPath) {
-          if (request.method === 'POST' || request.method === 'PUT') {
-            expect(Object.keys(body)).toStrictEqual(['operations']);
-            expect(body.operations).toHaveLength(2);
-            for (const user of body.operations) {
-              expect(user.key).toMatch(/^bulk_user_maya_/);
-              if (request.method === 'PUT') expect(['1', '2']).toContain(user.first_name);
-              if (fault === 'missing users' && request.method === 'POST') continue;
-              if (fault === 'unchanged replacement' && request.method === 'PUT') continue;
-              users.set(user.key, { ...user, id: user.key });
-            }
-            return reply(200, {});
-          }
-          if (request.method === 'DELETE') {
-            expect(Object.keys(body)).toStrictEqual(['idents']);
-            expect(body.idents).toHaveLength(2);
-            for (const key of body.idents) {
-              expect(users.has(key)).toBe(true);
-              users.delete(key);
-            }
-            return reply(200, {});
-          }
-        }
-        if (path === usersPath && request.method === 'GET') {
-          expect([...url.searchParams.keys()].sort()).toStrictEqual(['page', 'per_page', 'search']);
-          expect(url.searchParams.get('page')).toBe('1');
-          expect(url.searchParams.get('per_page')).toBe('100');
-          const search = url.searchParams.get('search');
-          expect(search).toMatch(/^bulk_user_maya_/);
-          const data = [...users.values()].filter((user) => user.key.includes(search));
-          return reply(200, { data, total_count: data.length });
-        }
-        if (path.startsWith(`${usersPath}/`)) {
-          const key = path.slice(usersPath.length + 1);
-          expect(key).toMatch(/^bulk_user_maya_/);
-          if (request.method === 'DELETE') {
-            const deleted = users.delete(key);
-            return reply(deleted ? 204 : 404, deleted ? undefined : { message: 'absent' });
-          }
-          if (request.method === 'GET') {
-            return reply(users.has(key) ? 200 : 404, users.get(key) ?? { message: 'absent' });
-          }
-        }
-        throw new Error(`Unqueued bulk fixture request: ${request.method} ${path}`);
+        };
+        answer({ request, url, body, reply });
       } catch (error) {
         failures.push(error);
         response.writeHead(500).end('{"message":"bulk fixture failed"}');
@@ -179,7 +186,9 @@ async function bulkFixture(fault) {
     server.listen(0, '127.0.0.1', resolve);
   });
   onTestFinished(async () => {
-    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => {
+      server.close(resolve);
+    });
     expect(failures).toStrictEqual([]);
   });
   return {
@@ -291,7 +300,7 @@ test.each([
       .filter((entry) => entry.status === 'failed');
     expect(failures.map((entry) => entry.fullName)).toStrictEqual([failedTest]);
     const messages = failures.flatMap((entry) => entry.failureMessages).join('\n');
-    expect(messages).toMatch(fault === 'tuple fields' ? /string|String/ : /timed out/);
+    expect(messages).toMatch(fault === 'tuple fields' ? /string|String/u : /timed out/u);
     expectClean(fixture);
   },
   20_000,

@@ -9,13 +9,14 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { Permit, PermitApiError } from '#src/index';
 import { rejectionOf } from '#src/tests/helpers/rejection';
-import * as diagnostics from '#src/utils/diagnostics';
+import { diagnosticCause, diagnosticErrorSecrets } from '#src/utils/diagnostics';
 import { createOwnedTransport } from '#src/utils/http-transport';
-import { resolveRetryConfig, type IRetryConfig } from '#src/utils/retry';
+import { type IRetryConfig, resolveRetryConfig } from '#src/utils/retry';
 
 const logger = pino({ level: 'silent' });
 const policy = { maxRetries: 1, retryDelay: 0, maxDelay: 0 };
-const success = (config: InternalAxiosRequestConfig, data: unknown = { ok: true }) => ({
+const okBody = { ok: true };
+const success = (config: InternalAxiosRequestConfig, data: unknown = okBody) => ({
   data,
   status: 200,
   statusText: 'OK',
@@ -330,8 +331,9 @@ test('ignores malformed Retry-After values and keeps the original exhausted erro
   caller.defaults.adapter = async (config) => {
     calls += 1;
     last = failed(config, 'ERR_BAD_RESPONSE', 429);
-    if (last.response)
+    if (last.response) {
       last.response.headers = new AxiosHeaders({ 'Retry-After': ['bad', 'header'] });
+    }
     throw last;
   };
   const promise = owned(caller).get('/error');
@@ -363,8 +365,9 @@ test('uses the first backoff delay and honors Retry-After at the transport bound
       const request = vi.spyOn(caller, 'request');
       caller.defaults.adapter = async (config) => {
         const error = failed(config, 'ERR_BAD_RESPONSE', 429);
-        if (error.response && retryAfter !== undefined)
+        if (error.response && retryAfter !== undefined) {
           error.response.headers['retry-after'] = retryAfter;
+        }
         throw error;
       };
       const promise = owned(caller, {
@@ -415,7 +418,7 @@ for (const status of [429, 503]) {
 test('isolates SDK logging without intercepting the caller direct request', async () => {
   const caller = axios.create({ adapter: async (config) => success(config) });
   // Debug level: the transport skips building debug lines a logger would drop.
-  const discard = { write: () => undefined };
+  const discard = { write: () => {} };
   const firstLogger = pino({ level: 'debug' }, discard);
   const secondLogger = pino({ level: 'debug' }, discard);
   const firstLog = vi.spyOn(firstLogger, 'debug');
@@ -821,6 +824,7 @@ test('rewriting an originally unsafe request to GET does not enable SDK retry', 
 });
 
 test('a request that succeeds under a silent logger collects no request privacy', async () => {
+  const diagnostics = await import('#src/utils/diagnostics');
   const collect = vi.spyOn(diagnostics, 'diagnosticRequestSecrets');
   const caller = axios.create({ adapter: async (config) => success(config) });
   await owned(caller).post('/sdk', { key: 'private-user-key' });
@@ -842,7 +846,7 @@ test('a caller default header the protocol and SDK allowlist names is no credent
     throw new Error('node svc sent gzip to nodes; k3y-77v2 ab12x');
   };
   const failure = await rejectionOf(owned(caller).post('/sdk', {}));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
+  expect(diagnosticCause(failure).message).toBe(
     'node svc sent gzip to nodes; [REDACTED]v2 [REDACTED]x',
   );
 });
@@ -856,7 +860,7 @@ test('a caller default header rotated mid-request is still redacted from its fai
     throw new Error('upstream rejected k3y-77 (k3y-77v2); next n3w-88');
   };
   const failure = await rejectionOf(owned(caller).get('/sdk'));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
+  expect(diagnosticCause(failure).message).toBe(
     'upstream rejected [REDACTED] ([REDACTED]v2); next [REDACTED]',
   );
 });
@@ -872,7 +876,7 @@ test('caller default Basic and proxy credentials are redacted from a failure', a
     throw new Error('auth svc/hunter2 (svcs hunter2x) via pxu:pw9');
   };
   const failure = await rejectionOf(owned(caller).get('/sdk'));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
+  expect(diagnosticCause(failure).message).toBe(
     'auth [REDACTED]/[REDACTED] ([REDACTED]s [REDACTED]x) via [REDACTED]:[REDACTED]',
   );
 });
@@ -884,9 +888,57 @@ test('caller default Basic auth rotated mid-request is redacted from its failure
     throw new Error('upstream rejected svc/hunter2; next svc2/n3w-88');
   };
   const failure = await rejectionOf(owned(caller).get('/sdk'));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
+  expect(diagnosticCause(failure).message).toBe(
     'upstream rejected [REDACTED]/[REDACTED]; next [REDACTED]/[REDACTED]',
   );
+});
+
+// The adapter's own error holds no request config, so only the caller's defaults name these values.
+test.each([
+  ['an object', () => ({ api_key: 'k3y-77', region: ['eu1'], pin: 4321 })],
+  ['URLSearchParams', () => new URLSearchParams({ api_key: 'k3y-77', region: 'eu1', pin: '4321' })],
+])('caller default params given as %s are redacted from a failure', async (_form, params) => {
+  const caller = axios.create({ params: params() });
+  caller.defaults.adapter = async () => {
+    throw new Error('rejected k3y-77 (k3y-77v2) eu1x 4321y');
+  };
+  const failure = await rejectionOf(owned(caller).get('/sdk'));
+  expect(diagnosticCause(failure).message).toBe(
+    'rejected [REDACTED] ([REDACTED]v2) [REDACTED]x [REDACTED]y',
+  );
+});
+
+test('a caller default param rotated mid-request is redacted from its failure', async () => {
+  const caller = axios.create({ params: { api_key: 'k3y-77' } });
+  caller.defaults.adapter = async () => {
+    caller.defaults.params = { api_key: 'n3w-88' };
+    throw new Error('upstream rejected k3y-77v2; next n3w-88v2');
+  };
+  const failure = await rejectionOf(owned(caller).get('/sdk'));
+  expect(diagnosticCause(failure).message).toBe(
+    'upstream rejected [REDACTED]v2; next [REDACTED]v2',
+  );
+});
+
+test('a caller default param rotated mid-request is recorded for its response', async () => {
+  const caller = axios.create({ params: { api_key: 'k3y-77' } });
+  caller.defaults.adapter = async (config) => {
+    caller.defaults.params = { api_key: 'n3w-88' };
+    return { config, status: 200, statusText: 'OK', headers: {}, data: {} };
+  };
+  const response = await owned(caller).get('/sdk');
+  expect(diagnosticErrorSecrets(response).values).toEqual(
+    expect.arrayContaining(['k3y-77', 'n3w-88']),
+  );
+});
+
+test("a request's own short param is removed only as a whole word", async () => {
+  const caller = axios.create({ params: { api_key: 'k3y-77' } });
+  caller.defaults.adapter = async () => {
+    throw new Error('page 1 of 12 for k3y-77v2');
+  };
+  const failure = await rejectionOf(owned(caller).get('/sdk', { params: { page: 1 } }));
+  expect(diagnosticCause(failure).message).toBe('page [REDACTED] of 12 for [REDACTED]v2');
 });
 
 // Debug and retry lines name the request URL; a caller credential in its path is removed there too.
@@ -896,6 +948,15 @@ test('a debug line removes a caller default Basic credential from the URL', asyn
   expect(messages()).toEqual([
     'Sending HTTP request: GET http://pdp.example.com/users/[REDACTED]/[REDACTED]',
     'Received HTTP response: GET http://pdp.example.com/users/[REDACTED]/[REDACTED], status: 200',
+  ]);
+});
+
+test('a debug line removes a caller default param from the URL', async () => {
+  const { client, messages } = debugTransport({ params: { api_key: 'k3y-77' } });
+  await client.get('http://pdp.example.com/keys/k3y-77v2');
+  expect(messages()).toEqual([
+    'Sending HTTP request: GET http://pdp.example.com/keys/[REDACTED]v2',
+    'Received HTTP response: GET http://pdp.example.com/keys/[REDACTED]v2, status: 200',
   ]);
 });
 

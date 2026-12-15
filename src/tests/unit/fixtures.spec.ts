@@ -4,8 +4,10 @@ import pino from 'pino';
 import { PermitApiError } from '#src/index';
 import { cleanUp, expectNotFound, handleApiError } from '#src/tests/fixtures';
 
+const FAILED_BODY = { message: 'failed' };
+
 /** A REST error as the SDK raises it; no status means the request got no response. */
-function apiError(status?: number, data: unknown = { message: 'failed' }): PermitApiError {
+function apiError(status?: number, data: unknown = FAILED_BODY): PermitApiError {
   const config = {
     method: 'delete',
     url: 'https://api.test/v2/facts/users/u1',
@@ -75,7 +77,7 @@ describe('cleanUp', () => {
   it('resolves when every step succeeds or finds nothing to delete', async () => {
     await expect(
       cleanUp({
-        'user u1': async () => undefined,
+        'user u1': async () => {},
         'tenant t1': () => Promise.reject(apiError(404)),
       }),
     ).resolves.toBeUndefined();
@@ -84,7 +86,8 @@ describe('cleanUp', () => {
 
 describe('expectNotFound', () => {
   it('resolves when the read fails with a 404', async () => {
-    await expect(expectNotFound(Promise.reject(apiError(404)), 'user u1')).resolves.toBeUndefined();
+    const notFound = apiError(404);
+    await expect(expectNotFound(Promise.reject(notFound), 'user u1')).resolves.toBeUndefined();
   });
 
   it('rejects when the entity is still there', async () => {

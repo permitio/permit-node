@@ -26,7 +26,7 @@ const PRIVATE = 'private_attribute_diagnostics_canary';
 const COOKIE = 'cookie_diagnostics_canary';
 const URL_SECRET = 'url_password_diagnostics_canary';
 const CUSTOM = 'custom_header_diagnostics_canary';
-const NUMBER = 92186753090077;
+const NUMBER = 92_186_753_090_077;
 const CODE = 'PRIVATE_ATTRIBUTE_CANARY';
 const CANARIES = [TOKEN, PRIVATE, COOKIE, URL_SECRET, CUSTOM, String(NUMBER), CODE];
 const user = { key: 'user-1', email: PRIVATE, attributes: { note: PRIVATE } };
@@ -199,14 +199,16 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
           return { ...response, status: 200 };
         },
       });
-      if (source === 'request hook')
+      if (source === 'request hook') {
         caller.interceptors.request.use(() => {
           throw raw;
         });
-      if (source === 'response hook')
+      }
+      if (source === 'response hook') {
         caller.interceptors.response.use(() => {
           throw raw;
         });
+      }
       const apiContext = initializedContext();
       const { permit, lines } = fixture({
         apiContext,
@@ -291,8 +293,9 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
       url: `https://example.test/${credential}`,
     });
     const error = new PermitApiError('Request failed', raw);
-    for (const value of representations(error))
+    for (const value of representations(error)) {
       expect(value).not.toContain(credential.slice(0, 900));
+    }
     expect((error.originalError.config?.url ?? '').length).toBeLessThan(1100);
     expect(raw.config?.url).toContain(credential);
   });
@@ -305,8 +308,9 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     });
     const error = await rejectionOf(permit.api.users.get('user-1'));
     expect(error).toBeInstanceOf(PermitApiError);
-    for (const value of [...lines, ...representations(error)])
+    for (const value of [...lines, ...representations(error)]) {
       expect(value).not.toContain(credential.slice(0, 900));
+    }
   });
 
   it('uses recorded caller-header privacy for ordinary scope-hook failures', async () => {
@@ -478,8 +482,9 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
       apiUrl: `${await startApi({ detail: 'Unavailable' })}/${credential}`,
     });
     const error = await rejectionOf(permit.api.users.get('user-1'));
-    for (const value of [...lines, ...representations(error), ...representations(direct)])
+    for (const value of [...lines, ...representations(error), ...representations(direct)]) {
       expect(value).not.toContain('opaque-credential-suffix');
+    }
   });
 
   for (const operation of ['REST', 'OPA']) {
@@ -495,7 +500,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
               data: {},
             };
             Reflect.set(response, 'status', status);
-            if (operation === 'REST')
+            if (operation === 'REST') {
               throw new AxiosError(
                 'Request failed',
                 'ERR_BAD_RESPONSE',
@@ -503,6 +508,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
                 undefined,
                 response,
               );
+            }
             return response;
           },
         });
@@ -572,7 +578,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
 
   for (const source of ['API response', 'ordinary caller failure']) {
     it(`redacts JSON-escaped private values in an ${source}`, async () => {
-      const secret = 'json-private-canary\\path"quoted\nline\ud800';
+      const secret = 'json-private-canary\\path"quoted\nline\uD800';
       const escaped = JSON.stringify(secret).slice(1, -1);
       const raw = new Error(`Caller rejected ${escaped}`);
       const options =
@@ -639,7 +645,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     const { permit, lines } = fixture({
       axiosInstance: axios.create({
         adapter: async (config) => {
-          if (config.url?.includes('/api-key/scope'))
+          if (config.url?.includes('/api-key/scope')) {
             return {
               config,
               status: 200,
@@ -647,6 +653,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
               headers: {},
               data: { organization_id: 'org', project_id: 'proj', environment_id: 'env' },
             };
+          }
           throw raw;
         },
       }),
@@ -799,7 +806,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     const error = await rejectionOf(
       permit.api.users.create({
         key: 'user-1',
-        attributes: { privateNumber: NUMBER, unicode: '\ud800' },
+        attributes: { privateNumber: NUMBER, unicode: '\uD800' },
       }),
     );
     expect(error).toBeInstanceOf(PermitApiError);
@@ -820,8 +827,9 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
     assert(error instanceof PermitApiError);
     expect(error.message.length).toBeLessThan(1100);
     expect(JSON.stringify(error.response?.data).length).toBeLessThan(4000);
-    for (const value of [...lines, ...representations(error)])
+    for (const value of [...lines, ...representations(error)]) {
       expect(value.length).toBeLessThan(30_000);
+    }
   });
 
   for (const json of [true, false]) {
@@ -873,7 +881,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
 
   it('keeps terminal escape sequences in a PDP reply out of pretty logs', async () => {
     // JSON does not escape U+0080 to U+009F. U+009B is the one-character form of ESC [.
-    const message = 'bad\u001b[2J\u0007\u009b31m\u0080\u009frequest';
+    const message = 'bad\u001B[2J\u0007\u009B31m\u0080\u009Frequest';
     const pdp = await startApi({ message }, false, 422);
     const { permit, lines } = fixture({ pdp }, false);
     const error = await rejectionOf(permit.check('user-1', 'read', 'doc'));
@@ -964,6 +972,11 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
   }
 });
 
+/** The headers as a plain object, so that a test can compare them without their class. */
+function headerValues(headers: object | undefined) {
+  return Object.fromEntries(Object.entries(headers ?? {}));
+}
+
 describe('PER-16565: short credentials and each redaction layer', () => {
   const echo = 'user alice in tenant east has no role admin (pin 4321); ask an administrator';
   const redacted =
@@ -971,7 +984,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     'ask an administrator';
   const subject = { key: 'alice', attributes: { role: 'admin', pin: '4321' } };
   const resource = { type: 'document', key: 'one', tenant: 'east' };
-  const SHORT = /\b(?:alice|east|admin|4321|svc|hunter2|pxu|pw9|usr|pw12|k3y-77)\b/;
+  const SHORT = /\b(?:alice|east|admin|4321|svc|hunter2|pxu|pw9|usr|pw12|k3y-77)\b/u;
 
   function assertShortValuesHidden(values: string[]): void {
     for (const value of values) {
@@ -1022,7 +1035,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     const error = await rejectionOf(
       permit.api.users.create({
         key: 'alice',
-        attributes: { role: 'admin', pin: '4321', t: 'east' },
+        attributes: { role: 'admin', pin: '4321', team: 'east' },
       }),
     );
     assert(error instanceof PermitApiError);
@@ -1033,14 +1046,16 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     assertShortValuesHidden([...lines, ...representations(error)]);
   });
 
-  // A supplied instance's default Basic and proxy auth, which a server or proxy may echo.
+  // A supplied instance's default Basic auth, proxy auth and params, which a server or proxy may
+  // echo.
   const callerAuth = {
     auth: { username: 'svc', password: 'hunter2' },
     proxy: { host: 'proxy.example', port: 3128, auth: { username: 'pxu', password: 'pw9' } },
+    params: { api_key: 'k3y-77' },
   };
-  const authEcho = `auth svc/hunter2 (svcs) via pxu:pw9 rejected: ${echo}`;
+  const authEcho = `auth svc/hunter2 (svcs) via pxu:pw9 key k3y-77v2 rejected: ${echo}`;
   const hiddenAuth = 'auth [REDACTED]/[REDACTED] ([REDACTED]s) via [REDACTED]:[REDACTED]';
-  const authRedacted = `${hiddenAuth} rejected: ${redacted}`;
+  const authRedacted = `${hiddenAuth} key [REDACTED]v2 rejected: ${redacted}`;
   function rejectingCaller(data: unknown) {
     return axios.create({
       ...callerAuth,
@@ -1051,7 +1066,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     });
   }
 
-  it('redacts a REST caller default Basic and proxy auth from errors and logs', async () => {
+  it('redacts a REST caller default auth and params from errors and logs', async () => {
     const { permit, lines } = fixture({
       apiContext: initializedContext(),
       axiosInstance: rejectingCaller({ message: authEcho }),
@@ -1059,7 +1074,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     const error = await rejectionOf(
       permit.api.users.create({
         key: 'alice',
-        attributes: { role: 'admin', pin: '4321', t: 'east' },
+        attributes: { role: 'admin', pin: '4321', team: 'east' },
       }),
     );
     assert(error instanceof PermitApiError);
@@ -1072,11 +1087,39 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     assertShortValuesHidden([...lines, ...representations(error)]);
   });
 
-  it('redacts an OPA caller default Basic and proxy auth from errors and logs', async () => {
+  it('redacts an OPA caller default auth and params from errors and logs', async () => {
     const { permit, lines } = fixture({ opaAxiosInstance: rejectingCaller({ detail: authEcho }) });
     const error = await rejectionOf(permit.check(subject, 'read', resource, {}, { useOpa: true }));
     assert(error instanceof PermitPDPStatusError);
     expect(error.statusCode).toBe(400);
+    expect(error.responseBody).toEqual({ detail: authRedacted });
+    expect(error.cause).toMatchObject({ message: authRedacted });
+    expect(lines.join('')).toContain(authRedacted);
+    assertShortValuesHidden([...lines, ...representations(error)]);
+  });
+
+  // The caller's request resolves here, so the SDK builds the error from the response.
+  it.each([
+    ['an accepted 400', 400, callerAuth.params],
+    ['an accepted 400 and URLSearchParams', 400, new URLSearchParams(callerAuth.params)],
+    ['a 200 with an unexpected body', 200, callerAuth.params],
+    ['a 200 and URLSearchParams', 200, new URLSearchParams(callerAuth.params)],
+  ])('redacts OPA caller default auth and params from %s', async (_case, status, params) => {
+    const opaAxiosInstance = axios.create({
+      ...callerAuth,
+      params,
+      adapter: async (config) => ({
+        config,
+        status,
+        statusText: '',
+        headers: {},
+        data: { detail: authEcho },
+      }),
+    });
+    const { permit, lines } = fixture({ opaAxiosInstance });
+    const error = await rejectionOf(permit.check(subject, 'read', resource, {}, { useOpa: true }));
+    assert(error instanceof PermitPDPStatusError);
+    expect(error.statusCode).toBe(status);
     expect(error.responseBody).toEqual({ detail: authRedacted });
     expect(error.cause).toMatchObject({ message: authRedacted });
     expect(lines.join('')).toContain(authRedacted);
@@ -1196,23 +1239,22 @@ describe('PER-16565: short credentials and each redaction layer', () => {
       data: {},
     };
     const error = new PermitApiError('Request failed', raw);
-    const entries = (headers: object | undefined) =>
-      Object.fromEntries(Object.entries(headers ?? {}));
-    expect(entries(error.originalError.config?.headers)).toEqual({
+    expect(headerValues(error.originalError.config?.headers)).toEqual({
       'Content-Type': 'application/json',
       'X-Permit-Sdk-Language': 'node',
       'X-Custom': '[REDACTED]',
       'X-Multi': '[REDACTED]',
     });
-    expect(entries(error.response?.headers)).toEqual({
+    expect(headerValues(error.response?.headers)).toEqual({
       'Content-Type': 'application/json',
       'Retry-After': '5',
       'X-Private': '[REDACTED]',
       'Set-Cookie': '[REDACTED]',
     });
     for (const value of representations(error)) {
-      for (const secret of ['abc123', 'ab12', 'cd34', 'xyz789', 'sid=a1', 'tk=b2'])
+      for (const secret of ['abc123', 'ab12', 'cd34', 'xyz789', 'sid=a1', 'tk=b2']) {
         expect(value).not.toContain(secret);
+      }
     }
   });
 });

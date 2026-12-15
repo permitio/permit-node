@@ -19,7 +19,7 @@ export interface WaitForOptions<T> {
 }
 
 const DEFAULT_TIMEOUT_MS = 30_000;
-const DEFAULT_INTERVAL_MS = 1_000;
+const DEFAULT_INTERVAL_MS = 1000;
 const DEFAULT_ATTEMPT_TIMEOUT_MS = 10_000;
 const CHECK_TIMEOUT_MS = 60_000;
 
@@ -130,7 +130,9 @@ export async function waitFor<T>(
     if (remainingMs <= 0) {
       throw timeoutError(timeoutMs, attempts, outcome, options);
     }
-    await new Promise((resolve) => setTimeout(resolve, Math.min(intervalMs, remainingMs)));
+    await new Promise((resolve) => {
+      setTimeout(resolve, Math.min(intervalMs, remainingMs));
+    });
   }
 }
 

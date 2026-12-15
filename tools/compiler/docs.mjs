@@ -28,7 +28,7 @@ async function generate(project) {
   );
   const contracts = auditPublicExports(process.cwd());
   const result = checkReferenceLinks(output, contracts.groups);
-  console.log('Public reference check PASS: ' + JSON.stringify(result));
+  console.log(`Public reference check PASS: ${JSON.stringify(result)}`);
 }
 if (watch) {
   await app.convertAndWatch(generate);

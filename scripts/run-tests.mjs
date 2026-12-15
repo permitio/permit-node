@@ -1,11 +1,10 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { discoverTestFiles, evaluateTestReport } from '#scripts/test-report.mjs';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = dirname(import.meta.dirname);
 const selections = {
   offline: ['unit', 'module-imports'],
   verify: ['unit', 'module-imports', 'codegen'],
@@ -16,7 +15,7 @@ const selections = {
   integration: ['integration'],
   e2e: ['e2e'],
 };
-const selection = process.argv[2];
+const [selection] = process.argv.slice(2);
 const projects = Object.hasOwn(selections, selection) ? selections[selection] : undefined;
 if (!projects || process.argv.length !== 3) {
   throw new Error(`Usage: node scripts/run-tests.mjs ${Object.keys(selections).join('|')}`);
@@ -38,15 +37,16 @@ function saveSummary(summary) {
   console.log(JSON.stringify(summary, null, 2));
 }
 
-if (projects.some((project) => ['integration', 'e2e'].includes(project))) {
-  if (!process.env['PDP_API_KEY']?.trim()) {
-    saveSummary({
-      status: 'UNAVAILABLE',
-      executed: 0,
-      reason: 'PDP_API_KEY is not set; backend tests were not started',
-    });
-    process.exitCode = 2;
-  }
+if (
+  projects.some((project) => ['integration', 'e2e'].includes(project)) &&
+  !process.env['PDP_API_KEY']?.trim()
+) {
+  saveSummary({
+    status: 'UNAVAILABLE',
+    executed: 0,
+    reason: 'PDP_API_KEY is not set; backend tests were not started',
+  });
+  process.exitCode = 2;
 }
 if (!process.exitCode) {
   const expectedFiles = discoverTestFiles(root, projects);

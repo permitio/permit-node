@@ -34,9 +34,9 @@ const REQUEST_HEADERS = new Set([
   'x-wait-timeout',
 ]);
 const RESPONSE_HEADERS = new Set(['content-type', 'content-length', 'retry-after']);
-const TRANSPORT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
+const TRANSPORT_CODE = /^[A-Z][A-Z0-9_]{0,63}$/u;
 // Node names OpenSSL failures ERR_SSL_<reason> and its own TLS failures ERR_TLS_<name>.
-const TLS_CODE = /^ERR_(?:SSL|TLS)_/;
+const TLS_CODE = /^ERR_(?:SSL|TLS)_/u;
 // Codes Node, its DNS/TLS layers and Axios set on transport failures. They are fixed constants,
 // so they are kept even when request privacy could not be collected completely. The X.509 names
 // are Node's certificate verification codes (deps/ncrypto, X509Pointer::ErrorCode).
@@ -179,8 +179,9 @@ function mergeDiagnosticSecrets(left: SecretContext, right: SecretContext): Coll
       for (const value of context[kind]) {
         if (!value || seen.has(value)) continue;
         characters += value.length;
-        if (seen.size >= MAX_PRIVATE_VALUES || characters > MAX_PRIVATE_CHARACTERS)
+        if (seen.size >= MAX_PRIVATE_VALUES || characters > MAX_PRIVATE_CHARACTERS) {
           return incompleteSecrets();
+        }
         seen.add(value);
         result[kind].push(value);
       }
@@ -204,6 +205,14 @@ export function recordDiagnosticSecrets(error: unknown, secrets: SecretContext):
   }
 }
 
+/** The secrets recorded for a failure. A primitive one cannot carry any, so it fails closed. */
+function recordedSecrets(error: unknown): SecretContext {
+  if ((typeof error === 'object' && error !== null) || typeof error === 'function') {
+    return failurePrivacy.get(error) ?? [];
+  }
+  return ['string', 'number', 'boolean'].includes(typeof error) ? incompleteSecrets() : [];
+}
+
 /**
  * Recovers request privacy for unchanged caller failures at public error boundaries.
  *
@@ -216,13 +225,7 @@ export function diagnosticErrorSecrets(
   error: unknown,
   secrets: SecretContext = [],
 ): CollectedSecrets {
-  const recorded =
-    (typeof error === 'object' && error !== null) || typeof error === 'function'
-      ? (failurePrivacy.get(error) ?? [])
-      : typeof error === 'string' || typeof error === 'number' || typeof error === 'boolean'
-        ? incompleteSecrets()
-        : [];
-  const privacy = mergeDiagnosticSecrets(secrets, recorded);
+  const privacy = mergeDiagnosticSecrets(secrets, recordedSecrets(error));
   return axios.isAxiosError<unknown>(error) ? diagnosticRequestSecrets(error, privacy) : privacy;
 }
 
@@ -279,7 +282,7 @@ function redactPrivateValues(value: string, secrets: SecretContext): string {
   const removals = [
     ...privacy.values.map((secret) => ({ secret, wholeToken: false })),
     ...privacy.tokens.map((secret) => ({ secret, wholeToken: true })),
-  ].sort((left, right) => right.secret.length - left.secret.length);
+  ].toSorted((left, right) => right.secret.length - left.secret.length);
   let text = value;
   for (const { secret, wholeToken } of removals) {
     if (!secret) continue;
@@ -296,12 +299,13 @@ function redactPrivateValues(value: string, secrets: SecretContext): string {
     // A removal can re-form a value next to a marker, and mixed percent spellings survive it.
     // Either way the value is still readable, so the whole text is withheld.
     const readable = text.includes('%')
-      ? text.replace(/(?:%[0-9a-f]{2})+/gi, (encoded) =>
+      ? text.replaceAll(/(?:%[0-9a-f]{2})+/giu, (encoded) =>
           Buffer.from(encoded.replaceAll('%', ''), 'hex').toString('utf8'),
         )
       : text;
-    if ([...spellings].some((spelling) => occursOutsideMarkers(readable, spelling, wholeToken)))
+    if ([...spellings].some((spelling) => occursOutsideMarkers(readable, spelling, wholeToken))) {
       return REDACTED;
+    }
   }
   return text;
 }
@@ -333,14 +337,9 @@ export function diagnosticUrl(value: string, secrets: SecretContext = []): strin
     const absolute = URL.canParse(value);
     const url = parseRequestUrl(value);
     if (!['http:', 'https:'].includes(url.protocol)) return REDACTED;
-    const path = url.pathname.replace(/permit_key_[\w-]+/gi, REDACTED);
-    return (
-      absolute
-        ? `${url.protocol}//${url.host}${path}`
-        : value.startsWith('/')
-          ? path
-          : path.replace(/^\//, '')
-    ).slice(0, MAX_TEXT);
+    const path = url.pathname.replaceAll(/permit_key_[\w-]+/giu, REDACTED);
+    if (absolute) return `${url.protocol}//${url.host}${path}`.slice(0, MAX_TEXT);
+    return (value.startsWith('/') ? path : path.replace(/^\//u, '')).slice(0, MAX_TEXT);
   } catch {
     return REDACTED;
   }
@@ -357,11 +356,11 @@ export function diagnosticUrl(value: string, secrets: SecretContext = []): strin
 export function diagnosticText(value: string, secrets: SecretContext = []): string {
   let text = redactPrivateValues(value, secrets);
   text = text
-    .replace(/https?:\/\/[^\s<>"']+/gi, (url) => diagnosticUrl(url))
-    .replace(/\b(?:Bearer|Basic)\s+[^\s,;"']+/gi, REDACTED)
-    .replace(/permit_key_[\w-]+/gi, REDACTED)
-    .replace(/\b(?:api[_-]?key|token|password|secret)\s*[:=]\s*[^\s,;"']+/gi, REDACTED)
-    .replace(/\p{Cc}/gu, ' ');
+    .replaceAll(/https?:\/\/[^\s<>"']+/giu, (url) => diagnosticUrl(url))
+    .replaceAll(/\b(?:Bearer|Basic)\s+[^\s,;"']+/giu, REDACTED)
+    .replaceAll(/permit_key_[\w-]+/giu, REDACTED)
+    .replaceAll(/\b(?:api[_-]?key|token|password|secret)\s*[:=]\s*[^\s,;"']+/giu, REDACTED)
+    .replaceAll(/\p{Cc}/gu, ' ');
   return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)} [truncated]` : text;
 }
 
@@ -574,9 +573,9 @@ export function diagnosticMetadata(
   const status = diagnosticStatus(
     axios.isAxiosError(error) ? (error.response?.status ?? error.status) : record.status,
   );
-  const code = record.code;
+  const { code } = record;
   return {
-    ...(status !== undefined ? { status } : {}),
+    ...(status === undefined ? {} : { status }),
     ...(typeof code === 'string' &&
     TRANSPORT_CODE.test(code) &&
     (TRANSPORT_CODES.has(code) || TLS_CODE.test(code) || diagnosticText(code, secrets) === code)
@@ -599,7 +598,23 @@ function isSystemCallFailure(error: AxiosError<unknown>): boolean {
   const cause: unknown = error.cause;
   if (!(cause instanceof AggregateError)) return isSystemError(cause);
   const errors: unknown = cause.errors;
-  return Array.isArray(errors) && errors.length > 0 && errors.every(isSystemError);
+  return Array.isArray(errors) && errors.length > 0 && errors.every((item) => isSystemError(item));
+}
+
+/** The text of a response body: a string, a list of them, or its message, detail or msg field. */
+function bodyMessage(value: unknown): string | undefined {
+  if (typeof value === 'string') return value.trim() || undefined;
+  if (Array.isArray(value)) {
+    const messages = value.map((item) => bodyMessage(item)).filter(Boolean);
+    return messages.join('; ') || undefined;
+  }
+  if (value !== null && typeof value === 'object') {
+    const fields = value as Record<string, unknown>;
+    return (
+      bodyMessage(fields['message']) ?? bodyMessage(fields['detail']) ?? bodyMessage(fields['msg'])
+    );
+  }
+  return undefined;
 }
 
 /**
@@ -612,19 +627,9 @@ function isSystemCallFailure(error: AxiosError<unknown>): boolean {
  */
 function failureDescription(error: unknown, secrets: SecretContext): string | undefined {
   if (axios.isAxiosError<unknown>(error)) {
-    const body = diagnosticBody(error.response?.data, secrets);
-    function message(value: unknown): string | undefined {
-      if (typeof value === 'string') return value.trim() || undefined;
-      if (Array.isArray(value)) return value.map(message).filter(Boolean).join('; ') || undefined;
-      if (value !== null && typeof value === 'object') {
-        const fields = value as Record<string, unknown>;
-        return message(fields['message']) ?? message(fields['detail']) ?? message(fields['msg']);
-      }
-      return undefined;
-    }
-    const description = message(body);
+    const description = bodyMessage(diagnosticBody(error.response?.data, secrets));
     if (description && description !== REDACTED) return diagnosticText(description, secrets);
-    const status = diagnosticMetadata(error, secrets).status;
+    const { status } = diagnosticMetadata(error, secrets);
     if (status !== undefined) return `Permit API request failed with HTTP ${status}.`;
   }
   if (error instanceof Error && typeof error.message === 'string' && error.message.trim()) {
@@ -651,7 +656,7 @@ function failureDescription(error: unknown, secrets: SecretContext): string | un
 export function diagnosticMessage(error: unknown, secrets: SecretContext = []): string {
   const description = failureDescription(error, secrets);
   if (description !== undefined) return description;
-  const code = diagnosticMetadata(error, secrets).code;
+  const { code } = diagnosticMetadata(error, secrets);
   return code === undefined
     ? 'Permit request failed without an error description; check connectivity and configuration.'
     : `Permit request failed with transport code ${code}; check connectivity and configuration.`;
@@ -668,7 +673,7 @@ export function diagnosticMessage(error: unknown, secrets: SecretContext = []): 
 export function diagnosticSummary(error: unknown, secrets: SecretContext = []): string {
   const description = failureDescription(error, secrets);
   if (description !== undefined) return description;
-  const code = diagnosticMetadata(error, secrets).code;
+  const { code } = diagnosticMetadata(error, secrets);
   return code === undefined ? 'no error description' : `transport code ${code}`;
 }
 
@@ -710,7 +715,7 @@ export function diagnosticHeaderSecrets(headers: unknown): CollectedSecrets {
       } else if (!REQUEST_HEADERS.has(name.toLowerCase())) {
         result = mergeDiagnosticSecrets(result, diagnosticSecrets(value, 'credential'));
         if (typeof value === 'string') {
-          const credential = value.replace(/^(Bearer|Basic)\s+/i, '');
+          const credential = value.replace(/^(Bearer|Basic)\s+/iu, '');
           result = mergeDiagnosticSecrets(result, diagnosticSecrets(credential, 'credential'));
         }
       }
@@ -739,6 +744,29 @@ export function diagnosticCredentialSecrets(
   );
 }
 
+/** Lists URLSearchParams values, which Object.keys does not find; other params are unchanged. */
+function queryValues(params: unknown): unknown {
+  return params instanceof URLSearchParams ? [...params.values()] : params;
+}
+
+/**
+ * Collects the credentials a supplied Axios instance adds to every request: those
+ * {@link diagnosticCredentialSecrets} reads, and its default query parameters, such as an
+ * `api_key`. Every default parameter counts, whatever its name. A request's own parameters are
+ * ordinary request values, as {@link diagnosticRequestSecrets} collects them.
+ *
+ * @param defaults - A supplied Axios instance's defaults.
+ * @returns Credentials, and whether every value could be read without invoking a getter.
+ */
+export function diagnosticCallerSecrets(
+  defaults: Pick<AxiosRequestConfig, 'auth' | 'proxy'> & { headers?: unknown; params?: unknown },
+): CollectedSecrets {
+  return mergeDiagnosticSecrets(
+    diagnosticCredentialSecrets(defaults),
+    diagnosticSecrets(queryValues(defaults.params), 'credential'),
+  );
+}
+
 /**
  * Collects secrets from omitted request/response values, headers and URL credentials. Basic and
  * proxy auth, URL user information and request headers other than the allowlisted protocol and SDK
@@ -753,7 +781,7 @@ export function diagnosticRequestSecrets(
   error: Pick<AxiosError<unknown>, 'config' | 'response'>,
   secrets: SecretContext = [],
 ): CollectedSecrets {
-  const config = error.config;
+  const { config } = error;
   let result = mergeDiagnosticSecrets(secrets, failurePrivacy.get(error) ?? []);
   function collect(value: unknown, source: SecretSource = 'request'): void {
     result = mergeDiagnosticSecrets(result, diagnosticSecrets(value, source));
@@ -761,7 +789,7 @@ export function diagnosticRequestSecrets(
   // A serialized body is collected by the values it holds, not also as one text: descriptions
   // echo its fields, and its whole text would spend the privacy budget on a value never echoed.
   collect(typeof config?.data === 'string' ? parsedJson(config.data) : config?.data);
-  collect(config?.params);
+  collect(queryValues(config?.params));
   result = mergeDiagnosticSecrets(result, diagnosticCredentialSecrets(config));
   for (const [name, value] of Object.entries(error.response?.headers ?? {})) {
     if (!RESPONSE_HEADERS.has(name.toLowerCase())) collect(value, 'response');
@@ -805,7 +833,7 @@ export function diagnosticAxiosError(
   error: AxiosError<unknown>,
   secrets: SecretContext = [],
 ): AxiosError<unknown> {
-  const config = error.config;
+  const { config } = error;
   const privateValues = diagnosticRequestSecrets(error, secrets);
   const headers = new AxiosHeaders();
   for (const [name, value] of Object.entries(config?.headers ?? {}).slice(0, 32)) {
@@ -833,8 +861,9 @@ export function diagnosticAxiosError(
     metadata.code,
     safeConfig,
   );
-  if (snapshot.stack !== undefined)
+  if (snapshot.stack !== undefined) {
     snapshot.stack = snapshot.stack.split('\n').slice(0, 5).join('\n');
+  }
   if (error.response && metadata.status !== undefined) {
     const responseHeaders = new AxiosHeaders();
     // A hand-built AxiosError (an interceptor or a mock) may have a response without headers.

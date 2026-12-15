@@ -18,7 +18,7 @@ import {
 // PER-16493: a URL in a log line or an error keeps its scheme, host, port and path, and loses
 // its user info, query and fragment, in every spelling Node's URL parser (which Axios uses)
 // accepts. What the parser rejects is replaced whole.
-const urls: Array<[string, string]> = [
+const urls: [string, string][] = [
   ['http://localhost:7766', 'http://localhost:7766/'],
   ['https://api.example.com/v2/facts?page=2#top', 'https://api.example.com/v2/facts'],
   ['http://user:password@pdp.example.com:7766/path?sig=secret', 'http://pdp.example.com:7766/path'],
@@ -38,7 +38,7 @@ const urls: Array<[string, string]> = [
   ['http:/user:pass@pdp:7766', 'http://pdp:7766/'],
   ['ht\ttp://user:pass@pdp:7766', 'http://pdp:7766/'],
   ['http://pdp:7766/a\nb', 'http://pdp:7766/ab'],
-  ['http:\\\\user:pass@pdp:7766\\path', 'http://pdp:7766/path'],
+  [String.raw`http:\\user:pass@pdp:7766\path`, 'http://pdp:7766/path'],
   // A '#', '?' or '/' in the password leaves a host the parser rejects.
   ['http://user:pa#ss@host:7766', '[REDACTED]'],
   ['http://user:pa?ss@host:7766/path', '[REDACTED]'],
@@ -114,6 +114,16 @@ test('credentials are removed wherever they occur, at any length', () => {
     '[REDACTED]/[REDACTED] [REDACTED]:[REDACTED] [REDACTED]s [REDACTED]x [REDACTED] ' +
       '[REDACTED]v2 [REDACTED] [REDACTED]s [REDACTED] alices application/json ' +
       'unknown api key [REDACTED] for [REDACTED], pin [REDACTED]',
+  );
+});
+
+test.each([
+  ['an object', { team: 'east', account: 'account-0001' }],
+  ['URLSearchParams', new URLSearchParams({ team: 'east', account: 'account-0001' })],
+])('request params given as %s are removed as request values', (_form, params) => {
+  const privacy = diagnosticRequestSecrets({ config: { headers: new AxiosHeaders(), params } });
+  expect(diagnosticText('team east, eastern, account-0001x', privacy)).toBe(
+    'team [REDACTED], eastern, [REDACTED]x',
   );
 });
 
@@ -202,6 +212,9 @@ test('a marker an earlier pass left is kept when the text holds a percent sign',
   expect(diagnosticText('busy 100% with %45 [REDACTED]', ['E'])).toBe('[REDACTED]');
 });
 
+const distinct = (count: number) =>
+  Array.from({ length: count }, (_, index) => `private-value-${index}`);
+
 test('privacy counts distinct values, so a large request with repeats stays complete', () => {
   // 751 nodes: more than a 512-node walk could inspect.
   const body = Array.from({ length: 150 }, (_, index) => ({
@@ -219,8 +232,6 @@ test('privacy counts distinct values, so a large request with repeats stays comp
     'private-value-1',
   ]);
   expect(privacy.tokens).toEqual(['admin', '0', '1', '2']);
-  const distinct = (count: number) =>
-    Array.from({ length: count }, (_, index) => `private-value-${index}`);
   expect(diagnosticSecrets(distinct(512)).complete).toBe(true);
   expect(diagnosticSecrets(distinct(513)).complete).toBe(false);
   // A serialized body longer than the character budget counts only the values it holds.

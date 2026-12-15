@@ -79,7 +79,7 @@ export async function captureLogs(
   }
   return promisify(execFile)(process.execPath, args, {
     encoding: 'utf8',
-    timeout: 10000,
+    timeout: 10_000,
     env,
   });
 }
@@ -91,7 +91,7 @@ export function assertLogs(
   expectErrorOutput = false,
 ): void {
   if (expectErrorOutput) {
-    expect(output.stderr).toMatch(/Permit(?:PDPStatus|Connection)Error/);
+    expect(output.stderr).toMatch(/Permit(?:PDPStatus|Connection)Error/u);
   } else {
     expect(output.stderr).toBe('');
   }

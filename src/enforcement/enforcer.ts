@@ -1,14 +1,14 @@
 import axios, { AxiosError, AxiosHeaders, type AxiosInstance, type AxiosResponse } from 'axios';
 import { randomUUID } from 'node:crypto';
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   type CheckConfig,
   type CheckUrlConfig,
   type Context,
-  type GetUserPermissionsConfig,
   ContextStore,
+  type GetUserPermissionsConfig,
 } from '#src/utils/context';
 import { createOwnedTransport, isWholeMilliseconds } from '#src/utils/http-transport';
 import {
@@ -25,41 +25,41 @@ import {
 import { resolveRetryConfig } from '#src/utils/retry';
 import { SDK_VERSION } from '#src/version';
 
-import {
-  type IAction,
-  type IAuthorizedUsersResult,
-  type ILocalRoleAssignment,
-  type ILocalRoleAssignmentsQuery,
-  type IFilterObject,
-  type ICheckInput,
-  type ICheckUrlInput,
-  type ICheckOpaInput,
-  type ICheckQuery,
-  type IResource,
-  type IUser,
-  type IUserPermissions,
-  type TenantDetails,
+import type {
+  IAction,
+  IAuthorizedUsersResult,
+  ICheckInput,
+  ICheckOpaInput,
+  ICheckQuery,
+  ICheckUrlInput,
+  IFilterObject,
+  ILocalRoleAssignment,
+  ILocalRoleAssignmentsQuery,
+  IResource,
+  IUser,
+  IUserPermissions,
+  TenantDetails,
 } from '#src/enforcement/interfaces';
 
 import {
   parseAllTenantsResponse,
   parseAuthorizedUsersResponse,
-  parseUserTenantsResponse,
   parseBulkResponse,
   parseCheckResponse,
   parseCheckUrlResponse,
-  parsePermissionsResponse,
   parseLocalRoleAssignmentsResponse,
+  parsePermissionsResponse,
+  parseUserTenantsResponse,
 } from '#src/enforcement/responses';
 
 const RESOURCE_DELIMITER = ':';
 
-function isString(x: unknown): x is string {
-  return typeof x === 'string';
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
 }
 
-function isRecord(x: unknown): x is Record<string, unknown> {
-  return typeof x === 'object' && x !== null && !Array.isArray(x);
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -100,6 +100,49 @@ function validateCallTimeout(method: string, timeout: unknown): void {
       `Permit.${method}() timeout must be whole milliseconds from 0 to 2147483647.`,
     );
   }
+}
+
+/** Describes a PDP answer that is not a usable result: another status, or an unexpected body. */
+function pdpStatusMessage(
+  method: string,
+  status: number | undefined,
+  malformedBody: boolean,
+): string {
+  const unavailable = status === 404 || status === 405 || status === 501;
+  if (method === 'checkUrl' && unavailable) {
+    return (
+      `Permit.checkUrl() endpoint /allowed_url is unavailable (status ${status}). ` +
+      'Configure a compatible Permit container PDP; the cloud PDP contract does not publish ' +
+      'this endpoint.'
+    );
+  }
+  if (method === 'getLocalRoleAssignments' && unavailable) {
+    return (
+      `Permit.getLocalRoleAssignments() endpoint /local/role_assignments is unavailable ` +
+      `(status ${status}). Configure a compatible Permit container PDP; the cloud PDP ` +
+      'contract does not publish this endpoint.'
+    );
+  }
+  if (method === 'getUserTenants' && unavailable) {
+    return (
+      `Permit.getUserTenants() endpoint /user-tenants is unavailable (status ${status}). ` +
+      'The PDP answered that it does not serve this endpoint; point the SDK at a PDP ' +
+      'version that serves it.'
+    );
+  }
+  const statusLabel = status ?? 'unknown';
+  if (malformedBody) {
+    return (
+      `Permit.${method}() got an unexpected response body from the PDP ` +
+      `(status ${statusLabel}), please check that the SDK's pdp URL points to a Permit ` +
+      'PDP. Read more about setting up the PDP at https://docs.permit.io'
+    );
+  }
+  return (
+    `Permit.${method}() got an unexpected status code: ${statusLabel}, ` +
+    'please check your SDK init and make sure the PDP sidecar is configured ' +
+    'correctly. Read more about setting up the PDP at https://docs.permit.io'
+  );
 }
 
 export class PermitError extends Error {
@@ -196,11 +239,7 @@ export interface IEnforcer {
    * request to the PDP.
    * @throws {@link PermitPDPStatusError} if the PDP's status code or response body is unexpected.
    */
-  bulkCheck(
-    checks: Array<ICheckQuery>,
-    context?: Context,
-    config?: CheckConfig,
-  ): Promise<Array<boolean>>;
+  bulkCheck(checks: ICheckQuery[], context?: Context, config?: CheckConfig): Promise<boolean[]>;
 
   /**
    * Get all permissions for the specified user.
@@ -335,7 +374,8 @@ export function buildOpaBaseUrl(pdp: string): string {
  * It implements the {@link IEnforcer} interface.
  */
 export class Enforcer implements IEnforcer {
-  public contextStore: ContextStore; // cross-query context (global context)
+  /** Global context, added to every query. */
+  public contextStore: ContextStore;
   private client: AxiosInstance;
   private opaClient: AxiosInstance;
 
@@ -362,14 +402,17 @@ export class Enforcer implements IEnforcer {
     };
     const pdpCaller = axios.create();
     pdpCaller.defaults.headers = { ...pdpCaller.defaults.headers };
-    for (const key of Object.keys(pdpCaller.defaults.headers))
-      if (key.toLowerCase() === 'x-request-id' && pdpCaller.defaults.headers[key] === false)
+    for (const key of Object.keys(pdpCaller.defaults.headers)) {
+      if (key.toLowerCase() === 'x-request-id' && pdpCaller.defaults.headers[key] === false) {
         delete pdpCaller.defaults.headers[key];
+      }
+    }
     // Axios treats false as a locked header. Clear unusable IDs only in our private copies.
     for (const method of ['common', 'get', 'post', 'put', 'patch', 'delete', 'head'] as const) {
       const inherited = { ...pdpCaller.defaults.headers[method] };
-      for (const key of Object.keys(inherited))
+      for (const key of Object.keys(inherited)) {
         if (key.toLowerCase() === 'x-request-id' && inherited[key] === false) delete inherited[key];
+      }
       pdpCaller.defaults.headers[method] = inherited;
     }
     this.client = createOwnedTransport({
@@ -385,14 +428,17 @@ export class Enforcer implements IEnforcer {
     const inheritedIds = new Map<string | undefined, unknown>();
     for (const method of methods) {
       const inherited = new AxiosHeaders();
-      for (const group of [pdpCaller.defaults.headers.common, pdpCaller.defaults.headers[method]])
-        for (const [key, value] of Object.entries(group))
+      for (const group of [pdpCaller.defaults.headers.common, pdpCaller.defaults.headers[method]]) {
+        for (const [key, value] of Object.entries(group)) {
           if (value !== undefined) inherited.set(key, value);
+        }
+      }
       const topLevelId = Object.keys(pdpCaller.defaults.headers).find(
         (key) => key.toLowerCase() === 'x-request-id',
       );
-      if (topLevelId && pdpCaller.defaults.headers[topLevelId] !== undefined)
+      if (topLevelId && pdpCaller.defaults.headers[topLevelId] !== undefined) {
         inherited.set('X-Request-ID', pdpCaller.defaults.headers[topLevelId]);
+      }
       inheritedIds.set(method, inherited.get('X-Request-ID'));
     }
     // Axios sets request.method, in lower case, before it runs request interceptors.
@@ -430,14 +476,14 @@ export class Enforcer implements IEnforcer {
       resources,
       resource_types,
       config,
-    ).catch((err) => {
+    ).catch((error) => {
       const shouldThrow =
         config.throwOnError === undefined ? this.config.throwOnError : config.throwOnError;
       if (shouldThrow) {
-        throw err;
+        throw error;
       } else {
         this.logger.error(
-          { err: diagnosticCause(err, [this.config.token]) },
+          { err: diagnosticCause(error, [this.config.token]) },
           'Permit authorization failed',
         );
         return {};
@@ -485,9 +531,7 @@ export class Enforcer implements IEnforcer {
         );
         return permissions;
       })
-      .catch((error: unknown) => {
-        return this.handlePDPError(error, 'getUserPermissions');
-      });
+      .catch((error: unknown) => this.handlePDPError(error, 'getUserPermissions'));
   }
 
   /**
@@ -792,24 +836,24 @@ export class Enforcer implements IEnforcer {
   }
 
   public async bulkCheck(
-    checks: Array<ICheckQuery>,
-    context: Context = {}, // context provided specifically for this query
+    checks: ICheckQuery[],
+    context: Context = {},
     config: CheckConfig = {},
-  ): Promise<Array<boolean>> {
+  ): Promise<boolean[]> {
     validateCallTimeout('bulkCheck', config.timeout);
     // A denial needs one false per check; without an array there is no count to deny.
     if (!Array.isArray(checks)) {
       throw new PermitError('permit.bulkCheck() requires an array of checks');
     }
     const checkCount = checks.length;
-    return await this.bulkCheckWithExceptions(checks, context, config).catch((err) => {
+    return await this.bulkCheckWithExceptions(checks, context, config).catch((error) => {
       const shouldThrow =
         config.throwOnError === undefined ? this.config.throwOnError : config.throwOnError;
       if (shouldThrow) {
-        throw err;
+        throw error;
       } else {
         this.logger.error(
-          { err: diagnosticCause(err, [this.config.token]) },
+          { err: diagnosticCause(error, [this.config.token]) },
           'Permit authorization failed',
         );
         return Array.from({ length: checkCount }, () => false);
@@ -821,7 +865,7 @@ export class Enforcer implements IEnforcer {
     user: IUser | string,
     action: IAction,
     resource: IResource | string,
-    context: Context = {}, // context provided specifically for this query
+    context: Context = {},
   ): ICheckInput {
     const resourceObj = isString(resource) ? Enforcer.resourceFromString(resource) : resource;
     const normalizedResource: IResource = this.normalizeResource(resourceObj);
@@ -830,22 +874,22 @@ export class Enforcer implements IEnforcer {
 
     return {
       user: toUserInput(user),
-      action: action,
+      action,
       resource: normalizedResource,
       context: queryContext,
     };
   }
 
   private async bulkCheckWithExceptions(
-    checks: Array<ICheckQuery>,
-    context: Context = {}, // context provided specifically for this query
+    checks: ICheckQuery[],
+    context: Context = {},
     config: CheckConfig = {},
-  ): Promise<Array<boolean>> {
+  ): Promise<boolean[]> {
     const checkTimeout = config.timeout ?? this.config.timeout;
     if (config.useOpa) {
       throw new PermitError('The useOpa option is supported only by permit.check()');
     }
-    const inputs: Array<ICheckInput> = [];
+    const inputs: ICheckInput[] = [];
     for (const check of checks) {
       // Without this guard a null slot would throw a raw TypeError, and a primitive or incomplete
       // slot would reach the PDP as a check without its user, action or resource.
@@ -879,25 +923,23 @@ export class Enforcer implements IEnforcer {
         );
         return decisions;
       })
-      .catch((error: unknown) => {
-        return this.handlePDPError(error, 'bulkCheck');
-      });
+      .catch((error: unknown) => this.handlePDPError(error, 'bulkCheck'));
   }
 
   public async checkAllTenants(
     user: IUser | string,
     action: string,
     resource: IResource | string,
-    context: Context = {}, // default to empty context if not provided
-    sdk = 'node', // default to "node" if not provided
+    context: Context = {},
+    sdk = 'node',
   ): Promise<TenantDetails[]> {
     return await this.checkAllTenantsWithExceptions(user, action, resource, context, sdk).catch(
-      (err) => {
+      (error) => {
         if (this.config.throwOnError) {
-          throw err;
+          throw error;
         } else {
           this.logger.error(
-            { err: diagnosticCause(err, [this.config.token]) },
+            { err: diagnosticCause(error, [this.config.token]) },
             'Permit authorization failed',
           );
           return [];
@@ -938,9 +980,7 @@ export class Enforcer implements IEnforcer {
         }
         return this.parsePdpResponse('checkAllTenants', response, parseAllTenantsResponse);
       })
-      .catch((error: unknown) => {
-        return this.handlePDPError(error, 'checkAllTenants');
-      });
+      .catch((error: unknown) => this.handlePDPError(error, 'checkAllTenants'));
   }
 
   /**
@@ -1033,7 +1073,7 @@ export class Enforcer implements IEnforcer {
     }
     let urlLength = 0;
     if (typeof url === 'string') {
-      for (const _character of url) {
+      for (const _ of url) {
         urlLength += 1;
         if (urlLength > 65_536) break;
       }
@@ -1041,18 +1081,14 @@ export class Enforcer implements IEnforcer {
     if (urlLength < 1 || urlLength > 65_536) {
       throw new PermitError('Permit.checkUrl() URL must contain 1..65536 Unicode characters.');
     }
-    try {
-      if (/[\\\s\p{Cc}]/u.test(url) || /%(?![0-9A-Fa-f]{2})/u.test(url)) {
-        throw new Error('Invalid URI syntax');
-      }
-      new URL(url);
-    } catch {
+    const invalidSyntax = /[\\\s\p{Cc}]/u.test(url) || /%(?![0-9A-Fa-f]{2})/u.test(url);
+    if (invalidSyntax || !URL.canParse(url)) {
       throw new PermitError('Permit.checkUrl() URL must be an absolute URI.');
     }
     if (config.tenant !== undefined && typeof config.tenant !== 'string') {
       throw new PermitError('Permit.checkUrl() tenant must be a string.');
     }
-    let tenant = config.tenant;
+    let { tenant } = config;
     if (!tenant) {
       if (!this.config.multiTenancy.useDefaultTenantIfEmpty) {
         throw new PermitError(
@@ -1091,31 +1127,32 @@ export class Enforcer implements IEnforcer {
     user: IUser | string,
     action: IAction,
     resource: IResource | string,
-    context: Context = {}, // context provided specifically for this query
+    context: Context = {},
     config: CheckConfig = {},
   ): Promise<boolean> {
     validateCallTimeout('check', config.timeout);
-    return await this.checkWithExceptions(user, action, resource, context, config).catch((err) => {
-      const shouldThrow =
-        config.throwOnError === undefined ? this.config.throwOnError : config.throwOnError;
-      if (shouldThrow) {
-        throw err;
-      } else {
-        this.logger.error(
-          { err: diagnosticCause(err, [this.config.token]) },
-          'Permit authorization failed',
-        );
-        return false;
-      }
-    });
+    return await this.checkWithExceptions(user, action, resource, context, config).catch(
+      (error) => {
+        const shouldThrow =
+          config.throwOnError === undefined ? this.config.throwOnError : config.throwOnError;
+        if (shouldThrow) {
+          throw error;
+        } else {
+          this.logger.error(
+            { err: diagnosticCause(error, [this.config.token]) },
+            'Permit authorization failed',
+          );
+          return false;
+        }
+      },
+    );
   }
 
-  //check
   private async checkWithExceptions(
     user: IUser | string,
     action: IAction,
     resource: IResource | string,
-    context: Context = {}, // context provided specifically for this query
+    context: Context = {},
     config: CheckConfig = {},
   ): Promise<boolean> {
     const checkInput = this.buildCheckInput(user, action, resource, context);
@@ -1141,9 +1178,7 @@ export class Enforcer implements IEnforcer {
         this.logger.info({ operation: 'check', decision }, 'permit.check() succeeded');
         return decision;
       })
-      .catch((error: unknown) => {
-        return this.handlePDPError(error, 'check');
-      });
+      .catch((error: unknown) => this.handlePDPError(error, 'check'));
   }
 
   private serializeInput(input: unknown, method: string): string {
@@ -1166,31 +1201,10 @@ export class Enforcer implements IEnforcer {
     source?: AxiosError<unknown>,
   ): PermitPDPStatusError {
     const status = diagnosticStatus(response.status);
-    const statusLabel = status ?? 'unknown';
-    const message =
-      method === 'checkUrl' && (status === 404 || status === 405 || status === 501)
-        ? `Permit.checkUrl() endpoint /allowed_url is unavailable (status ${status}). ` +
-          'Configure a compatible Permit container PDP; the cloud PDP contract does not publish ' +
-          'this endpoint.'
-        : method === 'getLocalRoleAssignments' &&
-            (status === 404 || status === 405 || status === 501)
-          ? `Permit.getLocalRoleAssignments() endpoint /local/role_assignments is unavailable ` +
-            `(status ${status}). Configure a compatible Permit container PDP; the cloud PDP ` +
-            'contract does not publish this endpoint.'
-          : method === 'getUserTenants' && (status === 404 || status === 405 || status === 501)
-            ? `Permit.getUserTenants() endpoint /user-tenants is unavailable (status ${status}). ` +
-              'The PDP answered that it does not serve this endpoint; point the SDK at a PDP ' +
-              'version that serves it.'
-            : malformedBody
-              ? `Permit.${method}() got an unexpected response body from the PDP ` +
-                `(status ${statusLabel}), please check that the SDK's pdp URL points to a Permit ` +
-                'PDP. Read more about setting up the PDP at https://docs.permit.io'
-              : `Permit.${method}() got an unexpected status code: ${statusLabel}, ` +
-                'please check your SDK init and make sure the PDP sidecar is configured ' +
-                'correctly. Read more about setting up the PDP at https://docs.permit.io';
+    const message = pdpStatusMessage(method, status, malformedBody);
     const snapshot = diagnosticAxiosError(
       source ?? new AxiosError(message, undefined, response.config, undefined, response),
-      [this.config.token],
+      diagnosticErrorSecrets(response, [this.config.token]),
     );
     return new PermitPDPStatusError(message, status, snapshot.response?.data, {
       cause: snapshot,
@@ -1245,11 +1259,10 @@ export class Enforcer implements IEnforcer {
     throw failure;
   }
 
-  // TODO: remove this eventually, once we decide on finalized structure of AuthzQuery
+  /** Copies the resource, with the default tenant when it has none and the config allows it. */
   private normalizeResource(resource: IResource): IResource {
     const normalizedResource: IResource = { ...resource };
 
-    // if tenant is empty, we might auto-set the default tenant according to config
     if (!normalizedResource.tenant && this.config.multiTenancy.useDefaultTenantIfEmpty) {
       normalizedResource.tenant = this.config.multiTenancy.defaultTenant;
     }

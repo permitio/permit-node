@@ -1,10 +1,10 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 
 import { Permit, PermitConnectionError, PermitError } from '#src/index';
-import { type ICheckQuery } from '#src/enforcement/interfaces';
+import type { ICheckQuery } from '#src/enforcement/interfaces';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 import { rejectionOf } from '#src/tests/helpers/rejection';
-import { type CheckConfig } from '#src/utils/context';
+import type { CheckConfig } from '#src/utils/context';
 
 const operations: [string, (permit: Permit, config: CheckConfig) => Promise<unknown>][] = [
   ['check', (permit, config) => permit.check('user-1', 'read', 'document:one', {}, config)],
@@ -99,21 +99,21 @@ describe('per-call timeout validation', () => {
   }
 });
 
-describe('fractional opaAxiosInstance default timeout', () => {
-  /**
-   * Axios would truncate the 0.5 default to 0. The adapter records each request that reaches it
-   * and allows it.
-   */
-  function fractionalOpaAxios(sent: InternalAxiosRequestConfig[]): AxiosInstance {
-    return axios.create({
-      timeout: 0.5,
-      adapter: async (config) => {
-        sent.push(config);
-        return { status: 200, statusText: 'OK', headers: {}, config, data: { allow: true } };
-      },
-    });
-  }
+/**
+ * Axios would truncate the 0.5 default to 0. The adapter records each request that reaches it
+ * and allows it.
+ */
+function fractionalOpaAxios(sent: InternalAxiosRequestConfig[]): AxiosInstance {
+  return axios.create({
+    timeout: 0.5,
+    adapter: async (config) => {
+      sent.push(config);
+      return { status: 200, statusText: 'OK', headers: {}, config, data: { allow: true } };
+    },
+  });
+}
 
+describe('fractional opaAxiosInstance default timeout', () => {
   it('fails check() with useOpa before any request, in either error policy', async () => {
     const sent: InternalAxiosRequestConfig[] = [];
     const permit = new Permit({

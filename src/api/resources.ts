@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   ResourcesApi as AutogenResourcesApi,
   type PaginatedResultResourceRead,
@@ -168,8 +168,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
           ...(includeTotalCount !== undefined && { includeTotalCount }),
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -192,8 +192,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
           resourceId: resourceKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -244,8 +244,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
           resourceCreate: resourceData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -271,8 +271,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
           resourceReplace: resourceData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -297,8 +297,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
           resourceUpdate: resourceData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -319,8 +319,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
         ...this.config.apiContext.environmentContext,
         resourceId: resourceKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

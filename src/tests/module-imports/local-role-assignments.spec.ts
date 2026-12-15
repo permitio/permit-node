@@ -1,13 +1,8 @@
-import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import {
+  compileStrictConsumer,
+  STRICT_CONSUMER_TIMEOUT,
+} from '#src/tests/module-imports/strict-consumer';
 
-import { onTestFinished } from 'vitest';
-
-const root = fileURLToPath(new URL('../../../', import.meta.url));
 const consumer = `
 declare const permit: sdk.IPermitClient;
 const query: sdk.ILocalRoleAssignmentsQuery = {
@@ -65,62 +60,8 @@ const controlPlane = permit.api.roleAssignments.list({ includeTotalCount: true }
 void [result, unfiltered, resource, nullable, read, invalid, undefinedInstance, controlPlane];
 `;
 
-it.each([
-  'node_modules/typescript/lib/tsc.js',
-  'tools/compiler/node_modules/typescript/lib/tsc.js',
-])(
-  'strict ESM/CJS consumers distinguish local and control-plane assignments with %s',
-  async (compiler) => {
-    const directory = await mkdtemp(join(tmpdir(), 'permit-local-assignments-types-'));
-    onTestFinished(() => rm(directory, { recursive: true, force: true }));
-    await mkdir(join(directory, 'node_modules'));
-    await symlink(root, join(directory, 'node_modules/permitio'), 'dir');
-    await writeFile(
-      join(directory, 'consumer.mts'),
-      `import * as sdk from 'permitio';\n${consumer}`,
-    );
-    await writeFile(
-      join(directory, 'consumer.cts'),
-      `import sdk = require('permitio');\n${consumer}`,
-    );
-    const config = join(directory, 'tsconfig.json');
-    await writeFile(
-      config,
-      JSON.stringify({
-        compilerOptions: {
-          target: 'ES2023',
-          module: 'NodeNext',
-          moduleResolution: 'NodeNext',
-          strict: true,
-          noUncheckedIndexedAccess: true,
-          exactOptionalPropertyTypes: true,
-          noImplicitOverride: true,
-          noPropertyAccessFromIndexSignature: true,
-          verbatimModuleSyntax: true,
-          isolatedModules: true,
-          noEmit: true,
-          skipLibCheck: false,
-          types: ['node'],
-          typeRoots: [join(root, 'node_modules/@types')],
-        },
-        files: [join(directory, 'consumer.mts'), join(directory, 'consumer.cts')],
-      }),
-    );
-    const { stdout, stderr } = await promisify(execFile)(
-      process.execPath,
-      [join(root, compiler), '-p', config],
-      { cwd: root, encoding: 'utf8', timeout: 30_000 },
-    ).catch((error: unknown) => {
-      if (error instanceof Error && 'stdout' in error && 'stderr' in error) {
-        throw new Error(
-          `Local role-assignment consumer compilation failed:\n${error.stdout}\n${error.stderr}`,
-          { cause: error },
-        );
-      }
-      throw error;
-    });
-    expect(stdout).toBe('');
-    expect(stderr).toBe('');
-  },
-  35_000,
+test(
+  'strict ESM/CJS consumers distinguish local and control-plane assignments',
+  () => compileStrictConsumer('Local role-assignment', consumer),
+  STRICT_CONSUMER_TIMEOUT,
 );

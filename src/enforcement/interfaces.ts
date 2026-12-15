@@ -1,4 +1,4 @@
-import { type Context } from '#src/utils/context';
+import type { Context } from '#src/utils/context';
 
 export interface ICheckInput {
   user: IUser;

@@ -1,5 +1,5 @@
 import { Permit, PermitConnectionError, PermitPDPStatusError } from '#src/index';
-import { type CheckConfig } from '#src/utils/context';
+import type { CheckConfig } from '#src/utils/context';
 import { expectRenderingsExclude, loggedCode } from '#src/tests/helpers/error-renderings';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 import { rejectionOf } from '#src/tests/helpers/rejection';
@@ -131,7 +131,7 @@ describe('PDP error classification (unit)', () => {
   for (const operation of operations) {
     for (const scenario of scenariosFor(operation)) {
       it(`PER-16494: ${operation.name} classifies ${scenario.name}`, async () => {
-        const reply = scenario.reply;
+        const { reply } = scenario;
         const pdp = await startPdp(reply);
         const options = {
           token: TEST_TOKEN,

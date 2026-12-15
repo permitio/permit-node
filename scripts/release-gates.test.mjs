@@ -24,7 +24,7 @@ test('actual candidate dependencies require docs before archive and aggregate su
   const workflow = readFileSync('.github/workflows/release-candidate.yaml', 'utf8');
   const ready = workflow.slice(workflow.indexOf('  candidate-ready:'));
   const dependencies = ready
-    .match(/needs:\s*\[([^\]]+)\]/)[1]
+    .match(/needs:\s*\[([^\]]+)\]/u)[1]
     .split(',')
     .map((name) => name.trim())
     .filter(Boolean);
@@ -35,14 +35,14 @@ test('actual candidate dependencies require docs before archive and aggregate su
   const build = workflow.slice(workflow.indexOf('  build-candidate:'));
   expect(
     build
-      .match(/needs:\s*\[([^\]]+)\]/)[1]
+      .match(/needs:\s*\[([^\]]+)\]/u)[1]
       .split(',')
       .map((name) => name.trim()),
   ).toContain('docs');
 });
 
 for (const name of names) {
-  test.each(['failure', 'skipped', 'cancelled', undefined])('%s cannot pass ' + name, (result) => {
+  test.each(['failure', 'skipped', 'cancelled', undefined])(`%s cannot pass ${name}`, (result) => {
     const results = good();
     results[name] = { result };
     expect(() => checkGateResults(results, 'candidate')).toThrow(name);
@@ -135,15 +135,16 @@ test('the publish job reads full history and both tag checks before npm runs', (
   expect(job.permissions.checks).toBe('read');
   const checkout = job.steps.find((step) => step.uses?.startsWith('actions/checkout@'));
   expect(checkout.with['fetch-depth']).toBe(0);
-  const names = job.steps.map((step) => step.name);
-  const publish = names.indexOf('Publish package to NPM');
+  const stepNames = job.steps.map((step) => step.name);
+  const publish = stepNames.indexOf('Publish package to NPM');
   for (const name of [
     'Require the tagged commit to be on main',
     "Require the tagged commit's CI check to have passed",
-  ])
-    expect(names.indexOf(name)).toBeGreaterThanOrEqual(0);
-  expect(names.indexOf('Require the tagged commit to be on main')).toBeLessThan(publish);
-  expect(names.indexOf("Require the tagged commit's CI check to have passed")).toBeLessThan(
+  ]) {
+    expect(stepNames.indexOf(name)).toBeGreaterThanOrEqual(0);
+  }
+  expect(stepNames.indexOf('Require the tagged commit to be on main')).toBeLessThan(publish);
+  expect(stepNames.indexOf("Require the tagged commit's CI check to have passed")).toBeLessThan(
     publish,
   );
 });
@@ -211,7 +212,7 @@ test('the CI job is named CI and needs exactly the PR checks', () => {
   const job = ciWorkflow.jobs.CI;
   expect(job.name).toBe('CI');
   expect(job.if).toBe('always()');
-  expect([...job.needs].sort()).toEqual([...ciNames, 'dependency-review'].sort());
+  expect([...job.needs].toSorted()).toEqual([...ciNames, 'dependency-review'].toSorted());
 });
 test('a push run passes CI when the dependency review was skipped', () => {
   expect(() => checkGateResults(ciResults(), 'ci')).not.toThrow();
@@ -239,7 +240,7 @@ test.each([...ciNames, 'dependency-review'])('the CI job cannot drop %s from its
 });
 for (const name of ciNames) {
   test.each(['failure', 'cancelled', 'skipped', undefined])(
-    '%s prevents the CI stage for ' + name,
+    `%s prevents the CI stage for ${name}`,
     (result) => {
       const jobs = ciResults();
       jobs[name] = { result };

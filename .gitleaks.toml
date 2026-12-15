@@ -18,3 +18,13 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''(^|/)api-coverage/baseline\.json$''']
 regexes = ['''^[0-9a-f]{64}$''']
+
+# A real Permit API token that two old commits hold. It is dead: the Permit API answered 401 Invalid
+# credentials on 2026-12-15. The whole-history scan would otherwise report it every week. The
+# exception covers this file in these two commits only, so any other secret is still reported.
+[[allowlists]]
+description = "dead Permit API token in two old commits of src/sanity.spec.ts"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["929cd972ad924a813d1fee671312ac8504c739a5", "6e263c22a880fa64cdf3fbe4e4f39dbe0aa6a715"]
+paths = ['''^src/sanity\.spec\.ts$''']

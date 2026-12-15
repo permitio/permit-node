@@ -1,4 +1,4 @@
-import { type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import pino from 'pino';
 
 import { ConfigFactory } from '#src/config';

@@ -12,7 +12,9 @@ type ResourceRoleUpdate = Parameters<Permit['api']['resourceRoles']['update']>[2
 type IsExact<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 type Assert<T extends true> = T;
-type Inheritance = { extends?: Array<string> | null };
+interface Inheritance {
+  extends?: string[] | null;
+}
 
 // lint:types checks these contracts. Pick preserves the optional modifier, and exact
 // equality rejects any, non-array values, and a required property (even with undefined).
@@ -31,8 +33,7 @@ function createClient(inheritance: Inheritance) {
     apiUrl: 'https://api.permit.io',
     log: { level: 'silent' },
   });
-  const requests: Array<{ method: string | undefined; url: string | undefined; body: unknown }> =
-    [];
+  const requests: { method: string | undefined; url: string | undefined; body: unknown }[] = [];
   const role: ResourceRoleRead = {
     key: 'editor',
     name: 'Editor',
@@ -68,7 +69,7 @@ function createClient(inheritance: Inheritance) {
   return { permit, requests };
 }
 
-const cases: Array<{ name: string; inheritance: Inheritance }> = [
+const cases: { name: string; inheritance: Inheritance }[] = [
   { name: 'multiple inherited roles', inheritance: { extends: ['viewer', 'auditor'] } },
   { name: 'empty inheritance', inheritance: { extends: [] } },
   { name: 'null inheritance', inheritance: { extends: null } },

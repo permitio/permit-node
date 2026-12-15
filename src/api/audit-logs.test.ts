@@ -9,10 +9,10 @@ import { PermitApiError } from '#src/api/base';
 import { PermitContextError } from '#src/api/context';
 import {
   AuditLogQueryType,
-  AuditLogSortKey,
-  Permit,
   type AuditLogRawData,
+  AuditLogSortKey,
   type DetailedAuditLogModel,
+  Permit,
 } from '#src/index';
 
 const prefix = 'https://control.example/v2/pdps/project%2Fone/environment%20east/audit_logs';
@@ -147,8 +147,8 @@ test('empty arrays omit entries and unspecified query/sort remain service defaul
 
 test('snapshots filters before context discovery; drops forged scope, unknown fields', async () => {
   const { permit, calls } = wire();
-  const users = ['before'],
-    resources = ['document'];
+  const users = ['before'];
+  const resources = ['document'];
   const params = {
     users,
     resources,
@@ -193,7 +193,7 @@ test('a filter that cannot be copied rejects before scope discovery or traffic',
     const error: unknown = await permit.api.auditLogs
       .list(params)
       .catch((caught: unknown) => caught);
-    assert(error instanceof PermitApiError);
+    assert.ok(error instanceof PermitApiError);
     expect(error.message).toContain('Cannot copy audit-log filters');
   }
   expect(calls).toEqual([]);
@@ -301,6 +301,12 @@ test.each(['list', 'get'] as const)(
   '%s initializes missing scope through the API',
   async (method) => {
     const urls: string[] = [];
+    const scope = {
+      organization_id: 'org',
+      project_id: 'project/one',
+      environment_id: 'environment east',
+    };
+    const logs = method === 'list' ? { data: [], total_count: 0, pagination_count: 0 } : row;
     const permit = new Permit({
       token: 'scope-fixture',
       apiUrl: 'https://control.example',
@@ -309,19 +315,8 @@ test.each(['list', 'get'] as const)(
       axiosInstance: axios.create({
         adapter: async (config) => {
           urls.push(axios.getUri(config));
-          return response(
-            config,
-            config.url?.endsWith('/v2/api-key/scope')
-              ? {
-                  organization_id: 'org',
-                  project_id: 'project/one',
-                  environment_id: 'environment east',
-                }
-              : method === 'list'
-                ? { data: [], total_count: 0, pagination_count: 0 }
-                : row,
-            200,
-          );
+          const isScopeCall = config.url?.endsWith('/v2/api-key/scope');
+          return response(config, isScopeCall ? scope : logs, 200);
         },
       }),
     });
@@ -348,8 +343,8 @@ test.each(['list', 'get'] as const)(
 test.each(['list', 'get'] as const)(
   '%s context lookup failures reject and can recover',
   async (method) => {
-    let status = 503,
-      traffic = 0;
+    let status = 503;
+    let traffic = 0;
     const permit = new Permit({
       token: 'scope-fixture',
       apiUrl: 'https://control.example',
@@ -362,7 +357,7 @@ test.each(['list', 'get'] as const)(
             ? { organization_id: 'org', project_id: 'project', environment_id: 'environment' }
             : row;
           const result = response(config, data, status);
-          if (status >= 400)
+          if (status >= 400) {
             throw new AxiosError(
               'Scope unavailable',
               'ERR_BAD_RESPONSE',
@@ -370,6 +365,7 @@ test.each(['list', 'get'] as const)(
               undefined,
               result,
             );
+          }
           return result;
         },
       }),
@@ -394,14 +390,14 @@ test.each(['list', 'get'] as const)(
     for (const status of [400, 401, 403, 404, 422, 429, 500, 503]) {
       reply.status = status;
       const error: unknown = await call().catch((caught: unknown) => caught);
-      assert(error instanceof PermitApiError);
+      assert.ok(error instanceof PermitApiError);
       expect(error.status).toBe(status);
       expect(error.originalError.response?.status).toBe(status);
     }
     for (const code of ['ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET']) {
       reply.error = code;
       const error: unknown = await call().catch((caught: unknown) => caught);
-      assert(error instanceof PermitApiError);
+      assert.ok(error instanceof PermitApiError);
       expect(error.code).toBe(code);
     }
     expect(calls).toHaveLength(11);
@@ -413,10 +409,10 @@ test.each(['list', 'get'] as const)(
   '%s response-only fields remain private across code, cause, projections and logs',
   async (method) => {
     // One canary per field, so a field whose value is not collected leaks its own canary.
-    const secrets = privateFields.map((field) => `AUDIT_${field.toUpperCase()}_PRIVATE_CANARY`),
-      secret = secrets.join(' '),
-      logs: string[] = [],
-      rawErrors: AxiosError[] = [];
+    const secrets = privateFields.map((field) => `AUDIT_${field.toUpperCase()}_PRIVATE_CANARY`);
+    const secret = secrets.join(' ');
+    const logs: string[] = [];
+    const rawErrors: AxiosError[] = [];
     const logger = pino(
       { level: 'error' },
       {
@@ -455,7 +451,7 @@ test.each(['list', 'get'] as const)(
     const error: unknown = await (method === 'list' ? api.list() : api.get('log-id')).catch(
       (caught: unknown) => caught,
     );
-    assert(error instanceof PermitApiError);
+    assert.ok(error instanceof PermitApiError);
     const projections = [
       error.message,
       error.code,

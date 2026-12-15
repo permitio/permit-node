@@ -64,7 +64,7 @@ for (const alias of ['#src/missing', '#src/../outside']) {
   test(`rejects an unresolved published alias: ${alias}`, () => {
     const root = fixture();
     writeFileSync(join(root, 'index.d.ts'), `export type { Model } from '${alias}';`);
-    expect(() => rewriteDeclarationAliases(root)).toThrow(/has no SDK declaration/);
+    expect(() => rewriteDeclarationAliases(root)).toThrow(/has no SDK declaration/u);
   });
 }
 
@@ -300,13 +300,13 @@ for (const [name, axiosImport, owner, message] of [
     'a changed import',
     "import type { AxiosInstance } from 'axios';",
     'IPermitOptions',
-    /config\.d\.ts: expected its only axios import/,
+    /config\.d\.ts: expected its only axios import/u,
   ],
   [
     'an unclassified use',
     "import { type AxiosInstance } from 'axios';",
     'Transport',
-    /config\.d\.ts: AxiosInstance in Transport is neither/,
+    /config\.d\.ts: AxiosInstance in Transport is neither/u,
   ],
 ]) {
   test(`fails the build on an Axios instance declaration it cannot widen: ${name}`, () => {
