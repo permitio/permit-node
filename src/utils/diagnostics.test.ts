@@ -117,6 +117,16 @@ test('credentials are removed wherever they occur, at any length', () => {
   );
 });
 
+test.each([
+  ['an object', { team: 'east', account: 'account-0001' }],
+  ['URLSearchParams', new URLSearchParams({ team: 'east', account: 'account-0001' })],
+])('request params given as %s are removed as request values', (_form, params) => {
+  const privacy = diagnosticRequestSecrets({ config: { headers: new AxiosHeaders(), params } });
+  expect(diagnosticText('team east, eastern, account-0001x', privacy)).toBe(
+    'team [REDACTED], eastern, [REDACTED]x',
+  );
+});
+
 // Axios sends proxy auth as a Basic Proxy-Authorization header: a credential like Basic auth.
 test('proxy credentials are removed wherever they occur, at any length', () => {
   const privacy = diagnosticRequestSecrets({

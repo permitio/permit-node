@@ -9,7 +9,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { Permit, PermitApiError } from '#src/index';
 import { rejectionOf } from '#src/tests/helpers/rejection';
-import { diagnosticCause } from '#src/utils/diagnostics';
+import { diagnosticCause, diagnosticErrorSecrets } from '#src/utils/diagnostics';
 import { createOwnedTransport } from '#src/utils/http-transport';
 import { type IRetryConfig, resolveRetryConfig } from '#src/utils/retry';
 
@@ -917,6 +917,18 @@ test('a caller default param rotated mid-request is redacted from its failure', 
   const failure = await rejectionOf(owned(caller).get('/sdk'));
   expect(diagnosticCause(failure).message).toBe(
     'upstream rejected [REDACTED]v2; next [REDACTED]v2',
+  );
+});
+
+test('a caller default param rotated mid-request is recorded for its response', async () => {
+  const caller = axios.create({ params: { api_key: 'k3y-77' } });
+  caller.defaults.adapter = async (config) => {
+    caller.defaults.params = { api_key: 'n3w-88' };
+    return { config, status: 200, statusText: 'OK', headers: {}, data: {} };
+  };
+  const response = await owned(caller).get('/sdk');
+  expect(diagnosticErrorSecrets(response).values).toEqual(
+    expect.arrayContaining(['k3y-77', 'n3w-88']),
   );
 });
 

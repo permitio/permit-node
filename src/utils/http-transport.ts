@@ -204,6 +204,9 @@ async function dispatch(
             `Received HTTP response: ${method} ${requestUrl()}, status: ${status ?? 'unknown'}`,
           );
         }
+        // The SDK reports an accepted response with an unexpected status or body as an error.
+        recordDiagnosticSecrets(response, callerCredentials);
+        recordDiagnosticSecrets(response, diagnosticCallerSecrets(options.caller.defaults));
         return response;
       } catch (error) {
         throwIfCancelled(forward);

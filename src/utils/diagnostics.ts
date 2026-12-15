@@ -744,6 +744,11 @@ export function diagnosticCredentialSecrets(
   );
 }
 
+/** Lists URLSearchParams values, which Object.keys does not find; other params are unchanged. */
+function queryValues(params: unknown): unknown {
+  return params instanceof URLSearchParams ? [...params.values()] : params;
+}
+
 /**
  * Collects the credentials a supplied Axios instance adds to every request: those
  * {@link diagnosticCredentialSecrets} reads, and its default query parameters, such as an
@@ -756,12 +761,9 @@ export function diagnosticCredentialSecrets(
 export function diagnosticCallerSecrets(
   defaults: Pick<AxiosRequestConfig, 'auth' | 'proxy'> & { headers?: unknown; params?: unknown },
 ): CollectedSecrets {
-  const { params } = defaults;
-  // Object.keys finds no URLSearchParams entry.
-  const values = params instanceof URLSearchParams ? [...params.values()] : params;
   return mergeDiagnosticSecrets(
     diagnosticCredentialSecrets(defaults),
-    diagnosticSecrets(values, 'credential'),
+    diagnosticSecrets(queryValues(defaults.params), 'credential'),
   );
 }
 
@@ -787,7 +789,7 @@ export function diagnosticRequestSecrets(
   // A serialized body is collected by the values it holds, not also as one text: descriptions
   // echo its fields, and its whole text would spend the privacy budget on a value never echoed.
   collect(typeof config?.data === 'string' ? parsedJson(config.data) : config?.data);
-  collect(config?.params);
+  collect(queryValues(config?.params));
   result = mergeDiagnosticSecrets(result, diagnosticCredentialSecrets(config));
   for (const [name, value] of Object.entries(error.response?.headers ?? {})) {
     if (!RESPONSE_HEADERS.has(name.toLowerCase())) collect(value, 'response');

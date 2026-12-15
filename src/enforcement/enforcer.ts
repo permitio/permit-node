@@ -1204,7 +1204,7 @@ export class Enforcer implements IEnforcer {
     const message = pdpStatusMessage(method, status, malformedBody);
     const snapshot = diagnosticAxiosError(
       source ?? new AxiosError(message, undefined, response.config, undefined, response),
-      [this.config.token],
+      diagnosticErrorSecrets(response, [this.config.token]),
     );
     return new PermitPDPStatusError(message, status, snapshot.response?.data, {
       cause: snapshot,

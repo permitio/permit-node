@@ -1098,6 +1098,34 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     assertShortValuesHidden([...lines, ...representations(error)]);
   });
 
+  // The caller's request resolves here, so the SDK builds the error from the response.
+  it.each([
+    ['an accepted 400', 400, callerAuth.params],
+    ['an accepted 400 and URLSearchParams', 400, new URLSearchParams(callerAuth.params)],
+    ['a 200 with an unexpected body', 200, callerAuth.params],
+    ['a 200 and URLSearchParams', 200, new URLSearchParams(callerAuth.params)],
+  ])('redacts OPA caller default auth and params from %s', async (_case, status, params) => {
+    const opaAxiosInstance = axios.create({
+      ...callerAuth,
+      params,
+      adapter: async (config) => ({
+        config,
+        status,
+        statusText: '',
+        headers: {},
+        data: { detail: authEcho },
+      }),
+    });
+    const { permit, lines } = fixture({ opaAxiosInstance });
+    const error = await rejectionOf(permit.check(subject, 'read', resource, {}, { useOpa: true }));
+    assert(error instanceof PermitPDPStatusError);
+    expect(error.statusCode).toBe(status);
+    expect(error.responseBody).toEqual({ detail: authRedacted });
+    expect(error.cause).toMatchObject({ message: authRedacted });
+    expect(lines.join('')).toContain(authRedacted);
+    assertShortValuesHidden([...lines, ...representations(error)]);
+  });
+
   it('redacts short Basic credentials and URL user info in the exported constructors', () => {
     const raw = new AxiosError('Request failed', 'ERR_BAD_REQUEST', {
       auth: { username: 'svc', password: 'hunter2' },
