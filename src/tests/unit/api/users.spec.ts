@@ -265,8 +265,9 @@ describe('UsersApi (unit)', () => {
       const removal: RoleAssignmentRemove = { user: 'bob', role: 'admin', tenant: 'acme' };
       rest.resolveWith({});
 
-      await permit.api.users.unassignRole(removal);
+      const result = await permit.api.users.unassignRole(removal);
 
+      expect(result).toBeUndefined();
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(ROLE_ASSIGNMENTS);
       expect(rest.last?.data).toEqual(removal);

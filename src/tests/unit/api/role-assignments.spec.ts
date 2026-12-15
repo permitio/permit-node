@@ -124,8 +124,9 @@ describe('RoleAssignmentsApi (unit)', () => {
     it('DELETEs the collection with the unassignment body', async () => {
       rest.resolveWith({});
 
-      await permit.api.roleAssignments.unassign(payload);
+      const result = await permit.api.roleAssignments.unassign(payload);
 
+      expect(result).toBeUndefined();
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(COLLECTION);
       expect(rest.last?.data).toEqual(payload);
