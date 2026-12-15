@@ -92,6 +92,10 @@ omits pnpm-lock.yaml. These prerequisite writes happen inside the copied skill, 
    retry semantics. The scanner has no rule for A4, W1, W4, W5 or W6; review those by hand. For
    W4, search for `retryCondition`: the function no longer receives the Axios error, and must return
    `true` or `false`.
+   For C1 and P1 the scanner checks only Node versions and the `permitio` requirement. Check the
+   rest of those two sections by hand: TypeScript 5.3 or later, pino 9.8.0 or later where
+   TypeScript code passes its own logger to an API class, and the dependency versions in the
+   application lock.
    REVIEW_REQUIRED findings need source inspection and focused behavioral tests, not guessed
    automated replacements. Clarify business intent only when it cannot be inferred.
 4. Regenerate the application lock for the actual available release, compile its real CJS/ESM
