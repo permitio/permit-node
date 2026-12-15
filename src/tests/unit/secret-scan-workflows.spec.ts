@@ -142,6 +142,7 @@ function stubScanner(runnerTemp: string, name: string): string {
     [
       `printf '%s\\n' "$@" > '${args}'`,
       'cat "${STUB_OUTPUT:-/dev/null}"',
+      'cat "${STUB_LOG:-/dev/null}" >&2',
       'exit "${STUB_STATUS:-0}"',
       '',
     ].join('\n'),
@@ -187,13 +188,37 @@ function repository() {
   return { directory, base, head: git(directory, 'rev-parse', 'HEAD') };
 }
 
-function runScan(cwd: string, base: string, head: string, status = 0) {
+// A depth-2 clone holds the base and head commits of repository(), but not its root commit.
+function shallowClone(directory: string): string {
+  const clone = join(temporary('permit-secret-scan-clone-'), 'clone');
+  git(directory, 'clone', '--quiet', '--depth', '2', `file://${directory}`, clone);
+  expect(git(clone, 'rev-parse', '--is-shallow-repository')).toBe('true');
+  return clone;
+}
+
+// What gitleaks 8.30.1 logs when git fails during its scan. It then exits 0 with no finding.
+const gitFailedLog = [
+  '9:17AM ERR [git] fatal: unable to read c81f9f8c6a6cba709256bd6f9be56a5f09404ec8',
+  '9:17AM ERR error="stderr is not empty"',
+  '9:17AM INF 0 commits scanned.',
+  '9:17AM INF no leaks found',
+  '',
+].join('\n');
+
+function runScan(cwd: string, base: string, head: string, status = 0, log = '') {
   const runnerTemp = temporary('permit-secret-scan-temp-');
   const args = stubScanner(runnerTemp, 'gitleaks');
+  const stubLog = join(runnerTemp, 'stub-log');
+  writeFileSync(stubLog, log);
   const result = runStep(ci, scanStep, {
     cwd,
     runnerTemp,
-    env: { SCAN_BASE: base, SCAN_HEAD: head, STUB_STATUS: String(status) },
+    env: {
+      SCAN_BASE: base,
+      SCAN_HEAD: head,
+      STUB_STATUS: String(status),
+      STUB_LOG: stubLog,
+    },
   });
   return { result, args };
 }
@@ -219,6 +244,14 @@ test('gitleaks findings fail the CI secret scan', () => {
   expect(runScan(directory, base, head, 1).result.status).toBe(1);
 });
 
+test('the CI secret scan fails when git failed during it, and shows the log', () => {
+  const { directory, base, head } = repository();
+  const { result } = runScan(directory, base, head, 0, gitFailedLog);
+  expect(result.status).toBe(1);
+  expect(result.stdout).toContain('fatal: unable to read');
+  expect(result.stderr).toContain('::error::git failed during the gitleaks scan');
+});
+
 test.each([
   ['absent from the checkout', 'e'.repeat(40)],
   ['the all-zero push base of a new branch', '0'.repeat(40)],
@@ -242,9 +275,7 @@ test('a head commit absent from the checkout fails before gitleaks runs', () => 
 
 test('a shallow checkout fails even when it holds both commits', () => {
   const { directory, base, head } = repository();
-  const clone = join(temporary('permit-secret-scan-clone-'), 'clone');
-  git(directory, 'clone', '--quiet', '--depth', '2', `file://${directory}`, clone);
-  expect(git(clone, 'rev-parse', '--is-shallow-repository')).toBe('true');
+  const clone = shallowClone(directory);
   expect(git(clone, 'cat-file', '-t', base)).toBe('commit');
   const { result, args } = runScan(clone, base, head);
   expect(result.status).toBe(1);
@@ -427,11 +458,32 @@ test.each([
   expect(checkout.with).toStrictEqual({ 'fetch-depth': 0, 'persist-credentials': false });
 });
 
-test('gitleaks reports the full history as SARIF without failing and uploads it', () => {
+function runHistoryScan(cwd: string, log = '') {
   const runnerTemp = temporary('permit-secret-history-');
   const args = stubScanner(runnerTemp, 'gitleaks');
+  const stubLog = join(runnerTemp, 'stub-log');
+  writeFileSync(stubLog, log);
   const scan = stepOf(historyGitleaks, 'Scan the full history into a redacted SARIF report');
-  const result = runStep(history, scan, { cwd: runnerTemp, runnerTemp });
+  const result = runStep(history, scan, { cwd, runnerTemp, env: { STUB_LOG: stubLog } });
+  return { result, args, runnerTemp };
+}
+
+test('the history scan fails on a shallow checkout before gitleaks runs', () => {
+  const { result, args } = runHistoryScan(shallowClone(repository().directory));
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('The checkout is shallow');
+  expect(existsSync(args)).toBe(false);
+});
+
+test('the history scan fails when git failed during it, and shows the log', () => {
+  const { result } = runHistoryScan(repository().directory, gitFailedLog);
+  expect(result.status).toBe(1);
+  expect(result.stdout).toContain('fatal: unable to read');
+  expect(result.stderr).toContain('::error::git failed during the gitleaks scan');
+});
+
+test('gitleaks reports the full history as SARIF without failing and uploads it', () => {
+  const { result, args, runnerTemp } = runHistoryScan(repository().directory);
   expect(result.status, result.stderr).toBe(0);
   const report = `${runnerTemp}/gitleaks.sarif`;
   expect(recordedArgs(args)).toStrictEqual([
@@ -528,14 +580,47 @@ function runTrufflehog(output: string, status = 0) {
       STUB_STATUS: String(status),
     },
   });
-  return { result, args, workspace, outputs: stepOutputs(githubOutput) };
+  const locations = join(runnerTemp, 'trufflehog.jsonl');
+  return {
+    result,
+    args,
+    workspace,
+    outputs: stepOutputs(githubOutput),
+    locations: existsSync(locations) ? readFileSync(locations, 'utf8') : undefined,
+  };
+}
+
+// What TruffleHog writes for a candidate whose check at its provider failed. The error can hold the
+// secret: here it is in the URL of the failed request.
+function uncheckedFinding(raw: string, changes: Values = {}): Values {
+  return {
+    DetectorName: 'FixtureDetector',
+    Verified: false,
+    VerificationError: `Get "https://provider.example/${raw}": connection refused`,
+    Raw: raw,
+    RawV2: `${raw}-v2`,
+    SecretParts: { secret: raw },
+    Redacted: `${raw}-redacted`,
+    ...changes,
+  };
+}
+
+function urlLogin(host: string, changes: Values = {}): Values {
+  return uncheckedFinding('raw-canary-url', {
+    DetectorName: 'URI',
+    SecretParts: { host, username: 'bob', password: 'raw-canary-password' },
+    ...changes,
+  });
+}
+
+function jsonLines(findings: readonly Values[]): string {
+  return findings.map((finding) => `${JSON.stringify(finding)}\n`).join('');
 }
 
 test('verified TruffleHog findings are counted and print only the Redacted field', () => {
-  const lines = verifiedFindings.map((finding) => JSON.stringify(finding)).join('\n');
-  const { result, args, workspace, outputs } = runTrufflehog(`${lines}\n`);
+  const { result, args, workspace, outputs } = runTrufflehog(jsonLines(verifiedFindings));
   expect(result.status, result.stderr).toBe(0);
-  expect(outputs).toStrictEqual({ verified: '2' });
+  expect(outputs).toStrictEqual({ verified: '2', unchecked: '0' });
   expect(result.stdout.trimEnd().split('\n')).toStrictEqual([
     'redacted-canary',
     '(no redacted form)',
@@ -546,10 +631,72 @@ test('verified TruffleHog findings are counted and print only the Redacted field
   expect(recordedArgs(args)).toStrictEqual([
     'git',
     `file://${workspace}`,
-    '--results=verified',
+    '--results=verified,unknown',
     '--json',
     '--no-update',
   ]);
+});
+
+test('candidates TruffleHog could not check are counted apart and never printed', () => {
+  const unchecked = [uncheckedFinding('raw-canary-gamma'), uncheckedFinding('raw-canary-delta')];
+  const { result, outputs, locations } = runTrufflehog(
+    jsonLines([...unchecked, ...verifiedFindings]),
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(outputs).toStrictEqual({ verified: '2', unchecked: '2' });
+  expect(result.stdout).toContain('::warning::TruffleHog could not check 2 secret candidate(s)');
+  for (const hidden of ['raw-canary-gamma', 'raw-canary-delta', 'provider.example']) {
+    expect(result.stdout + result.stderr).not.toContain(hidden);
+  }
+  // The file that the verified-secrets post reads holds the verified secrets alone.
+  expect(locations).toBe(jsonLines(verifiedFindings));
+});
+
+test('a scan with only unchecked candidates passes but does not claim a clean history', () => {
+  const { result, outputs, locations } = runTrufflehog(
+    jsonLines([uncheckedFinding('raw-canary-gamma')]),
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(outputs).toStrictEqual({ verified: '0', unchecked: '1' });
+  expect(result.stdout).toContain('::warning::TruffleHog could not check 1 secret candidate(s)');
+  expect(result.stdout).not.toContain('verified no secrets');
+  expect(locations).toBe('');
+});
+
+// This repository's tests hold logins for such hosts. Their check fails in every scan.
+test.each([
+  'pdp:7766',
+  'host',
+  'localhost:8080',
+  'example.test',
+  'pdp.example.com:7766',
+  'example.org',
+  'PDP.Example.COM',
+  'nothing.invalid',
+])('a URL login for %s, a test or local host, is not an unchecked candidate', (host) => {
+  const { result, outputs } = runTrufflehog(jsonLines([urlLogin(host)]));
+  expect(result.status, result.stderr).toBe(0);
+  expect(outputs).toStrictEqual({ verified: '0', unchecked: '0' });
+  expect(result.stdout).toContain('Left out 1 URL login(s) for test or local hosts');
+  expect(result.stdout).not.toContain('::warning::');
+});
+
+test.each([
+  ['a public host', urlLogin('files.contoso.com')],
+  ['a host that only ends like a reserved one', urlLogin('notexample.com')],
+  ['a reserved name below a public host', urlLogin('example.com.contoso.com')],
+  ['an unknown host', urlLogin('', { SecretParts: {} })],
+  ['another detector, whatever its host', urlLogin('pdp', { DetectorName: 'Postgres' })],
+])('a login for %s that could not be checked is counted', (_label, finding) => {
+  expect(runTrufflehog(jsonLines([finding])).outputs).toStrictEqual({
+    verified: '0',
+    unchecked: '1',
+  });
+});
+
+test('a verified URL login counts as verified whatever its host', () => {
+  const { outputs } = runTrufflehog(jsonLines([urlLogin('pdp', { Verified: true })]));
+  expect(outputs).toStrictEqual({ verified: '1', unchecked: '0' });
 });
 
 const locationsPost = stepOf(historyTrufflehog, 'Post where the verified secrets are to Slack');
@@ -582,6 +729,7 @@ test('the verified-secrets post uses the security webhook and no step uploads th
   expect(locationsPost.id).toBe('locations');
   expect(historyTrufflehog.outputs).toStrictEqual({
     verified: '${{ steps.scan.outputs.verified }}',
+    unchecked: '${{ steps.scan.outputs.unchecked }}',
     locations_post: '${{ steps.locations.outcome }}',
   });
   // The JSON lines hold Raw and RawV2, so no action in this job may publish or cache them.
@@ -594,7 +742,7 @@ test('the verified-secrets post uses the security webhook and no step uploads th
 test('a TruffleHog run without verified findings passes and counts none', () => {
   const { result, outputs } = runTrufflehog('');
   expect(result.status, result.stderr).toBe(0);
-  expect(outputs).toStrictEqual({ verified: '0' });
+  expect(outputs).toStrictEqual({ verified: '0', unchecked: '0' });
   expect(result.stdout).toContain('TruffleHog verified no secrets');
 });
 

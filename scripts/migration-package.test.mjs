@@ -92,7 +92,6 @@ beforeAll(async () => {
     ['install', '--lockfile-only', '--no-frozen-lockfile', '--ignore-scripts'],
     consumer,
   );
-  command('pnpm', ['audit', '--audit-level=moderate'], consumer);
   command('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts'], consumer);
   await cp(join(fixtures, 'after', 'consumer.mts'), join(consumer, 'consumer.mts'));
   await cp(join(fixtures, 'after', 'consumer.cts'), join(consumer, 'consumer.cts'));
@@ -135,7 +134,6 @@ beforeAll(async () => {
   skill = join(directory, 'copied-skill');
   await cp(packedSkill, skill, { recursive: true });
   await cp(join(skill, 'compiler-lock.yaml'), join(skill, 'pnpm-lock.yaml'));
-  command('pnpm', ['audit', '--audit-level=moderate'], skill);
   command('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts'], skill);
 }, 300_000);
 

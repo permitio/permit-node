@@ -76,7 +76,6 @@ export function checkPackedConsumers({ root = process.cwd(), artifact, sha256 })
     checked('pnpm', ['install', '--lockfile-only', '--no-frozen-lockfile', '--ignore-scripts'], {
       cwd: consumer,
     });
-    checked('pnpm', ['audit', '--audit-level=moderate'], { cwd: consumer });
     checked('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts'], { cwd: consumer });
     const packageRoot = realpathSync(join(consumer, 'node_modules/permitio'));
     if (packageRoot.startsWith(realpathSync(root) + sep))

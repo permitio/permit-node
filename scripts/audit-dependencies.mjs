@@ -42,10 +42,12 @@ export function parsePnpmAudit(result) {
     );
   }
   const findings = Object.values(data.advisories).map((advisory) => {
+    // With null, pnpm knows no patched version. Any other value without text is malformed.
+    const fixedVersions = advisory.patched_versions === null ? '' : advisory.patched_versions;
     requireValid(
       nonempty(advisory.module_name) &&
         nonempty(advisory.url) &&
-        nonempty(advisory.patched_versions) &&
+        (advisory.patched_versions === null || nonempty(fixedVersions)) &&
         severities.includes(advisory.severity) &&
         Array.isArray(advisory.findings) &&
         advisory.findings.length > 0,
@@ -65,8 +67,8 @@ export function parsePnpmAudit(result) {
       package: advisory.module_name,
       versions: [...new Set(advisory.findings.map((finding) => finding.version))],
       severity: advisory.severity,
-      fixedVersions: advisory.patched_versions,
-      fixable: advisory.patched_versions !== '<0.0.0',
+      fixedVersions,
+      fixable: nonempty(fixedVersions) && fixedVersions !== '<0.0.0',
       paths: advisory.findings.flatMap((finding) => finding.paths),
       url: advisory.url,
     };

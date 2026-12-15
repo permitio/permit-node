@@ -5,7 +5,8 @@ name: Security
 # already shipped. Pull requests and pushes are checked by ci.yaml (the candidate's dependency
 # scan and the secret-scan job). Findings never fail this workflow; a scan that did not complete,
 # a verified secret, and a Slack post that did not succeed do. The post fails when Slack refuses
-# it, and when SECURITY_SLACK_WEBHOOK_URL is not set on permitio/permit-node.
+# it, and when SECURITY_SLACK_WEBHOOK_URL is not set on permitio/permit-node. A secret candidate
+# that TruffleHog could not check fails nothing, but makes the message an alert.
 on:
   schedule:
     # Off the top of the hour, when GitHub delays or drops scheduled runs.
@@ -36,7 +37,7 @@ jobs:
   # gitleaks on every commit in the history, with the rules in .gitleaks.toml. Its findings
   # go to code scanning as alerts to review, with the secret redacted, and their number to Slack.
   # They do not fail the job, since a secret in history stays there once revoked. The job fails
-  # when gitleaks cannot scan.
+  # when the checkout is shallow, when gitleaks cannot run, and when git fails during its scan.
   gitleaks:
     name: gitleaks (whole history)
     runs-on: ubuntu-24.04
@@ -77,9 +78,21 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
       # Findings become code scanning alerts instead of failing the run.
       - name: Scan the full history into a redacted SARIF report
-        run: >-
-          "$RUNNER_TEMP/gitleaks/gitleaks" git --config .gitleaks.toml --redact --no-banner
-          --exit-code 0 --report-format sarif --report-path "$RUNNER_TEMP/gitleaks.sarif" .
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
+            echo '::error::The checkout is shallow, so the secret scan would skip commits.' >&2
+            exit 1
+          fi
+          log="$RUNNER_TEMP/gitleaks.log"
+          "$RUNNER_TEMP/gitleaks/gitleaks" git --config .gitleaks.toml --redact --no-banner \
+            --exit-code 0 --report-format sarif --report-path "$RUNNER_TEMP/gitleaks.sarif" . \
+            2>&1 | tee "$log"
+          # When git fails, gitleaks logs this line, reports no finding and exits 0.
+          if grep --quiet 'stderr is not empty' "$log"; then
+            echo '::error::git failed during the gitleaks scan, so it did not cover every' \
+              'commit. The log above says why.' >&2
+            exit 1
+          fi
       - name: Count the findings
         id: count
         run: |
@@ -97,11 +110,12 @@ jobs:
           sarif_file: ${{ runner.temp }}/gitleaks.sarif
           category: gitleaks-history
 
-  # TruffleHog on the history, keeping only verified secrets: candidates it confirmed still work
-  # by signing in with them at their provider. Each candidate is sent to its provider, which may
-  # log a failed sign-in. A verified secret fails the job. The log is public, so it shows only the
-  # redacted form of each secret; the verified-secrets post to Slack gives each one's detector,
-  # file, line and commit. Nothing shows the secret itself.
+  # TruffleHog on the history, for verified secrets: candidates it confirmed still work by signing
+  # in with them at their provider. Each candidate is sent to its provider, which may log a failed
+  # sign-in. A verified secret fails the job. The log is public, so it shows only the redacted form
+  # of each secret; the verified-secrets post to Slack gives each one's detector, file, line and
+  # commit. Nothing shows the secret itself. A candidate whose check failed, as when its provider is
+  # down, may still work: the job counts those, and the weekly message says so.
   trufflehog:
     name: TruffleHog (verified secrets)
     runs-on: ubuntu-24.04
@@ -110,6 +124,7 @@ jobs:
       contents: read
     outputs:
       verified: ${{ steps.scan.outputs.verified }}
+      unchecked: ${{ steps.scan.outputs.unchecked }}
       # How the post of where the secrets are ended, which the weekly message gives.
       locations_post: ${{ steps.locations.outcome }}
     steps:
@@ -118,7 +133,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Writes the count through scripts/github-output.mjs and runs the verified-secrets post.
+      # Writes the counts through scripts/github-output.mjs and runs the verified-secrets post.
       - name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -142,26 +157,50 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/trufflehog"
           tar -xzf "$archive" -C "$RUNNER_TEMP/trufflehog" trufflehog
-      # Verification signs in with each candidate. The JSON lines also carry the raw secret, so
-      # only the Redacted field is printed; --no-update keeps the checked binary in place.
+      # Verification signs in with each candidate. The JSON lines also carry the raw secret, and a
+      # failed check's error can too, so only a verified secret's Redacted field is printed.
+      # "unknown" keeps the candidates whose check failed. The tests in this history hold URL logins
+      # for hosts such as example.test and pdp, whose check always fails; those are not counted.
+      # --no-update keeps the checked binary in place.
       - name: Scan the history for verified secrets
         id: scan
         run: |
+          results="$RUNNER_TEMP/trufflehog-results.jsonl"
           findings="$RUNNER_TEMP/trufflehog.jsonl"
           "$RUNNER_TEMP/trufflehog/trufflehog" git "file://$GITHUB_WORKSPACE" \
-            --results=verified --json --no-update > "$findings"
+            --results=verified,unknown --json --no-update > "$results"
+          jq --compact-output 'select(.Verified)' "$results" > "$findings"
           VERIFIED="$(jq --slurp length "$findings")"
-          export VERIFIED
+          # A host with no dot, or one under a name that RFC 2606 and RFC 6761 reserve.
+          local_host='^[^.]+$|(^|[.])(test|example|invalid|localhost|example[.](com|net|org))$'
+          count_unchecked() {
+            jq --slurp --arg local_host "$local_host" --argjson local "$1" '
+              map(select(.Verified | not)
+                | .DetectorName == "URI" and (.SecretParts.host // ""
+                  | sub(":[0-9]+$"; "") | test($local_host; "i")))
+              | map(select(. == $local)) | length' "$results"
+          }
+          UNCHECKED="$(count_unchecked false)"
+          left_out="$(count_unchecked true)"
+          export VERIFIED UNCHECKED
           node --input-type=module <<'NODE'
           import { appendGithubOutput } from './scripts/github-output.mjs';
-          const value = process.env.VERIFIED;
-          appendGithubOutput({ file: process.env.GITHUB_OUTPUT, name: 'verified', value });
+          const { env } = process;
+          appendGithubOutput({ file: env.GITHUB_OUTPUT, name: 'verified', value: env.VERIFIED });
+          appendGithubOutput({ file: env.GITHUB_OUTPUT, name: 'unchecked', value: env.UNCHECKED });
           NODE
           if [ "$VERIFIED" -gt 0 ]; then
             jq --raw-output 'if .Redacted == "" then "(no redacted form)" else .Redacted end' \
               "$findings"
-          else
+          elif [ "$UNCHECKED" -eq 0 ]; then
             echo 'TruffleHog verified no secrets in this repository history.'
+          fi
+          if [ "$UNCHECKED" -gt 0 ]; then
+            echo "::warning::TruffleHog could not check $UNCHECKED secret candidate(s) at their" \
+              'provider, so this scan is not complete.'
+          fi
+          if [ "$left_out" -gt 0 ]; then
+            echo "Left out $left_out URL login(s) for test or local hosts, which cannot be checked."
           fi
       - name: Post where the verified secrets are to Slack
         id: locations
@@ -237,6 +276,7 @@ jobs:
           GITLEAKS_FINDINGS: ${{ needs.gitleaks.outputs.findings }}
           TRUFFLEHOG_RESULT: ${{ needs.trufflehog.result }}
           TRUFFLEHOG_VERIFIED: ${{ needs.trufflehog.outputs.verified }}
+          TRUFFLEHOG_UNCHECKED: ${{ needs.trufflehog.outputs.unchecked }}
           TRUFFLEHOG_LOCATIONS_POST: ${{ needs.trufflehog.outputs.locations_post }}
           DEPENDABOT_OPEN: ${{ steps.queue.outputs.open }}
           DEPENDABOT_OLDEST_DAYS: ${{ steps.queue.outputs.oldest_days }}

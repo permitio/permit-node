@@ -262,6 +262,7 @@ test('the weekly message gets the result of every scan, and how each input was r
     GITLEAKS_FINDINGS: expression('needs.gitleaks.outputs.findings'),
     TRUFFLEHOG_RESULT: expression('needs.trufflehog.result'),
     TRUFFLEHOG_VERIFIED: expression('needs.trufflehog.outputs.verified'),
+    TRUFFLEHOG_UNCHECKED: expression('needs.trufflehog.outputs.unchecked'),
     TRUFFLEHOG_LOCATIONS_POST: expression('needs.trufflehog.outputs.locations_post'),
     DEPENDABOT_OPEN: expression('steps.queue.outputs.open'),
     DEPENDABOT_OLDEST_DAYS: expression('steps.queue.outputs.oldest_days'),

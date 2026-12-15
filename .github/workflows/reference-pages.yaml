@@ -116,12 +116,24 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
+      contents: read # reads the head of main
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Rerunning only this job skips the guard, and main can move during the build. Either way this
+      # run's reference could replace a newer one.
+      - name: Require that the commit is still the head of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::error::main is now at '$head', not $GITHUB_SHA; dispatch the current head." >&2
+            exit 1
+          fi
       - name: Deploy only this run's named artifact
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

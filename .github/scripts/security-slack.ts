@@ -5,9 +5,9 @@
 // - weekly: a scheduled or manual run's results, as an alert, a notice or nothing.
 //   - An alert for a HIGH or CRITICAL advisory, a verified secret, or any part of the run
 //     that failed, was cancelled or did not run: the dependency audit, one of its reports
-//     or lanes, TruffleHog, gitleaks, its upload to code scanning, or the Dependabot
-//     count. Each such part is marked :x: with what happened. When no scan produced a
-//     result, the alert says the run failed.
+//     or lanes, TruffleHog, a secret candidate it could not check, gitleaks, its upload to
+//     code scanning, or the Dependabot count. Each such part is marked :x: with what
+//     happened. When no scan produced a result, the alert says the run failed.
 //   - A notice for anything else found: advisories below HIGH, and gitleaks findings to
 //     review.
 //   - Nothing only when every part ran and found nothing.
@@ -32,13 +32,13 @@
 //   dependency-security-<version>/<REPORT_KINDS>/report.json; AUDIT_DOWNLOAD, how that
 //   download ended; AUDIT_RESULT, GITLEAKS_RESULT and TRUFFLEHOG_RESULT, each job's
 //   result; GITLEAKS_FINDINGS, the gitleaks job's finding count; TRUFFLEHOG_VERIFIED, how
-//   many secrets the trufflehog job verified; TRUFFLEHOG_LOCATIONS_POST, how its post of
-//   where they are ended (empty when the job did not get that far); and DEPENDABOT_OPEN and
-//   DEPENDABOT_OLDEST_DAYS, the open Dependabot pull requests and the oldest one's age in
-//   days (dependabot-queue.sh). A count is empty when its job or step stopped before it
-//   counted.
-// - verified-secrets: LOCATIONS_FILE, TruffleHog's `--results=verified --json` output. Its
-//   fields that hold the secret are dropped as each line is parsed.
+//   many secrets the trufflehog job verified; TRUFFLEHOG_UNCHECKED, how many candidates it
+//   could not check; TRUFFLEHOG_LOCATIONS_POST, how its post of where they are ended (empty
+//   when the job did not get that far); and DEPENDABOT_OPEN and DEPENDABOT_OLDEST_DAYS, the
+//   open Dependabot pull requests and the oldest one's age in days (dependabot-queue.sh). A
+//   count is empty when its job or step stopped before it counted.
+// - verified-secrets: LOCATIONS_FILE, the lines of TruffleHog's `--json` output that are
+//   verified. Its fields that hold the secret are dropped as each line is parsed.
 //
 // Exit codes: 0 posted, nothing to post, or no webhook on a fork (a notice); 1 Slack did
 // not take the message, SECURITY_SLACK_WEBHOOK_URL is not a Slack webhook, or it is not
@@ -151,6 +151,8 @@ export interface WeeklyRun {
     readonly result: JobResult;
     /** How many secrets the scan verified; null when it did not count them. */
     readonly verified: number | null;
+    /** How many candidates it could not check; null when it did not count them. */
+    readonly unchecked: number | null;
     /** How the post of where they are ended; null when the job did not get that far. */
     readonly locationsPost: JobResult | null;
   };
@@ -491,10 +493,10 @@ function auditFailureExplained(summary: AuditSummary): boolean {
   return summary.missing > 0 || summary.unreadable.length > 0 || summary.incomplete.length > 0;
 }
 
-/** Whether TruffleHog's result can be trusted: a count from a scan that finished. */
+/** Whether TruffleHog's result can be trusted: the counts of a scan that finished. */
 function trufflehogScanned(trufflehog: WeeklyRun["trufflehog"]): boolean {
-  const { result, verified } = trufflehog;
-  return verified !== null && (result === "success" || verified > 0);
+  const { result, verified, unchecked } = trufflehog;
+  return verified !== null && unchecked !== null && (result === "success" || verified > 0);
 }
 
 /**
@@ -562,6 +564,11 @@ export function assess(run: WeeklyRun): { alerts: string[]; notices: string[] } 
     alerts.push(plural(verified, "verified secret", "verified secrets"));
   } else if (!trufflehogScanned(run.trufflehog)) {
     alerts.push("a TruffleHog scan that did not complete");
+  }
+  const unchecked = run.trufflehog.unchecked ?? 0;
+  if (unchecked > 0) {
+    const candidates = plural(unchecked, "secret candidate", "secret candidates");
+    alerts.push(`a TruffleHog scan that could not check ${candidates}`);
   }
 
   const gitleaks = run.gitleaks.findings;
@@ -672,7 +679,27 @@ function auditField(audit: WeeklyRun["audit"]): string {
   return lines.join("\n");
 }
 
+/** The candidates whose check failed, so the scan is not complete; null when there are none. */
+function uncheckedLine(unchecked: number): string | null {
+  if (unchecked === 0) {
+    return null;
+  }
+  const [their, them] =
+    unchecked === 1 ? ["its", "it if it stays"] : ["their", "them if they stay"];
+  return (
+    `:x: ${plural(unchecked, "secret candidate", "secret candidates")} could not be checked at ` +
+    `${their} provider, so the history was not fully scanned. Run the workflow again; ` +
+    `.github/CONTRIBUTING.md says how to find ${them}.`
+  );
+}
+
 function trufflehogField(trufflehog: WeeklyRun["trufflehog"]): string {
+  const lines = [verifiedLine(trufflehog), uncheckedLine(trufflehog.unchecked ?? 0)];
+  return lines.filter((line) => line !== null).join("\n");
+}
+
+/** What the scan verified; null when only {@link uncheckedLine} has something to say. */
+function verifiedLine(trufflehog: WeeklyRun["trufflehog"]): string | null {
   const verified = trufflehog.verified ?? 0;
   if (verified > 0) {
     const secrets =
@@ -689,7 +716,9 @@ function trufflehogField(trufflehog: WeeklyRun["trufflehog"]): string {
     );
   }
   if (trufflehogScanned(trufflehog)) {
-    return ":white_check_mark: No verified secret in the history.";
+    return trufflehog.unchecked === 0
+      ? ":white_check_mark: No verified secret in the history."
+      : null;
   }
   return `:x: ${NOT_SCANNED[trufflehog.result]} The run's log says why.`;
 }
@@ -994,6 +1023,7 @@ async function weeklyRun(env: Env, context: RunContext): Promise<WeeklyRun> {
     trufflehog: {
       result: jobResult(env, "TRUFFLEHOG_RESULT"),
       verified: optionalCount(env, "TRUFFLEHOG_VERIFIED"),
+      unchecked: optionalCount(env, "TRUFFLEHOG_UNCHECKED"),
       locationsPost:
         (env["TRUFFLEHOG_LOCATIONS_POST"] ?? "") === ""
           ? null

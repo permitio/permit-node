@@ -9,7 +9,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterAll, beforeAll, expect, onTestFinished, test } from 'vitest';
 import { parse } from 'yaml';
@@ -112,15 +112,23 @@ test('only the isolated deploy job holds Pages and OIDC rights for this run arti
   const { permissions, jobs } = parse(workflow);
   expect(permissions).toStrictEqual({});
   expect(jobs.build.permissions).toStrictEqual({ contents: 'read' });
-  expect(jobs.deploy.permissions).toStrictEqual({ pages: 'write', 'id-token': 'write' });
+  expect(jobs.deploy.permissions).toStrictEqual({
+    contents: 'read',
+    pages: 'write',
+    'id-token': 'write',
+  });
   expect(jobs.notify.permissions).toStrictEqual({ contents: 'read' });
   const writers = Object.entries(jobs)
     .filter(([, job]) => Object.values(job.permissions ?? {}).includes('write'))
     .map(([id]) => id);
   expect(writers).toStrictEqual(['deploy']);
   expect(jobs.deploy.needs).toStrictEqual(['guard', 'build']);
-  expect(jobs.deploy.steps).toHaveLength(1);
-  const [deploy] = jobs.deploy.steps;
+  expect(jobs.deploy.steps).toHaveLength(2);
+  const [headCheck, deploy] = jobs.deploy.steps;
+  expect(headCheck.uses).toBeUndefined();
+  expect(headCheck.if).toBeUndefined();
+  expect(headCheck['continue-on-error']).toBeUndefined();
+  expect(deploy.if).toBeUndefined();
   expect(deploy.uses).toMatch(/^actions\/deploy-pages@[\da-f]{40}$/u);
   expect(deploy.run).toBeUndefined();
   expect(Object.keys(deploy.with)).toStrictEqual(['artifact_name']);
@@ -130,6 +138,51 @@ test('only the isolated deploy job holds Pages and OIDC rights for this run arti
   );
   expect(upload.with.name).toBe(jobs.build.outputs['artifact-name']);
   expect(upload.with.name).toMatch(/-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}$/u);
+});
+
+/**
+ * Runs the deploy job's first step with a `gh` that answers with the given main head.
+ *
+ * @param {string} head What `gh` prints.
+ * @param {number} [status] The exit status of `gh`.
+ * @returns {{ status: number | null, stderr: string, args: string }} The result of the step, and
+ *   the arguments of `gh`.
+ */
+function checkMainHead(head, status = 0) {
+  const { defaults, jobs } = parse(workflow);
+  const directory = mkdtempSync(join(tmpdir(), 'permit-pages-head-'));
+  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(
+    join(directory, 'gh'),
+    `#!/bin/bash\nprintf '%s' "$*" > '${directory}/args'\necho '${head}'\nexit ${status}\n`,
+    { mode: 0o755 },
+  );
+  const script = join(directory, 'step.sh');
+  writeFileSync(script, jobs.deploy.steps[0].run ?? '');
+  const [command, ...args] = defaults.run.shell.replace('{0}', script).split(' ');
+  const result = spawnSync(command, args, {
+    encoding: 'utf8',
+    env: {
+      PATH: directory + delimiter + process.env['PATH'],
+      GITHUB_REPOSITORY: 'permitio/permit-node',
+      GITHUB_SHA: commit,
+    },
+  });
+  return { ...result, args: readFileSync(join(directory, 'args'), 'utf8') };
+}
+
+test('the deploy job goes on while the commit is the head of main', () => {
+  const result = checkMainHead(commit);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.args).toBe('api repos/permitio/permit-node/git/ref/heads/main --jq .object.sha');
+});
+
+test.each([
+  ['main moved, as before a rerun of an old deployment', 'f'.repeat(40), 0],
+  ['the API gives no head', '', 0],
+  ['the API fails', commit, 1],
+])('the deploy job stops before it deploys when %s', (_label, head, status) => {
+  expect(checkMainHead(head, status).status).toBe(1);
 });
 
 test('actual pre-checkout dispatch guard accepts only the intended trusted main source', () => {

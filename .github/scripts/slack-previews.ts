@@ -193,6 +193,7 @@ export const MESSAGES: readonly PreviewMessage[] = [
       GITLEAKS_FINDINGS: "0",
       TRUFFLEHOG_RESULT: "success",
       TRUFFLEHOG_VERIFIED: "0",
+      TRUFFLEHOG_UNCHECKED: "0",
       TRUFFLEHOG_LOCATIONS_POST: "skipped",
       DEPENDABOT_OPEN: "1",
       DEPENDABOT_OLDEST_DAYS: "2",
@@ -284,7 +285,15 @@ export const MESSAGES: readonly PreviewMessage[] = [
       {
         case: "trufflehog-failed",
         when: "TruffleHog did not finish its scan of the history.",
-        env: { TRUFFLEHOG_RESULT: "failure", TRUFFLEHOG_VERIFIED: "" },
+        env: { TRUFFLEHOG_RESULT: "failure", TRUFFLEHOG_VERIFIED: "", TRUFFLEHOG_UNCHECKED: "" },
+        audit: CLEAN_AUDIT,
+      },
+      {
+        case: "trufflehog-unchecked",
+        when:
+          "TruffleHog verified no secret, but could not check some candidates, as when their " +
+          "provider is down.",
+        env: { TRUFFLEHOG_UNCHECKED: "2" },
         audit: CLEAN_AUDIT,
       },
       {
@@ -293,6 +302,7 @@ export const MESSAGES: readonly PreviewMessage[] = [
         env: {
           TRUFFLEHOG_RESULT: "cancelled",
           TRUFFLEHOG_VERIFIED: "",
+          TRUFFLEHOG_UNCHECKED: "",
           TRUFFLEHOG_LOCATIONS_POST: "",
         },
         audit: CLEAN_AUDIT,
@@ -342,6 +352,7 @@ export const MESSAGES: readonly PreviewMessage[] = [
           GITLEAKS_FINDINGS: "",
           TRUFFLEHOG_RESULT: "failure",
           TRUFFLEHOG_VERIFIED: "",
+          TRUFFLEHOG_UNCHECKED: "",
           DEPENDABOT_OPEN: "",
           DEPENDABOT_OLDEST_DAYS: "",
         },
@@ -359,6 +370,7 @@ export const MESSAGES: readonly PreviewMessage[] = [
           GITLEAKS_FINDINGS: "",
           TRUFFLEHOG_RESULT: "cancelled",
           TRUFFLEHOG_VERIFIED: "",
+          TRUFFLEHOG_UNCHECKED: "",
           TRUFFLEHOG_LOCATIONS_POST: "",
         },
       },
@@ -374,6 +386,7 @@ export const MESSAGES: readonly PreviewMessage[] = [
           GITLEAKS_FINDINGS: "120",
           TRUFFLEHOG_RESULT: "failure",
           TRUFFLEHOG_VERIFIED: "3",
+          TRUFFLEHOG_UNCHECKED: "14",
           TRUFFLEHOG_LOCATIONS_POST: "failure",
           DEPENDABOT_OPEN: "40",
           DEPENDABOT_OLDEST_DAYS: "120",

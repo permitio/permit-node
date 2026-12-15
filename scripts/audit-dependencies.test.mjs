@@ -86,6 +86,10 @@ for (const [severity, fix, expected] of [
   ['moderate', '>=1.0.1', 'PASS'],
   ['low', '>=1.0.1', 'PASS'],
   ['high', '<0.0.0', 'PASS'],
+  // Null is what pnpm 12 prints for an advisory with no patched version.
+  ['high', null, 'PASS'],
+  ['critical', null, 'PASS'],
+  ['low', null, 'PASS'],
 ]) {
   test(`pnpm ${severity} with fix ${fix} is ${expected} and remains in the report`, () => {
     const data = cleanPnpm();
@@ -128,6 +132,15 @@ for (const bad of [
 ]) {
   test(`rejects invalid pnpm evidence ${JSON.stringify(bad)}`, () => {
     expect(() => parsePnpmAudit(bad)).toThrow();
+  });
+}
+
+for (const fixed of [undefined, '', [], 0]) {
+  test(`pnpm malformed fix ${JSON.stringify(fixed)} cannot turn HIGH into unfixable`, () => {
+    const data = cleanPnpm();
+    data.advisories['123'] = { ...advisory(), patched_versions: fixed };
+    data.metadata.vulnerabilities.high = 1;
+    expect(() => parsePnpmAudit(response(data, 1))).toThrow(/incomplete advisory/);
   });
 }
 
@@ -840,7 +853,7 @@ test('the lowest tree fails where a newer compatible SDK dependency raises the f
  * The weekly Slack message is built from these reports. Its script has its own toolchain, so its
  * module is loaded by path.
  */
-const { parseAuditReport } = await import(
+const { buildWeeklyMessage, parseAuditReport } = await import(
   new URL('../.github/scripts/security-slack.ts', import.meta.url).href
 );
 
@@ -868,6 +881,41 @@ test('the Slack message reads the findings a report holds', async () => {
       raiseFloor: 'fixture@1.1.0',
     });
   }
+});
+
+test('a HIGH advisory with no known fix passes and stays in the report and in Slack', async () => {
+  const pnpm = cleanPnpm();
+  pnpm.advisories['123'] = advisory('high', null);
+  pnpm.metadata.vulnerabilities.high = 1;
+  const f = await fixture({ pnpm, pnpmStatus: 1 });
+  const result = await f.run();
+  expect(result.status, result.stderr + result.stdout).toBe(0);
+  expect(f.read('report/report.md')).toContain(
+    'HIGH child@1.0.0: GHSA-fixture; fix: not available; https://example.test/advisory',
+  );
+
+  const message = buildWeeklyMessage({
+    context: {
+      repo: 'permitio/permit-node',
+      branch: 'main',
+      sha: 'a'.repeat(40),
+      runUrl: 'https://example.test/run',
+      commitUrl: 'https://example.test/commit',
+      repoUrl: 'https://example.test/repo',
+    },
+    audit: {
+      result: 'success',
+      download: 'success',
+      reports: [{ name: 'Node 24.0.0 security-report', report: parseAuditReport(result.report) }],
+    },
+    gitleaks: { result: 'success', findings: 0 },
+    trufflehog: { result: 'success', verified: 0, unchecked: 0, locationsPost: null },
+    dependabot: { open: 0, oldestDays: null },
+  });
+  const text = JSON.stringify(message?.payload);
+  expect(message?.level).toBe('alert');
+  expect(text).toContain('*HIGH/CRITICAL advisories in 1 package*, with no fix available yet.');
+  expect(text).toMatch(/`child` `1\.0\.0` — HIGH worst \(GHSA-fixture\) — no fix available/u);
 });
 
 test('the Slack message reads why a lane of a report is INVALID', async () => {

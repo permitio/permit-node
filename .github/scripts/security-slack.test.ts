@@ -65,7 +65,7 @@ function run(changes: Partial<WeeklyRun> = {}): WeeklyRun {
     context: CONTEXT,
     audit: audit(),
     gitleaks: { result: "success", findings: 0 },
-    trufflehog: { result: "success", verified: 0, locationsPost: null },
+    trufflehog: { result: "success", verified: 0, unchecked: 0, locationsPost: null },
     dependabot: { open: 2, oldestDays: 3 },
     ...changes,
   };
@@ -86,7 +86,7 @@ const MISSING: NamedReport = { name: "Node 24.0.0 security-report", report: { st
 const NOTHING_SCANNED = run({
   audit: audit({ result: "failure", download: "failure", reports: [MISSING] }),
   gitleaks: { result: "cancelled", findings: null },
-  trufflehog: { result: "failure", verified: null, locationsPost: "skipped" },
+  trufflehog: { result: "failure", verified: null, unchecked: null, locationsPost: "skipped" },
   dependabot: { open: null, oldestDays: null },
 });
 
@@ -385,7 +385,9 @@ describe("buildWeeklyMessage", () => {
     ],
     [
       "a verified secret",
-      run({ trufflehog: { result: "failure", verified: 2, locationsPost: "success" } }),
+      run({
+        trufflehog: { result: "failure", verified: 2, unchecked: 0, locationsPost: "success" },
+      }),
       "2 verified secrets",
     ],
   ];
@@ -465,35 +467,79 @@ describe("buildWeeklyMessage", () => {
     ],
     [
       "a TruffleHog scan that did not complete",
-      run({ trufflehog: { result: "failure", verified: 0, locationsPost: "skipped" } }),
+      run({
+        trufflehog: { result: "failure", verified: 0, unchecked: 0, locationsPost: "skipped" },
+      }),
       "a TruffleHog scan that did not complete",
       "TruffleHog (verified secrets)",
       ":x: Did not complete, so the history was not fully scanned. The run's log says why.",
     ],
     [
       "a TruffleHog scan that was cancelled",
-      run({ trufflehog: { result: "cancelled", verified: null, locationsPost: null } }),
+      run({
+        trufflehog: { result: "cancelled", verified: null, unchecked: null, locationsPost: null },
+      }),
       "a TruffleHog scan that did not complete",
       "TruffleHog (verified secrets)",
       ":x: Cancelled, so the history was not fully scanned. The run's log says why.",
     ],
     [
       "a TruffleHog job that did not run",
-      run({ trufflehog: { result: "skipped", verified: null, locationsPost: null } }),
+      run({
+        trufflehog: { result: "skipped", verified: null, unchecked: null, locationsPost: null },
+      }),
       "a TruffleHog scan that did not complete",
       "TruffleHog (verified secrets)",
       ":x: Did not run, so the history was not scanned. The run's log says why.",
     ],
     [
       "a TruffleHog job that passed without a count",
-      run({ trufflehog: { result: "success", verified: null, locationsPost: "skipped" } }),
+      run({
+        trufflehog: {
+          result: "success",
+          verified: null,
+          unchecked: null,
+          locationsPost: "skipped",
+        },
+      }),
+      "a TruffleHog scan that did not complete",
+      "TruffleHog (verified secrets)",
+      ":x: The job passed but gave no count, so its result is unknown. The run's log says why.",
+    ],
+    [
+      "a TruffleHog scan that could not check two candidates",
+      run({ trufflehog: { result: "success", verified: 0, unchecked: 2, locationsPost: null } }),
+      "a TruffleHog scan that could not check 2 secret candidates",
+      "TruffleHog (verified secrets)",
+      ":x: 2 secret candidates could not be checked at their provider, so the history was " +
+        "not fully scanned. Run the workflow again; .github/CONTRIBUTING.md says how to find " +
+        "them if they stay.",
+    ],
+    [
+      "a TruffleHog scan that verified a secret and could not check another",
+      run({
+        trufflehog: { result: "failure", verified: 1, unchecked: 1, locationsPost: "success" },
+      }),
+      "1 verified secret; a TruffleHog scan that could not check 1 secret candidate",
+      "TruffleHog (verified secrets)",
+      ":x: 1 secret candidate could not be checked at its provider, so the history was not " +
+        "fully scanned. Run the workflow again; .github/CONTRIBUTING.md says how to find it " +
+        "if it stays.",
+    ],
+    [
+      "a TruffleHog job that did not count what it could not check",
+      run({
+        trufflehog: { result: "success", verified: 0, unchecked: null, locationsPost: null },
+      }),
       "a TruffleHog scan that did not complete",
       "TruffleHog (verified secrets)",
       ":x: The job passed but gave no count, so its result is unknown. The run's log says why.",
     ],
     [
       "a verified secret whose locations were not posted",
-      run({ trufflehog: { result: "failure", verified: 1, locationsPost: "failure" } }),
+      run({
+        trufflehog: { result: "failure", verified: 1, unchecked: 0, locationsPost: "failure" },
+      }),
       "1 verified secret",
       "TruffleHog (verified secrets)",
       ":x: Where each one is was not posted: that step failed. Run " +
@@ -605,7 +651,7 @@ describe("buildWeeklyMessage", () => {
       { ...NOTHING_SCANNED, gitleaks: { result: "success", findings: 0 } } as const,
       {
         ...NOTHING_SCANNED,
-        trufflehog: { result: "success", verified: 0, locationsPost: null },
+        trufflehog: { result: "success", verified: 0, unchecked: 0, locationsPost: null },
       } as const,
       { ...NOTHING_SCANNED, audit: audit() },
     ]) {
@@ -825,6 +871,7 @@ describe("main", () => {
     GITLEAKS_FINDINGS: "0",
     TRUFFLEHOG_RESULT: "success",
     TRUFFLEHOG_VERIFIED: "0",
+    TRUFFLEHOG_UNCHECKED: "0",
     TRUFFLEHOG_LOCATIONS_POST: "skipped",
     DEPENDABOT_OPEN: "1",
     DEPENDABOT_OLDEST_DAYS: "2",
@@ -889,8 +936,13 @@ describe("main", () => {
     ],
     [
       "TruffleHog did not complete",
-      { TRUFFLEHOG_RESULT: "failure", TRUFFLEHOG_VERIFIED: "" },
+      { TRUFFLEHOG_RESULT: "failure", TRUFFLEHOG_VERIFIED: "", TRUFFLEHOG_UNCHECKED: "" },
       "a TruffleHog scan that did not complete",
+    ],
+    [
+      "TruffleHog could not check some candidates",
+      { TRUFFLEHOG_UNCHECKED: "3" },
+      "a TruffleHog scan that could not check 3 secret candidates",
     ],
     [
       "the Dependabot count failed",
@@ -926,6 +978,7 @@ describe("main", () => {
       GITLEAKS_FINDINGS: "",
       TRUFFLEHOG_RESULT: "cancelled",
       TRUFFLEHOG_VERIFIED: "",
+      TRUFFLEHOG_UNCHECKED: "",
       TRUFFLEHOG_LOCATIONS_POST: "",
       DEPENDABOT_OPEN: "",
       DEPENDABOT_OLDEST_DAYS: "",
@@ -985,6 +1038,7 @@ describe("main", () => {
     ["AUDIT_RESULT", "neutral"],
     ["AUDIT_DOWNLOAD", ""],
     ["GITLEAKS_FINDINGS", "three"],
+    ["TRUFFLEHOG_UNCHECKED", "some"],
     ["TRUFFLEHOG_LOCATIONS_POST", "maybe"],
     ["AUDIT_DIR", ""],
     ["SCANNED_NODE_VERSIONS", ""],

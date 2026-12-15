@@ -4,7 +4,7 @@
   "channel": "security",
   "when": "A test of the limits, not a real run: 65 advisories and long lists of everything, long names, special characters and a long branch name.",
   "payload": {
-    "text": ":rotating_light: Security alert: weekly security scan of permitio/permit-node (feature/a-very-long-branch-name-a-very-long-branch-name-a-very-long-branch-name-a-very-long-branch-n…): HIGH/CRITICAL advisories in 33 packages; 60 dependency scans that did not complete; 3 verified secrets; a gitleaks upload to code scanning that did not finish; 120 gitleaks findings to review.",
+    "text": ":rotating_light: Security alert: weekly security scan of permitio/permit-node (feature/a-very-long-branch-name-a-very-long-branch-name-a-very-long-branch-name-a-very-long-branch-n…): HIGH/CRITICAL advisories in 33 packages; 60 dependency scans that did not complete; 3 verified secrets; a TruffleHog scan that could not check 14 secret candidates; a gitleaks upload to code scanning that did not finish; 120 gitleaks findings to review.",
     "blocks": [
       {
         "type": "header",
@@ -18,7 +18,7 @@
         "type": "section",
         "text": {
           "type": "mrkdwn",
-          "text": "*Weekly security scan*: HIGH/CRITICAL advisories in 33 packages; 60 dependency scans that did not complete; 3 verified secrets; a gitleaks upload to code scanning that did not finish; 120 gitleaks findings to review."
+          "text": "*Weekly security scan*: HIGH/CRITICAL advisories in 33 packages; 60 dependency scans that did not complete; 3 verified secrets; a TruffleHog scan that could not check 14 secret candidates; a gitleaks upload to code scanning that did not finish; 120 gitleaks findings to review."
         }
       },
       {
@@ -30,7 +30,7 @@
           },
           {
             "type": "mrkdwn",
-            "text": "*TruffleHog (verified secrets)*\n:rotating_light: 3 secrets in the history still work. Revoke each one where it was issued.\n:x: Where each one is was not posted: that step failed. Run `trufflehog git file://. --results=verified --json | jq .SourceMetadata.Data.Git` in a clone to see it."
+            "text": "*TruffleHog (verified secrets)*\n:rotating_light: 3 secrets in the history still work. Revoke each one where it was issued.\n:x: Where each one is was not posted: that step failed. Run `trufflehog git file://. --results=verified --json | jq .SourceMetadata.Data.Git` in a clone to see it.\n:x: 14 secret candidates could not be checked at their provider, so the history was not fully scanned. Run the workflow again; .github/CONTRIBUTING.md says how to find them if they stay."
           },
           {
             "type": "mrkdwn",

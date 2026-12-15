@@ -21,10 +21,11 @@ consumers and dependency security.
 Use `pnpm fix` for lint fixes and formatting, then rerun `pnpm verify`.
 Hooks check files without rewriting them.
 
-Packed-customer fixture preparation resolves and audits an isolated dependency lock before a
-frozen installation with scripts disabled. It may fetch packages and registry audit data, so a
-fresh checkout does not depend on a developer's pnpm metadata cache. The copied migration skill
-uses its shipped compiler lock without re-resolving it. SDK behavior tests use local fixtures;
+Packed-customer fixture preparation resolves an isolated dependency lock before a frozen
+installation with scripts disabled. It may fetch packages, so a fresh checkout does not depend on
+a developer's pnpm metadata cache. The copied migration skill uses its shipped compiler lock
+without re-resolving it. The fixtures do not audit these trees: the dependency security gate scans
+the same ones in its newest-runtime and migration-skill lanes. SDK behavior tests use local fixtures;
 package preparation does not contact Permit services. Cold dependency setup has a separate bounded
 setup budget; behavioral assertions and failure/skip gates remain unchanged.
 
@@ -152,7 +153,9 @@ mismatched SHA fails before checkout. The build checks HEAD, requires a clean tr
 source checkout, rebuilds/validates docs and records the commit, run and attempt with a digest of
 the actual files in `reference-source.json`. Symlinks, hard links and excluded repository paths
 fail the artifact check. Only that run's uniquely named artifact reaches the deployment job; it
-runs no checkout or repository code and alone receives Pages/OIDC write permissions.
+runs no checkout or repository code and alone receives Pages/OIDC write permissions. Before it
+deploys, it checks again that the commit is the head of main, so it stops when main moved during
+the build and when the deployment job of an older run is run again.
 
 After an authorized deployment succeeds, use the workflow's deployed URL to fetch
 `reference-source.json` and compare its commit, run/attempt and content digest with the build's
@@ -171,9 +174,10 @@ Two repository secrets hold the Slack webhooks. No other secret posts to Slack.
 
 - `SECURITY_SLACK_WEBHOOK_URL` posts to the security channel, from the Monday and Thursday security
   scan (`security.yaml`):
-  - an alert, with a red header, for a HIGH or CRITICAL advisory, a verified secret, or any part of
-    the run that failed, was cancelled, did not run or could not be read. The message marks that
-    part red and shows the others as they are;
+  - an alert, with a red header, for a HIGH or CRITICAL advisory, a verified secret, secret
+    candidates that TruffleHog could not check, or any part of the run that failed, was cancelled,
+    did not run or could not be read. The message marks that part red and shows the others as they
+    are;
   - a notice for anything else to review: an advisory below HIGH or a gitleaks finding;
   - no message when every part ran and found nothing. Open Dependabot pull requests alone post
     nothing. A message for another reason gives their number and marks the queue when the oldest is
@@ -184,8 +188,9 @@ Two repository secrets hold the Slack webhooks. No other secret posts to Slack.
 
 - `SLACK_WEBHOOK_URL` posts to the R&D channel: each release or failed release
   (`node_sdk_publish.yaml`), each reference deployment or failed one (`reference-pages.yaml`), the
-  leftover environments the daily sweep found or could not delete (`scratch-env-sweep.yaml`), and
-  one line when `CI` or the published API contract check does not pass on `main`.
+  leftover environments the daily sweep found or could not delete (`scratch-env-sweep.yaml`), one
+  line when `CI` or the published API contract check does not pass on `main`, and one line when the
+  backend tests of `backend-e2e.yaml` do not pass or may have left their environment behind.
 
 The scripts in `.github/scripts` word and post every message except those one-line notices.
 `slack.ts` holds what they share: it escapes untrusted text, checks the message against Slack's
@@ -304,7 +309,8 @@ The `CI` aggregate requires the shared candidate, the explicit trusted/fork back
 the secret scan and the Slack script tests to succeed, and dependency review to succeed on pull
 requests and be skipped otherwise. The secret scan runs gitleaks with `.gitleaks.toml` over the
 commits the push or pull request adds, prints findings redacted, and fails when the checkout is
-shallow or lacks either end of that range. Candidate gates require lint, strict types, public docs,
+shallow or lacks either end of that range, or when git fails during the scan, which gitleaks
+itself does not report as a failure. Candidate gates require lint, strict types, public docs,
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,
 the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
@@ -314,19 +320,49 @@ deletes every environment the run owns and checks that the API no longer finds i
 still exist, it goes on to the others, then fails the aggregate.
 
 The Monday and Thursday security scan (`security.yaml`, also run by manual dispatch) uploads a
-redacted gitleaks SARIF report of every branch and tag to code scanning without failing. TruffleHog
-fails the run only when it verifies a live secret. The run log prints only each secret's redacted
-form, and the Slack alert names its detector, file, line and commit, never the secret. TruffleHog
-verifies a candidate by signing in with it.
+redacted gitleaks SARIF report of every branch and tag to code scanning. Its findings do not fail
+the run; a shallow checkout, or git failing during the scan, does. TruffleHog verifies a candidate
+by signing in with it, and a verified secret fails the run. The run log prints only each secret's
+redacted form, and the Slack alert names its detector, file, line and commit, never the secret.
+
+A candidate whose check failed, as when its provider is down, may still be a live secret. The run
+does not fail, but the Slack message is an alert with the number of such candidates. Run the
+workflow again. If they stay, list them in a full clone, then check each one by hand:
+
+```sh
+trufflehog git file://. --results=unknown --json |
+  jq '{DetectorName} + .SourceMetadata.Data.Git'
+```
+
+That list also has the URL logins for test or local hosts (no dot in the name, or under a reserved
+name such as `.test` or `example.com`) that this repository's tests hold. The scan leaves them out
+of the number, since their check fails every time, and logs how many there are.
+
 Both scanners and the CI secret scan run release binaries pinned by version and SHA-256, which
 Dependabot does not update: change a version and its checksum together, and keep the CI gitleaks
 version equal to the frozen prek hook.
 
+### Backend tests outside CI
+
+`backend-e2e.yaml` runs the integration and end-to-end tests on Node 24 against the Permit API and a
+PDP on the runner. It never runs for a pull request, and a fork skips it. It runs:
+
+- for each published release, with the PDP image that CI pins. This is a run of its own, beside the
+  release run: the package is published whether these tests pass or not;
+- every day at 04:23 UTC on `main`, with the newest PDP image, `permitio/pdp-v2:latest`. The log of
+  the `Start local PDP` step shows the digest of that image;
+- by hand, from `main` or a tag, with either image:
+  `gh workflow run backend-e2e.yaml -f pdp=latest`.
+
+The pinned image is in both `ci.yaml` and `backend-e2e.yaml`. Change the two together; a test fails
+when they differ.
+
 ### Leftover scratch environments
 
-The `test` jobs of `ci.yaml` create environments in the CI project, with keys that start with
-`node-sdk-ci-<run id>-<attempt>-`, and the cleanup job deletes them. A run that is killed before that
-job, or whose delete fails, leaves them behind with their API keys.
+The `test` jobs of `ci.yaml` and `backend-e2e.yaml` create environments in the CI project, and the
+cleanup job of each workflow deletes them. Their keys start with `node-sdk-ci-<run id>-<attempt>-` and
+`node-sdk-ci-<run id>-e2e-<attempt>-`. A run that is killed before the cleanup job, or whose delete
+fails, leaves them behind with their API keys.
 
 `scratch-env-sweep.yaml` runs every day at 05:37 UTC. It finds the environments whose key this
 repository's CI made and that are older than 6 hours, which is past the end of any run that could

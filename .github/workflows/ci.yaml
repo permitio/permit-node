@@ -906,8 +906,15 @@ jobs:
               exit 1
             fi
           done
+          log="$RUNNER_TEMP/gitleaks.log"
           "$RUNNER_TEMP/gitleaks/gitleaks" git --config .gitleaks.toml --redact --no-banner \
-            --verbose --log-opts="$SCAN_BASE..$SCAN_HEAD" .
+            --verbose --log-opts="$SCAN_BASE..$SCAN_HEAD" . 2>&1 | tee "$log"
+          # When git fails, gitleaks logs this line, reports no finding and exits 0.
+          if grep --quiet 'stderr is not empty' "$log"; then
+            echo '::error::git failed during the gitleaks scan, so it did not cover every' \
+              'commit. The log above says why.' >&2
+            exit 1
+          fi
 
   # The type check and tests of the Slack scripts (.github/scripts/*.ts), which post the messages of
   # security.yaml, node_sdk_publish.yaml and reference-pages.yaml. Those workflows run the scripts
