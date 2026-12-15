@@ -872,13 +872,14 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
   }
 
   it('keeps terminal escape sequences in a PDP reply out of pretty logs', async () => {
-    // U+009B is the one-character form of ESC [, which JSON does not escape.
-    const pdp = await startApi({ message: 'bad\u001b[2J\u0007\u009b31mrequest' }, false, 422);
+    // JSON does not escape U+0080 to U+009F. U+009B is the one-character form of ESC [.
+    const message = 'bad\u001b[2J\u0007\u009b31m\u0080\u009frequest';
+    const pdp = await startApi({ message }, false, 422);
     const { permit, lines } = fixture({ pdp }, false);
     const error = await rejectionOf(permit.check('user-1', 'read', 'doc'));
     const output = lines.join('');
-    expect(output).toContain('caused by: AxiosError: bad [2J  31mrequest');
-    expect(output).toContain('"message": "bad [2J  31mrequest');
+    expect(output).toContain('caused by: AxiosError: bad [2J  31m  request');
+    expect(output).toContain('"message": "bad [2J  31m  request');
     expect(output.replaceAll('\n', '')).not.toMatch(/\p{Cc}/u);
     expect(error.message).not.toMatch(/\p{Cc}/u);
   });
