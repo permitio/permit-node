@@ -35,10 +35,16 @@ export const assertParamExists = function (
 };
 
 /**
- * Encodes a path parameter. URL parsing drops a `.` segment, and a `..` segment with the one
- * before it, so either would send the request to another resource.
+ * Encodes a path parameter as one segment, or refuses a key that would reach another route. URL
+ * parsing drops an empty or `.` segment, and a `..` segment with the one before it. The API
+ * decodes `%2F` before it routes, and a PDP that forwards a request decodes the path once more.
  *
- * @throws If the parameter is `.` or `..`.
+ * A user key may have any character but `/`: the schema has no pattern for the key of a user that
+ * bulk role assignment creates. No other key or ID has `/ ? # % \` or a control character.
+ * `%3A` and one final newline stay, because calls with them work: a PDP decodes a `type:key`
+ * that the caller encoded.
+ *
+ * @throws If the parameter is empty, `.` or `..`, or has a refused character.
  */
 export const encodePathSegment = function (
   functionName: string,
@@ -46,11 +52,18 @@ export const encodePathSegment = function (
   paramValue: unknown,
 ) {
   const segment = String(paramValue);
-  if (segment === '.' || segment === '..') {
+  let reason;
+  if (/^\.{0,2}\n?$/u.test(segment)) {
+    reason = "a key or ID must not be empty, '.' or '..'.";
+  } else if (paramName === 'userId') {
+    if (segment.includes('/')) reason = "a user key or ID must not contain '/'.";
+  } else if (/[/?#\\]|%(?!3A)|(?!\n$)\p{Cc}/iu.test(segment)) {
+    reason = "a key or ID must not contain '/', '?', '#', '%', a backslash or a control character.";
+  }
+  if (reason) {
     throw new RequiredError(
       paramName,
-      `Invalid ${paramName} when calling ${functionName}: ` +
-        `path segment '${segment}' is not a valid identifier.`,
+      `Invalid ${paramName} when calling ${functionName}: ${reason}`,
     );
   }
   return encodeURIComponent(segment);

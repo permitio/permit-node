@@ -423,9 +423,57 @@ describe('UsersApi (unit)', () => {
       expect(error).toMatchObject({
         field: 'userId',
         message:
-          "Invalid userId when calling deleteUser: path segment '.' is not a valid identifier.",
+          'Invalid userId when calling deleteUser: ' +
+          "a key or ID must not be empty, '.' or '..'.",
       });
       expect(proxied.rest.requests).toHaveLength(0);
+    });
+
+    // The PDP decodes the path and forwards what it decoded: 'alice?x' would reach 'alice'.
+    const userCalls: [string, (client: Permit, key: string) => Promise<unknown>][] = [
+      ['getUser', (client, key) => client.api.users.get(key)],
+      ['updateUser', (client, key) => client.api.users.update(key, {})],
+      ['replaceUser', (client, key) => client.api.users.sync({ key })],
+      ['deleteUser', (client, key) => client.api.users.delete(key)],
+    ];
+
+    it.each(userCalls)('%s refuses a user key that the PDP would change', async (name, call) => {
+      const proxied = createMockPermit({ proxyFactsViaPdp: true });
+
+      for (const unsafe of ['?', '#', '\t', '\r', '\n', '%2F', '%2f']) {
+        const error = await rejectionOf(call(proxied.permit, `private${unsafe}key`));
+
+        expect(error).toBeInstanceOf(RequiredError);
+        expect(error).toMatchObject({
+          field: 'userId',
+          message:
+            `Invalid userId when calling ${name}: a user key sent through the PDP must not ` +
+            "contain '?', '#', '%2F', a tab or a line break.",
+        });
+      }
+      expect(proxied.rest.requests).toHaveLength(0);
+    });
+
+    it.each(userCalls)('%s sends the user keys that the PDP forwards', async (_name, call) => {
+      const proxied = createMockPermit({ proxyFactsViaPdp: true });
+
+      for (const [key, sent] of [
+        ['auth0|bob', 'auth0%7Cbob'],
+        ['auth0%7Cbob', 'auth0%257Cbob'],
+        ['50%', '50%25'],
+        [String.raw`a\b`, 'a%5Cb'],
+        ['bob\n', 'bob%0A'],
+      ] as const) {
+        proxied.rest.resolveWith({});
+        await call(proxied.permit, key);
+        expect(proxied.rest.last?.path).toBe(`${USERS}/${sent}`);
+      }
+    });
+
+    it.each(userCalls)('%s sends any user key straight to the API', async (_name, call) => {
+      rest.resolveWith({});
+      await call(permit, 'a?b#c%2Fd\te');
+      expect(rest.last?.path).toBe(`${USERS}/a%3Fb%23c%252Fd%09e`);
     });
   });
 

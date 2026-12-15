@@ -182,7 +182,10 @@ register an unused transform. Two additional removed root exports are covered un
   `envId`. URL parsing drops such a segment, and `..` the one before it too, so 2.x sent
   `environments.delete('proj', '..')` as `DELETE /v2/projects/proj/`. Facts requests proxied
   through the PDP are checked the same way. Keys that only contain dots, such as `v1.2` or `...`,
-  are sent as before.
+  are sent as before. From 3.1.0 an empty key and a key with a `/` are refused too, and so are
+  `?`, `#`, `%`, `\` and control characters in every key but a user key. A user key with `?`, `#`,
+  `%2F`, a tab or a line break is refused only when the call goes through the PDP. Pass keys as
+  they are, not percent-encoded.
 
 ### A4 — Condition filters
 

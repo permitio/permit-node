@@ -42,7 +42,7 @@ const user = {
   attributes: null,
   associated_tenants: [{ tenant: 'east', roles: ['reader'], status: 'pending' }],
 };
-const prefix = '/v2/facts/project%2Fone/environment%20east/user_invites';
+const prefix = '/v2/facts/project%7Cone/environment%20east/user_invites';
 
 interface Request {
   method: string | undefined;
@@ -88,7 +88,7 @@ async function wire(proxyFactsViaPdp = true) {
     log: { level: 'silent' },
   });
   permit.config.apiContext._saveApiKeyAccessibleScope('org');
-  permit.config.apiContext.setEnvironmentLevelContext('org', 'project/one', 'environment east');
+  permit.config.apiContext.setEnvironmentLevelContext('org', 'project|one', 'environment east');
   return { permit, calls, reply };
 }
 
@@ -154,8 +154,8 @@ test('list snapshots filters and preserves IDs and complete pages', async () => 
     reply.data,
   );
   reply.data = { ...read, future: true };
-  expect(await permit.api.userInvites.get('id / encoded')).toEqual(reply.data);
-  expect(calls[2]?.path).toBe(`${prefix}/id%20%2F%20encoded`);
+  expect(await permit.api.userInvites.get('id | encoded')).toEqual(reply.data);
+  expect(calls[2]?.path).toBe(`${prefix}/id%20%7C%20encoded`);
 });
 
 const operations: [string, (api: IUserInvitesApi) => Promise<unknown>][] = [

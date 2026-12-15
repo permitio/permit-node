@@ -273,7 +273,7 @@ function pathFixture(paths = generatedPaths, common = generatedCommon) {
   return root;
 }
 
-test('routes every generated path parameter through the dot-segment check', () => {
+test('routes every generated path parameter through the path-segment check', () => {
   const root = pathFixture();
   repairPathSegments(root, 'api');
   expect(readFileSync(join(root, 'api/environments-api.ts'), 'utf8')).toBe(
@@ -314,7 +314,7 @@ test.each([
 ])('rejects %s instead of leaving a path parameter unchecked', (_name, paths) => {
   const root = pathFixture(paths);
   expect(() => repairPathSegments(root, 'api')).toThrow(
-    'Generated path parameters in environments-api.ts changed; review the dot-segment check.',
+    'Generated path parameters in environments-api.ts changed; review the path-segment check.',
   );
   expect(readFileSync(join(root, 'common.ts'), 'utf8')).toBe(generatedCommon);
 });
@@ -326,7 +326,7 @@ test('rejects changed common helpers instead of adding the check twice or nowher
   ]) {
     const root = pathFixture(generatedPaths, common);
     expect(() => repairPathSegments(root, 'api')).toThrow(
-      'Generated common helpers changed; review the dot-segment check.',
+      'Generated common helpers changed; review the path-segment check.',
     );
     expect(readFileSync(join(root, 'api/environments-api.ts'), 'utf8')).toBe(generatedPaths);
   }

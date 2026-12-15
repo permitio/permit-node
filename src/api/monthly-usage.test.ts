@@ -52,11 +52,11 @@ test.each([{ tenants: tenantIds }, { tenants: [] }])(
       undefined,
       client,
     );
-    const response = await api.statsOrganization({ orgId: 'org/id' });
+    const response = await api.statsOrganization({ orgId: 'org|id' });
     expect(requests).toEqual([
       {
         method: 'get',
-        url: 'https://api.invalid/v2/orgs/org%2Fid/stats',
+        url: 'https://api.invalid/v2/orgs/org%7Cid/stats',
         auth: 'Bearer test-token',
       },
     ]);

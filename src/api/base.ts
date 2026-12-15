@@ -265,7 +265,8 @@ export abstract class BasePermitApi {
    *
    * @param err - The error a REST call threw.
    * @throws PermitContextError Unchanged, when the selection changed before the request was built.
-   * @throws RequiredError Unchanged, when the generated client refused a missing argument.
+   * @throws RequiredError Unchanged, when the client refused a missing argument or a key that
+   *   cannot go into the URL path.
    * @throws PermitApiError For every other failure, after logging it.
    */
   protected handleApiError(err: unknown): never {
@@ -336,6 +337,28 @@ export abstract class BaseFactsPermitAPI extends BasePermitApi implements IWaitF
 
   protected clone(): this {
     return new (this.constructor as any)(this.config, this.logger);
+  }
+
+  /**
+   * Returns a user key for a request path, unless the PDP would forward the request for another
+   * user. The PDP decodes the path and forwards what it decoded, so `alice?x` would reach `alice`.
+   * The API itself, which decodes the path once, gets every such key as it is.
+   *
+   * @param operation - The generated operation's name, for the error message.
+   * @param userKey - The user key or ID the caller passed.
+   * @returns The same key.
+   * @throws RequiredError When facts go through the PDP and the key has a character it would lose.
+   */
+  protected userPathKey(operation: string, userKey: string): string {
+    // One final newline stays, as in every other key.
+    if (this.config.proxyFactsViaPdp && /[?#\t\r]|\n(?!$)|%2F/iu.test(userKey)) {
+      throw new RequiredError(
+        'userId',
+        `Invalid userId when calling ${operation}: a user key sent through the PDP must not ` +
+          "contain '?', '#', '%2F', a tab or a line break.",
+      );
+    }
+    return userKey;
   }
 
   public waitForSync(timeout: number | null, policy?: FactsSyncTimeoutPolicy): this {

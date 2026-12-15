@@ -107,11 +107,15 @@ instance default. Actual-request tests cover scope discovery, REST facts and pro
 The Axios request helper retains `ReturnType<typeof globalAxios.request<T, R>>`, removing the
 upstream generic Promise assertion so declarations preserve Axios's actual response type.
 A third checked repair routes every path parameter through `encodePathSegment` in `common.ts`,
-which throws `RequiredError` for `.` or `..` before any request. The generated path builder parses
-its path with `new URL()`, which drops such a segment, so `deleteEnvironment` with an `envId` of
-`..` would send `DELETE /v2/projects/{proj_id}/`, the project's route. The repair fails when a
-path parameter loses its encoding or its required-argument check, or when the helpers or imports
-change.
+which throws `RequiredError` before any request for a key that cannot stay one path segment. The
+generated path builder parses its path with `new URL()`, which drops a `..` segment, so
+`deleteEnvironment` with an `envId` of `..` would send `DELETE /v2/projects/{proj_id}/`, the
+project's route. An empty key reaches the collection's route, and the API decodes `%2F` before it
+routes. The helper also refuses `?`, `#`, `%`, `\` and control characters, which no key pattern in
+the schema allows. A `userId` is the exception: `RoleAssignmentCreate.user` has no pattern, and
+`missing_user_policy=create` creates a user with that key. `%3A` and one final newline stay
+allowed, because calls with them work. The repair fails when a path parameter loses its encoding
+or its required-argument check, or when the helpers or imports change.
 
 The checked `typeMappings` setting maps the generator's `set` representation to `Array`.
 `MonthlyUsage.monthly_tenants` is a JSON array; Axios does not construct a JavaScript `Set`.

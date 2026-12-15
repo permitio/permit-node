@@ -521,7 +521,7 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
       await this.tenants.deleteTenantUser({
         ...this.config.apiContext.environmentContext,
         tenantId: tenantKey,
-        userId: userKey,
+        userId: this.userPathKey('deleteTenantUser', userKey),
       });
     } catch (error) {
       this.handleApiError(error);

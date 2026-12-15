@@ -1,12 +1,14 @@
 import { PermitApiError } from '#src/api/base';
 import type { TenantCreate, TenantUpdate } from '#src/api/tenants';
 import type { Permit } from '#src/index';
+import { RequiredError } from '#src/openapi/base';
 import {
   createMockPermit,
   MOCK_API_ORIGIN,
   MOCK_PDP_ORIGIN,
   type MockTransport,
 } from '#src/tests/helpers/mock-api';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 
 // The mock seeds an environment-level context with these defaults, so every
 // tenants URL is scoped under `/v2/facts/{proj}/{env}/tenants`. Tenants is a
@@ -292,6 +294,27 @@ describe('TenantsApi (unit)', () => {
 
       expect(rest.last?.method).toBe('DELETE');
       expect(rest.last?.path).toBe(`${COLLECTION}/t1/users/u1`);
+    });
+
+    it('refuses a user key that the PDP would change, but sends it straight to the API', async () => {
+      const proxied = createMockPermit({ proxyFactsViaPdp: true });
+
+      const error = await rejectionOf(
+        proxied.permit.api.tenants.deleteTenantUser('t1', 'private?key'),
+      );
+
+      expect(error).toBeInstanceOf(RequiredError);
+      expect(error).toMatchObject({
+        field: 'userId',
+        message:
+          'Invalid userId when calling deleteTenantUser: a user key sent through the PDP must ' +
+          "not contain '?', '#', '%2F', a tab or a line break.",
+      });
+      expect(proxied.rest.requests).toHaveLength(0);
+
+      rest.resolveWith({});
+      await permit.api.tenants.deleteTenantUser('t1', 'private?key');
+      expect(rest.last?.path).toBe(`${COLLECTION}/t1/users/private%3Fkey`);
     });
   });
 
