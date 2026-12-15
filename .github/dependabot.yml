@@ -25,6 +25,12 @@ updates:
   - package-ecosystem: npm
     versioning-strategy: increase
     directory: /
+    # tools/compiler needs TypeScript 6 and the SDK uses TypeScript 7. Dependabot reads them as one
+    # dependency at the lower version, so it would move tools/compiler to 7, and an ignore of that
+    # major would also stop the updates of the SDK's TypeScript. Update tools/compiler by hand, as
+    # .github/CONTRIBUTING.md describes.
+    exclude-paths:
+      - tools/compiler
     schedule:
       interval: weekly
     cooldown:
@@ -39,7 +45,6 @@ updates:
         update-types: [minor, patch]
         patterns:
           - typescript
-          - typedoc
           - oxlint
           - oxfmt
           - vitest
@@ -59,6 +64,11 @@ updates:
         update-types: [minor, patch]
         patterns:
           - '*'
+    ignore:
+      # The types stay on the lowest Node.js major the SDK supports, so that the type check rejects
+      # newer APIs. Move them by hand together with engines.node.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   # The published migration skill installs from its own package.json and compiler-lock.yaml.
   # Dependabot cannot read compiler-lock.yaml, so these pull requests change package.json only;
   # refresh the lock on the branch as .github/CONTRIBUTING.md describes.
@@ -82,6 +92,11 @@ updates:
         update-types: [minor, patch]
         patterns:
           - '*'
+    ignore:
+      # The scanner uses the compiler's JavaScript API, which TypeScript 7.0 does not have: its main
+      # export is the version alone. Remove this once the scanner's tests pass with a later major.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   # The type check's packages for the Slack scripts: TypeScript and the Node.js types. A security
   # update can lock a version younger than minimumReleaseAge, which pnpm install rejects until the
   # version is 7 days old.
