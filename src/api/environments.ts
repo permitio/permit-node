@@ -105,7 +105,8 @@ export interface IEnvironmentsApi {
 
   /**
    * Retrieves the API key that grants access for an environment (and only the requested
-   * environment). Must be requested with an organization-level api key.
+   * environment). An organization-, project- or environment-level API key can request it, if
+   * the key covers that environment and has write access.
    *
    * @param projectKey - The project key.
    * @param environmentKey - The environment key.
@@ -363,7 +364,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
 
   /**
    * Retrieves the API key that grants access for an environment (and only the requested
-   * environment). Must be requested with an organization-level api key.
+   * environment). An organization-, project- or environment-level API key can request it, if
+   * the key covers that environment and has write access.
    *
    * @param projectKey - The project key.
    * @param environmentKey - The environment key.
