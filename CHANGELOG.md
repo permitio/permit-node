@@ -118,6 +118,11 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   control-plane requests keep their existing headers. No configuration is needed.
 - **W2**: A PDP URL with a path prefix (`http://gateway/pdp`) gives the OPA URL
   `http://gateway:8181/pdp/v1/data/permit/`; 2.x joined the prefix without a slash.
+- **W4**: Breaking: a custom `retryCondition` receives an `IRetryConditionError` instead of the
+  Axios error, whose `config.headers` hold the API key. It has `code`, `response.status`,
+  `response.headers['retry-after']` and `config.method`, under the same names as before, and
+  nothing else. Update a function that reads another field, calls `axios.isAxiosError()` or types
+  its parameter as `AxiosError`. 2.7.6 and 2.7.7 passed the Axios error.
 - **W4**: A PDP retry stops when less than a millisecond of the timeout budget is left, instead of
   sending its last attempt with no timeout.
 - **W4**: A `Retry-After` longer than `maxDelay` stops retrying and throws the response's error (a

@@ -319,7 +319,7 @@ describe('packed customer migration tooling', () => {
     for (const item of report.findings) expect(headings).toContain(item.id);
   });
 
-  it.each(['F1', 'E1', 'E2', 'W1', 'W2', 'T1', 'T2'])(
+  it.each(['F1', 'E1', 'E2', 'W1', 'W2', 'W4', 'T1', 'T2'])(
     'shows %s as 2.x code followed by its compiled 3.0 replacement',
     async (id) => {
       const guide = await readFile(join(repo, 'MIGRATION.md'), 'utf8');

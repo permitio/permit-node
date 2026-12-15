@@ -441,6 +441,47 @@ resolve (`ENOTFOUND`), such as a stopped PDP container in Docker Compose, or an 
 now fails on the first attempt. To retry more codes, pass a `retryCondition`, as the README's
 Retry Configuration section shows.
 
+A custom `retryCondition` no longer receives the Axios error, which 2.7.6 and 2.7.7 passed: its
+`config.headers` hold the API key, so logging it exposed the key. The function now receives an
+`IRetryConditionError`, a plain object with only these fields, under the same names:
+
+- `code`;
+- `response.status` and `response.headers['retry-after']`; `response` is absent when no response
+  arrived;
+- `config.method`.
+
+A function that reads only these needs no change, unless its parameter is typed as `AxiosError`:
+remove that type or use `IRetryConditionError`. TypeScript reports every other field. JavaScript
+does not: `message`, the top-level `status`, `config.url`, `response.data` and other response
+headers are now `undefined`, and `axios.isAxiosError()` returns `false`, so the function can decide
+differently or throw. Decide from `code` and `response.status` instead, and use `pdpRetry` for a
+rule that applies to PDP calls only.
+
+```ts
+// Before (2.x): the function received the Axios error and read its message.
+import { Permit } from 'permitio';
+
+export const permit = new Permit({
+  token: 'your-api-key',
+  retry: {
+    retryCondition: (error) => error.message.includes('timeout') || error.response?.status === 503,
+  },
+});
+```
+
+```ts
+// After (3.0): the function reads the transport code; the status check is unchanged.
+import { Permit } from 'permitio';
+
+export const permit = new Permit({
+  token: 'your-api-key',
+  retry: {
+    retryCondition: (error) =>
+      ['ECONNABORTED', 'ETIMEDOUT'].includes(error.code ?? '') || error.response?.status === 503,
+  },
+});
+```
+
 A positive timeout covers failed attempts plus delays; each retry receives the remaining Axios
 timeout. Caller adapters must honor it; arbitrary hooks are not interrupted by a wall-clock timer.
 Per-call timeout `0` disables that timeout instead of falling through to the configured value.

@@ -1016,6 +1016,15 @@
           "retryMethods: string[];"
         ]
       },
+      "src/utils/retry.ts:IRetryConditionError": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "readonly code?: string;",
+          "readonly config: {\n    readonly method: string;\n};",
+          "readonly response?: {\n    readonly status: number;\n    readonly headers: {\n        readonly 'retry-after'?: string;\n    };\n};"
+        ]
+      },
       "src/utils/retry.ts:IRetryConfig": {
         "extends": [],
         "kind": "interface",
@@ -1032,7 +1041,7 @@
       },
       "src/utils/retry.ts:RetryConditionFn": {
         "kind": "type",
-        "type": "(error: AxiosError) => boolean"
+        "type": "(error: IRetryConditionError) => boolean"
       }
     },
     "exports": {
@@ -1163,6 +1172,7 @@
       "IResourceRelationsApi": "src/api/resource-relations.ts:IResourceRelationsApi",
       "IResourceRolesApi": "src/api/resource-roles.ts:IResourceRolesApi",
       "IResourcesApi": "src/api/resources.ts:IResourcesApi",
+      "IRetryConditionError": "src/utils/retry.ts:IRetryConditionError",
       "IRetryConfig": "src/utils/retry.ts:IRetryConfig",
       "IRoleAssignmentsApi": "src/api/role-assignments.ts:IRoleAssignmentsApi",
       "IRolesApi": "src/api/roles.ts:IRolesApi",
@@ -2660,7 +2670,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "844efb1c1ba2ed0156f791ec3a829e9a0f31bea52819e595ac04b695cfce5e4b",
+        "implementationSha256": "9e68f0e72fde84fe2f2d896dd178323e884d9e69cdb9e7cecb07c558b0738ff5",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2786,7 +2796,7 @@
         }
       },
       "src/utils/retry.ts:defaultRetryCondition": {
-        "implementationSha256": "4d1b77c87c755b6d1dd4e21fd4813d4598782c270e5224f41df2e929afff3728",
+        "implementationSha256": "c011d6517eb030fc9279f9aad8b4f25c2b52b5f9fb4b6fbea08a80a51d66a924",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2794,7 +2804,34 @@
               "initializer": null,
               "name": "error",
               "optional": false,
+              "type": "IRetryConditionError"
+            }
+          ],
+          "returns": "boolean"
+        }
+      },
+      "src/utils/retry.ts:evaluateRetryCondition": {
+        "implementationSha256": "d6f1ae4a88e5d4040dba85d48d73e9d54c8dc16121f670f54c86d63e71e9cd37",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "config",
+              "optional": false,
+              "type": "IResolvedRetryConfig"
+            },
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
               "type": "AxiosError"
+            },
+            {
+              "initializer": null,
+              "name": "method",
+              "optional": false,
+              "type": "string"
             }
           ],
           "returns": "boolean"
@@ -2830,6 +2867,21 @@
           "returns": "number | null"
         }
       },
+      "src/utils/retry.ts:readRetryAfter": {
+        "implementationSha256": "568b12e929fda0ca8d2af5a10977276815b5e4c653c318faaa075f21d7a3d06e",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "AxiosError"
+            }
+          ],
+          "returns": "unknown"
+        }
+      },
       "src/utils/retry.ts:resolveRetryConfig": {
         "implementationSha256": "573281b5397cb5c1bd2d9f559d6abda8a113d0cf7dd45a79a24c7850d6f3f5e8",
         "signature": {
@@ -2843,6 +2895,27 @@
             }
           ],
           "returns": "IResolvedRetryConfig"
+        }
+      },
+      "src/utils/retry.ts:retryConditionError": {
+        "implementationSha256": "dd4084c7eaac1e69286c501af493532008cac96ee8ae7d87f6a80db6784cbd93",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "AxiosError"
+            },
+            {
+              "initializer": null,
+              "name": "method",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "IRetryConditionError"
         }
       },
       "src/utils/retry.ts:validateRetryConfig": {

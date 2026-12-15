@@ -20,7 +20,9 @@ import {
 
 import {
   calculateRetryDelay,
+  evaluateRetryCondition,
   isNonRetryableError,
+  readRetryAfter,
   type IResolvedRetryConfig,
 } from '#src/utils/retry';
 
@@ -202,17 +204,8 @@ async function dispatch(
           isNonRetryableError(error)
         )
           throw error;
-        const decision = retry.retryCondition(error);
-        if (typeof decision !== 'boolean') {
-          throw new TypeError('Invalid retry.retryCondition result: expected a boolean.', {
-            cause: error,
-          });
-        }
-        if (!decision) throw error;
-        const retryAfter = Object.entries(error.response?.headers ?? {}).find(
-          ([name]) => name.toLowerCase() === 'retry-after',
-        )?.[1];
-        const delay = calculateRetryDelay(retries, retry, retryAfter);
+        if (!evaluateRetryCondition(retry, error, method.toLowerCase())) throw error;
+        const delay = calculateRetryDelay(retries, retry, readRetryAfter(error));
         if (delay === null) throw error;
         if (timeout !== undefined && timeout > 0 && performance.now() - started + delay >= timeout)
           throw error;

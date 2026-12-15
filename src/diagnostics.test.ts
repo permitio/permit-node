@@ -176,7 +176,6 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
           ? new AxiosError(description, 'ECONNRESET')
           : new Error(description);
       const originalKeys = Object.keys(raw);
-      let transient: AxiosError | undefined;
       let predicateCalls = 0;
       const caller = axios.create({
         adapter: async (config) => {
@@ -189,14 +188,13 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
             data: {},
           };
           if (source === 'retry predicate') {
-            transient = new AxiosError(
+            throw new AxiosError(
               'upstream failed',
               'ERR_BAD_RESPONSE',
               config,
               undefined,
               response,
             );
-            throw transient;
           }
           return { ...response, status: 200 };
         },
@@ -219,7 +217,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
                 maxRetries: 1,
                 retryCondition: (error) => {
                   predicateCalls += 1;
-                  expect(error).toBe(transient);
+                  expect(error.response).toEqual({ status: 503, headers: {} });
                   throw raw;
                 },
               }

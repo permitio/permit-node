@@ -926,8 +926,8 @@ test('labels removed exports, members and overloads BREAKING, not internal remov
     cpSync(join(root, folder), join(copy, folder), { recursive: true });
   replace(
     join(copy, 'src/index.ts'),
-    'RetryConditionFn, RETRYABLE_STATUS_CODES }',
-    'RetryConditionFn }',
+    '  type RetryConditionFn,\n  RETRYABLE_STATUS_CODES,\n',
+    '  type RetryConditionFn,\n',
   );
   replace(join(copy, 'src/enforcement/interfaces.ts'), '  firstName?: string;\n', '');
   replace(join(copy, 'src/api/roles.ts'), '  list(): Promise<RoleRead[]>;\n', '');
