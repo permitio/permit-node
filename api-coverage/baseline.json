@@ -2094,6 +2094,21 @@
           "returns": "unknown"
         }
       },
+      "src/utils/diagnostics.ts:diagnosticCallerSecrets": {
+        "implementationSha256": "dd85223746dc6edf0bb73f861c83d4ec989a571c99582db74f230e7897ae95c1",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "defaults",
+              "optional": false,
+              "type": "Pick<AxiosRequestConfig, 'auth' | 'proxy'> & {\n    headers?: unknown;\n    params?: unknown;\n}"
+            }
+          ],
+          "returns": "CollectedSecrets"
+        }
+      },
       "src/utils/diagnostics.ts:diagnosticCause": {
         "implementationSha256": "f4fe59d8a58ca8c250c732f3656329cc05000f67215b03fe6017a3bdd1fcbb73",
         "signature": {
@@ -2670,7 +2685,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "966a4d694572b811466e930085295d9ae8b0bbeebae92e096d2b4a27e97b8968",
+        "implementationSha256": "b3af6b6a602c7f773f4f7c9eb11e2580f49c7af861325b10684291198bf16571",
         "signature": {
           "generics": [],
           "parameters": [

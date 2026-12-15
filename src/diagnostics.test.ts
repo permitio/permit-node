@@ -1033,14 +1033,16 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     assertShortValuesHidden([...lines, ...representations(error)]);
   });
 
-  // A supplied instance's default Basic and proxy auth, which a server or proxy may echo.
+  // A supplied instance's default Basic auth, proxy auth and params, which a server or proxy may
+  // echo.
   const callerAuth = {
     auth: { username: 'svc', password: 'hunter2' },
     proxy: { host: 'proxy.example', port: 3128, auth: { username: 'pxu', password: 'pw9' } },
+    params: { api_key: 'k3y-77' },
   };
-  const authEcho = `auth svc/hunter2 (svcs) via pxu:pw9 rejected: ${echo}`;
+  const authEcho = `auth svc/hunter2 (svcs) via pxu:pw9 key k3y-77v2 rejected: ${echo}`;
   const hiddenAuth = 'auth [REDACTED]/[REDACTED] ([REDACTED]s) via [REDACTED]:[REDACTED]';
-  const authRedacted = `${hiddenAuth} rejected: ${redacted}`;
+  const authRedacted = `${hiddenAuth} key [REDACTED]v2 rejected: ${redacted}`;
   function rejectingCaller(data: unknown) {
     return axios.create({
       ...callerAuth,
@@ -1051,7 +1053,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     });
   }
 
-  it('redacts a REST caller default Basic and proxy auth from errors and logs', async () => {
+  it('redacts a REST caller default auth and params from errors and logs', async () => {
     const { permit, lines } = fixture({
       apiContext: initializedContext(),
       axiosInstance: rejectingCaller({ message: authEcho }),
@@ -1072,7 +1074,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     assertShortValuesHidden([...lines, ...representations(error)]);
   });
 
-  it('redacts an OPA caller default Basic and proxy auth from errors and logs', async () => {
+  it('redacts an OPA caller default auth and params from errors and logs', async () => {
     const { permit, lines } = fixture({ opaAxiosInstance: rejectingCaller({ detail: authEcho }) });
     const error = await rejectionOf(permit.check(subject, 'read', resource, {}, { useOpa: true }));
     assert(error instanceof PermitPDPStatusError);

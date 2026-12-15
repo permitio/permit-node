@@ -130,7 +130,7 @@ test('CJS and ESM preserve prior caller and response privacy in both directions'
 });
 
 // The SDK clears a caller's default Basic auth before sending, so the failure's config loses it.
-const SHORT_CALLER_CREDENTIAL = /\b(?:svc|hunter2|pxu|pw9)\b/u;
+const SHORT_CALLER_CREDENTIAL = /\b(?:svc|hunter2|pxu|pw9)\b|k3y-77/u;
 const callerCredentialProbe = `
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -141,8 +141,8 @@ const cjs = require('permitio');
 const axios = require('axios');
 const pino = require('pino');
 const short = ${SHORT_CALLER_CREDENTIAL.toString()};
-const echo = 'auth svc/hunter2 via pxu:pw9 rejected';
-const redacted = 'auth [REDACTED]/[REDACTED] via [REDACTED]:[REDACTED] rejected';
+const echo = 'auth svc/hunter2 via pxu:pw9 key k3y-77v2 rejected';
+const redacted = 'auth [REDACTED]/[REDACTED] via [REDACTED]:[REDACTED] key [REDACTED]v2 rejected';
 function context(sdk) {
   const result = new sdk.ApiContext();
   result._saveApiKeyAccessibleScope('org', 'project', 'environment');
@@ -153,15 +153,19 @@ async function rejection(promise) {
   try { await promise; } catch (error) { return error; }
   assert.fail('Expected the caller adapter to reject');
 }
-for (const sdk of [cjs, esm]) {
+// The second failure is not an Axios error, so it names no request config.
+const failures = [
+  (config) => new axios.AxiosError('Bad Request', 'ERR_BAD_REQUEST', config, undefined, {
+    config, status: 400, statusText: 'Bad Request', headers: {}, data: { message: echo },
+  }),
+  () => new Error(echo),
+];
+for (const [sdk, failure] of [cjs, esm].flatMap((sdk) => failures.map((make) => [sdk, make]))) {
   const caller = axios.create({
     auth: { username: 'svc', password: 'hunter2' },
     proxy: { host: 'proxy.example', port: 3128, auth: { username: 'pxu', password: 'pw9' } },
-    adapter: async (config) => {
-      throw new axios.AxiosError('Bad Request', 'ERR_BAD_REQUEST', config, undefined, {
-        config, status: 400, statusText: 'Bad Request', headers: {}, data: { message: echo },
-      });
-    },
+    params: { api_key: 'k3y-77' },
+    adapter: async (config) => { throw failure(config); },
   });
   const permit = new sdk.Permit({
     token: 'ordinary-token', apiContext: context(sdk), axiosInstance: caller, retry: false,
@@ -185,7 +189,7 @@ for (const sdk of [cjs, esm]) {
 console.log('CALLER_CREDENTIALS_OK');
 `;
 
-test('CJS and ESM redact a caller instance default Basic and proxy auth', async () => {
+test('CJS and ESM redact a caller instance default auth and params', async () => {
   const { stdout, stderr } = await promisify(execFile)(
     process.execPath,
     ['--input-type=module', '-e', callerCredentialProbe],

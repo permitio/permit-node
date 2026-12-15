@@ -740,6 +740,27 @@ export function diagnosticCredentialSecrets(
 }
 
 /**
+ * Collects the credentials a supplied Axios instance adds to every request: those
+ * {@link diagnosticCredentialSecrets} reads, and its default query parameters, such as an
+ * `api_key`. Every default parameter counts, whatever its name. A request's own parameters are
+ * ordinary request values, as {@link diagnosticRequestSecrets} collects them.
+ *
+ * @param defaults - A supplied Axios instance's defaults.
+ * @returns Credentials, and whether every value could be read without invoking a getter.
+ */
+export function diagnosticCallerSecrets(
+  defaults: Pick<AxiosRequestConfig, 'auth' | 'proxy'> & { headers?: unknown; params?: unknown },
+): CollectedSecrets {
+  const { params } = defaults;
+  // Object.keys finds no URLSearchParams entry.
+  const values = params instanceof URLSearchParams ? [...params.values()] : params;
+  return mergeDiagnosticSecrets(
+    diagnosticCredentialSecrets(defaults),
+    diagnosticSecrets(values, 'credential'),
+  );
+}
+
+/**
  * Collects secrets from omitted request/response values, headers and URL credentials. Basic and
  * proxy auth, URL user information and request headers other than the allowlisted protocol and SDK
  * headers are credentials, removed wherever they occur at any length.

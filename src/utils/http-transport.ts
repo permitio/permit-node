@@ -10,7 +10,7 @@ import axios, {
 import { type Logger } from 'pino';
 
 import {
-  diagnosticCredentialSecrets,
+  diagnosticCallerSecrets,
   diagnosticRequestSecrets,
   diagnosticStatus,
   diagnosticUrl,
@@ -132,7 +132,7 @@ async function dispatch(
   }
   // Read now: a caller may rotate a default credential, such as a refreshed token, mid-request.
   // Its default Basic auth is cleared from each attempt below, so no failure's config holds it.
-  const callerCredentials = diagnosticCredentialSecrets(options.caller.defaults);
+  const callerCredentials = diagnosticCallerSecrets(options.caller.defaults);
   // The request body is walked on first use (a debug line, a retry warning or a failure).
   let privacy: ReturnType<typeof diagnosticRequestSecrets> | undefined;
   const requestPrivacy = () =>
@@ -235,7 +235,7 @@ async function dispatch(
   } catch (error) {
     recordDiagnosticSecrets(error, requestPrivacy());
     // A retry sends the caller's defaults as they are then, so the current ones are kept out too.
-    recordDiagnosticSecrets(error, diagnosticCredentialSecrets(options.caller.defaults));
+    recordDiagnosticSecrets(error, diagnosticCallerSecrets(options.caller.defaults));
     throw error;
   }
 }

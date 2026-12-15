@@ -889,6 +889,44 @@ test('caller default Basic auth rotated mid-request is redacted from its failure
   );
 });
 
+// The adapter's own error holds no request config, so only the caller's defaults name these values.
+test.each([
+  ['an object', () => ({ api_key: 'k3y-77', region: ['eu1'], pin: 4321 })],
+  ['URLSearchParams', () => new URLSearchParams({ api_key: 'k3y-77', region: 'eu1', pin: '4321' })],
+])('caller default params given as %s are redacted from a failure', async (_form, params) => {
+  const caller = axios.create({ params: params() });
+  caller.defaults.adapter = async () => {
+    throw new Error('rejected k3y-77 (k3y-77v2) eu1x 4321y');
+  };
+  const failure = await rejectionOf(owned(caller).get('/sdk'));
+  expect(diagnostics.diagnosticCause(failure).message).toBe(
+    'rejected [REDACTED] ([REDACTED]v2) [REDACTED]x [REDACTED]y',
+  );
+});
+
+test('a caller default param rotated mid-request is redacted from its failure', async () => {
+  const caller = axios.create({ params: { api_key: 'k3y-77' } });
+  caller.defaults.adapter = async () => {
+    caller.defaults.params = { api_key: 'n3w-88' };
+    throw new Error('upstream rejected k3y-77v2; next n3w-88v2');
+  };
+  const failure = await rejectionOf(owned(caller).get('/sdk'));
+  expect(diagnostics.diagnosticCause(failure).message).toBe(
+    'upstream rejected [REDACTED]v2; next [REDACTED]v2',
+  );
+});
+
+test("a request's own short param is removed only as a whole word", async () => {
+  const caller = axios.create({ params: { api_key: 'k3y-77' } });
+  caller.defaults.adapter = async () => {
+    throw new Error('page 1 of 12 for k3y-77v2');
+  };
+  const failure = await rejectionOf(owned(caller).get('/sdk', { params: { page: 1 } }));
+  expect(diagnostics.diagnosticCause(failure).message).toBe(
+    'page [REDACTED] of 12 for [REDACTED]v2',
+  );
+});
+
 // Debug and retry lines name the request URL; a caller credential in its path is removed there too.
 test('a debug line removes a caller default Basic credential from the URL', async () => {
   const { client, messages } = debugTransport({ auth: { username: 'svc', password: 'hunter2' } });
@@ -896,6 +934,15 @@ test('a debug line removes a caller default Basic credential from the URL', asyn
   expect(messages()).toEqual([
     'Sending HTTP request: GET http://pdp.example.com/users/[REDACTED]/[REDACTED]',
     'Received HTTP response: GET http://pdp.example.com/users/[REDACTED]/[REDACTED], status: 200',
+  ]);
+});
+
+test('a debug line removes a caller default param from the URL', async () => {
+  const { client, messages } = debugTransport({ params: { api_key: 'k3y-77' } });
+  await client.get('http://pdp.example.com/keys/k3y-77v2');
+  expect(messages()).toEqual([
+    'Sending HTTP request: GET http://pdp.example.com/keys/[REDACTED]v2',
+    'Received HTTP response: GET http://pdp.example.com/keys/[REDACTED]v2, status: 200',
   ]);
 });
 
