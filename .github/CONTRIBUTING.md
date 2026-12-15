@@ -69,6 +69,11 @@ TypeScript 7 is the SDK checker and emitter. TypeDoc and the generation guard ne
 compiler API, so the private `tools/compiler` workspace explicitly owns maintained TypeScript 6
 and TypeDoc. The SDK has no runtime dependency on that workspace.
 
+`tools/compiler` also pins two TypeScript 5 versions, as `typescript-5.3` and `typescript-5.9`.
+`pnpm check:packed-consumers` compiles the customer fixtures with them, because customers use older
+compilers than the one that builds the SDK. TypeScript 5.3 is the minimum that the README and the
+migration guide state.
+
 ## Tests
 
 Use `pnpm exec vitest run --project unit path/to/file.test.ts` for focused unit work.
@@ -339,6 +344,10 @@ pnpm --filter @permitio/compiler-tools add --save-dev typedoc@<version>
 pnpm test:codegen
 pnpm run docs
 ```
+
+`outdated` also lists the two TypeScript 5 versions. Keep `typescript-5.3` as it is: it is the lowest
+version that the SDK supports. To raise that minimum, change the pin and the pages that state it
+together.
 
 **`.github/scripts`** holds TypeScript and the Node.js types that check the Slack scripts. GitHub
 refuses every npm pull request from Dependabot that changes a file under `.github/`, security

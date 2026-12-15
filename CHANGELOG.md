@@ -6,6 +6,8 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 
 - **P1**: Upgrade the direct dependency and application lock.
 - **C1**: Support Node `>=22.13.0`.
+- **C1**: TypeScript projects need TypeScript 5.3 or later. Earlier versions cannot read the 3.0
+  types, and `skipLibCheck` does not help.
 - **C2**: Preserve named CommonJS/ESM imports and loader-specific declarations;
   review internal paths.
 - **C3**: Remove six former dependencies (`@bitauth/libauth`, `axios-retry`, `lodash`,

@@ -160,7 +160,10 @@ void create; void remove; void createUsers; void deleteUsers; void replaceUsers;
   expect(result.status, result.stdout + result.stderr).toBe(0);
 });
 
-test('ES module and CommonJS callers pass and read their own Axios instances', () => {
+test.each([
+  ['the SDK compiler', 'node_modules/typescript'],
+  ['the lowest supported TypeScript', 'tools/compiler/node_modules/typescript-5.3'],
+])('ES module and CommonJS callers pass and read their own Axios instances: %s', (_, compiler) => {
   const root = fixture();
   mkdirSync(join(root, 'node_modules'));
   symlinkSync(process.cwd(), join(root, 'node_modules/permitio'), 'junction');
@@ -183,12 +186,12 @@ void [rest, opa];`;
     const result = spawnSync(
       process.execPath,
       [
-        join(process.cwd(), 'node_modules/typescript/bin/tsc'),
+        join(process.cwd(), compiler, 'bin/tsc'),
         '--strict',
         '--exactOptionalPropertyTypes',
         '--noEmit',
         '--target',
-        'ES2023',
+        'ES2022',
         '--module',
         module,
         '--moduleResolution',

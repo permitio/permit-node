@@ -243,7 +243,10 @@ function exactDependencies(manifest) {
   return dependencies;
 }
 
-/** Reads registry package identities from pnpm's lockfile-only dependency walk. */
+/**
+ * Reads registry package identities from pnpm's lockfile-only dependency walk. An `npm:` alias
+ * counts as the package it installs, which pnpm gives in `from`, as Trivy does.
+ */
 export function parseInventory(result) {
   requireValid(!result.error && result.status === 0, 'pnpm lock inventory did not complete.');
   const projects = JSON.parse(result.stdout);
@@ -263,7 +266,7 @@ export function parseInventory(result) {
             /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(pkg.version),
             `Unsupported lock inventory version ${name}@${pkg.version}.`,
           );
-          packages.add(`${name}@${pkg.version}`);
+          packages.add(`${pkg.from ?? name}@${pkg.version}`);
         }
         visit(pkg);
       }

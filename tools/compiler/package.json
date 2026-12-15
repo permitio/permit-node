@@ -6,6 +6,8 @@
   "exports": "./index.mjs",
   "devDependencies": {
     "typedoc": "0.28.20",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "typescript-5.3": "npm:typescript@5.3.2",
+    "typescript-5.9": "npm:typescript@5.9.3"
   }
 }

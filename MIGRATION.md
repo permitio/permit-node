@@ -31,11 +31,16 @@ versions still work at run time, but their type lacks the `msgPrefix` property t
 `esModuleInterop` to `false` also needs `skipLibCheck: true`, because pino 10's own declarations
 use a default import of a CommonJS package.
 
-### C1 — Supported Node versions
+### C1 — Supported Node and TypeScript versions
 
 Use Node `>=22.13.0`, including later major versions. The former `>=10` requirement no longer
 applies. Check CI, containers, deployment providers and local pins. Validation retains the 22.13.0
 and 24.0.0 floors and exercises current releases of Node 22, 24 and 26.
+
+TypeScript projects need TypeScript 5.3 or later. If `tsc` reports TS1005 in
+`permitio/build/config.d.ts`, upgrade TypeScript: the 3.0 types use import attributes, which earlier
+versions cannot read, and `skipLibCheck` does not hide the error. The 2.x types also compiled with
+earlier versions. JavaScript projects are not affected.
 
 ### C2 — Imports and modules
 
