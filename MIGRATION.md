@@ -17,13 +17,20 @@ After 3.0 is released, update the direct `permitio` requirement and regenerate t
 with your package manager. Check every workspace, deployment image and independent consumer. Review
 transitive pins rather than assuming a successful install migrated application behavior.
 
-The SDK pins axios 1.22.0, pino 8.21.0 and pino-pretty 10.3.1, but their own ranges let an existing
+The SDK pins axios 1.22.0, pino 10.4.0 and pino-pretty 10.3.1, but their own ranges let an existing
 lock keep older transitive versions. axios 1.22.0 requires follow-redirects 1.16.2 or later, so a
 lock that holds 1.16.0 or 1.16.1 (HIGH: GHSA-q3jh-wrc6-jgq8, GHSA-8r9p-f939-6h3c,
 GHSA-mrwp-f3q8-3g9p) resolves again when you upgrade. Two known lower floors remain: pino-pretty
 10.3.1 allows fast-copy 3.0.x (moderate: GHSA-jggr-w7fw-pc2j, fixed in 3.1.0), and axios's
 https-proxy-agent 5.0.1 allows debug 4.0.0 to 4.3.0 (low: GHSA-gxpj-cx7g-858c, fixed in 4.3.1).
 Confirm that your lock resolves fast-copy 3.1.0 or later and debug 4.3.1 or later.
+
+2.x used pino 8. If TypeScript code passes its own pino logger to an exported API class, such as
+`new UsersApi(permit.config, logger)`, upgrade that pino to 9.8.0 or later. Loggers from older
+versions still work at run time, but their type lacks the `msgPrefix` property that pino 10's
+`Logger` requires. `new Permit()` takes no logger and needs no change. A project that sets
+`esModuleInterop` to `false` also needs `skipLibCheck: true`, because pino 10's own declarations
+use a default import of a CommonJS package.
 
 ### C1 — Supported Node versions
 
