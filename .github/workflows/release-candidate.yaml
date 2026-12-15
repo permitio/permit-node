@@ -357,6 +357,12 @@ jobs:
         run: >-
           pnpm check:packed-consumers --artifact .test-results/release-candidate/permitio.tgz
           --sha256 "$EXPECTED_SHA256" --output .test-results/packed-consumers.json
+      # This job never builds, so build/ holds only the files that npm receives.
+      - name: Run the built-package tests on the archive's files
+        run: |
+          test ! -e build
+          tar -xzf .test-results/release-candidate/permitio.tgz --strip-components=1 package/build
+          node scripts/run-tests.mjs module-imports
       - name: Verify archive identity after customer execution
         env:
           EXPECTED_SHA256: ${{ needs.build-candidate.outputs.sha256 }}

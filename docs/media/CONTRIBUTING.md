@@ -259,6 +259,8 @@ Slack notifications section above describes. The run fails when a scan did not c
 (INVALID), when Slack refuses the message, and when the message finds the secret not set. PR and
 release runs fail on fixable HIGH/CRITICAL findings directly.
 The shared candidate security jobs scan the same versioned archive as the packed consumer jobs.
+The packed consumer jobs also run the built-package tests (`src/tests/module-imports/`) on the
+archive's own `build/`, so the tested files are the ones that npm receives.
 Failed, skipped, cancelled or missing candidate gates prevent the publisher from running.
 npm Trusted Publishing requires Node >=22.14.0 and npm >=11.5.1; the release job validates
 the npm bundled with its Node 24 runner.

@@ -623,6 +623,19 @@ test('the publish job runs the Node 24 version of the packed-consumer matrix', (
   ]);
 });
 
+test('the packed-consumer job tests the archive files and never a build of its own', () => {
+  const { steps } = releaseJob(candidateWorkflow, 'packed-consumers');
+  const verified = releaseStep({ steps }, 'Verify candidate bytes and source identity');
+  const tested = releaseStep({ steps }, "Run the built-package tests on the archive's files");
+  expect(steps.indexOf(verified)).toBeLessThan(steps.indexOf(tested));
+  expect(tested.run?.trim().split('\n')).toStrictEqual([
+    'test ! -e build',
+    `tar -xzf ${archivePath} --strip-components=1 package/build`,
+    'node scripts/run-tests.mjs module-imports',
+  ]);
+  expect(steps.filter((step) => /pnpm (run )?(build|test)/u.test(step.run ?? ''))).toEqual([]);
+});
+
 test('every release run shares one concurrency group so dist-tag reads cannot race', () => {
   expect((parse(workflow) as { concurrency: unknown }).concurrency).toStrictEqual({
     group: '${{ github.workflow }}',
