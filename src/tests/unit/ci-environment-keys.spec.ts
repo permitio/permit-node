@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -25,8 +25,8 @@ interface Workflow {
 
 const projectKey = `\${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}`;
 
-const workflowPath = resolve(import.meta.dirname, '../../../.github/workflows/ci.yaml');
-const workflowText = readFileSync(workflowPath, 'utf8');
+const workflowDir = resolve(import.meta.dirname, '../../../.github/workflows');
+const workflowText = readFileSync(join(workflowDir, 'ci.yaml'), 'utf8');
 const workflow = parse(workflowText) as Workflow;
 
 const jobSteps = Object.entries(workflow.jobs).flatMap(([job, value]) =>
@@ -38,7 +38,50 @@ function readsProjectKey({ run = '' }: WorkflowStep): boolean {
   return /(?:\$\{?|\benv\.)PROJECT_API_KEY\b/u.test(run);
 }
 
+/**
+ * Each place in a workflow whose expressions read the project key's secret: a step, or the rest of
+ * a job or of the workflow, which every step in it could read.
+ */
+function projectKeyReaders(file: string): readonly string[] {
+  const { jobs, ...rest } = parse(readFileSync(join(workflowDir, file), 'utf8')) as Workflow;
+  const places: readonly (readonly [string, unknown])[] = [
+    [file, rest],
+    ...Object.entries(jobs).flatMap(([id, { steps = [], ...job }]) => [
+      [`${file}:${id}`, job] as const,
+      ...steps.map((step) => [`${file}:${id}/${step.name ?? ''}`, step] as const),
+    ]),
+  ];
+  // GitHub takes secrets.NAME and secrets['NAME'], in any case.
+  const readsSecret = /\bsecrets\b[^}]*\bPERMITIO_SDK_CI_PROJECT_API_KEY\b/iu;
+  return places
+    .filter(([, value]) => readsSecret.test(JSON.stringify(value)))
+    .map(([where]) => where);
+}
+
 describe('CI environment secrets', () => {
+  it('give the project key, which other repositories share, to these steps alone', () => {
+    const files = readdirSync(workflowDir).filter((file) => /\.ya?ml$/u.test(file));
+    expect(files.toSorted().flatMap((file) => projectKeyReaders(file))).toStrictEqual([
+      'backend-e2e.yaml:test/Provision temp Permit env',
+      'backend-e2e.yaml:test/Fetch env API key',
+      'backend-e2e.yaml:cleanup/Delete temp Permit env',
+      'ci.yaml:test/Require the CI project key on same-repo runs',
+      'ci.yaml:test/Provision temp Permit env',
+      'ci.yaml:test/Fetch env API key',
+      'ci.yaml:cleanup/Delete temp Permit envs',
+      'scratch-env-sweep.yaml:sweep/Sweep',
+    ]);
+  });
+
+  it('tell the step that requires the project key only whether it is set', () => {
+    const guard = jobSteps.find(
+      ({ step }) => step.name === 'Require the CI project key on same-repo runs',
+    );
+    expect(guard?.step.env).toStrictEqual({
+      HAS_PROJECT_API_KEY: `\${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY != '' }}`,
+    });
+  });
+
   it('never read a secret in workflow-level or job-level env', () => {
     const scopes = [
       ['workflow', workflow.env ?? {}],
