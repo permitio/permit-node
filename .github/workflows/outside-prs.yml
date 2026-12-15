@@ -1,25 +1,26 @@
-# Posts a pull request that someone outside the team opens to the #github-support Slack channel,
-# through its incoming webhook, which the organization secret GH_SUPPORT_SLACK_WEBHOOK_URL holds
-# (GitHub refuses secret names that start with GITHUB_). An author with write access to the
-# repository counts as the team, and bots such as Dependabot are skipped. The GitHub app in Slack
-# cannot filter pull requests by author, so the channel gets them from this workflow.
-#
-# pull_request_target runs this file as it is on the default branch and gives it the secret, also
-# for a pull request from a fork. The job checks out and runs nothing from the pull request: it
-# reads the event and the author's permission, and the title, which the author writes, reaches
-# the shell only through env and Slack only escaped. A webhook that is not set, or a post that
-# fails, is a warning, so the job never fails a contributor's pull request.
-#
-# GitHub blocks pull_request_target in public repositories unless an Actions policy allows it.
-# The organization's policy allows it for this path, .github/workflows/outside-prs.yml: under
-# another name the workflow never starts, and nothing on the pull request shows that.
 name: Outside PRs to Slack
 
+# Posts a pull request that someone outside the team opens to the #github-support Slack channel
+# (.github/scripts/outside-prs-slack.ts). An author with write, maintain or admin access to the
+# repository is on the team, and bots such as Dependabot are skipped. The GitHub app in Slack cannot
+# filter pull requests by author, so the channel gets them from this workflow.
+#
+# The organization secret GH_SUPPORT_SLACK_WEBHOOK_URL holds the channel's incoming webhook (GitHub
+# refuses secret names that start with GITHUB_). While it is not set, the run logs a notice and
+# passes, so a contributor's pull request shows no failure for it.
+#
+# Keep the name of this file. GitHub blocks pull_request_target in public repositories unless an
+# Actions policy allows it, and the organization's policy allows it for this path,
+# .github/workflows/outside-prs.yml. Under another name the workflow never starts, and nothing on
+# the pull request shows that.
 on:
-  # Kept on purpose: pull_request would run a fork's pull request without the secret, and the job
-  # runs no code from the pull request.
-  pull_request_target:  # zizmor: ignore[dangerous-triggers]
-    # Not reopened: an author could close and reopen a pull request to post it again and again.
+  # pull_request would run a fork's pull request without the secret. With pull_request_target, GitHub
+  # takes this file, GITHUB_SHA and what actions/checkout fetches from the default branch. The trigger
+  # is safe here because nothing from the pull request is checked out, installed or run: the job uses
+  # only its number, title, author and author_association, as data.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    # Once for each pull request, so no older run needs a cancel. Not reopened: an author could close
+    # and reopen a pull request to post it again and again.
     types: [opened]
 
 permissions: {}
@@ -30,66 +31,122 @@ defaults:
 
 jobs:
   notify:
-    if: github.event.pull_request.user.type != 'Bot'
+    name: Notify Slack
+    if: ${{ always() && github.event.pull_request.user.type != 'Bot' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    # The token only reads the author's permission, which needs no scope.
-    permissions: {}
+    # Reading the author's access needs only metadata: read, which every job's token has.
+    permissions:
+      contents: read
     steps:
-      - name: Post to Slack unless the author has write access
+      # The default branch's commit, which is what this step fetches under pull_request_target. Never
+      # give it a ref or a repository: the next steps run what it brings, beside a secret.
+      - name: Checkout code
+        if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        if: ${{ always() }}
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      # When GitHub does not give the access, this leaves it empty, and the next step decides by
+      # author_association.
+      - name: Read the author's access to the repository
+        id: access
+        if: ${{ always() }}
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: .github/scripts/pr-author-permission.sh
+      # A post Slack refuses fails the job. The title is the author's own text: it goes only into the
+      # script's environment, and the script escapes it for Slack.
+      - name: Post the pull request to Slack
+        id: post
+        if: ${{ always() }}
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+          PR_AUTHOR_PERMISSION: ${{ steps.access.outputs.permission }}
+          GH_SUPPORT_SLACK_WEBHOOK_URL: ${{ secrets.GH_SUPPORT_SLACK_WEBHOOK_URL }}
+        run: node .github/scripts/outside-prs-slack.ts
+      # The post above did not succeed. This posts that this workflow failed, from this step alone.
+      # Its bash is the same as the last step of security.yaml's notify job; see there. It cannot tell
+      # whether the author is on the team, so it posts for both.
+      - name: Post that the run failed
+        if: ${{ always() && steps.post.outcome != 'success' }}
+        shell: bash
+        env:
           WEBHOOK: ${{ secrets.GH_SUPPORT_SLACK_WEBHOOK_URL }}
-          REPO: ${{ github.repository }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-          ASSOCIATION: ${{ github.event.pull_request.author_association }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          TITLE: ${{ github.event.pull_request.title }}
-          URL: ${{ github.event.pull_request.html_url }}
+          SECRET_NAME: GH_SUPPORT_SLACK_WEBHOOK_URL
+          TITLE: ':x: Outside PR alert: the Outside PRs to Slack workflow failed'
+          DETAIL: >-
+            Pull request #${{ github.event.pull_request.number }} of ${{ github.repository }} was
+            opened, and the workflow could not post it. It may come from outside the team.
         run: |
-          # The team has write, maintain or admin access; the API names maintain "write".
-          api="repos/$REPO/collaborators/$AUTHOR/permission"
-          if permission=$(gh api "$api" --jq .permission); then
-            if [[ $permission == admin || $permission == write ]]; then
-              echo "$AUTHOR has $permission access, so #$NUMBER is not posted."
-              exit 0
+          set -euo pipefail
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          webhook=""
+          read -r webhook <<<"${WEBHOOK}" || true
+          not_set="${SECRET_NAME} is not set, so Slack was not told that this run failed."
+          if [[ -z ${webhook} ]]; then
+            if [[ ${GITHUB_REPOSITORY} == "permitio/permit-node" && ${GITHUB_EVENT_NAME} != pull_request* ]]; then
+              echo "::error title=Slack not configured::${not_set}"
+              exit 1
             fi
-          else
-            # author_association shows a member whose membership is private as a contributor, so
-            # it decides only when the permission cannot be read.
-            echo "::warning::Reading the permission of $AUTHOR failed; author_association decides."
-            if [[ $ASSOCIATION =~ ^(OWNER|MEMBER|COLLABORATOR)$ ]]; then
-              echo "$AUTHOR is $ASSOCIATION, so #$NUMBER is not posted."
-              exit 0
-            fi
-          fi
-          # A secret pasted with a trailing newline or space would make every post fail.
-          webhook=${WEBHOOK//[[:space:]]/}
-          if [[ -z $webhook ]]; then
-            echo "::warning title=Slack::GH_SUPPORT_SLACK_WEBHOOK_URL is not set," \
-              "so #$NUMBER was not posted."
+            echo "::notice title=Slack not configured::${not_set}"
             exit 0
           fi
-
-          # esc escapes the characters that Slack's text format gives a meaning, and joins lines.
-          esc() {
-            local value=${1//&/"&amp;"}
-            value=${value//</"&lt;"}
-            value=${value//>/"&gt;"}
-            printf '%s' "${value//$'\n'/ }"
-          }
-          text="New pull request from <https://github.com/$AUTHOR|$(esc "$AUTHOR")>"
-          text+=" in *$(esc "$REPO")*: <$URL|#$NUMBER $(esc "$TITLE")>"
-          status=0
-          # The webhook reaches curl in a config that bash writes, not on its command line, which
-          # every process on the runner can read.
-          code=$(jq -n --arg text "$text" '{text: $text}' |
-            curl --disable --silent --proto '=https' --max-time 30 --retry 2 --output /dev/null \
-              --write-out '%{http_code}' --header 'Content-Type: application/json' \
-              --data-binary @- --config <(printf 'url = "%s"\n' "$webhook")) || status=$?
-          if [[ $status -ne 0 || ! $code =~ ^2[0-9][0-9]$ ]]; then
-            echo "::warning title=Slack::Posting #$NUMBER failed" \
-              "(exit code $status, HTTP ${code:-none})."
-            exit 0
+          if [[ ! ${webhook} =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$ ]]; then
+            echo "::error title=Slack post failed::${SECRET_NAME} is not an https://hooks.slack.com/services/ URL."
+            exit 1
           fi
-          echo "Posted #$NUMBER from $AUTHOR (HTTP $code)."
+          payload="${RUNNER_TEMP}/slack-run-failed.json"
+          detail=${DETAIL}
+          # RESULT_OF names a job whose result, RESULT, the message gives in words.
+          if [[ -n ${RESULT_OF:-} ]]; then
+            case ${RESULT:-} in
+              success) ended="passed" ;;
+              failure) ended="failed" ;;
+              cancelled) ended="was cancelled" ;;
+              skipped) ended="did not run" ;;
+              *) ended="has no result" ;;
+            esac
+            detail="${detail} ${RESULT_OF} ${ended}."
+          fi
+          # DETAIL can hold a tag or a branch name. As escapeMrkdwn in slack.ts does, it is
+          # kept on one line, and can neither ping, link nor format itself. It is cut after
+          # escaping, to 1400 characters, so it fits in Slack's 3000 even when each
+          # character is an emoji, which counts as two.
+          jq -n --arg title "${TITLE}" --arg detail "${detail}" --arg run "${run_url}" '
+            def inert:
+              gsub("[\t\n\r\u000b\u000c]+"; " ") | gsub("[[:cntrl:]]|\\p{Cf}"; "")
+              | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
+              | gsub("@(?<m>channel|here|everyone)"; "@" + ([8203] | implode) + .m; "i")
+              | gsub("`"; [8217] | implode) | gsub("\\*"; [8727] | implode)
+              | gsub("_"; [65343] | implode) | gsub("~"; [65374] | implode);
+            def fit:
+              if length > 1400 then (.[:1399] | sub("&[a-z]*$"; "")) + ([8230] | implode)
+              else . end;
+            {
+              text: $title,
+              blocks: [
+                {type: "header", text: {type: "plain_text", text: $title, emoji: true}},
+                {type: "section", text: {type: "mrkdwn", text: ($detail | inert | fit)}},
+                {type: "context", elements: [{type: "mrkdwn", text: "<\($run)|View the run>"}]}
+              ],
+              unfurl_links: false,
+              unfurl_media: false
+            }' >"${payload}"
+          if ! curl --silent --show-error --fail --proto '=https' --max-time 10 --retry 2 \
+            --header 'Content-Type: application/json' --data-binary "@${payload}" \
+            "${webhook}" >/dev/null; then
+            echo "::error title=Slack post failed::Slack did not take the message that this run failed. Check the ${SECRET_NAME} secret."
+            exit 1
+          fi
+          echo "Posted that the run failed to Slack."

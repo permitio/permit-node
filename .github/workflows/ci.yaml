@@ -918,8 +918,8 @@ jobs:
           fi
 
   # The type check and tests of the Slack scripts (.github/scripts/*.ts), which post the messages of
-  # security.yaml, node_sdk_publish.yaml and reference-pages.yaml. Those workflows run the scripts
-  # with Node.js alone; the type check's TypeScript and Node.js types come from
+  # the workflows with a `notify` job. Those workflows run the scripts with Node.js alone; the type
+  # check's TypeScript and Node.js types come from
   # .github/scripts/pnpm-lock.yaml, installed with no install scripts
   # (.github/scripts/pnpm-workspace.yaml).
   slack-scripts-test:
