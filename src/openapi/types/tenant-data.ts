@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -13,21 +11,12 @@
  */
 
 /**
- *
- * @export
- * @interface TenantData
+ * This is the data of a specific tenant in the system
  */
 export interface TenantData {
+  roleAssignments?: { [key: string]: Array<string> } | null;
   /**
-   *
-   * @type {{ [key: string]: Array<string>; }}
-   * @memberof TenantData
+   * Key-Value mapping of the attributes of the tenant. The key is the attribute key and the value is the attribute value.
    */
-  roleAssignments?: { [key: string]: Array<string> };
-  /**
-   *
-   * @type {object}
-   * @memberof TenantData
-   */
-  attributes?: object;
+  attributes: { [key: string]: any } | null;
 }

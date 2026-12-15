@@ -1,0 +1,42 @@
+{
+  "message": "release",
+  "case": "tag-taken",
+  "channel": "rnd",
+  "when": "A rerun finished the checks of a release that npm already had, after a newer release had taken its npm tag.",
+  "payload": {
+    "text": ":rocket: permitio 3.1.0 is on npm: a newer release has taken its npm tag.",
+    "blocks": [
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": ":rocket: *permitio 3.1.0 is on npm*: a newer release has taken its npm tag."
+        }
+      },
+      {
+        "type": "section",
+        "fields": [
+          {
+            "type": "mrkdwn",
+            "text": "*Release*\n<https://github.com/permitio/permit-node/releases/tag/3.1.0|permitio 3.1.0>"
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*npm*\n<https://www.npmjs.com/package/permitio/v/3.1.0|permitio 3.1.0>"
+          }
+        ]
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `3.1.0` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

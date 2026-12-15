@@ -1,0 +1,179 @@
+name: Scratch Environment Sweep
+
+# The test jobs of ci.yaml and backend-e2e.yaml create environments in the CI project, and the
+# cleanup job of each deletes them. A run that is killed before that job, or whose delete fails,
+# leaves them behind with their API keys. This workflow lists the environments that permit-node's CI
+# made and that are older than MAX_AGE_HOURS, and deletes them when asked
+# (scripts/scratch-env-sweep.mjs). Other repositories' CI shares the project, so it takes no
+# environment whose key this repository's CI did not make.
+#
+# It deletes nothing unless asked: a manual run deletes with `delete` ticked, and a scheduled run
+# once the repository variable SCRATCH_ENV_SWEEP is `delete`. See "Leftover scratch environments"
+# in .github/CONTRIBUTING.md.
+on:
+  schedule:
+    - cron: '37 5 * * *' # every day, 05:37 UTC
+  workflow_dispatch:
+    inputs:
+      delete:
+        description: Delete the leftovers. Unticked, the run only lists them.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One sweep at a time, and a running one is never cancelled mid-delete.
+concurrency:
+  group: scratch-env-sweep
+  cancel-in-progress: false
+
+env:
+  # GitHub stops any job on its hosted runners after 6 hours, so no run can still be using an
+  # environment that old.
+  MAX_AGE_HOURS: '6'
+
+jobs:
+  sweep:
+    name: Sweep scratch environments
+    runs-on: ubuntu-24.04
+    # The waiting for one environment stops after three minutes, and a sweep finds a few.
+    timeout-minutes: 60
+    outputs:
+      exit: ${{ steps.sweep.outputs.exit }}
+      found: ${{ steps.sweep.outputs.found }}
+      deleted: ${{ steps.sweep.outputs.deleted }}
+      failed: ${{ steps.sweep.outputs.failed }}
+      mode: ${{ steps.sweep.outputs.mode }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      # The script uses Node.js built-ins alone, so no package is installed beside the key.
+      # Exit 1: a leftover may still exist; exit 2: the sweep could not run.
+      - name: Sweep
+        id: sweep
+        env:
+          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
+          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+          DELETE: ${{ (github.event_name == 'workflow_dispatch' && inputs.delete) || (github.event_name == 'schedule' && vars.SCRATCH_ENV_SWEEP == 'delete') }}
+        run: node scripts/scratch-env-sweep.mjs
+
+  # Posts on a scheduled run that found a leftover or did not pass, a cancelled one included, and on
+  # every manual run, so the Slack path can be tried on demand.
+  notify:
+    name: Notify Slack
+    needs: [sweep]
+    if: >-
+      ${{ always() && (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' &&
+      (needs.sweep.result != 'success' || needs.sweep.outputs.found != '0'))) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        if: ${{ always() }}
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Post the sweep to Slack
+        id: post
+        if: ${{ always() }}
+        env:
+          SWEEP_RESULT: ${{ needs.sweep.result }}
+          SWEEP_EXIT: ${{ needs.sweep.outputs.exit }}
+          FOUND: ${{ needs.sweep.outputs.found }}
+          DELETED: ${{ needs.sweep.outputs.deleted }}
+          FAILED: ${{ needs.sweep.outputs.failed }}
+          MODE: ${{ needs.sweep.outputs.mode }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: node .github/scripts/scratch-env-sweep-slack.ts
+      # The post above did not succeed. This posts that the sweep workflow failed, from this step
+      # alone. Its bash is the same as the last step of security.yaml's notify job; see there.
+      - name: Post that the run failed
+        if: ${{ always() && steps.post.outcome != 'success' }}
+        shell: bash
+        env:
+          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SECRET_NAME: SLACK_WEBHOOK_URL
+          TITLE: ':rotating_light: Sweep alert: the Scratch Environment Sweep workflow failed'
+          DETAIL: >-
+            The scratch environment sweep on ${{ github.ref_name }} could not post its result.
+          RESULT_OF: The sweep job
+          RESULT: ${{ needs.sweep.result }}
+        run: |
+          set -euo pipefail
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          webhook=""
+          read -r webhook <<<"${WEBHOOK}" || true
+          not_set="${SECRET_NAME} is not set, so Slack was not told that this run failed."
+          if [[ -z ${webhook} ]]; then
+            if [[ ${GITHUB_REPOSITORY} == "permitio/permit-node" && ${GITHUB_EVENT_NAME} != pull_request* ]]; then
+              echo "::error title=Slack not configured::${not_set}"
+              exit 1
+            fi
+            echo "::notice title=Slack not configured::${not_set}"
+            exit 0
+          fi
+          if [[ ! ${webhook} =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$ ]]; then
+            echo "::error title=Slack post failed::${SECRET_NAME} is not an https://hooks.slack.com/services/ URL."
+            exit 1
+          fi
+          payload="${RUNNER_TEMP}/slack-run-failed.json"
+          detail=${DETAIL}
+          # RESULT_OF names a job whose result, RESULT, the message gives in words.
+          if [[ -n ${RESULT_OF:-} ]]; then
+            case ${RESULT:-} in
+              success) ended="passed" ;;
+              failure) ended="failed" ;;
+              cancelled) ended="was cancelled" ;;
+              skipped) ended="did not run" ;;
+              *) ended="has no result" ;;
+            esac
+            detail="${detail} ${RESULT_OF} ${ended}."
+          fi
+          # DETAIL can hold a tag or a branch name. As escapeMrkdwn in slack.ts does, it is
+          # kept on one line, and can neither ping, link nor format itself. It is cut after
+          # escaping, to 1400 characters, so it fits in Slack's 3000 even when each
+          # character is an emoji, which counts as two.
+          jq -n --arg title "${TITLE}" --arg detail "${detail}" --arg run "${run_url}" '
+            def inert:
+              gsub("[\t\n\r\u000b\u000c]+"; " ") | gsub("[[:cntrl:]]|\\p{Cf}"; "")
+              | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
+              | gsub("@(?<m>channel|here|everyone)"; "@" + ([8203] | implode) + .m; "i")
+              | gsub("`"; [8217] | implode) | gsub("\\*"; [8727] | implode)
+              | gsub("_"; [65343] | implode) | gsub("~"; [65374] | implode);
+            def fit:
+              if length > 1400 then (.[:1399] | sub("&[a-z]*$"; "")) + ([8230] | implode)
+              else . end;
+            {
+              text: $title,
+              blocks: [
+                {type: "header", text: {type: "plain_text", text: $title, emoji: true}},
+                {type: "section", text: {type: "mrkdwn", text: ($detail | inert | fit)}},
+                {type: "context", elements: [{type: "mrkdwn", text: "<\($run)|View the run>"}]}
+              ],
+              unfurl_links: false,
+              unfurl_media: false
+            }' >"${payload}"
+          if ! curl --silent --show-error --fail --proto '=https' --max-time 10 --retry 2 \
+            --header 'Content-Type: application/json' --data-binary "@${payload}" \
+            "${webhook}" >/dev/null; then
+            echo "::error title=Slack post failed::Slack did not take the message that this run failed. Check the ${SECRET_NAME} secret."
+            exit 1
+          fi
+          echo "Posted that the run failed to Slack."

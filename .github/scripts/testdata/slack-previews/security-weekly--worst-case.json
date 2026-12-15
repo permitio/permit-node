@@ -1,0 +1,72 @@
+{
+  "message": "security-weekly",
+  "case": "worst-case",
+  "channel": "security",
+  "when": "A test of the limits, not a real run: 65 advisories and long lists of everything, long names, special characters and a long branch name.",
+  "payload": {
+    "text": ":rotating_light: Security alert: weekly security scan of permitio/permit-node (feature/a-very-long-branch-name-a-very-long-branch-name-a-very-long-branch-name-a-very-long-branch-n…): HIGH/CRITICAL advisories in 33 packages; 60 dependency scans that did not complete; 3 verified secrets; a TruffleHog scan that could not check 14 secret candidates; a gitleaks upload to code scanning that did not finish; 120 gitleaks findings to review.",
+    "blocks": [
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": ":rotating_light: Security alert: permitio/permit-node (feature/a-very-long-branch-name-a-very-long-branch-name-a-very-long-branch-name-a-very-long-br…",
+          "emoji": true
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*Weekly security scan*: HIGH/CRITICAL advisories in 33 packages; 60 dependency scans that did not complete; 3 verified secrets; a TruffleHog scan that could not check 14 secret candidates; a gitleaks upload to code scanning that did not finish; 120 gitleaks findings to review."
+        }
+      },
+      {
+        "type": "section",
+        "fields": [
+          {
+            "type": "mrkdwn",
+            "text": "*Dependency audit*\n:rotating_light: *HIGH/CRITICAL advisories in 33 packages*: 22 fixable, 11 with no fix available yet.\n:x: 60 scans did not complete, so the trees were not fully scanned."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*TruffleHog (verified secrets)*\n:rotating_light: 3 secrets in the history still work. Revoke each one where it was issued.\n:x: Where each one is was not posted: that step failed. Run `trufflehog git file://. --results=verified --json | jq .SourceMetadata.Data.Git` in a clone to see it.\n:x: 14 secret candidates could not be checked at their provider, so the history was not fully scanned. Run the workflow again; .github/CONTRIBUTING.md says how to find them if they stay."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*gitleaks (whole history)*\n:x: 120 findings in the history, but the upload to code scanning did not finish (the job failed), so its alerts are not up to date."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*Dependabot queue*\n:warning: 40 open pull requests, the oldest 120 days old."
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*Packages with a HIGH/CRITICAL advisory*\n• `@scope/a-long-package-name-12` `12.0.0`, `12.0.1-rc.1`, `12.1.0` +1 more — CRITICAL worst (GHSA-long-long-12) — no fix available — in tree-&lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ …; a customer's lockfile can keep it through `@scope/a-long-package-name-12@1.0.0 allows &lt;!channel&gt; @​here &amp; *bold* _it_ ~s~ ’code’ |pipe| &lt;https:/…`, `a`, `b` +2 more; raise the floor with `@scope/a-long-package-name-12@2.0.0`\n• `@scope/a-long-package-name-18` `18.0.0`, `18.0.1-rc.1`, `18.1.0` +1 more — CRITICAL worst (GHSA-long-long-18) — upgrade to `18.9.0` — in tree-&lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ …; a customer's lockfile can keep it through `@scope/a-long-package-name-18@1.0.0 allows &lt;!channel&gt; @​here &amp; *bold* _it_ ~s~ ’code’ |pipe| &lt;https:/…`, `a`, `b` +2 more; raise the floor with `@scope/a-long-package-name-18@2.0.0`\n• `@scope/a-long-package-name-24` `24.0.0`, `24.0.1-rc.1`, `24.1.0` +1 more — CRITICAL worst (GHSA-long-long-24) — no fix available — in tree-&lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ …; a customer's lockfile can keep it through `@scope/a-long-package-name-24@1.0.0 allows &lt;!channel&gt; @​here &amp; *bold* _it_ ~s~ ’code’ |pipe| &lt;https:/…`, `a`, `b` +2 more; raise the floor with `@scope/a-long-package-name-24@2.0.0`\n• `@scope/a-long-package-name-36` `36.0.0`, `36.0.1-rc.1`, `36.1.0` +1 more — CRITICAL worst (GHSA-long-long-36) — no fix available — in tree-&lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ …; a customer's lockfile can keep it through `@scope/a-long-package-name-36@1.0.0 allows &lt;!channel&gt; @​here &amp; *bold* _it_ ~s~ ’code’ |pipe| &lt;https:/…`, `a`, `b` +2 more; raise the floor with `@scope/a-long-package-name-36@2.0.0`\n• `@scope/a-long-package-name-42` `42.0.0`, `42.0.1-rc.1`, `42.1.0` +1 more — CRITICAL worst (CVE-&lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ ’…) — upgrade to `42.9.0` — in tree-&lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ …; a customer's lockfile can keep it through `@scope/a-long-package-name-42@1.0.0 allows &lt;!channel&gt; @​here &amp; *bold* _it_ ~s~ ’code’ |pipe| &lt;https:/…`, `a`, `b` +2 more; raise the floor with `@scope/a-long-package-name-42@2.0.0`\n• `@scope/a-long-package-name-48` `48.0.0`, `48.0.1-rc.1`, `48.1.0` +1 more — CRITICAL worst (GHSA-long-long-48) — no fix available — in tree-&lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ …; a customer's lockfile can keep it through `@scope/a-long-package-name-48@1.0.0 allows &lt;!channel&gt; @​here &amp; *bold* _it_ ~s~ ’code’ |pipe| &lt;https:/…`, `a`, `b` +2 more; raise the floor with `@scope/a-long-package-name-48@2.0.0`\n…and 27 more."
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*Dependency scans that did not complete*\n• Node 22.13.0 security-preinstall, tree-0: trivy: &lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ ’code’ |pipe| &lt;https://evil.example|click&gt; rtl next line 🚀 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n• Node 22.13.0 security-preinstall, tree-1: trivy: &lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ ’code’ |pipe| &lt;https://evil.example|click&gt; rtl next line 🚀 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n• Node 22.13.0 security-preinstall, tree-2: trivy: &lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ ’code’ |pipe| &lt;https://evil.example|click&gt; rtl next line 🚀 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n• Node 22.13.0 security-preinstall, tree-3: trivy: &lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ ’code’ |pipe| &lt;https://evil.example|click&gt; rtl next line 🚀 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n• Node 22.13.0 security-preinstall, tree-4: trivy: &lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ ’code’ |pipe| &lt;https://evil.example|click&gt; rtl next line 🚀 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n• Node 22.13.0 security-preinstall, tree-5: trivy: &lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ ’code’ |pipe| &lt;https://evil.example|click&gt; rtl next line 🚀 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n• Node 22.13.0 security-preinstall, tree-6: trivy: &lt;!channel&gt; @​here &amp; ∗bold∗ ＿it＿ ～s～ ’code’ |pipe| &lt;https://evil.example|click&gt; rtl next line 🚀 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n…and 53 more."
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `feature/a-very-long-branch-name-a-very-long-branch-name-a-very-long-branch-name-a-very-long-branch-n…` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

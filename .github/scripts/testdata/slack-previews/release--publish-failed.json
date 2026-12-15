@@ -1,0 +1,50 @@
+{
+  "message": "release",
+  "case": "publish-failed",
+  "channel": "rnd",
+  "when": "The publish job failed, before npm took the release or while checking it after.",
+  "payload": {
+    "text": ":x: Release failed: permitio 3.1.0. Publish to npm failed.",
+    "blocks": [
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": ":x: Release failed: permitio 3.1.0",
+          "emoji": true
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*The release of permitio 3.1.0 did not finish*: Publish to npm failed. npm may have the version already, so <https://www.npmjs.com/package/permitio?activeTab=versions|check its versions> before another try. The run's log says why."
+        }
+      },
+      {
+        "type": "section",
+        "fields": [
+          {
+            "type": "mrkdwn",
+            "text": "*Release*\n<https://github.com/permitio/permit-node/releases/tag/3.1.0|permitio 3.1.0>"
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*Jobs*\n:white_check_mark: Release candidate\n:x: Publish to npm failed"
+          }
+        ]
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `3.1.0` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

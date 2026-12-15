@@ -1,0 +1,249 @@
+name: Publish API reference
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA selected on main for the approved reference publication
+        required: true
+        type: string
+
+concurrency:
+  group: reference-pages-main
+  cancel-in-progress: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  guard:
+    name: Validate approved reference source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      checks: read
+    steps:
+      - name: Require trusted main and exact intended commit before checkout
+        env:
+          EXPECTED_COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ||
+                "$GITHUB_REPOSITORY" != permitio/permit-node ||
+                "$GITHUB_REF" != refs/heads/main ]]; then
+            echo '::error::Dispatch the reference only on permitio/permit-node main.' >&2
+            exit 1
+          fi
+          if [[ ! "$EXPECTED_COMMIT" =~ ^[0-9a-f]{40}$ ||
+                "$EXPECTED_COMMIT" != "$GITHUB_SHA" ]]; then
+            echo '::error::The commit input must be the full SHA selected on main for this run.' >&2
+            exit 1
+          fi
+      - name: Checkout the CI gate script at the validated commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/check-commit-ci.mjs
+          sparse-checkout-cone-mode: false
+      - name: Require a successful CI check run and the current main head
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-commit-ci.mjs --require-main-head
+
+  build:
+    name: Build the approved reference artifact
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      EXPECTED_COMMIT: ${{ github.sha }}
+    outputs:
+      artifact-name: reference-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout the validated commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify checked-out source
+        run: |
+          set -euo pipefail
+          if [[ "$(git rev-parse HEAD)" != "$EXPECTED_COMMIT" ]]; then
+            echo '::error::Checkout differs from the intended commit; rebuild that SHA.' >&2
+            exit 1
+          fi
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        env:
+          npm_config_ignore_scripts: 'true'
+        with:
+          run_install: false
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22.13.0'
+          package-manager-cache: false
+      - name: Audit the locked dependency graph before installation
+        run: pnpm audit --prod --audit-level=moderate
+      - name: Install locked tools without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Rebuild and validate the public reference
+        run: pnpm run docs -- --out .test-results/reference
+      - name: Bind and verify source and reference file bytes
+        run: |
+          node scripts/reference-pages.mjs --out .test-results/reference --write
+          node scripts/reference-pages.mjs --out .test-results/reference
+      - name: Upload this run's validated reference
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: reference-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .test-results/reference
+          include-hidden-files: true
+
+  deploy:
+    name: Deploy the approved reference
+    needs: [guard, build]
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'permitio/permit-node' && github.ref == 'refs/heads/main' &&
+      inputs.commit == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # reads the head of main
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Rerunning only this job skips the guard, and main can move during the build. Either way this
+      # run's reference could replace a newer one.
+      - name: Require that the commit is still the head of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::error::main is now at '$head', not $GITHUB_SHA; dispatch the current head." >&2
+            exit 1
+          fi
+      - name: Deploy only this run's named artifact
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact-name }}
+
+  # Posts that the reference was published, or that it was not, to the R&D channel. It runs after
+  # every job, whatever its result, a rejected dispatch included. It holds no Pages or OIDC rights,
+  # only contents: read to check out the scripts, and only its post steps read the Slack webhook.
+  notify:
+    name: Notify Slack
+    needs: [guard, build, deploy]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        if: ${{ always() }}
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Post the publication to Slack
+        id: post
+        if: ${{ always() }}
+        env:
+          GUARD_RESULT: ${{ needs.guard.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: node .github/scripts/reference-pages-slack.ts
+      # The post above did not succeed. This posts that the reference workflow failed, from this step
+      # alone. Its bash is the same as the last step of security.yaml's notify job; see there.
+      - name: Post that the run failed
+        if: ${{ always() && steps.post.outcome != 'success' }}
+        shell: bash
+        env:
+          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SECRET_NAME: SLACK_WEBHOOK_URL
+          TITLE: ':x: Reference alert: the API reference workflow failed'
+          DETAIL: >-
+            The API reference workflow on ${{ github.ref_name }} could not post its result.
+          RESULT_OF: The deploy job
+          RESULT: ${{ needs.deploy.result }}
+        run: |
+          set -euo pipefail
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          webhook=""
+          read -r webhook <<<"${WEBHOOK}" || true
+          not_set="${SECRET_NAME} is not set, so Slack was not told that this run failed."
+          if [[ -z ${webhook} ]]; then
+            if [[ ${GITHUB_REPOSITORY} == "permitio/permit-node" && ${GITHUB_EVENT_NAME} != pull_request* ]]; then
+              echo "::error title=Slack not configured::${not_set}"
+              exit 1
+            fi
+            echo "::notice title=Slack not configured::${not_set}"
+            exit 0
+          fi
+          if [[ ! ${webhook} =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$ ]]; then
+            echo "::error title=Slack post failed::${SECRET_NAME} is not an https://hooks.slack.com/services/ URL."
+            exit 1
+          fi
+          payload="${RUNNER_TEMP}/slack-run-failed.json"
+          detail=${DETAIL}
+          # RESULT_OF names a job whose result, RESULT, the message gives in words.
+          if [[ -n ${RESULT_OF:-} ]]; then
+            case ${RESULT:-} in
+              success) ended="passed" ;;
+              failure) ended="failed" ;;
+              cancelled) ended="was cancelled" ;;
+              skipped) ended="did not run" ;;
+              *) ended="has no result" ;;
+            esac
+            detail="${detail} ${RESULT_OF} ${ended}."
+          fi
+          # DETAIL can hold a tag or a branch name. As escapeMrkdwn in slack.ts does, it is
+          # kept on one line, and can neither ping, link nor format itself. It is cut after
+          # escaping, to 1400 characters, so it fits in Slack's 3000 even when each
+          # character is an emoji, which counts as two.
+          jq -n --arg title "${TITLE}" --arg detail "${detail}" --arg run "${run_url}" '
+            def inert:
+              gsub("[\t\n\r\u000b\u000c]+"; " ") | gsub("[[:cntrl:]]|\\p{Cf}"; "")
+              | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
+              | gsub("@(?<m>channel|here|everyone)"; "@" + ([8203] | implode) + .m; "i")
+              | gsub("`"; [8217] | implode) | gsub("\\*"; [8727] | implode)
+              | gsub("_"; [65343] | implode) | gsub("~"; [65374] | implode);
+            def fit:
+              if length > 1400 then (.[:1399] | sub("&[a-z]*$"; "")) + ([8230] | implode)
+              else . end;
+            {
+              text: $title,
+              blocks: [
+                {type: "header", text: {type: "plain_text", text: $title, emoji: true}},
+                {type: "section", text: {type: "mrkdwn", text: ($detail | inert | fit)}},
+                {type: "context", elements: [{type: "mrkdwn", text: "<\($run)|View the run>"}]}
+              ],
+              unfurl_links: false,
+              unfurl_media: false
+            }' >"${payload}"
+          if ! curl --silent --show-error --fail --proto '=https' --max-time 10 --retry 2 \
+            --header 'Content-Type: application/json' --data-binary "@${payload}" \
+            "${webhook}" >/dev/null; then
+            echo "::error title=Slack post failed::Slack did not take the message that this run failed. Check the ${SECRET_NAME} secret."
+            exit 1
+          fi
+          echo "Posted that the run failed to Slack."

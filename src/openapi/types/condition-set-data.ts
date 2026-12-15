@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -13,25 +11,18 @@
  */
 
 // May contain unused imports in some cases
-// @ts-ignore
-import { ConditionSetType } from './condition-set-type';
+import type { ConditionSetType } from './condition-set-type';
 
 /**
- *
- * @export
- * @interface ConditionSetData
+ * This is the data of a specific condition set in the system
  */
 export interface ConditionSetData {
   /**
-   *
-   * @type {ConditionSetType}
-   * @memberof ConditionSetData
+   * The type of the condition set.
    */
   type: ConditionSetType;
   /**
-   *
-   * @type {string}
-   * @memberof ConditionSetData
+   * The key of the condition set.
    */
   key: string;
 }

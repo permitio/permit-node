@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -13,31 +11,19 @@
  */
 
 // May contain unused imports in some cases
-// @ts-ignore
-import { RoleRead } from './role-read';
+import type { RoleRead } from './role-read';
 
-/**
- *
- * @export
- * @interface PaginatedResultRoleRead
- */
 export interface PaginatedResultRoleRead {
   /**
    * List of Roles
-   * @type {Array<RoleRead>}
-   * @memberof PaginatedResultRoleRead
    */
   data: Array<RoleRead>;
   /**
-   *
-   * @type {number}
-   * @memberof PaginatedResultRoleRead
+   * The number of results across all pages.
    */
   total_count: number;
   /**
-   *
-   * @type {number}
-   * @memberof PaginatedResultRoleRead
+   * The number of pages at the requested `per_page`: `ceil(total_count / per_page)`. Fetch pages 1 to `page_count` to read every result. It is 0 when there are no results, and on a page past the last one.
    */
   page_count?: number;
 }

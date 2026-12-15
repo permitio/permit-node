@@ -1,0 +1,29 @@
+{
+  "message": "reference-pages",
+  "case": "published",
+  "channel": "rnd",
+  "when": "The API reference was built and deployed to its site.",
+  "payload": {
+    "text": ":white_check_mark: API reference published for permitio/permit-node.",
+    "blocks": [
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": ":white_check_mark: *API reference published: permitio/permit-node*. <https://permitio.github.io/permit-node/|The site> now documents the commit below."
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

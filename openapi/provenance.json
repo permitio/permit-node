@@ -1,0 +1,17 @@
+{
+  "source": "https://api.permit.io/v2/openapi.json",
+  "capturedAt": "2026-12-15",
+  "sha256": "0d41007a1ba8a6f93642bf9ec7363e4596321013cf389096c585767913e1314d",
+  "counts": {
+    "paths": 164,
+    "operations": 263,
+    "schemas": 330
+  },
+  "generator": "7.25.0",
+  "generatorSha256": "41ce4f6b07f196676439d710759fa1ced7a08066d06ff1bf314681470289efae",
+  "elementsLogin": {
+    "capturedAt": "2026-12-15",
+    "source": "Existing Elements login route and schemas verified against the backend models",
+    "sha256": "50780028076bc5b449d55e3b94bd1fec917180ff4fb7a11ced3e4cf499a73130"
+  }
+}

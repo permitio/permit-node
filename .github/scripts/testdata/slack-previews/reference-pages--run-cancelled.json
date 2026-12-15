@@ -1,0 +1,44 @@
+{
+  "message": "reference-pages",
+  "case": "run-cancelled",
+  "channel": "rnd",
+  "when": "The run was cancelled while the reference was built.",
+  "payload": {
+    "text": ":x: API reference not published for permitio/permit-node: Build the approved reference artifact was cancelled.",
+    "blocks": [
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": ":x: API reference not published: permitio/permit-node",
+          "emoji": true
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*<https://permitio.github.io/permit-node/|The site> may still document an older commit*: Build the approved reference artifact was cancelled. The run's log says why."
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*Jobs*\n:white_check_mark: Validate approved reference source\n:x: Build the approved reference artifact was cancelled\n:x: Deploy the approved reference did not run"
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

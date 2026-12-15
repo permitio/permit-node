@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -12,22 +10,13 @@
  * Do not edit the class manually.
  */
 
-/**
- *
- * @export
- * @interface EnvironmentCopyScopeFilters
- */
 export interface EnvironmentCopyScopeFilters {
   /**
-   * Objects to include (use * as wildcard)
-   * @type {Array<string>}
-   * @memberof EnvironmentCopyScopeFilters
+   * Objects to include: an object is included when its key matches any of these patterns, or when none is given. Patterns match object keys case-sensitively; `*` is the only wildcard, and `_`, `%` and `\\` match themselves. `custom_policies` patterns match file paths instead
    */
   include?: Array<string>;
   /**
-   * Object to exclude (use * as wildcard)
-   * @type {Array<string>}
-   * @memberof EnvironmentCopyScopeFilters
+   * Objects to exclude: an object whose key matches any of these patterns is not copied, even when an include pattern matches it. Patterns match object keys case-sensitively; `*` is the only wildcard, and `_`, `%` and `\\` match themselves. `custom_policies` patterns match file paths instead
    */
   exclude?: Array<string>;
 }

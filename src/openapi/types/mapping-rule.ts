@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -13,49 +11,42 @@
  */
 
 // May contain unused imports in some cases
-// @ts-ignore
-import { Methods } from './methods';
+import type { MappingRuleHttpMethod } from './mapping-rule-http-method';
 
-/**
- *
- * @export
- * @interface MappingRule
- */
 export interface MappingRule {
   /**
    * The URL to match against the request URL
-   * @type {string}
-   * @memberof MappingRule
    */
   url: string;
   /**
-   * The HTTP method to match against the request method
-   * @type {Methods}
-   * @memberof MappingRule
+   * The URL type to match against the request URL can be, \'regex\' or none
    */
-  http_method: Methods;
+  url_type?: MappingRuleUrlTypeEnum | null;
+  /**
+   * The HTTP method to match against the request method
+   */
+  http_method: MappingRuleHttpMethod;
   /**
    * The resource to match against the request resource
-   * @type {string}
-   * @memberof MappingRule
    */
   resource: string;
   /**
    * The headers to match against the request headers
-   * @type {{ [key: string]: string; }}
-   * @memberof MappingRule
    */
-  headers?: { [key: string]: string };
+  headers?: { [key: string]: string } | null;
   /**
    * The action to match against the request action
-   * @type {string}
-   * @memberof MappingRule
    */
-  action?: string;
+  action?: string | null;
   /**
    * The priority of the mapping rule. The higher the priority, the higher the precedence
-   * @type {number}
-   * @memberof MappingRule
    */
-  priority?: number;
+  priority?: number | null;
 }
+
+export const MappingRuleUrlTypeEnum = {
+  Regex: 'regex',
+} as const;
+
+export type MappingRuleUrlTypeEnum =
+  (typeof MappingRuleUrlTypeEnum)[keyof typeof MappingRuleUrlTypeEnum];

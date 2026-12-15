@@ -1,0 +1,72 @@
+{
+  "message": "security-weekly",
+  "case": "post-refused",
+  "channel": "security",
+  "when": "Slack refuses the weekly alert, here because the webhook was removed, so the step fails and the run shows red.",
+  "payload": {
+    "text": ":rotating_light: Security alert: weekly security scan of permitio/permit-node (main): HIGH/CRITICAL advisories in 2 packages.",
+    "blocks": [
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": ":rotating_light: Security alert: permitio/permit-node (main)",
+          "emoji": true
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*Weekly security scan*: HIGH/CRITICAL advisories in 2 packages."
+        }
+      },
+      {
+        "type": "section",
+        "fields": [
+          {
+            "type": "mrkdwn",
+            "text": "*Dependency audit*\n:rotating_light: *HIGH/CRITICAL advisories in 2 packages*: 1 fixable, 1 with no fix available yet."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*TruffleHog (verified secrets)*\n:white_check_mark: No verified secret in the history."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*gitleaks (whole history)*\n:white_check_mark: No finding in the history."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*Dependabot queue*\n:inbox_tray: 1 open pull request, the oldest 2 days old."
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*Packages with a HIGH/CRITICAL advisory*\n• `form-data` `4.0.6` — CRITICAL worst (CVE-2026-70002) — no fix available — in newest-runtime\n• `follow-redirects` `1.15.0` — HIGH worst (GHSA-aaaa-bbbb-cccc) — upgrade to `1.15.6` — in locked-runtime; raise the floor with `axios@1.23.0`"
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  },
+  "slackAnswer": {
+    "status": 404,
+    "body": "no_service"
+  },
+  "log": [
+    "::error title=Slack post failed::Slack answered 404 (no_service). Check the SECURITY_SLACK_WEBHOOK_URL secret."
+  ]
+}

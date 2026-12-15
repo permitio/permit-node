@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -12,56 +10,48 @@
  * Do not edit the class manually.
  */
 
-import globalAxios, { AxiosPromise, AxiosInstance, AxiosRequestConfig } from 'axios';
-import { Configuration } from '../configuration';
-// Some imports not used depending on template conditions
-// @ts-ignore
+import type { AxiosInstance, AxiosPromise, RawAxiosRequestConfig } from 'axios';
+import globalAxios from 'axios';
+import { BASE_PATH, BaseAPI, operationServerMap, type RequestArgs } from '../base';
 import {
   DUMMY_BASE_URL,
   assertParamExists,
-  setApiKeyToObject,
-  setBasicAuthToObject,
-  setBearerAuthToObject,
-  setOAuthToObject,
-  setSearchParams,
-  serializeDataIfNeeded,
-  toPathString,
   createRequestFunction,
+  encodePathSegment,
+  serializeDataIfNeeded,
+  setBearerAuthToObject,
+  setSearchParams,
+  toPathString,
 } from '../common';
-// @ts-ignore
-import { BASE_PATH, COLLECTION_FORMATS, RequestArgs, BaseAPI, RequiredError } from '../base';
-// @ts-ignore
-import { EnvironmentCopy } from '../types';
-// @ts-ignore
-import { EnvironmentCreate } from '../types';
-// @ts-ignore
-import { EnvironmentRead } from '../types';
-// @ts-ignore
-import { EnvironmentStats } from '../types';
-// @ts-ignore
-import { EnvironmentUpdate } from '../types';
-// @ts-ignore
-import { HTTPValidationError } from '../types';
+import type { Configuration } from '../configuration';
+import type {
+  EnvironmentCopy,
+  EnvironmentCreate,
+  EnvironmentRead,
+  EnvironmentReadWithEmailConfig,
+  EnvironmentStats,
+  EnvironmentUpdate,
+  TaskResultEnvironmentRead,
+} from '../types';
 /**
  * EnvironmentsApi - axios parameter creator
- * @export
  */
 export const EnvironmentsApiAxiosParamCreator = function (configuration?: Configuration) {
   return {
     /**
-     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy is refused with 403 when it would change or delete an object the guard protects, and with 503 when the guard\'s decision point cannot be reached.  Copying environments across projects or organizations is not allowed.
      * @summary Copy Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {EnvironmentCopy} environmentCopy
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     copyEnvironment: async (
       projId: string,
       envId: string,
       environmentCopy: EnvironmentCopy,
-      options: AxiosRequestConfig = {},
+      options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
       assertParamExists('copyEnvironment', 'projId', projId);
@@ -70,8 +60,8 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       // verify required parameter 'environmentCopy' is not null or undefined
       assertParamExists('copyEnvironment', 'environmentCopy', environmentCopy);
       const localVarPath = `/v2/projects/{proj_id}/envs/{env_id}/copy`
-        .replace(`{${'proj_id'}}`, encodeURIComponent(String(projId)))
-        .replace(`{${'env_id'}}`, encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('copyEnvironment', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('copyEnvironment', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -88,6 +78,73 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+      localVarRequestOptions.data = serializeDataIfNeeded(
+        environmentCopy,
+        localVarRequestOptions,
+        configuration,
+      );
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy task fails with 403 when it would change or delete an object the guard protects (the error is in the task\'s result), and the request itself answers 503, enqueueing nothing, when the guard\'s decision point cannot be reached.  Poll the task\'s result through this same environment.  Copying environments across projects or organizations is not allowed.
+     * @summary Copy Environment Async
+     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {EnvironmentCopy} environmentCopy
+     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    copyEnvironmentAsync: async (
+      projId: string,
+      envId: string,
+      environmentCopy: EnvironmentCopy,
+      wait?: number,
+      options: RawAxiosRequestConfig = {},
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'projId' is not null or undefined
+      assertParamExists('copyEnvironmentAsync', 'projId', projId);
+      // verify required parameter 'envId' is not null or undefined
+      assertParamExists('copyEnvironmentAsync', 'envId', envId);
+      // verify required parameter 'environmentCopy' is not null or undefined
+      assertParamExists('copyEnvironmentAsync', 'environmentCopy', environmentCopy);
+      const localVarPath = `/v2/projects/{proj_id}/envs/{env_id}/copy/async`
+        .replace('{proj_id}', encodePathSegment('copyEnvironmentAsync', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('copyEnvironmentAsync', 'envId', envId));
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication HTTPBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (wait !== undefined) {
+        localVarQueryParameter['wait'] = wait;
+      }
+
+      localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -113,20 +170,20 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {EnvironmentCreate} environmentCreate
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     createEnvironment: async (
       projId: string,
       environmentCreate: EnvironmentCreate,
-      options: AxiosRequestConfig = {},
+      options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
       assertParamExists('createEnvironment', 'projId', projId);
       // verify required parameter 'environmentCreate' is not null or undefined
       assertParamExists('createEnvironment', 'environmentCreate', environmentCreate);
       const localVarPath = `/v2/projects/{proj_id}/envs`.replace(
-        `{${'proj_id'}}`,
-        encodeURIComponent(String(projId)),
+        '{proj_id}',
+        encodePathSegment('createEnvironment', 'projId', projId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -144,6 +201,7 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -164,25 +222,25 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       };
     },
     /**
-     * Deletes an environment and all its related data.
+     * Deletes an environment and all its related data.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.
      * @summary Delete Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     deleteEnvironment: async (
       projId: string,
       envId: string,
-      options: AxiosRequestConfig = {},
+      options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
       assertParamExists('deleteEnvironment', 'projId', projId);
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('deleteEnvironment', 'envId', envId);
       const localVarPath = `/v2/projects/{proj_id}/envs/{env_id}`
-        .replace(`{${'proj_id'}}`, encodeURIComponent(String(projId)))
-        .replace(`{${'env_id'}}`, encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('deleteEnvironment', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('deleteEnvironment', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -197,6 +255,69 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       // authentication HTTPBearer required
       // http bearer authentication required
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * Get the result of a copy environment task.  Poll it through the environment the copy was started from. A copy still waiting for a worker is `processing`.
+     * @summary Get Copy Environment Task Result
+     * @param {string} taskId The unique id of the task.
+     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    getCopyEnvironmentAsyncResult: async (
+      taskId: string,
+      projId: string,
+      envId: string,
+      wait?: number,
+      options: RawAxiosRequestConfig = {},
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'taskId' is not null or undefined
+      assertParamExists('getCopyEnvironmentAsyncResult', 'taskId', taskId);
+      // verify required parameter 'projId' is not null or undefined
+      assertParamExists('getCopyEnvironmentAsyncResult', 'projId', projId);
+      // verify required parameter 'envId' is not null or undefined
+      assertParamExists('getCopyEnvironmentAsyncResult', 'envId', envId);
+      const localVarPath = `/v2/projects/{proj_id}/envs/{env_id}/copy/async/{task_id}/result`
+        .replace('{task_id}', encodePathSegment('getCopyEnvironmentAsyncResult', 'taskId', taskId))
+        .replace('{proj_id}', encodePathSegment('getCopyEnvironmentAsyncResult', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getCopyEnvironmentAsyncResult', 'envId', envId));
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication HTTPBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (wait !== undefined) {
+        localVarQueryParameter['wait'] = wait;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -217,20 +338,20 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     getEnvironment: async (
       projId: string,
       envId: string,
-      options: AxiosRequestConfig = {},
+      options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
       assertParamExists('getEnvironment', 'projId', projId);
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('getEnvironment', 'envId', envId);
       const localVarPath = `/v2/projects/{proj_id}/envs/{env_id}`
-        .replace(`{${'proj_id'}}`, encodeURIComponent(String(projId)))
-        .replace(`{${'env_id'}}`, encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('getEnvironment', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('getEnvironment', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -245,6 +366,8 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       // authentication HTTPBearer required
       // http bearer authentication required
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -266,19 +389,19 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     listEnvironments: async (
       projId: string,
       page?: number,
       perPage?: number,
-      options: AxiosRequestConfig = {},
+      options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
       assertParamExists('listEnvironments', 'projId', projId);
       const localVarPath = `/v2/projects/{proj_id}/envs`.replace(
-        `{${'proj_id'}}`,
-        encodeURIComponent(String(projId)),
+        '{proj_id}',
+        encodePathSegment('listEnvironments', 'projId', projId),
       );
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -303,6 +426,8 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
         localVarQueryParameter['per_page'] = perPage;
       }
 
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
       localVarRequestOptions.headers = {
@@ -322,20 +447,20 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     statsEnvironments: async (
       projId: string,
       envId: string,
-      options: AxiosRequestConfig = {},
+      options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
       assertParamExists('statsEnvironments', 'projId', projId);
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('statsEnvironments', 'envId', envId);
       const localVarPath = `/v2/projects/{proj_id}/envs/{env_id}/stats`
-        .replace(`{${'proj_id'}}`, encodeURIComponent(String(projId)))
-        .replace(`{${'env_id'}}`, encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('statsEnvironments', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('statsEnvironments', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -351,6 +476,8 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       // http bearer authentication required
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
+      localVarHeaderParameter['Accept'] = 'application/json';
+
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
       localVarRequestOptions.headers = {
@@ -365,19 +492,75 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       };
     },
     /**
-     * Updates the environment.
+     * Test Jwks Url.
+     * @summary Test Jwks By Url
+     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {string | null} [url] URL of JWKs to test
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    testJwksByUrl: async (
+      projId: string,
+      envId: string,
+      url?: string | null,
+      options: RawAxiosRequestConfig = {},
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'projId' is not null or undefined
+      assertParamExists('testJwksByUrl', 'projId', projId);
+      // verify required parameter 'envId' is not null or undefined
+      assertParamExists('testJwksByUrl', 'envId', envId);
+      const localVarPath = `/v2/projects/{proj_id}/envs/{env_id}/test_jwks`
+        .replace('{proj_id}', encodePathSegment('testJwksByUrl', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('testJwksByUrl', 'envId', envId));
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication HTTPBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      if (url !== undefined) {
+        localVarQueryParameter['url'] = url;
+      }
+
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
+    /**
+     * Updates the environment.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not changed: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.  A `settings` write that changes `tenant_attributes_require_rbac_assignment` is refused with 422 `CONDITION_SET_OVER_DEPTH`, and nothing is stored, when it would make a policy statement too deep for Edge PDP.
      * @summary Update Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {EnvironmentUpdate} environmentUpdate
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     updateEnvironment: async (
       projId: string,
       envId: string,
       environmentUpdate: EnvironmentUpdate,
-      options: AxiosRequestConfig = {},
+      options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'projId' is not null or undefined
       assertParamExists('updateEnvironment', 'projId', projId);
@@ -386,8 +569,8 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       // verify required parameter 'environmentUpdate' is not null or undefined
       assertParamExists('updateEnvironment', 'environmentUpdate', environmentUpdate);
       const localVarPath = `/v2/projects/{proj_id}/envs/{env_id}`
-        .replace(`{${'proj_id'}}`, encodeURIComponent(String(projId)))
-        .replace(`{${'env_id'}}`, encodeURIComponent(String(envId)));
+        .replace('{proj_id}', encodePathSegment('updateEnvironment', 'projId', projId))
+        .replace('{env_id}', encodePathSegment('updateEnvironment', 'envId', envId));
       // use dummy base URL string because the URL constructor only accepts absolute URLs.
       const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
       let baseOptions;
@@ -404,6 +587,7 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
       await setBearerAuthToObject(localVarHeaderParameter, configuration);
 
       localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
 
       setSearchParams(localVarUrlObj, localVarQueryParameter);
       let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -428,25 +612,24 @@ export const EnvironmentsApiAxiosParamCreator = function (configuration?: Config
 
 /**
  * EnvironmentsApi - functional programming interface
- * @export
  */
 export const EnvironmentsApiFp = function (configuration?: Configuration) {
   const localVarAxiosParamCreator = EnvironmentsApiAxiosParamCreator(configuration);
   return {
     /**
-     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy is refused with 403 when it would change or delete an object the guard protects, and with 503 when the guard\'s decision point cannot be reached.  Copying environments across projects or organizations is not allowed.
      * @summary Copy Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {EnvironmentCopy} environmentCopy
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     async copyEnvironment(
       projId: string,
       envId: string,
       environmentCopy: EnvironmentCopy,
-      options?: AxiosRequestConfig,
+      options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnvironmentRead>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.copyEnvironment(
         projId,
@@ -454,7 +637,54 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
         environmentCopy,
         options,
       );
-      return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['EnvironmentsApi.copyEnvironment']?.[localVarOperationServerIndex]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy task fails with 403 when it would change or delete an object the guard protects (the error is in the task\'s result), and the request itself answers 503, enqueueing nothing, when the guard\'s decision point cannot be reached.  Poll the task\'s result through this same environment.  Copying environments across projects or organizations is not allowed.
+     * @summary Copy Environment Async
+     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {EnvironmentCopy} environmentCopy
+     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    async copyEnvironmentAsync(
+      projId: string,
+      envId: string,
+      environmentCopy: EnvironmentCopy,
+      wait?: number,
+      options?: RawAxiosRequestConfig,
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<TaskResultEnvironmentRead>
+    > {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.copyEnvironmentAsync(
+        projId,
+        envId,
+        environmentCopy,
+        wait,
+        options,
+      );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['EnvironmentsApi.copyEnvironmentAsync']?.[localVarOperationServerIndex]
+          ?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
      * Creates a new environment under a given project.
@@ -462,39 +692,98 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {EnvironmentCreate} environmentCreate
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     async createEnvironment(
       projId: string,
       environmentCreate: EnvironmentCreate,
-      options?: AxiosRequestConfig,
+      options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnvironmentRead>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.createEnvironment(
         projId,
         environmentCreate,
         options,
       );
-      return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['EnvironmentsApi.createEnvironment']?.[localVarOperationServerIndex]
+          ?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Deletes an environment and all its related data.
+     * Deletes an environment and all its related data.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.
      * @summary Delete Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     async deleteEnvironment(
       projId: string,
       envId: string,
-      options?: AxiosRequestConfig,
+      options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.deleteEnvironment(
         projId,
         envId,
         options,
       );
-      return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['EnvironmentsApi.deleteEnvironment']?.[localVarOperationServerIndex]
+          ?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
+     * Get the result of a copy environment task.  Poll it through the environment the copy was started from. A copy still waiting for a worker is `processing`.
+     * @summary Get Copy Environment Task Result
+     * @param {string} taskId The unique id of the task.
+     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {number} [wait] Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    async getCopyEnvironmentAsyncResult(
+      taskId: string,
+      projId: string,
+      envId: string,
+      wait?: number,
+      options?: RawAxiosRequestConfig,
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<TaskResultEnvironmentRead>
+    > {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.getCopyEnvironmentAsyncResult(
+        taskId,
+        projId,
+        envId,
+        wait,
+        options,
+      );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['EnvironmentsApi.getCopyEnvironmentAsyncResult']?.[
+          localVarOperationServerIndex
+        ]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
      * Gets a single environment matching the given env_id, if such environment exists.
@@ -502,19 +791,30 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     async getEnvironment(
       projId: string,
       envId: string,
-      options?: AxiosRequestConfig,
-    ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnvironmentRead>> {
+      options?: RawAxiosRequestConfig,
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnvironmentReadWithEmailConfig>
+    > {
       const localVarAxiosArgs = await localVarAxiosParamCreator.getEnvironment(
         projId,
         envId,
         options,
       );
-      return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['EnvironmentsApi.getEnvironment']?.[localVarOperationServerIndex]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
      * Lists all the environments under a given project.
@@ -523,21 +823,35 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
      * @param {number} [page] Page number of the results to fetch, starting at 1.
      * @param {number} [perPage] The number of results per page (max 100).
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     async listEnvironments(
       projId: string,
       page?: number,
       perPage?: number,
-      options?: AxiosRequestConfig,
-    ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<EnvironmentRead>>> {
+      options?: RawAxiosRequestConfig,
+    ): Promise<
+      (
+        axios?: AxiosInstance,
+        basePath?: string,
+      ) => AxiosPromise<Array<EnvironmentReadWithEmailConfig>>
+    > {
       const localVarAxiosArgs = await localVarAxiosParamCreator.listEnvironments(
         projId,
         page,
         perPage,
         options,
       );
-      return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['EnvironmentsApi.listEnvironments']?.[localVarOperationServerIndex]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
      *
@@ -545,34 +859,78 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     async statsEnvironments(
       projId: string,
       envId: string,
-      options?: AxiosRequestConfig,
+      options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnvironmentStats>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.statsEnvironments(
         projId,
         envId,
         options,
       );
-      return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['EnvironmentsApi.statsEnvironments']?.[localVarOperationServerIndex]
+          ?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Updates the environment.
+     * Test Jwks Url.
+     * @summary Test Jwks By Url
+     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {string | null} [url] URL of JWKs to test
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    async testJwksByUrl(
+      projId: string,
+      envId: string,
+      url?: string | null,
+      options?: RawAxiosRequestConfig,
+    ): Promise<
+      (axios?: AxiosInstance, basePath?: string) => AxiosPromise<{ [key: string]: any | null }>
+    > {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.testJwksByUrl(
+        projId,
+        envId,
+        url,
+        options,
+      );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['EnvironmentsApi.testJwksByUrl']?.[localVarOperationServerIndex]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
+    /**
+     * Updates the environment.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not changed: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.  A `settings` write that changes `tenant_attributes_require_rbac_assignment` is refused with 422 `CONDITION_SET_OVER_DEPTH`, and nothing is stored, when it would make a policy statement too deep for Edge PDP.
      * @summary Update Environment
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {EnvironmentUpdate} environmentUpdate
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     async updateEnvironment(
       projId: string,
       envId: string,
       environmentUpdate: EnvironmentUpdate,
-      options?: AxiosRequestConfig,
+      options?: RawAxiosRequestConfig,
     ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnvironmentRead>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.updateEnvironment(
         projId,
@@ -580,14 +938,23 @@ export const EnvironmentsApiFp = function (configuration?: Configuration) {
         environmentUpdate,
         options,
       );
-      return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['EnvironmentsApi.updateEnvironment']?.[localVarOperationServerIndex]
+          ?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
     },
   };
 };
 
 /**
  * EnvironmentsApi - factory interface
- * @export
  */
 export const EnvironmentsApiFactory = function (
   configuration?: Configuration,
@@ -597,120 +964,185 @@ export const EnvironmentsApiFactory = function (
   const localVarFp = EnvironmentsApiFp(configuration);
   return {
     /**
-     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy is refused with 403 when it would change or delete an object the guard protects, and with 503 when the guard\'s decision point cannot be reached.  Copying environments across projects or organizations is not allowed.
      * @summary Copy Environment
-     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {EnvironmentCopy} environmentCopy
+     * @param {EnvironmentsApiCopyEnvironmentRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     copyEnvironment(
-      projId: string,
-      envId: string,
-      environmentCopy: EnvironmentCopy,
-      options?: any,
+      requestParameters: EnvironmentsApiCopyEnvironmentRequest,
+      options?: RawAxiosRequestConfig,
     ): AxiosPromise<EnvironmentRead> {
       return localVarFp
-        .copyEnvironment(projId, envId, environmentCopy, options)
+        .copyEnvironment(
+          requestParameters.projId,
+          requestParameters.envId,
+          requestParameters.environmentCopy,
+          options,
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy task fails with 403 when it would change or delete an object the guard protects (the error is in the task\'s result), and the request itself answers 503, enqueueing nothing, when the guard\'s decision point cannot be reached.  Poll the task\'s result through this same environment.  Copying environments across projects or organizations is not allowed.
+     * @summary Copy Environment Async
+     * @param {EnvironmentsApiCopyEnvironmentAsyncRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    copyEnvironmentAsync(
+      requestParameters: EnvironmentsApiCopyEnvironmentAsyncRequest,
+      options?: RawAxiosRequestConfig,
+    ): AxiosPromise<TaskResultEnvironmentRead> {
+      return localVarFp
+        .copyEnvironmentAsync(
+          requestParameters.projId,
+          requestParameters.envId,
+          requestParameters.environmentCopy,
+          requestParameters.wait,
+          options,
+        )
         .then((request) => request(axios, basePath));
     },
     /**
      * Creates a new environment under a given project.
      * @summary Create Environment
-     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-     * @param {EnvironmentCreate} environmentCreate
+     * @param {EnvironmentsApiCreateEnvironmentRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     createEnvironment(
-      projId: string,
-      environmentCreate: EnvironmentCreate,
-      options?: any,
+      requestParameters: EnvironmentsApiCreateEnvironmentRequest,
+      options?: RawAxiosRequestConfig,
     ): AxiosPromise<EnvironmentRead> {
       return localVarFp
-        .createEnvironment(projId, environmentCreate, options)
+        .createEnvironment(requestParameters.projId, requestParameters.environmentCreate, options)
         .then((request) => request(axios, basePath));
     },
     /**
-     * Deletes an environment and all its related data.
+     * Deletes an environment and all its related data.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.
      * @summary Delete Environment
-     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {EnvironmentsApiDeleteEnvironmentRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
-    deleteEnvironment(projId: string, envId: string, options?: any): AxiosPromise<void> {
+    deleteEnvironment(
+      requestParameters: EnvironmentsApiDeleteEnvironmentRequest,
+      options?: RawAxiosRequestConfig,
+    ): AxiosPromise<void> {
       return localVarFp
-        .deleteEnvironment(projId, envId, options)
+        .deleteEnvironment(requestParameters.projId, requestParameters.envId, options)
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Get the result of a copy environment task.  Poll it through the environment the copy was started from. A copy still waiting for a worker is `processing`.
+     * @summary Get Copy Environment Task Result
+     * @param {EnvironmentsApiGetCopyEnvironmentAsyncResultRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    getCopyEnvironmentAsyncResult(
+      requestParameters: EnvironmentsApiGetCopyEnvironmentAsyncResultRequest,
+      options?: RawAxiosRequestConfig,
+    ): AxiosPromise<TaskResultEnvironmentRead> {
+      return localVarFp
+        .getCopyEnvironmentAsyncResult(
+          requestParameters.taskId,
+          requestParameters.projId,
+          requestParameters.envId,
+          requestParameters.wait,
+          options,
+        )
         .then((request) => request(axios, basePath));
     },
     /**
      * Gets a single environment matching the given env_id, if such environment exists.
      * @summary Get Environment
-     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {EnvironmentsApiGetEnvironmentRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
-    getEnvironment(projId: string, envId: string, options?: any): AxiosPromise<EnvironmentRead> {
+    getEnvironment(
+      requestParameters: EnvironmentsApiGetEnvironmentRequest,
+      options?: RawAxiosRequestConfig,
+    ): AxiosPromise<EnvironmentReadWithEmailConfig> {
       return localVarFp
-        .getEnvironment(projId, envId, options)
+        .getEnvironment(requestParameters.projId, requestParameters.envId, options)
         .then((request) => request(axios, basePath));
     },
     /**
      * Lists all the environments under a given project.
      * @summary List Environments
-     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-     * @param {number} [page] Page number of the results to fetch, starting at 1.
-     * @param {number} [perPage] The number of results per page (max 100).
+     * @param {EnvironmentsApiListEnvironmentsRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     listEnvironments(
-      projId: string,
-      page?: number,
-      perPage?: number,
-      options?: any,
-    ): AxiosPromise<Array<EnvironmentRead>> {
+      requestParameters: EnvironmentsApiListEnvironmentsRequest,
+      options?: RawAxiosRequestConfig,
+    ): AxiosPromise<Array<EnvironmentReadWithEmailConfig>> {
       return localVarFp
-        .listEnvironments(projId, page, perPage, options)
+        .listEnvironments(
+          requestParameters.projId,
+          requestParameters.page,
+          requestParameters.perPage,
+          options,
+        )
         .then((request) => request(axios, basePath));
     },
     /**
      *
      * @summary Stats Environments
-     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+     * @param {EnvironmentsApiStatsEnvironmentsRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
      */
     statsEnvironments(
-      projId: string,
-      envId: string,
-      options?: any,
+      requestParameters: EnvironmentsApiStatsEnvironmentsRequest,
+      options?: RawAxiosRequestConfig,
     ): AxiosPromise<EnvironmentStats> {
       return localVarFp
-        .statsEnvironments(projId, envId, options)
+        .statsEnvironments(requestParameters.projId, requestParameters.envId, options)
         .then((request) => request(axios, basePath));
     },
     /**
-     * Updates the environment.
-     * @summary Update Environment
-     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-     * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {EnvironmentUpdate} environmentUpdate
+     * Test Jwks Url.
+     * @summary Test Jwks By Url
+     * @param {EnvironmentsApiTestJwksByUrlRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
+     * @throws If a required parameter is missing.
+     */
+    testJwksByUrl(
+      requestParameters: EnvironmentsApiTestJwksByUrlRequest,
+      options?: RawAxiosRequestConfig,
+    ): AxiosPromise<{ [key: string]: any | null }> {
+      return localVarFp
+        .testJwksByUrl(
+          requestParameters.projId,
+          requestParameters.envId,
+          requestParameters.url,
+          options,
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Updates the environment.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not changed: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.  A `settings` write that changes `tenant_attributes_require_rbac_assignment` is refused with 422 `CONDITION_SET_OVER_DEPTH`, and nothing is stored, when it would make a policy statement too deep for Edge PDP.
+     * @summary Update Environment
+     * @param {EnvironmentsApiUpdateEnvironmentRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
      */
     updateEnvironment(
-      projId: string,
-      envId: string,
-      environmentUpdate: EnvironmentUpdate,
-      options?: any,
+      requestParameters: EnvironmentsApiUpdateEnvironmentRequest,
+      options?: RawAxiosRequestConfig,
     ): AxiosPromise<EnvironmentRead> {
       return localVarFp
-        .updateEnvironment(projId, envId, environmentUpdate, options)
+        .updateEnvironment(
+          requestParameters.projId,
+          requestParameters.envId,
+          requestParameters.environmentUpdate,
+          options,
+        )
         .then((request) => request(axios, basePath));
     },
   };
@@ -718,190 +1150,196 @@ export const EnvironmentsApiFactory = function (
 
 /**
  * Request parameters for copyEnvironment operation in EnvironmentsApi.
- * @export
- * @interface EnvironmentsApiCopyEnvironmentRequest
  */
 export interface EnvironmentsApiCopyEnvironmentRequest {
   /**
    * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiCopyEnvironment
    */
   readonly projId: string;
 
   /**
    * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiCopyEnvironment
    */
   readonly envId: string;
 
-  /**
-   *
-   * @type {EnvironmentCopy}
-   * @memberof EnvironmentsApiCopyEnvironment
-   */
   readonly environmentCopy: EnvironmentCopy;
 }
 
 /**
- * Request parameters for createEnvironment operation in EnvironmentsApi.
- * @export
- * @interface EnvironmentsApiCreateEnvironmentRequest
+ * Request parameters for copyEnvironmentAsync operation in EnvironmentsApi.
  */
-export interface EnvironmentsApiCreateEnvironmentRequest {
+export interface EnvironmentsApiCopyEnvironmentAsyncRequest {
   /**
    * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiCreateEnvironment
    */
   readonly projId: string;
 
   /**
-   *
-   * @type {EnvironmentCreate}
-   * @memberof EnvironmentsApiCreateEnvironment
+   * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
    */
+  readonly envId: string;
+
+  readonly environmentCopy: EnvironmentCopy;
+
+  /**
+   * Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
+   */
+  readonly wait?: number;
+}
+
+/**
+ * Request parameters for createEnvironment operation in EnvironmentsApi.
+ */
+export interface EnvironmentsApiCreateEnvironmentRequest {
+  /**
+   * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+   */
+  readonly projId: string;
+
   readonly environmentCreate: EnvironmentCreate;
 }
 
 /**
  * Request parameters for deleteEnvironment operation in EnvironmentsApi.
- * @export
- * @interface EnvironmentsApiDeleteEnvironmentRequest
  */
 export interface EnvironmentsApiDeleteEnvironmentRequest {
   /**
    * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiDeleteEnvironment
    */
   readonly projId: string;
 
   /**
    * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiDeleteEnvironment
    */
   readonly envId: string;
 }
 
 /**
- * Request parameters for getEnvironment operation in EnvironmentsApi.
- * @export
- * @interface EnvironmentsApiGetEnvironmentRequest
+ * Request parameters for getCopyEnvironmentAsyncResult operation in EnvironmentsApi.
  */
-export interface EnvironmentsApiGetEnvironmentRequest {
+export interface EnvironmentsApiGetCopyEnvironmentAsyncResultRequest {
+  /**
+   * The unique id of the task.
+   */
+  readonly taskId: string;
+
   /**
    * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiGetEnvironment
    */
   readonly projId: string;
 
   /**
    * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiGetEnvironment
+   */
+  readonly envId: string;
+
+  /**
+   * Time in seconds to wait for the task to complete. Default is 0, means no wait. At most 60: a larger value waits that long.
+   */
+  readonly wait?: number;
+}
+
+/**
+ * Request parameters for getEnvironment operation in EnvironmentsApi.
+ */
+export interface EnvironmentsApiGetEnvironmentRequest {
+  /**
+   * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+   */
+  readonly projId: string;
+
+  /**
+   * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
    */
   readonly envId: string;
 }
 
 /**
  * Request parameters for listEnvironments operation in EnvironmentsApi.
- * @export
- * @interface EnvironmentsApiListEnvironmentsRequest
  */
 export interface EnvironmentsApiListEnvironmentsRequest {
   /**
    * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiListEnvironments
    */
   readonly projId: string;
 
   /**
    * Page number of the results to fetch, starting at 1.
-   * @type {number}
-   * @memberof EnvironmentsApiListEnvironments
    */
   readonly page?: number;
 
   /**
    * The number of results per page (max 100).
-   * @type {number}
-   * @memberof EnvironmentsApiListEnvironments
    */
   readonly perPage?: number;
 }
 
 /**
  * Request parameters for statsEnvironments operation in EnvironmentsApi.
- * @export
- * @interface EnvironmentsApiStatsEnvironmentsRequest
  */
 export interface EnvironmentsApiStatsEnvironmentsRequest {
   /**
    * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiStatsEnvironments
    */
   readonly projId: string;
 
   /**
    * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiStatsEnvironments
    */
   readonly envId: string;
 }
 
 /**
- * Request parameters for updateEnvironment operation in EnvironmentsApi.
- * @export
- * @interface EnvironmentsApiUpdateEnvironmentRequest
+ * Request parameters for testJwksByUrl operation in EnvironmentsApi.
  */
-export interface EnvironmentsApiUpdateEnvironmentRequest {
+export interface EnvironmentsApiTestJwksByUrlRequest {
   /**
    * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiUpdateEnvironment
    */
   readonly projId: string;
 
   /**
    * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-   * @type {string}
-   * @memberof EnvironmentsApiUpdateEnvironment
    */
   readonly envId: string;
 
   /**
-   *
-   * @type {EnvironmentUpdate}
-   * @memberof EnvironmentsApiUpdateEnvironment
+   * URL of JWKs to test
    */
+  readonly url?: string | null;
+}
+
+/**
+ * Request parameters for updateEnvironment operation in EnvironmentsApi.
+ */
+export interface EnvironmentsApiUpdateEnvironmentRequest {
+  /**
+   * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+   */
+  readonly projId: string;
+
+  /**
+   * Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
+   */
+  readonly envId: string;
+
   readonly environmentUpdate: EnvironmentUpdate;
 }
 
 /**
  * EnvironmentsApi - object-oriented interface
- * @export
- * @class EnvironmentsApi
- * @extends {BaseAPI}
  */
 export class EnvironmentsApi extends BaseAPI {
   /**
-   * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment.  Copying environments across projects or organizations is not allowed.
+   * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy is refused with 403 when it would change or delete an object the guard protects, and with 503 when the guard\'s decision point cannot be reached.  Copying environments across projects or organizations is not allowed.
    * @summary Copy Environment
    * @param {EnvironmentsApiCopyEnvironmentRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   * @memberof EnvironmentsApi
+   * @throws If a required parameter is missing.
    */
   public copyEnvironment(
     requestParameters: EnvironmentsApiCopyEnvironmentRequest,
-    options?: AxiosRequestConfig,
+    options?: RawAxiosRequestConfig,
   ) {
     return EnvironmentsApiFp(this.configuration)
       .copyEnvironment(
@@ -914,16 +1352,37 @@ export class EnvironmentsApi extends BaseAPI {
   }
 
   /**
+   * Copy environment  This endpoint either duplicates an existing environment to a new environment in the same project, or copies from an existing environment to another existing environment.  The `scope` object controls which objects will be copied to the target environment.  To clone to a new environment, the user must have write permissions to the containing project. To clone into an existing environment, the user must have write permissions to the target environment, and, with `delete_target_only_condition_sets`, permission to delete its condition sets. In an environment protected by a policy guard, the copy task fails with 403 when it would change or delete an object the guard protects (the error is in the task\'s result), and the request itself answers 503, enqueueing nothing, when the guard\'s decision point cannot be reached.  Poll the task\'s result through this same environment.  Copying environments across projects or organizations is not allowed.
+   * @summary Copy Environment Async
+   * @param {EnvironmentsApiCopyEnvironmentAsyncRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws If a required parameter is missing.
+   */
+  public copyEnvironmentAsync(
+    requestParameters: EnvironmentsApiCopyEnvironmentAsyncRequest,
+    options?: RawAxiosRequestConfig,
+  ) {
+    return EnvironmentsApiFp(this.configuration)
+      .copyEnvironmentAsync(
+        requestParameters.projId,
+        requestParameters.envId,
+        requestParameters.environmentCopy,
+        requestParameters.wait,
+        options,
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
    * Creates a new environment under a given project.
    * @summary Create Environment
    * @param {EnvironmentsApiCreateEnvironmentRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   * @memberof EnvironmentsApi
+   * @throws If a required parameter is missing.
    */
   public createEnvironment(
     requestParameters: EnvironmentsApiCreateEnvironmentRequest,
-    options?: AxiosRequestConfig,
+    options?: RawAxiosRequestConfig,
   ) {
     return EnvironmentsApiFp(this.configuration)
       .createEnvironment(requestParameters.projId, requestParameters.environmentCreate, options)
@@ -931,19 +1390,40 @@ export class EnvironmentsApi extends BaseAPI {
   }
 
   /**
-   * Deletes an environment and all its related data.
+   * Deletes an environment and all its related data.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not deleted: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.
    * @summary Delete Environment
    * @param {EnvironmentsApiDeleteEnvironmentRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   * @memberof EnvironmentsApi
+   * @throws If a required parameter is missing.
    */
   public deleteEnvironment(
     requestParameters: EnvironmentsApiDeleteEnvironmentRequest,
-    options?: AxiosRequestConfig,
+    options?: RawAxiosRequestConfig,
   ) {
     return EnvironmentsApiFp(this.configuration)
       .deleteEnvironment(requestParameters.projId, requestParameters.envId, options)
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * Get the result of a copy environment task.  Poll it through the environment the copy was started from. A copy still waiting for a worker is `processing`.
+   * @summary Get Copy Environment Task Result
+   * @param {EnvironmentsApiGetCopyEnvironmentAsyncResultRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws If a required parameter is missing.
+   */
+  public getCopyEnvironmentAsyncResult(
+    requestParameters: EnvironmentsApiGetCopyEnvironmentAsyncResultRequest,
+    options?: RawAxiosRequestConfig,
+  ) {
+    return EnvironmentsApiFp(this.configuration)
+      .getCopyEnvironmentAsyncResult(
+        requestParameters.taskId,
+        requestParameters.projId,
+        requestParameters.envId,
+        requestParameters.wait,
+        options,
+      )
       .then((request) => request(this.axios, this.basePath));
   }
 
@@ -952,12 +1432,11 @@ export class EnvironmentsApi extends BaseAPI {
    * @summary Get Environment
    * @param {EnvironmentsApiGetEnvironmentRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   * @memberof EnvironmentsApi
+   * @throws If a required parameter is missing.
    */
   public getEnvironment(
     requestParameters: EnvironmentsApiGetEnvironmentRequest,
-    options?: AxiosRequestConfig,
+    options?: RawAxiosRequestConfig,
   ) {
     return EnvironmentsApiFp(this.configuration)
       .getEnvironment(requestParameters.projId, requestParameters.envId, options)
@@ -969,12 +1448,11 @@ export class EnvironmentsApi extends BaseAPI {
    * @summary List Environments
    * @param {EnvironmentsApiListEnvironmentsRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   * @memberof EnvironmentsApi
+   * @throws If a required parameter is missing.
    */
   public listEnvironments(
     requestParameters: EnvironmentsApiListEnvironmentsRequest,
-    options?: AxiosRequestConfig,
+    options?: RawAxiosRequestConfig,
   ) {
     return EnvironmentsApiFp(this.configuration)
       .listEnvironments(
@@ -991,12 +1469,11 @@ export class EnvironmentsApi extends BaseAPI {
    * @summary Stats Environments
    * @param {EnvironmentsApiStatsEnvironmentsRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   * @memberof EnvironmentsApi
+   * @throws If a required parameter is missing.
    */
   public statsEnvironments(
     requestParameters: EnvironmentsApiStatsEnvironmentsRequest,
-    options?: AxiosRequestConfig,
+    options?: RawAxiosRequestConfig,
   ) {
     return EnvironmentsApiFp(this.configuration)
       .statsEnvironments(requestParameters.projId, requestParameters.envId, options)
@@ -1004,16 +1481,36 @@ export class EnvironmentsApi extends BaseAPI {
   }
 
   /**
-   * Updates the environment.
+   * Test Jwks Url.
+   * @summary Test Jwks By Url
+   * @param {EnvironmentsApiTestJwksByUrlRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws If a required parameter is missing.
+   */
+  public testJwksByUrl(
+    requestParameters: EnvironmentsApiTestJwksByUrlRequest,
+    options?: RawAxiosRequestConfig,
+  ) {
+    return EnvironmentsApiFp(this.configuration)
+      .testJwksByUrl(
+        requestParameters.projId,
+        requestParameters.envId,
+        requestParameters.url,
+        options,
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * Updates the environment.  An environment marked as protected by a policy guard (normally because its project is in a policy guard scope) is not changed: the request is refused with 403, for every caller, until an organization admin removes the project from the scope.  A `settings` write that changes `tenant_attributes_require_rbac_assignment` is refused with 422 `CONDITION_SET_OVER_DEPTH`, and nothing is stored, when it would make a policy statement too deep for Edge PDP.
    * @summary Update Environment
    * @param {EnvironmentsApiUpdateEnvironmentRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
-   * @throws {RequiredError}
-   * @memberof EnvironmentsApi
+   * @throws If a required parameter is missing.
    */
   public updateEnvironment(
     requestParameters: EnvironmentsApiUpdateEnvironmentRequest,
-    options?: AxiosRequestConfig,
+    options?: RawAxiosRequestConfig,
   ) {
     return EnvironmentsApiFp(this.configuration)
       .updateEnvironment(

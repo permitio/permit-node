@@ -1,97 +1,92 @@
-import axios, { AxiosError, AxiosResponse } from 'axios';
-import { Logger } from 'pino';
+import axios, { type AxiosError, type AxiosResponse } from 'axios';
+import { type Logger } from 'pino';
 
-import { FactsSyncTimeoutPolicy, IPermitConfig } from '../config';
-import { APIKeysApi, Configuration } from '../openapi';
-import { BASE_PATH } from '../openapi/base';
+import {
+  type FactsSyncTimeoutPolicy,
+  type IPermitConfig,
+  nonnegativeOption,
+  withRedactedField,
+} from '#src/config';
+import { APIKeysApi, Configuration, type ConfigurationParameters } from '#src/openapi/index';
+import { BASE_PATH, RequiredError } from '#src/openapi/base';
+import { SDK_VERSION } from '#src/version';
 
-import { API_ACCESS_LEVELS, ApiContextLevel, ApiKeyLevel, PermitContextError } from './context';
+import {
+  diagnosticAxiosError,
+  diagnosticCause,
+  diagnosticErrorSecrets,
+  diagnosticMessage,
+  diagnosticMetadata,
+  diagnosticRequestSecrets,
+  diagnosticSummary,
+  diagnosticText,
+} from '#src/utils/diagnostics';
 
-interface FormattedAxiosError<T> {
-  code?: string;
+import {
+  API_ACCESS_LEVELS,
+  ApiContextLevel,
+  ApiKeyLevel,
+  initializeApiContext,
+  PermitContextError,
+} from '#src/api/context';
+
+/**
+ * Builds a generated-client configuration that `util.inspect()` and `JSON.stringify()` render
+ * with its access token replaced by `[REDACTED]`.
+ *
+ * @internal
+ * @param parameters - Generated-client configuration parameters.
+ * @returns The configuration.
+ */
+export function sdkConfiguration(parameters: ConfigurationParameters): Configuration {
+  return withRedactedField(new Configuration(parameters), 'accessToken');
+}
+
+export interface FormattedAxiosError {
+  code?: string | undefined;
   message: string;
-  error?: T;
-  status?: number;
+  error?: unknown;
+  status?: number | undefined;
 }
-// An axios error keeps the request's headers, the Authorization header with the API key
-// included, in its config and in the live Node request object. Replace that header's value in
-// the configs and in the request's raw header text, and turn `request` on the error and its
-// response into a non-enumerable accessor (axios's own toJSON() already leaves it out). Printing,
-// inspecting (with hidden properties too: an accessor shows as [Getter/Setter] without being
-// called) or serializing the error then doesn't show the key. `error.request` stays readable
-// and writable, and inspecting that object itself still shows the headers Node keeps inside it.
-export function redactAuthorization(error: AxiosError): void {
-  for (const config of [error.config, error.response?.config]) {
-    const headers = config?.headers as Record<string, unknown> | undefined;
-    if (!headers) {
-      continue;
-    }
-    for (const name of Object.keys(headers)) {
-      if (name.toLowerCase() === 'authorization') {
-        headers[name] = '[REDACTED]';
-      }
-    }
-  }
-  const request = error.request as { _header?: unknown } | undefined;
-  if (request && typeof request._header === 'string') {
-    // Line by line, not by regex: a pattern with two adjacent wildcards can backtrack
-    // polynomially on long header text.
-    request._header = request._header
-      .split('\n')
-      .map((line) =>
-        line.toLowerCase().startsWith('authorization:')
-          ? `Authorization: [REDACTED]${line.endsWith('\r') ? '\r' : ''}`
-          : line,
-      )
-      .join('\n');
-  }
-  for (const holder of [error, error.response]) {
-    if (holder?.request !== undefined) {
-      let held: unknown = holder.request;
-      Object.defineProperty(holder, 'request', {
-        get: () => held,
-        set: (value: unknown) => {
-          held = value;
-        },
-        enumerable: false,
-        configurable: true,
-      });
-    }
-  }
-}
+export class PermitApiError extends Error {
+  public readonly originalError: AxiosError<unknown>;
+  public readonly status: number | undefined;
+  public readonly code: string | undefined;
 
-export class PermitApiError<T> extends Error {
-  // Not enumerable, so logging or inspecting the error prints the message, not the whole
-  // axios error. Still readable and writable as before; its Authorization header is redacted.
-  public originalError!: AxiosError<T>;
-
-  constructor(message: string, originalError: AxiosError<T>) {
-    // A failure without a response (a refused connection, a timeout) has no API message:
-    // axios's message says what happened, and carries no header.
-    super(message || originalError.message);
-    redactAuthorization(originalError);
-    Object.defineProperty(this, 'originalError', {
-      value: originalError,
-      enumerable: false,
-      writable: true,
-      configurable: true,
+  /**
+   * Creates a named REST failure from a detached, bounded request-error snapshot.
+   *
+   * @param message - Description of the failure, sanitized against request credentials and data.
+   * @param originalError - Failed Axios request. Its raw response body is not retained after
+   *   redaction.
+   */
+  constructor(message: string, originalError: AxiosError<unknown>) {
+    const snapshot = diagnosticAxiosError(originalError);
+    super(diagnosticText(message || snapshot.message, diagnosticRequestSecrets(originalError)), {
+      cause: diagnosticCause(snapshot),
     });
+    this.name = 'PermitApiError';
+    this.originalError = snapshot;
+    this.status = snapshot.status;
+    this.code = snapshot.code;
   }
 
-  public get formattedAxiosError(): FormattedAxiosError<T> {
+  public get formattedAxiosError(): FormattedAxiosError {
     return {
-      code: this.originalError.code,
+      code: this.code,
       message: this.message,
       error: this.originalError.response?.data,
-      status: this.originalError.status,
+      status: this.status,
     };
   }
 
-  public get request(): any {
-    return this.originalError.request;
+  /** Underlying socket/request objects are never retained on public errors. */
+  public get request(): undefined {
+    return undefined;
   }
 
-  public get response(): AxiosResponse<T> | undefined {
+  /** Bounded response diagnostics; private fields are omitted and the resulting body is unknown. */
+  public get response(): AxiosResponse<unknown> | undefined {
     return this.originalError.response;
   }
 }
@@ -107,7 +102,7 @@ export interface IPagination {
   perPage?: number;
 }
 
-export interface IBasePaginationExtended {
+export interface IPaginationExtended {
   /**
    * the page number to fetch (default: 1)
    */
@@ -117,32 +112,38 @@ export interface IBasePaginationExtended {
    */
   perPage?: number;
   /**
-   * the total number of items
+   * whether to return the counted page, with the total item and page counts, instead of the rows
+   * (default: false)
    */
   includeTotalCount?: boolean;
 }
 
-type IPaginationForceIncludeTotal = IBasePaginationExtended & { includeTotalCount: true };
-export type IPaginationExtended = IBasePaginationExtended | IPaginationForceIncludeTotal;
-
-export type ReturnPaginationType<
-  T extends IPaginationExtended,
-  Y,
-  Z,
-> = T extends IPaginationForceIncludeTotal ? Y : Z;
+/**
+ * The list() result for its `includeTotalCount` flag: `Y` (the counted page) for a literal `true`,
+ * `Z` (the rows) when the flag is absent or `false`, and `Y | Z` for a runtime or optional boolean.
+ */
+export type ReturnPaginationType<T extends IPaginationExtended, Y, Z> = T extends unknown
+  ? ('includeTotalCount' extends keyof T ? T['includeTotalCount'] : false) extends infer Counts
+    ? Counts extends true
+      ? Y
+      : Z
+    : never
+  : never;
 
 export abstract class BasePermitApi {
   protected openapiClientConfig: Configuration;
   private scopeApi: APIKeysApi;
 
-  constructor(protected config: IPermitConfig, protected logger: Logger) {
-    const version = process.env.npm_package_version ?? 'unknown';
-    this.openapiClientConfig = new Configuration({
+  constructor(
+    protected config: IPermitConfig,
+    protected logger: Logger,
+  ) {
+    this.openapiClientConfig = sdkConfiguration({
       basePath: `${this.config.apiUrl}`,
       accessToken: this.config.token,
       baseOptions: {
         headers: {
-          'X-Permit-SDK-Version': `node:${version}`,
+          'X-Permit-SDK-Version': `node:${SDK_VERSION}`,
         },
       },
     });
@@ -153,64 +154,40 @@ export abstract class BasePermitApi {
    * Sets the API context and permitted access level based on the API key scope.
    */
   private async setContextFromApiKey(): Promise<void> {
-    try {
-      this.logger.debug('Fetching api key scope');
-      const response = await this.scopeApi.getApiKeyScope();
-
-      if (response.data.organization_id !== undefined && response.data.organization_id !== null) {
-        this.config.apiContext._saveApiKeyAccessibleScope(
-          response.data.organization_id,
-          response.data.project_id,
-          response.data.environment_id,
+    return initializeApiContext(this.config.apiContext, async () => {
+      try {
+        this.logger.debug('Fetching api key scope');
+        const response = await this.scopeApi.getApiKeyScope();
+        return response.data;
+      } catch (error) {
+        const cause = axios.isAxiosError<unknown>(error)
+          ? diagnosticAxiosError(error, [this.config.token])
+          : diagnosticCause(error, [this.config.token]);
+        // A withheld description reads as its transport code, not a second guidance sentence.
+        const summary = diagnosticSummary(
+          error,
+          diagnosticErrorSecrets(error, [this.config.token]),
         );
-
-        if (response.data.project_id !== undefined && response.data.project_id !== null) {
-          if (response.data.environment_id !== undefined && response.data.environment_id !== null) {
-            // set environment level context
-            this.logger.debug(`setting: environment-level api context`);
-            this.config.apiContext.setEnvironmentLevelContext(
-              response.data.organization_id,
-              response.data.project_id,
-              response.data.environment_id,
-            );
-            return;
-          }
-
-          // set project level context
-          this.logger.debug(`setting: project-level api context`);
-          this.config.apiContext.setProjectLevelContext(
-            response.data.organization_id,
-            response.data.project_id,
-          );
-          return;
-        }
-
-        // set org level context
-        this.logger.debug(`setting: organization-level api context`);
-        this.config.apiContext.setOrganizationLevelContext(response.data.organization_id);
-        return;
-      }
-
-      throw new PermitContextError('could not set api context level');
-    } catch (err) {
-      if (axios.isAxiosError(err)) {
+        const failure = new PermitContextError(
+          'Could not fetch the API key scope; check connectivity and API key access. ' +
+            `Cause: ${summary}`,
+          { cause },
+        );
         this.logger.error(
-          `[${err?.response?.status}] permit.api.getApiKeyScope(), err: ${JSON.stringify(
-            err?.response?.data,
-          )}`,
+          { err: failure, operation: 'getApiKeyScope' },
+          'permit.api.getApiKeyScope() failed',
         );
+        throw failure;
       }
-      throw new PermitContextError(
-        'could not fetch the api key scope in order to set the api context level',
-      );
-    }
+    });
   }
 
   /**
    * Ensure that the API Key has the necessary permissions to successfully call the API endpoint.
    * Note that this check is not foolproof, and the API may still throw 401.
    * @param requiredAccessLevel The required API Key Access level for the endpoint.
-   * @throws PermitContextError If the currently set API key access level does not match the required access level.
+   * @throws PermitContextError If the currently set API key access level does not match the
+   *   required access level.
    */
   public async ensureAccessLevel(requiredAccessLevel: ApiKeyLevel): Promise<void> {
     // should only happen once in the lifetime of the SDK
@@ -227,8 +204,9 @@ export abstract class BasePermitApi {
         API_ACCESS_LEVELS.indexOf(this.config.apiContext.permittedAccessLevel)
       ) {
         throw new PermitContextError(
-          `You're trying to use an SDK method that requires an API Key with access level: ${requiredAccessLevel}, ` +
-            `however the SDK is running with an API key with level ${this.config.apiContext.permittedAccessLevel}.`,
+          `You're trying to use an SDK method that requires an API Key with access level: ` +
+            `${requiredAccessLevel}, however the SDK is running with an API key with level ` +
+            `${this.config.apiContext.permittedAccessLevel}.`,
         );
       }
     }
@@ -237,7 +215,8 @@ export abstract class BasePermitApi {
   /**
    * Ensure that the API context matches the required endpoint context.
    * @param requiredContext The required API context level for the endpoint.
-   * @throws PermitContextError If the currently set API context level does not match the required context level.
+   * @throws PermitContextError If the currently set API context level does not match the required
+   *   context level.
    */
   public async ensureContext(requiredContext: ApiContextLevel): Promise<void> {
     // should only happen once in the lifetime of the SDK
@@ -253,49 +232,58 @@ export abstract class BasePermitApi {
       this.config.apiContext.contextLevel === ApiContextLevel.WAIT_FOR_INIT
     ) {
       throw new PermitContextError(
-        `You're trying to use an SDK method that requires an API context of ${ApiContextLevel[requiredContext]}, ` +
-          `however the SDK is running in a less specific context level: ${
-            ApiContextLevel[this.config.apiContext.contextLevel]
-          }.`,
+        `You're trying to use an SDK method that requires an API context of ` +
+          `${ApiContextLevel[requiredContext]}, however the SDK is running in a less specific ` +
+          `context level: ${ApiContextLevel[this.config.apiContext.contextLevel]}.`,
       );
     }
   }
 
+  /**
+   * Rethrows a failed call's error, as a {@link PermitApiError} unless the SDK raised it before
+   * sending the request.
+   *
+   * @param err - The error a REST call threw.
+   * @throws PermitContextError Unchanged, when the selection changed before the request was built.
+   * @throws RequiredError Unchanged, when the generated client refused a missing argument.
+   * @throws PermitApiError For every other failure, after logging it.
+   */
   protected handleApiError(err: unknown): never {
-    if (axios.isAxiosError(err)) {
-      // this is an http response with an error status code
-      const logMessage = `Got error status code: ${err.response?.status}, err: ${JSON.stringify(
-        err?.response?.data,
-      )}`;
-      const apiMessage = err.response?.data.message;
-      // log this to the SDK logger
-      this.logger.error(logMessage);
-      // and throw a permit error exception
-      throw new PermitApiError(apiMessage, err);
-    } else {
-      // unexpected error, just throw
-      throw err;
-    }
+    if (err instanceof PermitContextError || err instanceof RequiredError) throw err;
+    const privacy = diagnosticErrorSecrets(err, [this.config.token]);
+    const metadata = diagnosticMetadata(err, privacy);
+    const snapshot = axios.isAxiosError<unknown>(err)
+      ? diagnosticAxiosError(err, [this.config.token])
+      : new axios.AxiosError(diagnosticMessage(err, privacy), metadata.code);
+    if (metadata.status !== undefined) snapshot.status = metadata.status;
+    const failure = new PermitApiError(snapshot.message, snapshot);
+    this.logger.error({ err: failure, operation: 'REST' }, 'Permit REST API request failed');
+    throw failure;
   }
 }
 
 export interface IWaitForSync {
   /**
-   * Wait for the facts to be synchronized with the PDP. Available only when `proxyFactsViaPdp` is set to `true`.
+   * Wait for the facts to be synchronized with the PDP. Available only when `proxyFactsViaPdp` is
+   * set to `true`.
    * @param timeout - The maximum number of seconds to wait for the synchronization to complete.
    * Set to null to wait indefinitely.
    * @param policy - Controls what happens when the timeout is reached during synchronization.
    * - 'ignore': Respond immediately when data update did not apply within the timeout period
    * - 'fail': Respond with 424 status code when data update did not apply within the timeout period
+   * @throws TypeError When `timeout` is neither null nor a finite nonnegative number.
    */
   waitForSync(timeout: number | null, policy?: FactsSyncTimeoutPolicy): this;
 }
 
 export abstract class BaseFactsPermitAPI extends BasePermitApi implements IWaitForSync {
-  constructor(protected config: IPermitConfig, protected logger: Logger) {
+  constructor(
+    protected override config: IPermitConfig,
+    protected override logger: Logger,
+  ) {
     super(config, logger);
     if (config.proxyFactsViaPdp) {
-      this.openapiClientConfig = new Configuration({
+      this.openapiClientConfig = sdkConfiguration({
         basePath: `${this.config.pdp}`,
         accessToken: this.config.token,
         baseOptions: {
@@ -318,6 +306,7 @@ export abstract class BaseFactsPermitAPI extends BasePermitApi implements IWaitF
   }
 
   public waitForSync(timeout: number | null, policy?: FactsSyncTimeoutPolicy): this {
+    if (timeout !== null) nonnegativeOption(timeout, 'waitForSync timeout');
     if (this.config.proxyFactsViaPdp) {
       const clone = this.clone();
       clone.openapiClientConfig.baseOptions.headers['X-Wait-Timeout'] =

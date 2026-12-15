@@ -1,0 +1,36 @@
+{
+  "message": "scratch-env-sweep",
+  "case": "found-not-deleted",
+  "channel": "rnd",
+  "when": "The sweep finds leftover scratch environments and only lists them, because deleting is off.",
+  "payload": {
+    "text": ":information_source: 3 leftover scratch environments found in permitio/permit-node, none deleted.",
+    "blocks": [
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": ":information_source: *3 leftover scratch environments found in permitio/permit-node, none deleted*. This run only lists them, in its job summary. A manual run with `delete` ticked deletes them, and so does every scheduled run once the repository variable `SCRATCH_ENV_SWEEP` is `delete`."
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "What to do: <https://github.com/permitio/permit-node/blob/main/.github/CONTRIBUTING.md#leftover-scratch-environments|Leftover scratch environments>."
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

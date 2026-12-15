@@ -1,0 +1,37 @@
+{
+  "message": "scratch-env-sweep",
+  "case": "fallback",
+  "channel": "rnd",
+  "when": "The sweep alert did not succeed, here because the checkout failed, so the job's last step posts this with bash, jq and curl.",
+  "payload": {
+    "text": ":rotating_light: Sweep alert: the Scratch Environment Sweep workflow failed",
+    "blocks": [
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": ":rotating_light: Sweep alert: the Scratch Environment Sweep workflow failed",
+          "emoji": true
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "The scratch environment sweep on main could not post its result. The sweep job failed."
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "<https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

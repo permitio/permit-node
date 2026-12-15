@@ -1,18 +1,22 @@
-import { Logger } from 'pino';
+import { type Logger } from 'pino';
 
-import { IPermitConfig } from '../config';
+import { type IPermitConfig } from '#src/config';
 import {
   ResourceActionGroupsApi as AutogenResourceActionGroupsApi,
-  ResourceActionGroupCreate,
-  ResourceActionGroupRead,
-  ResourceActionGroupUpdate,
-} from '../openapi';
-import { BASE_PATH } from '../openapi/base';
+  type ResourceActionGroupCreate,
+  type ResourceActionGroupRead,
+  type ResourceActionGroupUpdate,
+} from '#src/openapi/index';
+import { BASE_PATH } from '#src/openapi/base';
 
-import { BasePermitApi, IPagination, PermitApiError } from './base'; // eslint-disable-line @typescript-eslint/no-unused-vars
-import { ApiContext, ApiContextLevel, ApiKeyLevel, PermitContextError } from './context'; // eslint-disable-line @typescript-eslint/no-unused-vars
+import { BasePermitApi, type IPagination } from '#src/api/base';
+import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 
-export { ResourceActionGroupCreate, ResourceActionGroupRead } from '../openapi';
+export {
+  type ResourceActionGroupCreate,
+  type ResourceActionGroupRead,
+  type ResourceActionGroupUpdate,
+} from '#src/openapi/index';
 
 export interface IListActionGroups extends IPagination {
   resourceKey: string;
@@ -25,9 +29,11 @@ export interface IResourceActionGroupsApi {
   /**
    * Retrieves a list of all action groups that are defined for a given resource.
    * @param params - pagination and filtering params, @see {@link IListActionGroups}
-   * @returns A promise that resolves to an array of ResourceActionGroupRead objects representing the action groups.
+   * @returns A promise that resolves to an array of ResourceActionGroupRead objects representing
+   *   the action groups.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   list(params: IListActionGroups): Promise<ResourceActionGroupRead[]>;
 
@@ -36,9 +42,11 @@ export interface IResourceActionGroupsApi {
    *
    * @param resourceKey - The resource key.
    * @param groupKey - The group key.
-   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action group.
+   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action
+   *   group.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   get(resourceKey: string, groupKey: string): Promise<ResourceActionGroupRead>;
 
@@ -48,9 +56,11 @@ export interface IResourceActionGroupsApi {
    *
    * @param resourceKey - The resource key.
    * @param groupKey - The group key.
-   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action group.
+   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action
+   *   group.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getByKey(resourceKey: string, groupKey: string): Promise<ResourceActionGroupRead>;
 
@@ -60,9 +70,11 @@ export interface IResourceActionGroupsApi {
    *
    * @param resourceId - The resource ID.
    * @param groupId - The group ID.
-   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action group.
+   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action
+   *   group.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getById(resourceId: string, groupId: string): Promise<ResourceActionGroupRead>;
 
@@ -70,9 +82,11 @@ export interface IResourceActionGroupsApi {
    * Creates a new action group.
    * @param resourceKey - The resource key.
    * @param groupData - The action group data.
-   * @returns A promise that resolves to a ResourceActionGroupRead object representing the created action group.
+   * @returns A promise that resolves to a ResourceActionGroupRead object representing the created
+   *   action group.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create(
     resourceKey: string,
@@ -84,9 +98,11 @@ export interface IResourceActionGroupsApi {
    * @param resourceKey - The resource key.
    * @param groupKey - The group key.
    * @param groupData - The action group data.
-   * @returns A promise that resolves to a ResourceActionGroupRead object representing the updated action group.
+   * @returns A promise that resolves to a ResourceActionGroupRead object representing the updated
+   *   action group.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   update(
     resourceKey: string,
@@ -100,7 +116,8 @@ export interface IResourceActionGroupsApi {
    * @param groupKey - The group key.
    * @returns A promise that resolves when the action group is successfully deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(resourceKey: string, groupKey: string): Promise<void>;
 }
@@ -128,9 +145,11 @@ export class ResourceActionGroupsApi extends BasePermitApi implements IResourceA
   /**
    * Retrieves a list of all action groups that are defined for a given resource.
    * @param params - pagination and filtering params, @see {@link IListActionGroups}
-   * @returns A promise that resolves to an array of ResourceActionGroupRead objects representing the action groups.
+   * @returns A promise that resolves to an array of ResourceActionGroupRead objects representing
+   *   the action groups.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async list(params: IListActionGroups): Promise<ResourceActionGroupRead[]> {
     const { resourceKey, page = 1, perPage = 100 } = params;
@@ -155,9 +174,11 @@ export class ResourceActionGroupsApi extends BasePermitApi implements IResourceA
    *
    * @param resourceKey - The resource key.
    * @param groupKey - The group key.
-   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action group.
+   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action
+   *   group.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async get(resourceKey: string, groupKey: string): Promise<ResourceActionGroupRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -181,9 +202,11 @@ export class ResourceActionGroupsApi extends BasePermitApi implements IResourceA
    *
    * @param resourceKey - The resource key.
    * @param groupKey - The group key.
-   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action group.
+   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action
+   *   group.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getByKey(resourceKey: string, groupKey: string): Promise<ResourceActionGroupRead> {
     return await this.get(resourceKey, groupKey);
@@ -195,9 +218,11 @@ export class ResourceActionGroupsApi extends BasePermitApi implements IResourceA
    *
    * @param resourceId - The resource ID.
    * @param groupId - The group ID.
-   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action group.
+   * @returns A promise that resolves to a ResourceActionGroupRead object representing the action
+   *   group.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getById(resourceId: string, groupId: string): Promise<ResourceActionGroupRead> {
     return await this.get(resourceId, groupId);
@@ -207,9 +232,11 @@ export class ResourceActionGroupsApi extends BasePermitApi implements IResourceA
    * Creates a new action group.
    * @param resourceKey - The resource key.
    * @param groupData - The action group data.
-   * @returns A promise that resolves to a ResourceActionGroupRead object representing the created action group.
+   * @returns A promise that resolves to a ResourceActionGroupRead object representing the created
+   *   action group.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create(
     resourceKey: string,
@@ -235,9 +262,11 @@ export class ResourceActionGroupsApi extends BasePermitApi implements IResourceA
    * @param resourceKey - The resource key.
    * @param groupKey - The group key.
    * @param groupData - The action group data.
-   * @returns A promise that resolves to a ResourceActionGroupRead object representing the updated action group.
+   * @returns A promise that resolves to a ResourceActionGroupRead object representing the updated
+   *   action group.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async update(
     resourceKey: string,
@@ -266,7 +295,8 @@ export class ResourceActionGroupsApi extends BasePermitApi implements IResourceA
    * @param groupKey - The group key.
    * @returns A promise that resolves when the action group is successfully deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(resourceKey: string, groupKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

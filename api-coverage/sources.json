@@ -1,0 +1,63 @@
+{
+  "sources": [
+    {
+      "name": "control-plane",
+      "file": "openapi/permit-api.json",
+      "url": "https://api.permit.io/v2/openapi.json",
+      "capturedAt": "2026-12-15",
+      "sha256": "0d41007a1ba8a6f93642bf9ec7363e4596321013cf389096c585767913e1314d",
+      "counts": {
+        "paths": 164,
+        "operations": 263,
+        "schemas": 330
+      }
+    },
+    {
+      "name": "pdp-container",
+      "file": "openapi/pdp/container.json",
+      "image": "permitio/pdp-v2:0.9.16@sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c606e214e0bf8669a",
+      "capturedAt": "2026-09-30",
+      "sha256": "863635167e13483f21ccce5b3f38d93a2f8625c4e480d5fdea306c56a461b46f",
+      "counts": {
+        "paths": 29,
+        "operations": 34,
+        "schemas": 39
+      }
+    },
+    {
+      "name": "pdp-cloud",
+      "file": "openapi/pdp/cloud.json",
+      "url": "https://cloudpdp.api.permit.io/openapi.json",
+      "capturedAt": "2026-12-13",
+      "sha256": "b4ac395bd4b64dcb22c6f976d4652fec0f35085ec0135b5ccd35770cf6fd0226",
+      "counts": {
+        "paths": 11,
+        "operations": 11,
+        "schemas": 37
+      }
+    }
+  ],
+  "containerFactsAlias": {
+    "from": "/v2/facts/{proj_id}/{env_id}",
+    "to": "/facts",
+    "sourceSha256": "8a5f22fd7e1e65f576716d73db9e58eb6801208c1d9f0ede89b581c7b892c5e8",
+    "basis": "The pinned image mounts the same facts router at both prefixes; the compatibility mount is intentionally omitted from OpenAPI."
+  },
+  "unmeasuredCapabilities": {
+    "latestContainer": {
+      "status": "NOT_MEASURED",
+      "owner": "PER-16571",
+      "reason": "The inventory is tied to the pinned image, not a moving latest image."
+    },
+    "futurePdp": {
+      "status": "NOT_ADOPTED",
+      "owner": "PER-20914",
+      "reason": "No approved future PDP contract snapshot is published in this SDK."
+    },
+    "sharedTarget": {
+      "status": "UNAVAILABLE",
+      "owner": "PER-16345",
+      "reason": "No machine-readable shared target artifact was published when this Node evidence was reviewed."
+    }
+  }
+}
