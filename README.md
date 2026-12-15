@@ -759,6 +759,37 @@ console.log(users.total_count, users.data[0]?.associated_tenants);
 appear in each associated tenant's `resource_instance_roles`, with `resource`,
 `resource_instance` and `role` fields. Both flag values retain the same paginated result.
 
+## List filters
+
+`roleAssignments.list` and `listDetailed` take one value or a list for `user`, `role` and `tenant`,
+and a resource type in `resource`. The other lists have these filters:
+
+```typescript
+const assignments = await permit.api.roleAssignments.list({
+  user: ['alice', 'bob'],
+  resource: 'document',
+});
+const instances = await permit.api.resourceInstances.list({ search: ['budget', 'readme'] });
+const roles = await permit.api.roles.list({ search: 'admin' });
+const resources = await permit.api.resources.list({ search: 'doc', includeBuiltIn: true });
+const conditionSets = await permit.api.conditionSets.list({ search: 'us_' });
+const members = await permit.api.tenants.listTenantUsers({
+  tenantKey: 'east',
+  includeResourceInstanceRoles: true,
+});
+```
+
+A list matches any of its values, and an empty list does not filter. `search` finds text in names
+and keys. For `resourceInstances.list` it is a list of instance keys, or parts of them, without the
+resource type; `resourceInstances.listDetailed` matches whole keys only. Both also take IDs.
+
+With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value of a list, so
+`user: ['alice', 'bob']` lists only bob's assignments. `listDetailed` does not go through the PDP.
+
+These name a resource instance by `type:key`, such as `document:readme`, or by its ID:
+`resourceInstances.get`, `update` and `delete`, the `resourceInstance` filter, and the `subject` and
+`object` filters of `relationshipTuples`.
+
 ## Bulk roles
 
 `permit.api.roles.bulkCreateOrReplace` creates or replaces role definitions in the selected
@@ -812,6 +843,20 @@ has no specified fields.
 With `proxyFactsViaPdp` on, these requests go through the PDP, which forwards them without waiting
 for the change: `waitForSync()` has no effect on them, and a check sent right after one can still
 see the old data.
+
+## Users that do not exist in a bulk role assignment
+
+`roleAssignments.bulkAssign` rejects the whole request when a user does not exist. Pass
+`missingUserPolicy: 'ignore'` to skip the assignments of that user, or `'create'` to create the
+user:
+
+```typescript
+const report = await permit.api.roleAssignments.bulkAssign(
+  [{ user: 'new-user', role: 'viewer', tenant: 'east' }],
+  { missingUserPolicy: 'create' },
+);
+console.log(report.assignments_created);
+```
 
 ## User attribute definitions
 
@@ -1149,7 +1194,7 @@ envelope, including nested details, `total_count`, and optional `page_count`. Pa
 to page 1 with 100 rows. Relationship filters accept `tenant`, `subject`, `relation`, `object`,
 `objectType`, and `subjectType`. Instance filters accept `tenant`, `resource`, and `search`, a list
 of exact instance keys or IDs (at most 100 per request). Assignment filters accept `user`,
-`role`, `tenant`, `resource`, and `resourceInstance`.
+`role`, `tenant`, `resource`, and `resourceInstance`; the first three take one value or a list.
 Dedicated detailed lists have no `detailed` or `includeTotalCount` switches. The existing
 `roleAssignments.list` retains its query behavior; dynamic flags return the corresponding
 array/envelope and base/detailed type unions.

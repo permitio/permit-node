@@ -5,6 +5,7 @@ import {
   RoleAssignmentsApi as AutogenRoleAssignmentsApi,
   type BulkRoleAssignmentReport,
   type BulkRoleUnAssignmentReport,
+  type MissingUserPolicy,
   type PaginatedResultRoleAssignmentDetailedRead,
   type PaginatedResultRoleAssignmentRead,
   type RoleAssignmentCreate,
@@ -26,6 +27,7 @@ import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 export {
   type BulkRoleAssignmentReport,
   type BulkRoleUnAssignmentReport,
+  MissingUserPolicy,
   type PaginatedResultRoleAssignmentDetailedRead,
   type PaginatedResultRoleAssignmentRead,
   type RoleAssignmentCreate,
@@ -35,27 +37,36 @@ export {
 } from '#src/openapi/index';
 
 /**
- * Represents the parameters for listing role assignments.
+ * Represents the parameters for listing role assignments. A list of users, roles or tenants matches
+ * any of its values. It has at most 100 values, and an empty list does not filter.
  */
 export interface IBaseListRoleAssignments extends IPaginationExtended {
   /**
-   * optional user filter, will only return role assignments granted to this user.
+   * optional user filter, will only return role assignments granted to this user or these users.
    */
-  user?: string;
+  user?: string | string[];
 
   /**
-   * optional role filter, will only return role assignments granting this role.
+   * optional role filter, will only return role assignments granting this role or these roles.
    */
-  role?: string;
+  role?: string | string[];
 
   /**
-   * optional tenant filter, will only return role assignments granted in that tenant.
+   * optional tenant filter, will only return role assignments granted in that tenant or those
+   * tenants. Pass a single tenant together with `resourceInstance`: the API looks for the instance
+   * in the last tenant only.
    */
-  tenant?: string;
+  tenant?: string | string[];
+
+  /**
+   * optional resource type filter, by key or ID, will only return (resource) role assignments
+   * granted on instances of that type.
+   */
+  resource?: string;
 
   /**
    * optional resource instance filter, will only return (resource) role assignments granted on that
-   * resource instance.
+   * resource instance. It is `type:key`, such as `document:readme`, or the instance ID.
    */
   resourceInstance?: string;
 
@@ -71,10 +82,7 @@ export type IListRoleAssignments = IBaseListRoleAssignments;
 export type IListRoleAssignmentsDetailed = Omit<
   IBaseListRoleAssignments,
   'detailed' | 'includeTotalCount'
-> & {
-  /** Resource type key or ID to filter by. */
-  resource?: string;
-};
+>;
 
 /**
  * The roleAssignments.list() and users.getAssignedRoles() result for the detail and count flags.
@@ -93,12 +101,24 @@ export type ReturnListRoleAssignments<T extends IListRoleAssignments> = T extend
     : never
   : never;
 
+/** Options of a bulk role assignment. */
+export interface IBulkAssignOptions {
+  /**
+   * What to do with an assignment whose user does not exist: `fail` rejects the whole request,
+   * `ignore` skips that assignment, and `create` creates the user. The API defaults to `fail`.
+   */
+  missingUserPolicy?: MissingUserPolicy;
+}
+
 /**
  * API client for managing role assignments.
  */
 export interface IRoleAssignmentsApi extends IWaitForSync {
   /**
    * Retrieves a list of role assignments based on the specified filters.
+   *
+   * With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value of a list:
+   * `user: ['alice', 'bob']` lists only bob's assignments.
    *
    * @param params - The filters and pagination options for listing role assignments.
    * @returns Plain role assignment rows, or detailed rows when `detailed` is true; when
@@ -148,12 +168,16 @@ export interface IRoleAssignmentsApi extends IWaitForSync {
    * Each role assignment is a tuple of (user, role, tenant).
    *
    * @param assignments - The role assignments to be performed in bulk.
+   * @param options - What to do with users that do not exist, @see {@link IBulkAssignOptions}
    * @returns A promise that resolves with the bulk assignment report.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
-  bulkAssign(assignments: RoleAssignmentCreate[]): Promise<BulkRoleAssignmentReport>;
+  bulkAssign(
+    assignments: RoleAssignmentCreate[],
+    options?: IBulkAssignOptions,
+  ): Promise<BulkRoleAssignmentReport>;
 
   /**
    * Removes multiple role assignments in bulk using the provided unassignment data.
@@ -226,9 +250,9 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
       return (
         await this.detailedRoleAssignments.listRoleAssignmentsDetailed({
           ...this.config.apiContext.environmentContext,
-          ...(user !== undefined && { user: [user] }),
-          ...(tenant !== undefined && { tenant: [tenant] }),
-          ...(role !== undefined && { role: [role] }),
+          ...(user !== undefined && { user: [user].flat() }),
+          ...(tenant !== undefined && { tenant: [tenant].flat() }),
+          ...(role !== undefined && { role: [role].flat() }),
           ...(resource !== undefined && { resource }),
           ...(resourceInstance !== undefined && { resourceInstance }),
           page,
@@ -242,6 +266,9 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
 
   /**
    * Retrieves a list of role assignments based on the specified filters.
+   *
+   * With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value of a list:
+   * `user: ['alice', 'bob']` lists only bob's assignments.
    *
    * @param params - The filters and pagination options for listing role assignments.
    * @returns Plain role assignment rows, or detailed rows when `detailed` is true; when
@@ -267,6 +294,7 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
       user,
       tenant,
       role,
+      resource,
       resourceInstance,
       page = 1,
       perPage = 100,
@@ -277,9 +305,10 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
       return (
         await this.roleAssignments.listRoleAssignments({
           ...this.config.apiContext.environmentContext,
-          ...(user !== undefined && { user: [user] }),
-          ...(tenant !== undefined && { tenant: [tenant] }),
-          ...(role !== undefined && { role: [role] }),
+          ...(user !== undefined && { user: [user].flat() }),
+          ...(tenant !== undefined && { tenant: [tenant].flat() }),
+          ...(role !== undefined && { role: [role].flat() }),
+          ...(resource !== undefined && { resource }),
           ...(resourceInstance !== undefined && { resourceInstance }),
           ...(detailed !== undefined && { detailed }),
           page,
@@ -343,12 +372,16 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
    * Each role assignment is a tuple of (user, role, tenant).
    *
    * @param assignments - The role assignments to be performed in bulk.
+   * @param options - What to do with users that do not exist, @see {@link IBulkAssignOptions}
    * @returns A promise that resolves with the bulk assignment report.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
-  public async bulkAssign(assignments: RoleAssignmentCreate[]): Promise<BulkRoleAssignmentReport> {
+  public async bulkAssign(
+    assignments: RoleAssignmentCreate[],
+    { missingUserPolicy }: IBulkAssignOptions = {},
+  ): Promise<BulkRoleAssignmentReport> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
@@ -356,6 +389,7 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
         await this.roleAssignments.bulkAssignRole({
           ...this.config.apiContext.environmentContext,
           roleAssignmentCreate: assignments,
+          ...(missingUserPolicy !== undefined && { missingUserPolicy }),
         })
       ).data;
     } catch (error) {

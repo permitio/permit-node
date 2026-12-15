@@ -21,6 +21,8 @@ export {
 
 /** Filters and pagination for condition-set listing. */
 export interface IListConditionSets extends IPagination {
+  /** Text to find in the condition set name or key. */
+  search?: string;
   /** Return only user sets or resource sets; omitted means both kinds. */
   type?: ConditionSetType;
 }
@@ -29,7 +31,7 @@ export interface IConditionSetsApi {
   /**
    * Retrieves a list of condition sets.
    *
-   * @param params - Optional type filter and pagination, @see {@link IListConditionSets}
+   * @param params - Optional filters and pagination, @see {@link IListConditionSets}
    * @returns A promise that resolves to an array of condition sets.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -131,20 +133,21 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
   /**
    * Retrieves a list of condition sets.
    *
-   * @param params - Optional type filter and pagination, @see {@link IListConditionSets}
+   * @param params - Optional filters and pagination, @see {@link IListConditionSets}
    * @returns A promise that resolves to an array of condition sets.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
   public async list(params?: IListConditionSets): Promise<ConditionSetRead[]> {
-    const { type, page = 1, perPage = 100 } = params ?? {};
+    const { search, type, page = 1, perPage = 100 } = params ?? {};
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
       const response = (
         await this.conditionSets.listConditionSets({
           ...this.config.apiContext.environmentContext,
+          ...(search !== undefined && { search }),
           ...(type !== undefined && { type }),
           page,
           perPage,

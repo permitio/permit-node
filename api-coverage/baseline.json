@@ -89,7 +89,7 @@
       "src/api/base.ts:BasePermitApi": "3f8a51b3095cf74cdda54daebb3ff67b0aa08a007ff54b7b6296ab3842dd1e36",
       "src/api/base.ts:PermitApiError": "29d186b90984a33b5f35d39357bbd2908106a7a25eb835a22baa2d9568db54ab",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi": "ad23b57cb878461b52c1af1d01242bd36c23d9213ff9c2cf509b7bc257a7d775",
-      "src/api/condition-sets.ts:ConditionSetsApi": "8a19f562a555a3a502208dc6a319400c410b0266192c4607a362dba174148188",
+      "src/api/condition-sets.ts:ConditionSetsApi": "a2bc9ef246ea7bafcc442126f66008fa32c49128d04dd153180c15ca242ad338",
       "src/api/context.ts:ApiContext": "6615adc35376c7368fc46e864ee3dcee30bdea3771470fe16e7e7fc21e560c1a",
       "src/api/context.ts:PermitContextChangeError": "15512e4e2f0e61c047c9b8ce2f2ea571b355649ffcb8e7849952f5a361191c40",
       "src/api/context.ts:PermitContextError": "bd676798f4c3b1eae37b00bd62c9116792f7db977899800e9d8dda4c0568b6ee",
@@ -106,9 +106,9 @@
       "src/api/resource-instances.ts:ResourceInstancesApi": "051e0708917b8e4d4775572ac81fe073096fd0f494768e379df3d5f91997f0c0",
       "src/api/resource-relations.ts:ResourceRelationsApi": "abe8d6dbc202821bde402cfe034c7d27e5172265cedbef6ffd4176d0f74124e3",
       "src/api/resource-roles.ts:ResourceRolesApi": "5deac32bd5073b82f9910ffb2f0387e248bd08da838a31f2f8a86d8440eb25b9",
-      "src/api/resources.ts:ResourcesApi": "683783d409e4c34e928afa3131a26715f0a854e195e53f9e2a41ff905b434124",
-      "src/api/role-assignments.ts:RoleAssignmentsApi": "e1ebafbc8d501800d2dabfbb85ec9ac3e4eda361429019fddd48f6d5a97b8943",
-      "src/api/roles.ts:RolesApi": "8c8b03f8e25f77eb20989e169af05d6b3c7faf69bdd05aeefe41eacb9055eb6c",
+      "src/api/resources.ts:ResourcesApi": "91e9d49da0fcd706ef9cd4bde747b5b947ef78b3e02684ae29a42f8514c412cf",
+      "src/api/role-assignments.ts:RoleAssignmentsApi": "b1274d3f77ea27a168971d4f0f78bb7c7e62a241f8ea7a32d2dde867ed367545",
+      "src/api/roles.ts:RolesApi": "8190f2a7d122180339c8115b3296254df094c250c06d6209b49a5a59f60acd82",
       "src/api/tenants.ts:TenantsApi": "c04a58976adeb53bb46215d7d98253bb53fc68acb078864c42f0a5cb1373a4f2",
       "src/api/user-attributes.ts:UserAttributesApi": "447bd33b45683bcfbb0f5a4530212ba7903f1f36300830811ecbda51e39a8851",
       "src/api/user-invites.ts:UserInvitesApi": "3e6c51bc779b96f6dc4979900877e483d51d483abdb9731de17cc323cafe4267",
@@ -280,7 +280,7 @@
       "src/api/condition-sets.ts:IListConditionSets": {
         "extends": [" extends IPagination"],
         "kind": "interface",
-        "members": ["type?: ConditionSetType;"]
+        "members": ["search?: string;", "type?: ConditionSetType;"]
       },
       "src/api/context.ts:ApiContextLevel": {
         "kind": "enum",
@@ -516,7 +516,7 @@
       "src/api/resource-instances.ts:IListResourceInstanceParams": {
         "extends": [" extends IPagination"],
         "kind": "interface",
-        "members": ["resource?: string;", "tenant?: string;"]
+        "members": ["resource?: string;", "search?: string[];", "tenant?: string;"]
       },
       "src/api/resource-instances.ts:IResourceInstancesApi": {
         "extends": [" extends IWaitForSync"],
@@ -589,6 +589,11 @@
           "updateRoleDerivationConditions(resourceKey: string, roleKey: string, conditions: RoleDerivationSettings): Promise<RoleDerivationSettings>;"
         ]
       },
+      "src/api/resources.ts:IListResources": {
+        "extends": [" extends IPaginationExtended"],
+        "kind": "interface",
+        "members": ["includeBuiltIn?: boolean;", "search?: string;"]
+      },
       "src/api/resources.ts:IResourcesApi": {
         "extends": [],
         "kind": "interface",
@@ -599,7 +604,7 @@
           "getById(resourceId: string): Promise<ResourceRead>;",
           "getByKey(resourceKey: string): Promise<ResourceRead>;",
           "list(): Promise<ResourceRead[]>;",
-          "list<T extends IPaginationExtended>(pagination?: T): Promise<ReturnPaginationType<T, PaginatedResultResourceRead, ResourceRead[]>>;",
+          "list<T extends IListResources>(params?: T): Promise<ReturnPaginationType<T, PaginatedResultResourceRead, ResourceRead[]>>;",
           "replace(resourceKey: string, resourceData: ResourceReplace): Promise<ResourceRead>;",
           "update(resourceKey: string, resourceData: ResourceUpdate): Promise<ResourceRead>;"
         ]
@@ -609,11 +614,17 @@
         "kind": "interface",
         "members": [
           "detailed?: boolean;",
+          "resource?: string;",
           "resourceInstance?: string;",
-          "role?: string;",
-          "tenant?: string;",
-          "user?: string;"
+          "role?: string | string[];",
+          "tenant?: string | string[];",
+          "user?: string | string[];"
         ]
+      },
+      "src/api/role-assignments.ts:IBulkAssignOptions": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["missingUserPolicy?: MissingUserPolicy;"]
       },
       "src/api/role-assignments.ts:IListRoleAssignments": {
         "kind": "type",
@@ -621,14 +632,14 @@
       },
       "src/api/role-assignments.ts:IListRoleAssignmentsDetailed": {
         "kind": "type",
-        "type": "Omit<IBaseListRoleAssignments, 'detailed' | 'includeTotalCount'> & {\n    resource?: string;\n}"
+        "type": "Omit<IBaseListRoleAssignments, 'detailed' | 'includeTotalCount'>"
       },
       "src/api/role-assignments.ts:IRoleAssignmentsApi": {
         "extends": [" extends IWaitForSync"],
         "kind": "interface",
         "members": [
           "assign(assignment: RoleAssignmentCreate): Promise<RoleAssignmentRead>;",
-          "bulkAssign(assignments: RoleAssignmentCreate[]): Promise<BulkRoleAssignmentReport>;",
+          "bulkAssign(assignments: RoleAssignmentCreate[], options?: IBulkAssignOptions): Promise<BulkRoleAssignmentReport>;",
           "bulkUnassign(unassignments: RoleAssignmentRemove[]): Promise<BulkRoleUnAssignmentReport>;",
           "list<T extends IListRoleAssignments>(params: T): Promise<ReturnListRoleAssignments<T>>;",
           "listDetailed(params?: IListRoleAssignmentsDetailed): Promise<PaginatedResultRoleAssignmentDetailedRead>;",
@@ -638,6 +649,11 @@
       "src/api/role-assignments.ts:ReturnListRoleAssignments": {
         "kind": "type",
         "type": "T extends unknown ? ('detailed' extends keyof T ? T['detailed'] : false) extends infer Detailed ? Detailed extends true ? ReturnPaginationType<T, PaginatedResultRoleAssignmentDetailedRead, RoleAssignmentDetailedRead[]> : ReturnPaginationType<T, PaginatedResultRoleAssignmentRead, RoleAssignmentRead[]> : never : never"
+      },
+      "src/api/roles.ts:IListRoles": {
+        "extends": [" extends IPaginationExtended"],
+        "kind": "interface",
+        "members": ["search?: string;"]
       },
       "src/api/roles.ts:IRolesApi": {
         "extends": [],
@@ -651,7 +667,7 @@
           "getById(roleId: string): Promise<RoleRead>;",
           "getByKey(roleKey: string): Promise<RoleRead>;",
           "list(): Promise<RoleRead[]>;",
-          "list<T extends IPaginationExtended>(pagination?: T): Promise<ReturnPaginationType<T, PaginatedResultRoleRead, RoleRead[]>>;",
+          "list<T extends IListRoles>(params?: T): Promise<ReturnPaginationType<T, PaginatedResultRoleRead, RoleRead[]>>;",
           "removePermissions(roleKey: string, permissions: string[]): Promise<RoleRead>;",
           "update(roleKey: string, roleData: RoleUpdate): Promise<RoleRead>;"
         ]
@@ -659,7 +675,12 @@
       "src/api/tenants.ts:IListTenantUsers": {
         "extends": [" extends IPagination"],
         "kind": "interface",
-        "members": ["role?: string;", "search?: string;", "tenantKey: string;"]
+        "members": [
+          "includeResourceInstanceRoles?: boolean;",
+          "role?: string;",
+          "search?: string;",
+          "tenantKey: string;"
+        ]
       },
       "src/api/tenants.ts:IListTenantsParams": {
         "extends": [" extends IPagination"],
@@ -1224,6 +1245,7 @@
       "IAuthorizedUsersResult": "src/enforcement/interfaces.ts:IAuthorizedUsersResult",
       "IBaseGetUserRoles": "src/api/users.ts:IBaseGetUserRoles",
       "IBaseListRoleAssignments": "src/api/role-assignments.ts:IBaseListRoleAssignments",
+      "IBulkAssignOptions": "src/api/role-assignments.ts:IBulkAssignOptions",
       "ICheckQuery": "src/enforcement/interfaces.ts:ICheckQuery",
       "IConditionSetRulesApi": "src/api/condition-set-rules.ts:IConditionSetRulesApi",
       "IConditionSetsApi": "src/api/condition-sets.ts:IConditionSetsApi",
@@ -1247,8 +1269,10 @@
       "IListResourceInstanceDetailedParams": "src/api/resource-instances.ts:IListResourceInstanceDetailedParams",
       "IListResourceInstanceParams": "src/api/resource-instances.ts:IListResourceInstanceParams",
       "IListResourceRoles": "src/api/resource-roles.ts:IListResourceRoles",
+      "IListResources": "src/api/resources.ts:IListResources",
       "IListRoleAssignments": "src/api/role-assignments.ts:IListRoleAssignments",
       "IListRoleAssignmentsDetailed": "src/api/role-assignments.ts:IListRoleAssignmentsDetailed",
+      "IListRoles": "src/api/roles.ts:IListRoles",
       "IListTenantUsers": "src/api/tenants.ts:IListTenantUsers",
       "IListTenantsParams": "src/api/tenants.ts:IListTenantsParams",
       "IListUserInvites": "src/api/user-invites.ts:IListUserInvites",
@@ -1296,6 +1320,7 @@
       "MappingRuleUrlTypeEnum": "MappingRuleUrlTypeEnum",
       "MemberAccessLevel": "MemberAccessLevel",
       "MemberAccessObj": "MemberAccessObj",
+      "MissingUserPolicy": "MissingUserPolicy",
       "OPAEngineDecisionLog": "OPAEngineDecisionLog",
       "OPAMetrics": "OPAMetrics",
       "OrgMemberGrant": "OrgMemberGrant",
@@ -22424,7 +22449,7 @@
       "src/api/condition-sets.ts:ConditionSetsApi.get": "9e8840299e018b24319d982f903feac6f5e8b98452c65311e49f8c8d3205f4ae",
       "src/api/condition-sets.ts:ConditionSetsApi.getById": "dcbcd00110908b5a00ce0bdb6e7023e88e3af17d245c35f892782464c8453d32",
       "src/api/condition-sets.ts:ConditionSetsApi.getByKey": "91635673a69169b2fd6f10d0a7be607ab8a11a533de2a980bb4c6c6101ba9de0",
-      "src/api/condition-sets.ts:ConditionSetsApi.list": "bb5b6f8dc32fedf6585caf7c8f84c6cb2f5867cebab19c8d2bca177b1dc67dd3",
+      "src/api/condition-sets.ts:ConditionSetsApi.list": "0317084ac5de08d69ad576f402406ad07405105733963848a251fcaec940cabd",
       "src/api/condition-sets.ts:ConditionSetsApi.update": "d26da5ed1f6c89b9beb340d3addf9b13c2cba77b2a1dab79f4481407320d434d",
       "src/api/context.ts:.defaultSelection": "dad126b5779e6ca85114940671748e1bf08d014bb47f6eca66d434ff64f48dbe",
       "src/api/context.ts:.identifier": "e57a1a001d56c8488d75f0bf7e71faccf3af76a301dd98d5bce7d909f31ab40f",
@@ -22529,14 +22554,14 @@
       "src/api/resources.ts:ResourcesApi.get": "3f6e62b6555d3521864cf72150b2158c722960b8676c80a98c0edccc0f8a690d",
       "src/api/resources.ts:ResourcesApi.getById": "5ac00e46c9275b37cada323e503caa3ba338518f9f7a462610828ca254d400bf",
       "src/api/resources.ts:ResourcesApi.getByKey": "22e2b0ba0c857a889307af951e75ce5c5c7b3188eaa142f64ee9a605af8e4b03",
-      "src/api/resources.ts:ResourcesApi.list": "96d35106332c6d5d330a201cfb81b0d046a72294afd51a1040cbcb9fe81027f8",
+      "src/api/resources.ts:ResourcesApi.list": "7ccbb25395db83e52383ae260d988a4a4eec8d98b82b90e51cfd984e53fabc41",
       "src/api/resources.ts:ResourcesApi.replace": "4b57c6c3a072e0401ce8c62a64ab9bca75823865c6d689cdce5217947b3933e0",
       "src/api/resources.ts:ResourcesApi.update": "f8b9ed9669229bea47c866d112ad71fe8e6d56a21ccdf4583a3a4bc16880d505",
       "src/api/role-assignments.ts:RoleAssignmentsApi.assign": "aee525b603bb90cc5e3e4c2f3b2b9f78602ec3826f2b1a7c7b09a32db80e0354",
-      "src/api/role-assignments.ts:RoleAssignmentsApi.bulkAssign": "a179459740dd9a7994d2a5e208e81eef629b035c383c516c4dc72e84ae5d9748",
+      "src/api/role-assignments.ts:RoleAssignmentsApi.bulkAssign": "6e9913c284b0392589fa36c14a786c0c76b96cd4e7d03665b6772831e431d77a",
       "src/api/role-assignments.ts:RoleAssignmentsApi.bulkUnassign": "93be53a183c0b4e86d36f6f40f26828a4ebd4b4aac567a57d5b72b44c8798b8f",
-      "src/api/role-assignments.ts:RoleAssignmentsApi.list": "3b8ee50637b8e3cf75b403d4d035061de065c34b3cf8ba1b4460fe544d84573d",
-      "src/api/role-assignments.ts:RoleAssignmentsApi.listDetailed": "2f6aaf12b4b329c7d1f7ef400223f26a4f26c9d3ac7a6961341952fcb1d91a3c",
+      "src/api/role-assignments.ts:RoleAssignmentsApi.list": "1852db861bd6c586db7f4d065b1c8ad72b1d2bcee45bc3843377be60fb89212d",
+      "src/api/role-assignments.ts:RoleAssignmentsApi.listDetailed": "733140f2bccceead1ae1fe0e02d0194514f9a37308e5a34a4471a45660f4a1b4",
       "src/api/role-assignments.ts:RoleAssignmentsApi.unassign": "73436b2bcc3d6e7ccb8b21adfcc025f5d45f44d4ecafbf9defd3a1600757ac3c",
       "src/api/roles.ts:RolesApi.assignPermissions": "81568859785bc79998b07119c616a348323dc5496d0f6e2f0646b10d72edc73e",
       "src/api/roles.ts:RolesApi.bulkCreateOrReplace": "31c40cea89e4195eb7f5af329799a9aaf3c5e234b61edf99e39a91623c2d1d3e",
@@ -22545,7 +22570,7 @@
       "src/api/roles.ts:RolesApi.get": "aca87e9accdb00996e3d7386e3ff236fbc58ea02c303c9518acd945d55c27800",
       "src/api/roles.ts:RolesApi.getById": "4525a9b7f43c325ab7fed10dcf1dd60616ac8817e41e3e5fe9057a48a4959821",
       "src/api/roles.ts:RolesApi.getByKey": "c5a68ad0f5f0ac7aee1790910eb43683b5e9834b7ccd489d64a6ff00972de21d",
-      "src/api/roles.ts:RolesApi.list": "3bbabc64d3407e3352f5d0deb499c4425735b1e02bc43cb22cf37eb214667a5d",
+      "src/api/roles.ts:RolesApi.list": "8cfdd037c3ac90ee2fa15b007a533a95ea5d8ab36113d22c5866774969f68a6c",
       "src/api/roles.ts:RolesApi.removePermissions": "ec1274c8597325d2874671522086b486f638b4c4c7501dff3eb7318c9da68e56",
       "src/api/roles.ts:RolesApi.update": "5d32c5ebcbfe116fb4c693713a827666b709e48ad35a0dee54ab2ff13e6d84a0",
       "src/api/tenants.ts:TenantsApi.addUser": "a52920ad70dba484c2ba37697afc5decbdccdb9e7fb82c9a172b1e288541f7e0",
@@ -27148,7 +27173,7 @@
         "factsProxy": false,
         "publicSignatures": [
           "(): Promise<ResourceRead[]>",
-          "<T extends IPaginationExtended>(pagination?: T | undefined): Promise<ReturnPaginationType<T, PaginatedResultResourceRead, ResourceRead[]>>"
+          "<T extends IListResources>(params?: T | undefined): Promise<ReturnPaginationType<T, PaginatedResultResourceRead, ResourceRead[]>>"
         ],
         "routes": [
           {
@@ -27169,9 +27194,9 @@
           "parameters": [
             {
               "initializer": null,
-              "name": "pagination",
+              "name": "params",
               "optional": true,
-              "type": "IPaginationExtended"
+              "type": "IListResources"
             }
           ],
           "returns": "Promise<ResourceRead[] | PaginatedResultResourceRead>"
@@ -27290,7 +27315,7 @@
         "deprecated": false,
         "factsProxy": true,
         "publicSignatures": [
-          "(assignments: RoleAssignmentCreate[]): Promise<BulkRoleAssignmentReport>"
+          "(assignments: RoleAssignmentCreate[], options?: IBulkAssignOptions | undefined): Promise<BulkRoleAssignmentReport>"
         ],
         "routes": [
           {
@@ -27314,6 +27339,12 @@
               "name": "assignments",
               "optional": false,
               "type": "RoleAssignmentCreate[]"
+            },
+            {
+              "initializer": "{}",
+              "name": "{ missingUserPolicy }",
+              "optional": true,
+              "type": "IBulkAssignOptions"
             }
           ],
           "returns": "Promise<BulkRoleAssignmentReport>"
@@ -27703,7 +27734,7 @@
         "factsProxy": false,
         "publicSignatures": [
           "(): Promise<RoleRead[]>",
-          "<T extends IPaginationExtended>(pagination?: T | undefined): Promise<ReturnPaginationType<T, PaginatedResultRoleRead, RoleRead[]>>"
+          "<T extends IListRoles>(params?: T | undefined): Promise<ReturnPaginationType<T, PaginatedResultRoleRead, RoleRead[]>>"
         ],
         "routes": [
           {
@@ -27724,9 +27755,9 @@
           "parameters": [
             {
               "initializer": null,
-              "name": "pagination",
+              "name": "params",
               "optional": true,
-              "type": "IPaginationExtended"
+              "type": "IListRoles"
             }
           ],
           "returns": "Promise<PaginatedResultRoleRead | RoleRead[]>"

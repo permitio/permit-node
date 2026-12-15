@@ -48,13 +48,19 @@ export interface PaginatedResultResourceInstanceDetailedRead<
 export interface IListResourceInstanceParams extends IPagination {
   tenant?: string;
   resource?: string;
+  /**
+   * Instance keys without the resource type, such as `readme`, or instance IDs; at most 25. A key
+   * also matches every instance whose key contains it, in upper or lower case. To match whole keys
+   * only, use `listDetailed()`. An empty list does not filter.
+   */
+  search?: string[];
 }
 
 /** Filters for the dedicated resource-instance detailed list. */
 export interface IListResourceInstanceDetailedParams extends IListResourceInstanceParams {
   /**
-   * Exact resource instance keys or IDs to match; each value is sent as a repeated `search`
-   * parameter (at most 100 per request).
+   * Exact resource instance keys, without the resource type, or IDs to match; each value is sent as
+   * a repeated `search` parameter (at most 100 per request).
    */
   search?: string[];
 }
@@ -62,6 +68,8 @@ export interface IListResourceInstanceDetailedParams extends IListResourceInstan
 export interface IResourceInstancesApi extends IWaitForSync {
   /**
    * Retrieves a list of resource instances.
+   *
+   * With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value of `search`.
    *
    * @param params Filtering and pagination options, @see {@link IListResourceInstanceParams}
    * @returns A promise that resolves to an array of resource instances.
@@ -88,7 +96,7 @@ export interface IResourceInstancesApi extends IWaitForSync {
   /**
    * Retrieves a instance by its key.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -102,7 +110,7 @@ export interface IResourceInstancesApi extends IWaitForSync {
    * Retrieves a instance by its key.
    * Alias for the {@link get} method.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -142,7 +150,7 @@ export interface IResourceInstancesApi extends IWaitForSync {
   /**
    * Updates a instance.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @param instanceData The updated data for the resource instance.
    * @returns A promise that resolves to the updated resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
@@ -157,7 +165,8 @@ export interface IResourceInstancesApi extends IWaitForSync {
   /**
    * Deletes a instance.
    *
-   * @param instanceKey The key of the resource instance to delete.
+   * @param instanceKey The resource instance to delete: `type:key`, such as `document:readme`, or
+   *   its ID.
    * @returns A promise that resolves when the resource instance is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -269,6 +278,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   /**
    * Retrieves a list of resource instances.
    *
+   * With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value of `search`.
+   *
    * @param params Filtering and pagination options, @see {@link IListResourceInstanceParams}
    * @returns A promise that resolves to an array of resource instances.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
@@ -301,7 +312,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   /**
    * Retrieves a instance by its key.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -328,7 +339,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
    * Retrieves a instance by its key.
    * Alias for the {@link get} method.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -385,7 +396,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   /**
    * Updates a instance.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @param instanceData The updated data for the resource instance.
    * @returns A promise that resolves to the updated instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
@@ -414,7 +425,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   /**
    * Deletes a instance.
    *
-   * @param instanceKey The key of the resource instance to delete.
+   * @param instanceKey The resource instance to delete: `type:key`, such as `document:readme`, or
+   *   its ID.
    * @returns A promise that resolves when the resource instance is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the

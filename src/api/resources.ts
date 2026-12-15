@@ -22,19 +22,27 @@ export {
   type PaginatedResultResourceRead,
 } from '#src/openapi/index';
 
+/** Filters and pagination for resource listing. */
+export interface IListResources extends IPaginationExtended {
+  /** Text to find in the resource name or key. */
+  search?: string;
+  /** Includes the built-in resources, which the API leaves out by default. */
+  includeBuiltIn?: boolean;
+}
+
 export interface IResourcesApi {
   /**
    * Retrieves a list of resources.
    *
-   * Accepts optional pagination settings; see {@link IPaginationExtended}.
+   * Accepts optional filters and pagination settings; see {@link IListResources}.
    * @returns Resource rows by default, or the counted page when includeTotalCount is true.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
   list(): Promise<ResourceRead[]>;
-  list<T extends IPaginationExtended>(
-    pagination?: T,
+  list<T extends IListResources>(
+    params?: T,
   ): Promise<ReturnPaginationType<T, PaginatedResultResourceRead, ResourceRead[]>>;
 
   /**
@@ -143,26 +151,28 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
   /**
    * Retrieves a list of resources.
    *
-   * Accepts optional pagination settings; see {@link IPaginationExtended}.
+   * Accepts optional filters and pagination settings; see {@link IListResources}.
    * @returns Resource rows by default, or the counted page when includeTotalCount is true.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
   public async list(): Promise<ResourceRead[]>;
-  public async list<T extends IPaginationExtended>(
-    pagination?: T,
+  public async list<T extends IListResources>(
+    params?: T,
   ): Promise<ReturnPaginationType<T, PaginatedResultResourceRead, ResourceRead[]>>;
   public async list(
-    pagination?: IPaginationExtended,
+    params?: IListResources,
   ): Promise<ResourceRead[] | PaginatedResultResourceRead> {
-    const { page = 1, perPage = 100, includeTotalCount } = pagination ?? {};
+    const { search, includeBuiltIn, page = 1, perPage = 100, includeTotalCount } = params ?? {};
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
       return (
         await this.resources.listResources({
           ...this.config.apiContext.environmentContext,
+          ...(search !== undefined && { search }),
+          ...(includeBuiltIn !== undefined && { includeBuiltIn }),
           page,
           perPage,
           ...(includeTotalCount !== undefined && { includeTotalCount }),

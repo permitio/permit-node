@@ -42,6 +42,11 @@ export interface IListTenantUsers extends IPagination {
   tenantKey: string;
   search?: string;
   role?: string;
+  /**
+   * Includes resource instance roles in each user's associated tenant details.
+   * The API defaults to false; the result remains the full paginated envelope.
+   */
+  includeResourceInstanceRoles?: boolean;
 }
 
 /**
