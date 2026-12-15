@@ -212,6 +212,9 @@ export function evaluateRetryCondition(
     throw error_ === received ? error : error_;
   }
   if (typeof decision !== 'boolean') {
+    // An async condition gives a Promise, or another library's thenable. Nothing awaits it, so a
+    // rejection would be unhandled, which ends the process: handle it and drop the reason.
+    void Promise.allSettled([decision]);
     throw new TypeError('Invalid retry.retryCondition result: expected a boolean.');
   }
   return decision;

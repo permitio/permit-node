@@ -32,6 +32,7 @@ const RESPONSE_BODY = 'response_body_retry_canary';
 const COOKIE = 'cookie_retry_canary';
 const USER_KEY = 'user-key-retry-canary';
 const CANARIES = [TOKEN, REQUEST_BODY, RESPONSE_BODY, COOKIE, USER_KEY];
+const REJECTION = 'rejection_retry_canary';
 const policy = { maxRetries: 1, retryDelay: 0, maxDelay: 0 };
 
 afterEach(() => vi.restoreAllMocks());
@@ -174,6 +175,8 @@ describe.each(['REST', 'PDP'] as const)('a %s retryCondition', (name) => {
   // What the application gets back when its own function fails, in the thrown error and the logs.
   test.each<[string, (error: IRetryConditionError) => unknown, string]>([
     ['returns a non-boolean', () => 'yes', 'expected a boolean'],
+    ['returns undefined', vi.fn(), 'expected a boolean'],
+    ['returns a Promise of a boolean', () => Promise.resolve(true), 'expected a boolean'],
     [
       'throws its own error',
       (error) => {
@@ -189,6 +192,31 @@ describe.each(['REST', 'PDP'] as const)('a %s retryCondition', (name) => {
     expect(failure.message).toContain(message);
     expect(lines.length).toBeGreaterThan(0);
     expectNoCanaries([printed(failure), ...lines].join('\n'));
+  });
+
+  test.each<[string, (rejected: Promise<never>) => unknown]>([
+    ['a Promise', (rejected) => rejected],
+    // oxlint-disable-next-line unicorn/no-thenable -- Stands in for another Promise library.
+    ['a thenable that is not a Promise', (rejected) => ({ then: rejected.then.bind(rejected) })],
+  ])('that returns %s that rejects leaves no unhandled rejection', async (_, returned) => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    onTestFinished(() => {
+      process.off('unhandledRejection', unhandled);
+    });
+    const printedErrors = vi.spyOn(console, 'error');
+    const retryCondition = (() =>
+      returned(Promise.reject(new Error(REJECTION)))) as unknown as RetryConditionFn;
+    const { permit, lines } = client(route.options(await failingServer('status'), retryCondition));
+    const failure = await rejectionOf(route.call(permit));
+    // Node reports an unhandled rejection once its microtasks are done, before any timer fires.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(failure.message).toContain('expected a boolean');
+    expect(unhandled).not.toHaveBeenCalled();
+    expect(printedErrors).not.toHaveBeenCalled();
+    expect([printed(failure), ...lines].join('\n')).not.toContain(REJECTION);
   });
 
   test('that rethrows what it received declines the retry', async () => {
