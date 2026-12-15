@@ -1,0 +1,36 @@
+{
+  "message": "reference-pages",
+  "case": "post-refused",
+  "channel": "rnd",
+  "when": "Slack refuses the message, so the notify job fails; the site is already updated.",
+  "payload": {
+    "text": ":white_check_mark: API reference published for permitio/permit-node.",
+    "blocks": [
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": ":white_check_mark: *API reference published: permitio/permit-node*. <https://permitio.github.io/permit-node/|The site> now documents the commit below."
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  },
+  "slackAnswer": {
+    "status": 404,
+    "body": "no_service"
+  },
+  "log": [
+    "::error title=Slack post failed::Slack answered 404 (no_service). Check the SLACK_WEBHOOK_URL secret."
+  ]
+}

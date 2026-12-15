@@ -17,57 +17,121 @@ defaults:
     shell: bash --noprofile --norc -euo pipefail {0}
 
 jobs:
-  # Posts one R&D line for every release outcome, including blocked and failed runs. It holds no
-  # OIDC or attestation rights, only contents: read to check out the notifier, and only its post
-  # step reads the Slack webhook.
-  notify-slack:
-    name: Post release result to Slack
+  # Posts the release, or that it failed, to the R&D channel. It runs after every job, whatever its
+  # result. It holds no OIDC or attestation rights, only contents: read to check out the scripts,
+  # and only its post steps read the Slack webhook. No job needs it, so it cannot stop a release.
+  notify:
+    name: Notify Slack
     needs: [candidate, publish_node_sdk]
-    if: ${{ !cancelled() && github.repository == 'permitio/permit-node' }}
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
-    env:
-      RELEASE_TAG: ${{ github.event.release.tag_name }}
-      RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
-      CANDIDATE_RESULT: ${{ needs.candidate.result }}
-      PUBLISH_RESULT: ${{ needs.publish_node_sdk.result }}
-      DIST_TAG: ${{ needs.publish_node_sdk.outputs.dist-tag }}
     steps:
       - name: Checkout code
+        if: ${{ always() }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Setup Node.js
+      - name: Set up Node.js
+        if: ${{ always() }}
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24.24.0'
           package-manager-cache: false
-      - name: Post the release result
+      - name: Post the release to Slack
+        id: post
+        if: ${{ always() }}
         env:
-          SLACK_NOTICE: rnd
+          CANDIDATE_RESULT: ${{ needs.candidate.result }}
+          PUBLISH_RESULT: ${{ needs.publish_node_sdk.result }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
+          DIST_TAG: ${{ needs.publish_node_sdk.outputs.dist-tag }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: node .github/scripts/release-slack.ts
+      # The post above did not succeed. This posts that the release workflow failed, from this step
+      # alone. Its bash is the same as the last step of security.yaml's notify job; see there.
+      - name: Post that the run failed
+        if: ${{ always() && steps.post.outcome != 'success' }}
+        shell: bash
+        env:
+          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SECRET_NAME: SLACK_WEBHOOK_URL
+          TITLE: ':x: Release alert: the release workflow failed'
+          DETAIL: >-
+            The release workflow for ${{ github.event.release.tag_name }} could not post its
+            result.
+          RESULT_OF: The Publish to npm job
+          RESULT: ${{ needs.publish_node_sdk.result }}
         run: |
-          # A candidate that failed before producing a version leaves it empty, so the tag names it.
-          version=${RELEASE_VERSION:-$RELEASE_TAG}
-          export SUBJECT="release $version"
-          if [[ "$CANDIDATE_RESULT" == success && "$PUBLISH_RESULT" == success ]]; then
-            npm_page="https://www.npmjs.com/package/permitio/v/$version"
-            export RESULT=success
-            export DETAILS="npm dist-tag $DIST_TAG, $npm_page"
-          else
-            failed=candidate
-            if [[ "$CANDIDATE_RESULT" == success ]]; then
-              failed=publish
+          set -euo pipefail
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          webhook=""
+          read -r webhook <<<"${WEBHOOK}" || true
+          not_set="${SECRET_NAME} is not set, so Slack was not told that this run failed."
+          if [[ -z ${webhook} ]]; then
+            if [[ ${GITHUB_REPOSITORY} == "permitio/permit-node" && ${GITHUB_EVENT_NAME} != pull_request* ]]; then
+              echo "::error title=Slack not configured::${not_set}"
+              exit 1
             fi
-            export RESULT=failure
-            export DETAILS="the $failed job did not succeed: candidate $CANDIDATE_RESULT,"
-            DETAILS+=" publish $PUBLISH_RESULT"
+            echo "::notice title=Slack not configured::${not_set}"
+            exit 0
           fi
-          node scripts/slack-notify.ts
+          if [[ ! ${webhook} =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$ ]]; then
+            echo "::error title=Slack post failed::${SECRET_NAME} is not an https://hooks.slack.com/services/ URL."
+            exit 1
+          fi
+          payload="${RUNNER_TEMP}/slack-run-failed.json"
+          detail=${DETAIL}
+          # RESULT_OF names a job whose result, RESULT, the message gives in words.
+          if [[ -n ${RESULT_OF:-} ]]; then
+            case ${RESULT:-} in
+              success) ended="passed" ;;
+              failure) ended="failed" ;;
+              cancelled) ended="was cancelled" ;;
+              skipped) ended="did not run" ;;
+              *) ended="has no result" ;;
+            esac
+            detail="${detail} ${RESULT_OF} ${ended}."
+          fi
+          # DETAIL can hold a tag or a branch name. As escapeMrkdwn in slack.ts does, it is
+          # kept on one line, and can neither ping, link nor format itself. It is cut after
+          # escaping, to 1400 characters, so it fits in Slack's 3000 even when each
+          # character is an emoji, which counts as two.
+          jq -n --arg title "${TITLE}" --arg detail "${detail}" --arg run "${run_url}" '
+            def inert:
+              gsub("[\t\n\r\u000b\u000c]+"; " ") | gsub("[[:cntrl:]]|\\p{Cf}"; "")
+              | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
+              | gsub("@(?<m>channel|here|everyone)"; "@" + ([8203] | implode) + .m; "i")
+              | gsub("`"; [8217] | implode) | gsub("\\*"; [8727] | implode)
+              | gsub("_"; [65343] | implode) | gsub("~"; [65374] | implode);
+            def fit:
+              if length > 1400 then (.[:1399] | sub("&[a-z]*$"; "")) + ([8230] | implode)
+              else . end;
+            {
+              text: $title,
+              blocks: [
+                {type: "header", text: {type: "plain_text", text: $title, emoji: true}},
+                {type: "section", text: {type: "mrkdwn", text: ($detail | inert | fit)}},
+                {type: "context", elements: [{type: "mrkdwn", text: "<\($run)|View the run>"}]}
+              ],
+              unfurl_links: false,
+              unfurl_media: false
+            }' >"${payload}"
+          if ! curl --silent --show-error --fail --proto '=https' --max-time 10 --retry 2 \
+            --header 'Content-Type: application/json' --data-binary "@${payload}" \
+            "${webhook}" >/dev/null; then
+            echo "::error title=Slack post failed::Slack did not take the message that this run failed. Check the ${SECRET_NAME} secret."
+            exit 1
+          fi
+          echo "Posted that the run failed to Slack."
 
   candidate:
+    name: Release candidate
     permissions:
       contents: read
     # Both forms use the caller's commit; actionlint 1.7.12 does not yet accept `$/`.
@@ -77,6 +141,7 @@ jobs:
       prerelease: ${{ github.event.release.prerelease }}
 
   publish_node_sdk:
+    name: Publish to npm
     needs: candidate
     if: github.repository == 'permitio/permit-node'
     runs-on: ubuntu-24.04

@@ -1,0 +1,250 @@
+{
+  "status": "PASS",
+  "node": "v24.15.0",
+  "pnpm": "12.8.1",
+  "lanes": [
+    {
+      "name": "locked-runtime",
+      "status": "PASS",
+      "scans": [
+        {
+          "scanner": "pnpm",
+          "packageCount": 81,
+          "findings": [],
+          "severityCounts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 0,
+            "high": 0,
+            "critical": 0
+          }
+        },
+        {
+          "scanner": "trivy",
+          "packageCount": 66,
+          "findings": []
+        }
+      ],
+      "errors": []
+    },
+    {
+      "name": "development-tooling",
+      "status": "PASS",
+      "scans": [
+        {
+          "scanner": "pnpm",
+          "packageCount": 278,
+          "findings": [
+            {
+              "id": "GHSA-g3hv-75wg-m249",
+              "package": "minimatch",
+              "versions": [
+                "10.2.6"
+              ],
+              "severity": "moderate",
+              "fixedVersions": ">=11.0.1",
+              "fixable": true,
+              "paths": [
+                "tools__compiler>typedoc>minimatch"
+              ],
+              "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249"
+            },
+            {
+              "id": "GHSA-c859-jr93-m5j4",
+              "package": "minimatch",
+              "versions": [
+                "10.2.6"
+              ],
+              "severity": "moderate",
+              "fixedVersions": ">=11.0.8",
+              "fixable": true,
+              "paths": [
+                "tools__compiler>typedoc>minimatch"
+              ],
+              "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4"
+            }
+          ],
+          "severityCounts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 2,
+            "high": 0,
+            "critical": 0
+          }
+        },
+        {
+          "scanner": "trivy",
+          "packageCount": 263,
+          "findings": [
+            {
+              "id": "CVE-2026-118764",
+              "package": "minimatch",
+              "versions": [
+                "10.2.6"
+              ],
+              "severity": "moderate",
+              "fixedVersions": "11.0.1",
+              "fixable": true,
+              "paths": [
+                "minimatch@10.2.6"
+              ],
+              "url": "https://avd.aquasec.com/nvd/cve-2026-118764"
+            },
+            {
+              "id": "CVE-2026-140006",
+              "package": "minimatch",
+              "versions": [
+                "10.2.6"
+              ],
+              "severity": "moderate",
+              "fixedVersions": "11.0.8",
+              "fixable": true,
+              "paths": [
+                "minimatch@10.2.6"
+              ],
+              "url": "https://avd.aquasec.com/nvd/cve-2026-140006"
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "name": "migration-skill",
+      "status": "PASS",
+      "scans": [
+        {
+          "scanner": "pnpm",
+          "packageCount": 17,
+          "findings": [],
+          "severityCounts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 0,
+            "high": 0,
+            "critical": 0
+          }
+        },
+        {
+          "scanner": "trivy",
+          "packageCount": 2,
+          "findings": []
+        }
+      ],
+      "errors": []
+    },
+    {
+      "name": "minimum-runtime",
+      "status": "PASS",
+      "scans": [
+        {
+          "scanner": "pnpm",
+          "packageCount": 76,
+          "findings": [
+            {
+              "id": "GHSA-gxpj-cx7g-858c",
+              "package": "debug",
+              "versions": [
+                "4.0.0"
+              ],
+              "severity": "low",
+              "fixedVersions": ">=4.3.1",
+              "fixable": true,
+              "paths": [
+                ".>permitio>axios>follow-redirects>debug",
+                ".>permitio>axios>https-proxy-agent>debug",
+                ".>permitio>axios>https-proxy-agent>agent-base>debug"
+              ],
+              "url": "https://github.com/advisories/GHSA-gxpj-cx7g-858c"
+            },
+            {
+              "id": "GHSA-jggr-w7fw-pc2j",
+              "package": "fast-copy",
+              "versions": [
+                "3.0.0"
+              ],
+              "severity": "moderate",
+              "fixedVersions": ">=3.1.0",
+              "fixable": true,
+              "paths": [
+                ".>permitio>pino-pretty>fast-copy"
+              ],
+              "url": "https://github.com/advisories/GHSA-jggr-w7fw-pc2j"
+            }
+          ],
+          "severityCounts": {
+            "info": 0,
+            "low": 1,
+            "moderate": 1,
+            "high": 0,
+            "critical": 0
+          }
+        },
+        {
+          "scanner": "trivy",
+          "packageCount": 62,
+          "findings": [
+            {
+              "id": "CVE-2017-16137",
+              "package": "debug",
+              "versions": [
+                "4.0.0"
+              ],
+              "severity": "low",
+              "fixedVersions": "2.6.9, 3.1.0, 3.2.7, 4.3.1",
+              "fixable": true,
+              "paths": [
+                "debug@4.0.0"
+              ],
+              "url": "https://avd.aquasec.com/nvd/cve-2017-16137"
+            },
+            {
+              "id": "GHSA-jggr-w7fw-pc2j",
+              "package": "fast-copy",
+              "versions": [
+                "3.0.0"
+              ],
+              "severity": "moderate",
+              "fixedVersions": "4.1.0, 3.1.0, 2.2.0",
+              "fixable": true,
+              "paths": [
+                "fast-copy@3.0.0"
+              ],
+              "url": "https://github.com/advisories/GHSA-jggr-w7fw-pc2j"
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "name": "newest-runtime",
+      "status": "PASS",
+      "scans": [
+        {
+          "scanner": "pnpm",
+          "packageCount": 78,
+          "findings": [],
+          "severityCounts": {
+            "info": 0,
+            "low": 0,
+            "moderate": 0,
+            "high": 0,
+            "critical": 0
+          }
+        },
+        {
+          "scanner": "trivy",
+          "packageCount": 64,
+          "findings": []
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "artifact": {
+    "name": "candidate.tgz",
+    "sha256": "773be100c9139e93e4e6e34a010916e254549ecbc70a7cf8a71da0633da536ed"
+  },
+  "consumerRisk": 0
+}

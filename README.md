@@ -80,7 +80,7 @@ Its production job downloads and revalidates the tested/scanned archive, then us
 Publishing with lifecycle scripts disabled. It does not build, change the version or repack.
 A stable release gets the `latest` dist-tag, or `latest-<major>` when it is older than the current
 `latest`; a prerelease gets its first identifier, which must be `alpha`, `beta` or `rc`.
-Each release posts its result to the R&D Slack channel through the `SLACK_WEBHOOK_URL` secret;
+Each release, or failed release, posts to the R&D Slack channel through `SLACK_WEBHOOK_URL`;
 [Contributing](.github/CONTRIBUTING.md) describes both Slack secrets.
 
 Release builds include a CycloneDX SBOM generated from the lockfile. Before npm publication, the

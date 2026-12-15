@@ -118,9 +118,7 @@ const reusableScan = workflow('dependency-security.yaml');
 const candidateScan = workflow('release-candidate.yaml').jobs['dependency-security'];
 const auditNodes = reusableScan.jobs.audit.strategy.matrix.node;
 const security = workflow('security.yaml');
-const { notify } = security.jobs;
 const aggregate = workflow('ci.yaml').jobs.CI;
-const ciPost = step(aggregate, 'Post the CI failure to Slack');
 
 test('every action in the security workflows is pinned to a SHA with a version comment', () => {
   for (const name of ['security.yaml', 'dependency-security.yaml']) {
@@ -144,7 +142,6 @@ test('the reusable dependency scan has no schedule, no dispatch and no Slack job
   expect(Object.keys(reusableScan.on)).toEqual(['workflow_call']);
   expect(Object.keys(reusableScan.jobs)).toEqual(['audit', 'gate']);
   const text = readFileSync(join(root, '.github/workflows/dependency-security.yaml'), 'utf8');
-  expect(text).not.toContain('notify-slack');
   expect(text).not.toContain('SLACK');
 });
 
@@ -238,121 +235,75 @@ test('the scan and the gate name the scan directories of every audit matrix leg'
   expect(security.env?.SCANNED_NODE_VERSIONS?.split(' ')).toEqual(auditNodes);
 });
 
-test('the notice waits for every job and runs even when one of them fails', () => {
-  expect(notify.needs).toEqual(['dependency-security', 'gitleaks', 'trufflehog', 'dependabot']);
-  expect(notify.if).toBe('${{ !cancelled() }}');
-  expect(notify.permissions).toStrictEqual({ contents: 'read' });
-});
+const day = 86_400_000;
 
-test('the notice runs the TypeScript notifier on Node 24.24.0 with each job result', () => {
-  const setup = step(notify, 'Set up Node.js');
-  expect(setup.uses).toMatch(/^actions\/setup-node@[0-9a-f]{40}$/u);
-  expect(setup.with['node-version']).toBe('24.24.0');
-
-  const post = step(notify, 'Post the weekly security notice to Slack');
-  expect(post.run).toBe('node scripts/slack-notify.ts');
-  expect(post.env).toStrictEqual({
-    SLACK_NOTICE: 'weekly',
-    AUDIT_DIR: '${{ runner.temp }}/audit',
-    AUDIT_RESULT: '${{ needs.dependency-security.result }}',
-    GITLEAKS_RESULT: '${{ needs.gitleaks.result }}',
-    GITLEAKS_FINDINGS: '${{ needs.gitleaks.outputs.findings }}',
-    TRUFFLEHOG_RESULT: '${{ needs.trufflehog.result }}',
-    TRUFFLEHOG_VERIFIED: '${{ needs.trufflehog.outputs.verified }}',
-    DEPENDABOT_FILE: '${{ runner.temp }}/dependabot/dependabot.json',
-    SECURITY_SLACK_WEBHOOK_URL: '${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}',
+/**
+ * Runs the step that counts the Dependabot queue, with a `gh` that answers with the given text.
+ *
+ * @param {string} answer What `gh` prints.
+ * @param {number} [status] The exit status of `gh`.
+ * @returns {{ result: import('node:child_process').SpawnSyncReturns<string>, args: string,
+ *   outputs: string }} The shell result, the arguments of `gh` and the step outputs.
+ */
+function countQueue(answer, status = 0) {
+  const queue = step(security.jobs.notify, 'Count the Dependabot queue');
+  const target = { run: join(root, queue.run) };
+  const env = {
+    GITHUB_REPOSITORY: 'permitio/permit-node',
+    GH_TOKEN: 'x',
+    GITHUB_OUTPUT: 'outputs',
+  };
+  const { result, cwd } = runStep(target, env, (dir) => {
+    writeFileSync(join(dir, 'outputs'), '');
+    writeFileSync(join(dir, 'answer'), answer);
+    writeFileSync(
+      join(dir, 'bin', 'gh'),
+      [
+        '#!/bin/bash',
+        'set -euo pipefail',
+        'printf "%s" "$*" > "$RUNNER_TEMP/gh-args"',
+        'cat "$RUNNER_TEMP/answer"',
+        `exit ${status}`,
+        '',
+      ].join('\n'),
+      { mode: 0o755 },
+    );
   });
-});
+  const read = (name) => readFileSync(join(cwd, name), 'utf8');
+  return { result, args: read('gh-args'), outputs: read('outputs') };
+}
 
-test('a notifier that exits non-zero fails the run, as an alert with no webhook does', () => {
-  const post = step(notify, 'Post the weekly security notice to Slack');
-  expect(notify).not.toHaveProperty('continue-on-error');
-  expect(post).not.toHaveProperty('continue-on-error');
-  expect(post).not.toHaveProperty('if');
-});
-
-test('a missing scan report or Dependabot queue does not stop the notice from running', () => {
-  for (const name of ['Download the dependency scan reports', 'Download the Dependabot queue']) {
-    expect(step(notify, name)['continue-on-error']).toBe(true);
-  }
-});
-
-test('the Dependabot queue lists the open pull requests into a file for the notice', () => {
-  const queue = security.jobs.dependabot;
-  expect(queue.permissions).toStrictEqual({ contents: 'read', 'pull-requests': 'read' });
-  const read = step(queue, 'Read open Dependabot pull requests');
-  const { result, cwd } = runStep(
-    read,
-    { GITHUB_REPOSITORY: 'permitio/permit-node', GH_TOKEN: 'x' },
-    (dir) => {
-      writeFileSync(
-        join(dir, 'bin', 'gh'),
-        [
-          '#!/bin/bash',
-          'set -euo pipefail',
-          'printf "%s\\n" "$*" > "$RUNNER_TEMP/gh-args"',
-          "printf '[]\\n'",
-          '',
-        ].join('\n'),
-        { mode: 0o755 },
-      );
-    },
-  );
+test('the Dependabot queue gives the number of open pull requests and the oldest age', () => {
+  const ages = [2.5, 9.5, 0.1];
+  const prs = ages.map((age) => ({
+    createdAt: new Date(Date.now() - age * day).toISOString().replace(/\.\d+Z$/u, 'Z'),
+  }));
+  const { result, args, outputs } = countQueue(JSON.stringify(prs));
 
   expect(result.status, result.stderr).toBe(0);
-  expect(readFileSync(join(cwd, 'gh-args'), 'utf8')).toContain(
-    '--author app/dependabot --state open --limit 200 --json number,title,url,createdAt',
-  );
-  expect(readFileSync(join(cwd, 'dependabot.json'), 'utf8')).toBe('[]\n');
+  expect(args).toMatch(/^pr list --repo permitio\/permit-node --app dependabot --state open /u);
+  expect(args).toContain('--json createdAt');
+  expect(outputs).toBe('open=3\noldest_days=9\n');
 });
 
-test('the CI aggregate posts a push-only failure on main after its gate step', () => {
-  const gate = step(aggregate, 'Require candidate and backend checks to match the event');
-  const setup = step(aggregate, 'Setup Node.js for the Slack notice');
-
-  expect(ciPost.if).toBe("${{ failure() && github.event_name == 'push' }}");
-  expect(setup.if).toBe(ciPost.if);
-  expect(setup.with['node-version']).toBe('24.24.0');
-  expect(aggregate.steps.indexOf(setup)).toBeGreaterThan(aggregate.steps.indexOf(gate));
-  expect(aggregate.steps.indexOf(ciPost)).toBe(aggregate.steps.indexOf(setup) + 1);
+test('an empty Dependabot queue has no oldest age', () => {
+  const { result, outputs } = countQueue('[]');
+  expect(result.status, result.stderr).toBe(0);
+  expect(outputs).toBe('open=0\noldest_days=\n');
 });
 
-test('the CI failure notice goes to the R&D channel through the TypeScript notifier', () => {
-  expect(ciPost.run).toBe('node scripts/slack-notify.ts');
-  expect(ciPost.env).toStrictEqual({
-    SLACK_NOTICE: 'rnd',
-    SLACK_WEBHOOK_URL: '${{ secrets.SLACK_WEBHOOK_URL }}',
-    SUBJECT: 'CI on main',
-    RESULT: 'failure',
-    DETAILS: 'A required gate failed',
-  });
+test('a Dependabot queue that cannot be read fails the count and gives no outputs', () => {
+  const { result, outputs } = countQueue('', 1);
+  expect(result.status).toBe(1);
+  expect(result.stdout).toContain('::warning title=Dependabot queue not counted::');
+  expect(outputs).toBe('');
 });
 
-test('the CI aggregate checks out the notifier with only the workflow contents: read', () => {
+test('the CI aggregate checks out its gate script with only the workflow contents: read', () => {
   expect(workflow('ci.yaml').permissions).toStrictEqual({ contents: 'read' });
   expect(aggregate.permissions).toBeUndefined();
   expect(aggregate.steps[0].uses).toMatch(/^actions\/checkout@[\da-f]{40}$/u);
   expect(aggregate.steps[0].with['persist-credentials']).toBe(false);
-});
-
-test('drift sends a failure notice only when the published-contracts job fails', () => {
-  const drift = workflow('api-contract-drift.yaml');
-  const failureJob = drift.jobs['notify-failure'];
-  const post = step(failureJob, 'Post the contract drift failure');
-
-  expect(failureJob.needs).toBe('published-contracts');
-  expect(failureJob.if).toBe(
-    "${{ !cancelled() && needs.published-contracts.result == 'failure' }}",
-  );
-  expect(failureJob.env).toBeUndefined();
-  expect(post.run).toBe('node scripts/slack-notify.ts');
-  expect(post.env).toStrictEqual({
-    SLACK_NOTICE: 'rnd',
-    SLACK_WEBHOOK_URL: '${{ secrets.SLACK_WEBHOOK_URL }}',
-    SUBJECT: 'API contract drift',
-    RESULT: 'failure',
-    DETAILS: 'Published contracts changed or could not be inspected',
-  });
 });
 
 test('the API coverage README names the owning team and the Slack alert', () => {

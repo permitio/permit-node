@@ -267,9 +267,6 @@ test('discovery groups the configured test files by project', () => {
     'scripts/check-codegen.spec.mjs': '',
     'scripts/run.test.mjs': '',
     'scripts/helper.mjs': '',
-    'scripts/notify.test.ts': '',
-    'scripts/slack/post.test.ts': '',
-    'scripts/slack/post.ts': '',
     'src/tests/unit/a.spec.ts': '',
     'src/api/b.test.ts': '',
     'src/tests/helpers/c.ts': '',
@@ -281,9 +278,7 @@ test('discovery groups the configured test files by project', () => {
   ]);
   expect(files['codegen']?.toSorted()).toStrictEqual([
     'scripts/check-codegen.spec.mjs',
-    'scripts/notify.test.ts',
     'scripts/run.test.mjs',
-    'scripts/slack/post.test.ts',
   ]);
 });
 

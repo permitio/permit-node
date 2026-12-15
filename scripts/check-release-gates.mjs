@@ -13,7 +13,7 @@ const stages = {
     'packed-consumers',
     'dependency-security',
   ],
-  ci: ['candidate', 'test', 'cleanup', 'dependency-review', 'secret-scan'],
+  ci: ['candidate', 'test', 'cleanup', 'dependency-review', 'secret-scan', 'slack-scripts-test'],
 };
 
 function expectedResult(name, stage, pullRequest) {

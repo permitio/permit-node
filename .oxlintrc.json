@@ -7,7 +7,14 @@
     "pedantic": "warn",
     "style": "warn"
   },
-  "ignorePatterns": ["build/**", "docs/**", "coverage/**", "node_modules/**", ".openapi-*/**"],
+  "ignorePatterns": [
+    "build/**",
+    "docs/**",
+    "coverage/**",
+    "node_modules/**",
+    ".openapi-*/**",
+    ".github/scripts/**"
+  ],
   "env": {
     "builtin": true,
     "node": true,
@@ -62,7 +69,7 @@
   },
   "overrides": [
     {
-      "files": ["src/**/*.ts", "scripts/**/*.mjs", "scripts/**/*.ts", "tools/**/*.mjs"],
+      "files": ["src/**/*.ts", "scripts/**/*.mjs", "tools/**/*.mjs"],
       "rules": {
         "no-restricted-imports": [
           "error",

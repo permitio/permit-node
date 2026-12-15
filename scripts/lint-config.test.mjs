@@ -79,21 +79,6 @@ test('rejects bare, single-segment and nested relative imports in authored sourc
   expect(status, output).not.toBe(0);
 });
 
-test('rejects relative imports in TypeScript scripts and accepts #scripts/ ones', () => {
-  const specifiers = ['./post.ts', '../slack-notify.ts', '#scripts/slack/post.ts'];
-
-  const { status, output, diagnostics } = lint({ 'scripts/slack/a.ts': importEach(specifiers) });
-
-  const flagged = diagnostics
-    .map(({ code, labels }) => ({ code, specifier: specifiers[labels[0].span.line - 1] }))
-    .toSorted((left, right) => left.specifier.localeCompare(right.specifier));
-  expect(flagged, output).toEqual([
-    { code: 'eslint(no-restricted-imports)', specifier: '../slack-notify.ts' },
-    { code: 'eslint(no-restricted-imports)', specifier: './post.ts' },
-  ]);
-  expect(status, output).not.toBe(0);
-});
-
 test('accepts #src/ alias imports in authored source', () => {
   const { status, output, diagnostics } = lint({ 'src/deep/a.ts': importEach(['#src/x']) });
 

@@ -142,7 +142,7 @@ so PR validation does not depend on a mutable external schema.
 
 The owning team for failure triage is `@permitio/r-d`.
 Review a failed scheduled run before the next SDK release and link the resolved decision or source
-issue in the baseline-change PR. A failed run posts one line to Slack when the repository's
-`SLACK_WEBHOOK_URL` secret is set; without it, the run logs a notice and GitHub's workflow failure
-notifications, job summary and retained artifact remain. No automated ticket creation or
-cross-SDK owner service is configured by this change.
+issue in the baseline-change PR. A run on `main` that failed, was cancelled or did not run posts one
+line to Slack when the repository's `SLACK_WEBHOOK_URL` secret is set; without it, the run logs a
+notice and GitHub's workflow failure notifications, job summary and retained artifact remain. No
+automated ticket creation or cross-SDK owner service is configured by this change.

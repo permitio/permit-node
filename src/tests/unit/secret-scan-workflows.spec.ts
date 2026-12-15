@@ -22,6 +22,7 @@ type Values = Readonly<Record<string, unknown>>;
 
 interface WorkflowStep {
   readonly name?: string;
+  readonly id?: string;
   readonly if?: string;
   readonly uses?: string;
   readonly run?: string;
@@ -33,6 +34,7 @@ interface WorkflowJob {
   readonly if?: string;
   readonly needs?: unknown;
   readonly permissions?: Values;
+  readonly outputs?: Values;
   readonly steps?: readonly WorkflowStep[];
 }
 
@@ -550,9 +552,9 @@ test('verified TruffleHog findings are counted and print only the Redacted field
   ]);
 });
 
-const verifiedNotice = stepOf(historyTrufflehog, 'Post the verified-secrets notice to Slack');
+const locationsPost = stepOf(historyTrufflehog, 'Post where the verified secrets are to Slack');
 
-test('verified secrets fail the job after the notice, even when the notice failed', () => {
+test('verified secrets fail the job after the post, even when the post failed', () => {
   const runnerTemp = temporary('permit-trufflehog-fail-');
   const result = runStep(history, failVerifiedStep, {
     cwd: runnerTemp,
@@ -563,18 +565,24 @@ test('verified secrets fail the job after the notice, even when the notice faile
   expect(result.stderr).toContain('TruffleHog verified 2 live secret(s)');
   expect(result.stderr).toContain('Rotate each one');
 
-  expect(verifiedNotice.if).toBe('${{ steps.scan.outputs.verified > 0 }}');
+  expect(locationsPost.if).toBe('${{ steps.scan.outputs.verified > 0 }}');
   expect(failVerifiedStep.if).toBe('${{ !cancelled() && steps.scan.outputs.verified > 0 }}');
   const steps = historyTrufflehog.steps ?? [];
-  expect(steps.indexOf(verifiedNotice)).toBeLessThan(steps.indexOf(failVerifiedStep));
+  expect(steps.indexOf(locationsPost)).toBeLessThan(steps.indexOf(failVerifiedStep));
 });
 
-test('the verified-secrets notice uses the security webhook and no step uploads the scan', () => {
-  expect(verifiedNotice.run).toBe('node scripts/slack-notify.ts');
-  expect(verifiedNotice.env).toStrictEqual({
+test('the verified-secrets post uses the security webhook and no step uploads the scan', () => {
+  expect(locationsPost.run).toBe('node .github/scripts/security-slack.ts');
+  expect(locationsPost.env).toStrictEqual({
     SLACK_NOTICE: 'verified-secrets',
     LOCATIONS_FILE: '${{ runner.temp }}/trufflehog.jsonl',
     SECURITY_SLACK_WEBHOOK_URL: '${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}',
+  });
+  // The weekly message says whether this post went out.
+  expect(locationsPost.id).toBe('locations');
+  expect(historyTrufflehog.outputs).toStrictEqual({
+    verified: '${{ steps.scan.outputs.verified }}',
+    locations_post: '${{ steps.locations.outcome }}',
   });
   // The JSON lines hold Raw and RawV2, so no action in this job may publish or cache them.
   const actions = (historyTrufflehog.steps ?? []).flatMap((step) =>

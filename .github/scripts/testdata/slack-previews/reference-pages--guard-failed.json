@@ -1,0 +1,44 @@
+{
+  "message": "reference-pages",
+  "case": "guard-failed",
+  "channel": "rnd",
+  "when": "The check of the commit to publish failed, so nothing was built or deployed.",
+  "payload": {
+    "text": ":x: API reference not published for permitio/permit-node: Validate approved reference source failed.",
+    "blocks": [
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": ":x: API reference not published: permitio/permit-node",
+          "emoji": true
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*<https://permitio.github.io/permit-node/|The site> may still document an older commit*: Validate approved reference source failed. The run's log says why."
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*Jobs*\n:x: Validate approved reference source failed\n:x: Build the approved reference artifact did not run\n:x: Deploy the approved reference did not run"
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

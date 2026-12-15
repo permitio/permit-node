@@ -167,23 +167,47 @@ limitations in the PR. Check [AGENTS.md][rules] for repository development rules
 
 ### Slack notifications
 
-Two repository secrets post to Slack, both through `scripts/slack-notify.ts`:
+Two repository secrets hold the Slack webhooks. No other secret posts to Slack.
 
-- `SLACK_WEBHOOK_URL` posts one line to the R&D channel for each release
-  (`node_sdk_publish.yaml`), each reference deploy (`reference-pages.yaml`), a failed `CI` run on
-  `main`, and API contract drift (`api-contract-drift.yaml`). When it is not set, the run logs a
-  notice and posts nothing.
-- `SECURITY_SLACK_WEBHOOK_URL` posts to the security channel after the Monday and Thursday
-  security scan (`security.yaml`):
-  - an alert for a HIGH or CRITICAL advisory or a verified secret;
-  - a notice for anything else to look at: a MODERATE, LOW or UNKNOWN advisory, a gitleaks
-    finding, an open Dependabot pull request, or a scan that did not complete;
-  - no message when every scan completed with nothing to report. The run logs a notice instead.
+- `SECURITY_SLACK_WEBHOOK_URL` posts to the security channel, from the Monday and Thursday security
+  scan (`security.yaml`):
+  - an alert, with a red header, for a HIGH or CRITICAL advisory, a verified secret, or any part of
+    the run that failed, was cancelled, did not run or could not be read. The message marks that
+    part red and shows the others as they are;
+  - a notice for anything else to review: an advisory below HIGH or a gitleaks finding;
+  - no message when every part ran and found nothing. Open Dependabot pull requests alone post
+    nothing. A message for another reason gives their number and marks the queue when the oldest is
+    more than 7 days old.
 
-  TruffleHog also posts each verified secret's detector, file, line and commit, never the secret.
-  When `SECURITY_SLACK_WEBHOOK_URL` is not set, an alert fails the run with an error that names
-  the secret, and a notice leaves a warning. The verified-secrets message is skipped, and the
-  TruffleHog job still fails on the secret.
+  Before that message, TruffleHog posts each verified secret's detector, file, line and commit,
+  never the secret.
+
+- `SLACK_WEBHOOK_URL` posts to the R&D channel: each release or failed release
+  (`node_sdk_publish.yaml`), each reference deployment or failed one (`reference-pages.yaml`), and
+  one line when `CI` or the published API contract check does not pass on `main`.
+
+The scripts in `.github/scripts` word and post every message except those one-line notices.
+`slack.ts` holds what they share: it escapes untrusted text, checks the message against Slack's
+limits and posts it. Node.js runs the scripts as they are; only their type check installs packages.
+
+- A message has one `<message>-slack.ts` script, with its tests beside it. Its workflow runs it in a
+  job named `notify`, whose steps all run whatever came before. When the script could not post, the
+  job's last step posts that the run failed, with bash alone.
+- A post that Slack refuses fails the job. So does a missing webhook secret on
+  `permitio/permit-node`; a fork logs a notice instead. The one-line notices log a notice in both.
+- `slack-previews.ts` runs every script over every case it handles and writes each message to
+  `testdata/slack-previews/`. It prints a link that shows each one in Slack's Block Kit Builder. A
+  test fails when a message changed and these files did not.
+
+After a change to a message, run:
+
+```sh
+cd .github/scripts
+corepack pnpm install --frozen-lockfile
+corepack pnpm exec tsc -p .
+node slack-previews.ts
+node --test ./*.test.ts
+```
 
 ## Dependency security
 
@@ -231,7 +255,7 @@ CI requires these checks on Node 22.13 and 24.0. `security.yaml` runs the same s
 Thursday at 09:17 UTC and on manual dispatch. It publishes the reports as downloadable evidence and
 does not fail on findings: one Slack message to `SECURITY_SLACK_WEBHOOK_URL` lists them, as the
 Slack notifications section above describes. The run fails when a scan did not complete
-(INVALID), when Slack rejects the message, and when an alert finds the secret not set. PR and
+(INVALID), when Slack refuses the message, and when the message finds the secret not set. PR and
 release runs fail on fixable HIGH/CRITICAL findings directly.
 The shared candidate security jobs scan the same versioned archive as the packed consumer jobs.
 Failed, skipped, cancelled or missing candidate gates prevent the publisher from running.
@@ -265,13 +289,17 @@ mv skills/permit-node-3-migration/pnpm-lock.yaml skills/permit-node-3-migration/
 pnpm exec oxfmt skills/permit-node-3-migration/compiler-lock.yaml
 ```
 
+A third npm entry updates TypeScript and the Node.js types that check the Slack scripts
+(`.github/scripts/package.json`). It skips majors of `@types/node`, which follow the Node.js major
+the workflows run those scripts with.
+
 The scheduled security gate does not depend on Dependabot and continues to scan all five trees.
 
 ## CI and release
 
-The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path, cleanup
-and the secret scan to succeed, and dependency review to succeed on pull requests and be skipped
-otherwise. The secret scan runs gitleaks with `.gitleaks.toml` over the
+The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path, cleanup,
+the secret scan and the Slack script tests to succeed, and dependency review to succeed on pull
+requests and be skipped otherwise. The secret scan runs gitleaks with `.gitleaks.toml` over the
 commits the push or pull request adds, prints findings redacted, and fails when the checkout is
 shallow or lacks either end of that range. Candidate gates require lint, strict types, public docs,
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,

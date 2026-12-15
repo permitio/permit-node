@@ -46,7 +46,7 @@
     "build:js": "node scripts/build.mjs",
     "build:types": "tsc -p tsconfig.build.json --emitDeclarationOnly --outDir build && node scripts/declarations.mjs",
     "lint": "pnpm run lint:oxlint && pnpm run lint:format && pnpm run lint:types",
-    "lint:types": "tsc -p tsconfig.test.json && tsc -p scripts/tsconfig.json",
+    "lint:types": "tsc -p tsconfig.test.json",
     "fix": "oxlint --fix . && oxfmt --write .",
     "test": "pnpm run build && node scripts/run-tests.mjs offline",
     "test:unit": "node scripts/run-tests.mjs unit",

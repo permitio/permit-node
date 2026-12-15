@@ -9,6 +9,7 @@ import { parse } from 'yaml';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const config = parse(readFileSync(join(root, '.github/dependabot.yml'), 'utf8'));
 const skill = '/skills/permit-node-3-migration';
+const slackScripts = '/.github/scripts';
 
 /**
  * Finds the one Dependabot update entry for an ecosystem and directory.
@@ -133,6 +134,7 @@ test('version updates group minor and patch releases and leave each major alone'
     [entry('npm', '/'), 'esbuild', 'development', 'development-dependencies'],
     [entry('npm', skill), 'semver', 'production', 'skill-dependencies'],
     [entry('npm', skill), 'typescript', 'production', 'skill-dependencies'],
+    [entry('npm', slackScripts), 'typescript', 'development', 'slack-scripts'],
   ];
   for (const [update, name, type, group] of cases) {
     const label = `${update.directory} ${name}`;
@@ -147,6 +149,7 @@ test('security updates of every level and type share one group per entry', () =>
     [entry('github-actions', '/'), ['actions/checkout'], 'github-actions-security'],
     [entry('npm', '/'), ['typescript', 'axios', 'esbuild'], 'security'],
     [entry('npm', skill), ['semver', 'typescript'], 'skill-security'],
+    [entry('npm', slackScripts), ['typescript', '@types/node'], 'slack-scripts-security'],
   ];
   for (const [update, names, group] of cases) {
     for (const name of names) {
@@ -170,7 +173,7 @@ test('group names are identifiers Dependabot accepts', () => {
 
 test('commits use the deps prefix, and deps-dev for npm development dependencies', () => {
   expect(entry('github-actions', '/')['commit-message']).toEqual({ prefix: 'deps' });
-  for (const directory of ['/', skill]) {
+  for (const directory of ['/', skill, slackScripts]) {
     expect(entry('npm', directory)['commit-message'], directory).toEqual({
       prefix: 'deps',
       'prefix-development': 'deps-dev',

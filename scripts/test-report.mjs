@@ -32,11 +32,7 @@ function runsIn(project, file) {
     case 'e2e':
       return file.startsWith('src/tests/e2e/') && file.endsWith('.spec.ts');
     case 'codegen':
-      return (
-        file === 'scripts/check-codegen.spec.mjs' ||
-        /^scripts\/[^/]+\.test\.mjs$/.test(file) ||
-        (file.startsWith('scripts/') && file.endsWith('.test.ts'))
-      );
+      return file === 'scripts/check-codegen.spec.mjs' || /^scripts\/[^/]+\.test\.mjs$/.test(file);
     default:
       throw new Error(`Unknown test project: ${project}`);
   }

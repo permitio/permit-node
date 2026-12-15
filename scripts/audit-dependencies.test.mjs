@@ -836,6 +836,52 @@ test('the lowest tree fails where a newer compatible SDK dependency raises the f
   expect(f.lines('installed')).toHaveLength(1);
 });
 
+/*
+ * The weekly Slack message is built from these reports. Its script has its own toolchain, so its
+ * module is loaded by path.
+ */
+const { parseAuditReport } = await import(
+  new URL('../.github/scripts/security-slack.ts', import.meta.url).href
+);
+
+test('the Slack message reads the findings a report holds', async () => {
+  const f = await fixture({
+    lockedChild: '1.0.1',
+    newestChild: '1.0.1',
+    registry: packuments({ '1.0.0': '^1.0.0', '1.1.0': '^1.0.1' }, ['1.0.0', '1.0.1']),
+    vulnerable: [{ name: 'child', version: '1.0.0', severity: 'high', fixed: '1.0.1' }],
+  });
+  const { report } = await f.run(['--artifact', 'artifact.tgz']);
+
+  const read = parseAuditReport(report);
+  expect(read.status).toBe('FAIL');
+  expect(read.lanes.map((lane) => lane.name)).toEqual(report.lanes.map((lane) => lane.name));
+  const minimum = laneNamed(read, 'minimum-runtime');
+  expect(minimum.status).toBe('FAIL');
+  expect(minimum.findings).toHaveLength(findingsOf(laneNamed(report, 'minimum-runtime')).length);
+  for (const finding of minimum.findings) {
+    expect(finding).toMatchObject({
+      package: 'child',
+      versions: ['1.0.0'],
+      severity: 'HIGH',
+      fixable: true,
+      raiseFloor: 'fixture@1.1.0',
+    });
+  }
+});
+
+test('the Slack message reads why a lane of a report is INVALID', async () => {
+  const f = await fixture();
+  rmSync(join(f.cwd, SKILL, 'compiler-lock.yaml'));
+  const { report } = await f.run();
+
+  const read = parseAuditReport(report);
+  expect(read.status).toBe('INVALID');
+  const skill = laneNamed(read, 'migration-skill');
+  expect(skill.status).toBe('INVALID');
+  expect(skill.errors.join(' ')).toMatch(/compiler-lock\.yaml/);
+});
+
 test('a minimum consumer lock that ignores the forced versions is INVALID', async () => {
   const f = await fixture({
     newestChild: '1.0.1',

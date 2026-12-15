@@ -853,6 +853,38 @@ jobs:
           "$RUNNER_TEMP/gitleaks/gitleaks" git --config .gitleaks.toml --redact --no-banner \
             --verbose --log-opts="$SCAN_BASE..$SCAN_HEAD" .
 
+  # The type check and tests of the Slack scripts (.github/scripts/*.ts), which post the messages of
+  # security.yaml, node_sdk_publish.yaml and reference-pages.yaml. Those workflows run the scripts
+  # with Node.js alone; the type check's TypeScript and Node.js types come from
+  # .github/scripts/pnpm-lock.yaml, installed with no install scripts
+  # (.github/scripts/pnpm-workspace.yaml).
+  slack-scripts-test:
+    name: Slack Script Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: .github/scripts
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      # corepack runs the pnpm that package.json pins, checked against its hash.
+      - name: Install the type check's packages
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile
+      - name: Type-check
+        run: pnpm exec tsc -p .
+      - name: Run the tests
+        run: node --test ./*.test.ts
+
   CI:
     name: CI
     needs:
@@ -861,6 +893,7 @@ jobs:
       - cleanup
       - dependency-review
       - secret-scan
+      - slack-scripts-test
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -886,18 +919,34 @@ jobs:
           GATE_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
           GATE_RESULTS: ${{ toJSON(needs) }}
         run: node scripts/check-release-gates.mjs
-      - name: Setup Node.js for the Slack notice
-        if: ${{ failure() && github.event_name == 'push' }}
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '24.24.0'
-          package-manager-cache: false
-      - name: Post the CI failure to Slack
-        if: ${{ failure() && github.event_name == 'push' }}
+
+  # A CI run on main that did not pass goes to the R&D channel as one fixed sentence. It is a job of
+  # its own, which no job needs, so the post cannot change the CI result.
+  alert:
+    name: Alert on a failed CI run
+    needs: [CI]
+    if: ${{ always() && needs.CI.result != 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Post the failed CI run to Slack
         env:
-          SLACK_NOTICE: rnd
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          SUBJECT: CI on main
-          RESULT: failure
-          DETAILS: A required gate failed
-        run: node scripts/slack-notify.ts
+          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RESULT: ${{ needs.CI.result }}
+        run: |
+          set -euo pipefail
+          if [[ -z ${WEBHOOK} ]]; then
+            echo "::notice title=Slack not configured::SLACK_WEBHOOK_URL is not set; no post."
+            exit 0
+          fi
+          case ${RESULT} in
+            failure) ended="failed" ;;
+            cancelled) ended="was cancelled" ;;
+            *) ended="did not run" ;;
+          esac
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          jq -n --arg repo "${GITHUB_REPOSITORY}" --arg ended "${ended}" --arg run "${run_url}" \
+            '{text: ":rotating_light: \($repo): CI \($ended) on main. <\($run)|The run>"}' |
+            curl --fail-with-body --silent --show-error --max-time 10 \
+              --header 'Content-Type: application/json' --data-binary @- "${WEBHOOK}"
