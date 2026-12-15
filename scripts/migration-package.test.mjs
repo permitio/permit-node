@@ -144,14 +144,14 @@ afterAll(async () => {
 describe('packed customer migration tooling', () => {
   it('ships isolated scanner prerequisites without adding SDK runtime dependencies', async () => {
     const manifest = JSON.parse(await readFile(join(skill, 'package.json'), 'utf8'));
-    expect(manifest.dependencies).toEqual({ semver: '7.8.5', typescript: '6.0.3' });
+    expect(manifest.dependencies).toEqual({ semver: '7.8.6', typescript: '6.0.3' });
     const require = createRequire(pathToFileURL(join(skill, 'package.json')));
     const compiler = require.resolve('typescript');
     expect(compiler.startsWith(join(await realpath(skill), 'node_modules'))).toBe(true);
     const semver = require.resolve('semver');
     expect(semver.startsWith(join(await realpath(skill), 'node_modules'))).toBe(true);
     expect(require('typescript').version).toBe('6.0.3');
-    expect(require('semver/package.json').version).toBe('7.8.5');
+    expect(require('semver/package.json').version).toBe('7.8.6');
     const lock = await readFile(join(skill, 'pnpm-lock.yaml'), 'utf8');
     expect(lock).toContain('y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38');
     const sdk = JSON.parse(await readFile(join(consumer, 'node_modules/permitio/package.json')));

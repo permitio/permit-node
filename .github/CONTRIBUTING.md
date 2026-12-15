@@ -295,17 +295,27 @@ example `axios@1.22.1`, never a bare package name) to `minimumReleaseAgeExclude`
 file that installs it, with a comment giving the date it turns 7 days old. Remove the entry once
 that date has passed. Never lower `minimumReleaseAge` instead.
 
-Dependabot groups minor and patch updates: tooling first (TypeScript, TypeDoc, Oxlint, Oxfmt,
-Vitest and prek), then runtime and development dependencies. Security updates form one group per entry, and
-each major update opens its own pull request. It uses `increase`, waits seven days (fourteen for
-majors), and prefixes commits with `deps` (`deps-dev` for development dependencies). GitHub lists
-pnpm 7 to 12 as supported, but no Dependabot update of this repository's pnpm 12 lockfile has been
-verified yet. Until one has, maintainers must review update failures and apply compatible pinned
-updates manually.
+### Dependabot
 
-A second npm entry updates the migration skill's `package.json`. Dependabot cannot read the
-skill's `compiler-lock.yaml`, so the packed skill's frozen install fails on those pull requests
-until a maintainer refreshes the lock on the pull request branch from the repository root:
+Dependabot groups minor and patch updates: tooling first (TypeScript, Oxlint, Oxfmt, Vitest and
+prek), then runtime and development dependencies. Security updates form one group per entry, and
+each major update opens its own pull request. It uses `increase`, waits seven days (fourteen for
+majors), and prefixes commits with `deps` (`deps-dev` for development dependencies).
+
+Two entries open complete pull requests:
+
+- **The root package.** Dependabot updates `package.json` and the pnpm 12 `pnpm-lock.yaml`, and the
+  lockfile passes the frozen install. An Oxlint update can report new findings: fix them in the
+  code on the pull request branch. The entry skips majors of `@types/node`, which stays on the
+  lowest Node.js major that the SDK supports.
+- **GitHub Actions.** Dependabot changes the commit SHA and the version comment in every workflow.
+  A test requires one pin per action, so do not write a SHA in another test.
+
+**The migration skill** needs a commit from a maintainer on each pull request. Dependabot changes
+the skill's `package.json` but cannot read its `compiler-lock.yaml`, so the locked dependency
+security jobs report the skill as INVALID. On the pull request branch, write the new version in the
+skill's `SKILL.md` and in `scripts/migration-*.test.mjs`, then refresh the lock from the repository
+root:
 
 ```sh
 pnpm --dir skills/permit-node-3-migration install --lockfile-only
@@ -313,9 +323,39 @@ mv skills/permit-node-3-migration/pnpm-lock.yaml skills/permit-node-3-migration/
 pnpm exec oxfmt skills/permit-node-3-migration/compiler-lock.yaml
 ```
 
-A third npm entry updates TypeScript and the Node.js types that check the Slack scripts
-(`.github/scripts/package.json`). It skips majors of `@types/node`, which follow the Node.js major
-the workflows run those scripts with.
+The entry skips majors of TypeScript: the scanner uses the compiler's JavaScript API, which
+TypeScript 7.0 does not have.
+
+Dependabot opens no version updates for the next two, so a maintainer updates them: when Dependabot
+updates the root TypeScript, and when it reports an alert for one of their packages.
+
+**`tools/compiler`** holds TypeDoc and the TypeScript 6 that it needs. Its versions are in the root
+lockfile, next to the SDK's TypeScript 7. Dependabot would take both for one dependency and move
+`tools/compiler` to 7, so the root entry leaves the directory out. From the repository root:
+
+```sh
+pnpm --filter @permitio/compiler-tools outdated
+pnpm --filter @permitio/compiler-tools add --save-dev typedoc@<version>
+pnpm test:codegen
+pnpm run docs
+```
+
+**`.github/scripts`** holds TypeScript and the Node.js types that check the Slack scripts. GitHub
+refuses every npm pull request from Dependabot that changes a file under `.github/`, security
+updates included ([dependabot-core#15721][refused]), so there is no entry for it. Keep
+`@types/node` on the Node.js major that the workflows run the scripts with:
+
+```sh
+cd .github/scripts
+corepack pnpm outdated
+corepack pnpm add --save-dev typescript@<version>
+corepack pnpm exec tsc -p .
+node --test ./*.test.ts
+```
+
+A security update can also fail with `security_update_not_possible`. Then a dependency of ours does
+not allow the patched version of one of its own dependencies. The alert stays open until that
+dependency has a release that does; update it then. Do not add an override.
 
 The scheduled security gate does not depend on Dependabot and continues to scan all five trees.
 
@@ -458,4 +498,5 @@ workflow.
 
 [generation]: https://github.com/permitio/permit-node/blob/main/openapi/README.md
 [inventory]: https://github.com/permitio/permit-node/blob/main/api-coverage/README.md
+[refused]: https://github.com/dependabot/dependabot-core/issues/15721
 [rules]: https://github.com/permitio/permit-node/blob/main/AGENTS.md

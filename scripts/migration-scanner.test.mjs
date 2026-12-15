@@ -22,7 +22,7 @@ async function plantDecoys(root) {
   for (const name of ['typescript', 'semver']) {
     const directory = join(root, 'node_modules', name);
     await mkdir(directory, { recursive: true });
-    const version = name === 'typescript' ? '6.0.3' : '7.8.5';
+    const version = name === 'typescript' ? '6.0.3' : '7.8.6';
     await writeFile(
       join(directory, 'package.json'),
       JSON.stringify({ name, version, main: 'index.js' }),
@@ -1158,7 +1158,7 @@ describe('customer migration scanner failure paths and documented coverage', () 
     });
     expect(result.status).toBe(2);
     expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('semver 7.0.0 is installed, but the skill pins 7.8.5');
+    expect(result.stderr).toContain('semver 7.0.0 is installed, but the skill pins 7.8.6');
     await expect(readFile(join(skewed, 'DECOY_LOADED'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 });
