@@ -7,10 +7,10 @@ import {
   type DerivedRoleRuleCreate,
   type DerivedRoleRuleDelete,
   type DerivedRoleRuleRead,
-  type PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
   type ResourceRoleCreate,
   type ResourceRoleRead,
   type ResourceRoleUpdate,
+  type RoleDerivationSettings,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
 
@@ -21,10 +21,10 @@ export {
   type DerivedRoleRuleCreate,
   type DerivedRoleRuleDelete,
   type DerivedRoleRuleRead,
-  type PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
   type ResourceRoleCreate,
   type ResourceRoleRead,
   type ResourceRoleUpdate,
+  type RoleDerivationSettings,
 } from '#src/openapi/index';
 
 export interface IListResourceRoles extends IPagination {
@@ -194,14 +194,12 @@ export interface IResourceRolesApi {
   ): Promise<void>;
 
   /**
-   * update conditions to a role derivation.
+   * Updates the conditions of a role derivation.
    *
    * @param resourceKey The key of the resource.
    * @param roleKey - The key of the role.
-   * @param conditions - An array of conditions to be assigned to the role.
-   * @returns A promise that resolves to a
-   *   PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings object representing the derived
-   *   role settings.
+   * @param conditions - The conditions object.
+   * @returns A promise that resolves to the updated conditions.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
@@ -209,8 +207,8 @@ export interface IResourceRolesApi {
   updateRoleDerivationConditions(
     resourceKey: string,
     roleKey: string,
-    conditions: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
-  ): Promise<PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings>;
+    conditions: RoleDerivationSettings,
+  ): Promise<RoleDerivationSettings>;
 }
 
 /**
@@ -549,7 +547,7 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    * @param resourceKey - The key of the resource the role belongs to.
    * @param roleKey - The key of the role.
    * @param conditions - The conditions object.
-   * @returns The updated PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings.
+   * @returns The updated conditions.
    * @throws PermitApiError - If the API returns an error HTTP status code.
    * @throws PermitContextError - If the configured ApiContext does not match the required endpoint
    *   context.
@@ -557,8 +555,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
   async updateRoleDerivationConditions(
     resourceKey: string,
     roleKey: string,
-    conditions: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
-  ): Promise<PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings> {
+    conditions: RoleDerivationSettings,
+  ): Promise<RoleDerivationSettings> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
@@ -567,7 +565,7 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
           ...this.config.apiContext.environmentContext,
           resourceId: resourceKey,
           roleId: roleKey,
-          permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings: conditions,
+          roleDerivationSettings: conditions,
         })
       ).data;
     } catch (err) {

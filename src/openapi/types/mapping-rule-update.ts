@@ -11,7 +11,7 @@
  */
 
 // May contain unused imports in some cases
-import type { Methods } from './methods';
+import type { MappingRuleHttpMethod } from './mapping-rule-http-method';
 
 export interface MappingRuleUpdate {
   /**
@@ -25,7 +25,7 @@ export interface MappingRuleUpdate {
   /**
    * The HTTP method to match against the request method
    */
-  http_method: Methods;
+  http_method: MappingRuleHttpMethod;
   /**
    * The resource to match against the request resource
    */

@@ -15,10 +15,10 @@ import type { AuthMechanism } from './auth-mechanism';
 // May contain unused imports in some cases
 import type { MappingRule } from './mapping-rule';
 // May contain unused imports in some cases
-import type { Secret } from './secret';
+import type { ProxyConfigSecret } from './proxy-config-secret';
 
 export interface ProxyConfigCreate {
-  secret: Secret | null;
+  secret: ProxyConfigSecret | null;
   /**
    * Proxy Config is set to enable the Permit Proxy to make proxied requests as part of the Frontend AuthZ.
    */

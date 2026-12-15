@@ -8,12 +8,12 @@ import {
   type OPALHttpFetcherConfig,
   type PaginatedResultRoleRead,
   type PolicyDecisionPointsApi,
+  type ProxyConfigSecret,
   type RelationshipTupleCreateBulkOperation,
   type RelationshipTupleDeleteBulkOperation,
   type ResourceInstanceCreate,
   type RoleAssignmentRemove,
   type RoleRead,
-  type Secret,
   type ResponseListRolesV2SchemaProjIdEnvIdRolesGet,
   type TenantsApi,
   Configuration,
@@ -28,7 +28,7 @@ import { rejectionOf } from '#src/tests/helpers/rejection';
 test('preserves reviewed unions, tuples, required tenants and unspecified bulk results', () => {
   expectTypeOf<RelationshipTupleCreateBulkOperation>().toHaveProperty('operations');
   expectTypeOf<RelationshipTupleDeleteBulkOperation>().toHaveProperty('idents');
-  expectTypeOf<Secret>().toEqualTypeOf<string | { [key: string]: string }>();
+  expectTypeOf<ProxyConfigSecret>().toEqualTypeOf<string | { [key: string]: string }>();
   expectTypeOf<CallbacksInner>().toEqualTypeOf<string | [string, OPALHttpFetcherConfig]>();
   expectTypeOf<ResponseListRolesV2SchemaProjIdEnvIdRolesGet>().toEqualTypeOf<
     RoleRead[] | PaginatedResultRoleRead

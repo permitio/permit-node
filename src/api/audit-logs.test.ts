@@ -11,8 +11,8 @@ import {
   AuditLogQueryType,
   AuditLogSortKey,
   Permit,
+  type AuditLogRawData,
   type DetailedAuditLogModel,
-  type RawData,
 } from '#src/index';
 
 const prefix = 'https://control.example/v2/pdps/project%2Fone/environment%20east/audit_logs';
@@ -199,7 +199,7 @@ test('a filter that cannot be copied rejects before scope discovery or traffic',
   expect(calls).toEqual([]);
 });
 
-const rawBranches: RawData[] = [
+const rawBranches: AuditLogRawData[] = [
   {
     engine: 'OPA',
     decision_id: 'decision',

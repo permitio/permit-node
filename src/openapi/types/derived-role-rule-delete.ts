@@ -11,7 +11,7 @@
  */
 
 // May contain unused imports in some cases
-import type { PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings } from './permit-backend-schemas-schema-derived-role-rule-derivation-settings';
+import type { RoleDerivationSettings } from './role-derivation-settings';
 
 export interface DerivedRoleRuleDelete {
   /**
@@ -29,5 +29,5 @@ export interface DerivedRoleRuleDelete {
   /**
    * the settings of the derived role rule
    */
-  when?: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings;
+  when?: RoleDerivationSettings;
 }

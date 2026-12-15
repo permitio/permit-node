@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-export const ErrorCode = {
+export const ApiErrorCode = {
   InvalidInput: 'INVALID_INPUT',
   InvalidJwksConfiguration: 'INVALID_JWKS_CONFIGURATION',
   UnexpectedError: 'UNEXPECTED_ERROR',
@@ -38,4 +38,4 @@ export const ErrorCode = {
   PolicyBuildNotRecorded: 'POLICY_BUILD_NOT_RECORDED',
 } as const;
 
-export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];

@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-export const Methods = {
+export const MappingRuleHttpMethod = {
   Get: 'get',
   Post: 'post',
   Put: 'put',
@@ -20,4 +20,5 @@ export const Methods = {
   Options: 'options',
 } as const;
 
-export type Methods = (typeof Methods)[keyof typeof Methods];
+export type MappingRuleHttpMethod =
+  (typeof MappingRuleHttpMethod)[keyof typeof MappingRuleHttpMethod];

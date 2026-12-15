@@ -13,7 +13,7 @@
 /**
  * Settings for a derived role or a derived role rule
  */
-export interface PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings {
+export interface RoleDerivationSettings {
   /**
    * If true, the derived role or the specific rule will not apply if the resource has any direct role
    */

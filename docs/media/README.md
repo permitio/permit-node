@@ -56,6 +56,21 @@ backend schema fix for each row.
 
 The document states which fields can be `null`, and no correction adds or removes `null`.
 
+Preparation also renames seven models that the package root exports, because their source names are
+too general or too long there. The generator names a model after its schema key, or after the title
+of an inline union. Every later generation keeps the new names. A rename fails if the document no
+longer has the source name or already uses the new one.
+
+| Source schema                                                                               | Model name               |
+| ------------------------------------------------------------------------------------------- | ------------------------ |
+| `Engine`                                                                                    | `AuditLogEngine`         |
+| `ErrorCode`                                                                                 | `ApiErrorCode`           |
+| `Methods`                                                                                   | `MappingRuleHttpMethod`  |
+| `Permission`                                                                                | `OrgMemberGrant`         |
+| `permit_backend__schemas__schema_derived_role_rule__DerivationSettings`                     | `RoleDerivationSettings` |
+| `raw_data` of `DetailedAuditLogModel`, titled `Raw Data`                                    | `AuditLogRawData`        |
+| `secret` of `ProxyConfigCreate`, `ProxyConfigRead` and `ProxyConfigUpdate`, titled `Secret` | `ProxyConfigSecret`      |
+
 `elements-login.json` supplements only the existing `POST /v2/auth/elements_login_as` wrapper route
 and its two request/response models. The contract was verified against the backend models on the
 capture date; its hash is recorded separately. This route is absent from the public document but
@@ -81,7 +96,7 @@ declare, so their types have an index signature. The shape guard allows it on th
 The small `model.mustache` override adds dispatch to `modelAnyOf.mustache`, which emits TypeScript
 unions. The rest of the template comes from generator 7.25.0. Without this change, array-or-page
 responses lose their array branch and the proxy secret becomes an empty interface. The shape guard
-compares every multi-branch union this template emits, including the public `RawData` audit
+compares every multi-branch union this template emits, including the public `AuditLogRawData` audit
 payloads, with its reviewed branches. A checked post-generation repair restores `CallbacksInner`
 to `string | [string, OPALHttpFetcherConfig]`; the generator otherwise widens the tuple to
 `Array<any>`. Both defects have negative regressions.

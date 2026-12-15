@@ -10,4 +10,4 @@
  * Do not edit the class manually.
  */
 
-export type Secret = string | { [key: string]: string };
+export type ProxyConfigSecret = string | { [key: string]: string };

@@ -10,10 +10,10 @@
  * Do not edit the class manually.
  */
 
-export const Engine = {
+export const AuditLogEngine = {
   Opa: 'OPA',
   Avp: 'AVP',
   Generic: 'GENERIC',
 } as const;
 
-export type Engine = (typeof Engine)[keyof typeof Engine];
+export type AuditLogEngine = (typeof AuditLogEngine)[keyof typeof AuditLogEngine];

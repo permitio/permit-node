@@ -17,7 +17,7 @@ import type { InviteRead } from './invite-read';
 // May contain unused imports in some cases
 import type { OnboardingStep } from './onboarding-step';
 // May contain unused imports in some cases
-import type { Permission } from './permission';
+import type { OrgMemberGrant } from './org-member-grant';
 
 export interface OrgMemberReadWithGrants {
   /**
@@ -82,5 +82,5 @@ export interface OrgMemberReadWithGrants {
    * Custom permit.io dashboard settings, such as preferred theme, etc.
    */
   settings: { [key: string]: any };
-  grants: Array<Permission>;
+  grants: Array<OrgMemberGrant>;
 }

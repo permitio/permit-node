@@ -15,10 +15,10 @@ import type { AuthMechanism } from './auth-mechanism';
 // May contain unused imports in some cases
 import type { MappingRuleUpdate } from './mapping-rule-update';
 // May contain unused imports in some cases
-import type { Secret } from './secret';
+import type { ProxyConfigSecret } from './proxy-config-secret';
 
 export interface ProxyConfigUpdate {
-  secret?: Secret | null;
+  secret?: ProxyConfigSecret | null;
   /**
    * The name of the proxy config, for example: \'Stripe API\'
    */

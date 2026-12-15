@@ -9,8 +9,8 @@ import { PermitContextError } from '#src/api/context';
 import { ProxyConfigsApi, type IProxyConfigsApi } from '#src/api/proxy-configs';
 import {
   AuthMechanism,
+  MappingRuleHttpMethod,
   MappingRuleUrlTypeEnum,
-  Methods,
   Permit,
   type ProxyConfigCreate,
   type ProxyConfigRead,
@@ -26,7 +26,7 @@ const input: ProxyConfigCreate = {
     {
       url: '^https://service.example.test/items/[0-9]+$',
       url_type: MappingRuleUrlTypeEnum.Regex,
-      http_method: Methods.Get,
+      http_method: MappingRuleHttpMethod.Get,
       resource: 'document',
       action: 'read',
       priority: 0,
@@ -154,7 +154,7 @@ test('snapshots nested write bodies and pagination before asynchronous scope che
     mapping_rules: [
       {
         url: 'https://service.example.test/plain',
-        http_method: Methods.Post,
+        http_method: MappingRuleHttpMethod.Post,
         resource: 'document',
         priority: 0,
         headers: {},
@@ -192,7 +192,7 @@ test('partial update preserves empty, false, zero and rule removal values exactl
       mapping_rules: [
         {
           url: 'https://service.example.test/plain',
-          http_method: Methods.Delete,
+          http_method: MappingRuleHttpMethod.Delete,
           resource: 'document',
           headers: {},
           action: '',

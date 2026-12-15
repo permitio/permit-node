@@ -71,14 +71,14 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - Add the API's new fields and values to the types: `issuer`, `audience` and `user_key_claim` on
   `JwksConfig`, `jwks_unpinned` on environments, `delete_target_only_condition_sets` on
   `EnvironmentCopy`, and the `CONDITION_SET_OVER_DEPTH`, `POLICY_GUARD_PROTECTED`, `KEY_SCOPE`,
-  `NOT_PROVISIONED` and `POLICY_BUILD_NOT_RECORDED` values of `ErrorCode`.
+  `NOT_PROVISIONED` and `POLICY_BUILD_NOT_RECORDED` values of `ApiErrorCode`.
 - **N1**: Add eight GA grouped Groups operations.
 - **N2**: Add new-user tenant membership, three detailed lists, and environment refresh ack.
 - **N3**: Add permission context, authorized-user/role-tenant discovery, and object filtering.
 - Add `permit.api.userInvites` create/list/get/update/delete/approve for facts invites. `approve()`
   reports every HTTP 400 with a fixed message and omits the server's text.
 - Add `permit.api.auditLogs` list/get for the selected environment's authorization audit logs.
-  `DetailedAuditLogModel.raw_data` is typed `RawData`, the union of the engine log types.
+  `DetailedAuditLogModel.raw_data` is typed `AuditLogRawData`, the union of the engine log types.
 - Add `permit.api.environments.copyAsync` and `getCopyResult` for background environment copies;
   the SDK returns each task response once and does not poll.
 - `users.list()` accepts `searchOperator` and `includeResourceInstanceRoles`.
@@ -107,9 +107,10 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   building documentation does not publish the candidate.
 - Export the types that exported types reference, so each has a reference page: `ILoggerConfig`,
   `IMultiTenancyConfig`, `TenantPermissions`, `ResourcePermissions`, the pagination and
-  role-assignment list helpers, and 25 generated models, including the `Engine`, `ErrorCode`,
-  `SearchOperator` and `UserStatus` values. Documentation generation now fails when an exported
-  type references one that is neither exported nor listed as an exception in `typedoc.json`.
+  role-assignment list helpers, and 25 generated models, including the `AuditLogEngine`,
+  `ApiErrorCode`, `SearchOperator` and `UserStatus` values. Documentation generation now fails when
+  an exported type references one that is neither exported nor listed as an exception in
+  `typedoc.json`.
 - `new Permit()` works without an options object, reading every setting from the environment, and
   a nested `log` or `multiTenancy` field left `undefined` keeps its default, as in 2.x. The
   `IPermitOptions` type accepts that `undefined` under `exactOptionalPropertyTypes`.

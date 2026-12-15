@@ -11,7 +11,7 @@
  */
 
 // May contain unused imports in some cases
-import type { Permission } from './permission';
+import type { OrgMemberGrant } from './org-member-grant';
 
 export interface OrgMemberCreate {
   /**
@@ -22,5 +22,5 @@ export interface OrgMemberCreate {
    * Email of the user controlling this account
    */
   email?: string | null;
-  permissions: Array<Permission>;
+  permissions: Array<OrgMemberGrant>;
 }

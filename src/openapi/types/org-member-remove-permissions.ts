@@ -11,12 +11,12 @@
  */
 
 // May contain unused imports in some cases
-import type { Permission } from './permission';
+import type { OrgMemberGrant } from './org-member-grant';
 
 export interface OrgMemberRemovePermissions {
   /**
    * Unique id of the account member
    */
   id: string;
-  permissions: Array<Permission>;
+  permissions: Array<OrgMemberGrant>;
 }

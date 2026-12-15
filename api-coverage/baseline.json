@@ -88,7 +88,7 @@
       "src/api/resource-attributes.ts:ResourceAttributesApi": "c05611f87b6590869bd74c170c0895e9bf2bb804353b6dcfe06353371ef44587",
       "src/api/resource-instances.ts:ResourceInstancesApi": "56e87839e1c2cde75a82c0521ff754de23f86cba8fa6125de2219f49231fd01b",
       "src/api/resource-relations.ts:ResourceRelationsApi": "ae3dbb9029a177a6714ac0d3bfca4cf0329ab4a3a8fca57c5483afb6c7d13853",
-      "src/api/resource-roles.ts:ResourceRolesApi": "d3e78d2175b02561645930a8a575795b2a8caaab9a212cf72675b8c135287701",
+      "src/api/resource-roles.ts:ResourceRolesApi": "b54150fadd4f1a88011038a9b37b8d239a06fe4e43e28e3d74cfbdb8aa72181e",
       "src/api/resources.ts:ResourcesApi": "3c35f246b7fa105b504d69d77ae1e57228c934b8b6ddc7488eed378ca2f56145",
       "src/api/role-assignments.ts:RoleAssignmentsApi": "826a4a8bb63c3f0251c13dc5252f3e1ed464f71f7d33c177092a7cc018ca2ca5",
       "src/api/roles.ts:RolesApi": "64e3a5eebe7c7c1e674fa6a0e8757c892de1a17ae60df8253f802a32bb174485",
@@ -533,7 +533,7 @@
           "list(params: IListResourceRoles): Promise<ResourceRoleRead[]>;",
           "removePermissions(resourceKey: string, roleKey: string, permissions: string[]): Promise<ResourceRoleRead>;",
           "update(resourceKey: string, roleKey: string, roleData: ResourceRoleUpdate): Promise<ResourceRoleRead>;",
-          "updateRoleDerivationConditions(resourceKey: string, roleKey: string, conditions: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings): Promise<PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings>;"
+          "updateRoleDerivationConditions(resourceKey: string, roleKey: string, conditions: RoleDerivationSettings): Promise<RoleDerivationSettings>;"
         ]
       },
       "src/api/resources.ts:IResourcesApi": {
@@ -1046,12 +1046,15 @@
       "ApiClient": "src/api/api-client.ts:ApiClient",
       "ApiContext": "src/api/context.ts:ApiContext",
       "ApiContextLevel": "src/api/context.ts:ApiContextLevel",
+      "ApiErrorCode": "ApiErrorCode",
       "ApiKeyLevel": "src/api/context.ts:ApiKeyLevel",
       "AttributeBlockEditable": "AttributeBlockEditable",
       "AttributeBlockRead": "AttributeBlockRead",
       "AttributeType": "AttributeType",
+      "AuditLogEngine": "AuditLogEngine",
       "AuditLogModel": "AuditLogModel",
       "AuditLogQueryType": "AuditLogQueryType",
+      "AuditLogRawData": "AuditLogRawData",
       "AuditLogSortKey": "AuditLogSortKey",
       "AuthMechanism": "AuthMechanism",
       "BulkRoleAssignmentReport": "BulkRoleAssignmentReport",
@@ -1082,7 +1085,6 @@
       "ElementsUserInviteRead": "ElementsUserInviteRead",
       "ElementsUserInviteUpdate": "ElementsUserInviteUpdate",
       "EmbeddedLoginRequestOutputWithContent": "src/api/elements.ts:EmbeddedLoginRequestOutputWithContent",
-      "Engine": "Engine",
       "EnvironmentCopy": "EnvironmentCopy",
       "EnvironmentCopyConflictStrategy": "EnvironmentCopyConflictStrategy",
       "EnvironmentCopyScope": "EnvironmentCopyScope",
@@ -1094,7 +1096,6 @@
       "EnvironmentStats": "EnvironmentStats",
       "EnvironmentUpdate": "EnvironmentUpdate",
       "EnvironmentsApi": "src/api/environments.ts:EnvironmentsApi",
-      "ErrorCode": "ErrorCode",
       "ErrorDetails": "ErrorDetails",
       "FactsSyncTimeoutPolicy": "src/config.ts:FactsSyncTimeoutPolicy",
       "FormattedAxiosError": "src/api/base.ts:FormattedAxiosError",
@@ -1176,13 +1177,14 @@
       "JwksObj": "JwksObj",
       "LimitedPaginatedResultAuditLogModel": "LimitedPaginatedResultAuditLogModel",
       "MappingRule": "MappingRule",
+      "MappingRuleHttpMethod": "MappingRuleHttpMethod",
       "MappingRuleUpdate": "MappingRuleUpdate",
       "MappingRuleUrlTypeEnum": "MappingRuleUrlTypeEnum",
       "MemberAccessLevel": "MemberAccessLevel",
       "MemberAccessObj": "MemberAccessObj",
-      "Methods": "Methods",
       "OPAEngineDecisionLog": "OPAEngineDecisionLog",
       "OPAMetrics": "OPAMetrics",
+      "OrgMemberGrant": "OrgMemberGrant",
       "OrgMemberRead": "OrgMemberRead",
       "OrgMemberReadWithGrants": "OrgMemberReadWithGrants",
       "PDPConfigRead": "PDPConfigRead",
@@ -1199,10 +1201,8 @@
       "PaginatedResultTenantRead": "src/api/tenants.ts:PaginatedResultTenantRead",
       "PaginatedResultUserRead": "src/api/users.ts:PaginatedResultUserRead",
       "ParentId": "ParentId",
-      "Permission": "Permission",
       "Permit": "src/index.ts:Permit",
       "PermitApiError": "src/api/base.ts:PermitApiError",
-      "PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings": "PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings",
       "PermitConnectionError": "src/enforcement/enforcer.ts:PermitConnectionError",
       "PermitContextChangeError": "src/api/context.ts:PermitContextChangeError",
       "PermitContextError": "src/api/context.ts:PermitContextError",
@@ -1214,9 +1214,9 @@
       "ProjectsApi": "src/api/projects.ts:ProjectsApi",
       "ProxyConfigCreate": "ProxyConfigCreate",
       "ProxyConfigRead": "ProxyConfigRead",
+      "ProxyConfigSecret": "ProxyConfigSecret",
       "ProxyConfigUpdate": "ProxyConfigUpdate",
       "RETRYABLE_STATUS_CODES": "src/utils/retry.ts:RETRYABLE_STATUS_CODES",
-      "RawData": "RawData",
       "RelationBlockRead": "RelationBlockRead",
       "RelationCreate": "RelationCreate",
       "RelationRead": "RelationRead",
@@ -1268,11 +1268,11 @@
       "RoleCreate": "RoleCreate",
       "RoleCreateBulk": "RoleCreateBulk",
       "RoleCreateBulkOperationResult": "RoleCreateBulkOperationResult",
+      "RoleDerivationSettings": "RoleDerivationSettings",
       "RoleRead": "RoleRead",
       "RoleUpdate": "RoleUpdate",
       "RolesApi": "src/api/roles.ts:RolesApi",
       "SearchOperator": "SearchOperator",
-      "Secret": "Secret",
       "StrippedRelationBlockRead": "StrippedRelationBlockRead",
       "TaskResultEnvironmentRead": "TaskResultEnvironmentRead",
       "TaskStatus": "TaskStatus",
@@ -9119,10 +9119,10 @@
         "path": "/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/implicit_grants"
       },
       "ImplicitGrantsApi.updateImplicitGrantsConditions": {
-        "body": "permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings",
-        "dispatchSha256": "b6fa62cdf7386e9ccae9545fd9261903a36db4822b001f7c91271c35871590d1",
+        "body": "roleDerivationSettings",
+        "dispatchSha256": "0b0af93a5bb97b288476a7b7cb53ffcfcd32510427dbe76ad3b6857f277ef0a5",
         "generatedMethod": "ImplicitGrantsApi.updateImplicitGrantsConditions",
-        "implementationSha256": "d2358cb14ac13cfcd35a3949c7c5ad74846a17f5a486543f9c36ba6f3c3f7d90",
+        "implementationSha256": "06a7db2617f1a32afb21e79dd6f3b3290f4b0266712cc9684017af73087cbba2",
         "input": {
           "generics": [],
           "parameters": [
@@ -9152,9 +9152,9 @@
             },
             {
               "initializer": null,
-              "name": "permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings",
+              "name": "roleDerivationSettings",
               "optional": false,
-              "type": "PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings"
+              "type": "RoleDerivationSettings"
             },
             {
               "initializer": "{}",
@@ -9182,7 +9182,7 @@
               "type": "RawAxiosRequestConfig"
             }
           ],
-          "returns": "Promise<AxiosResponse<PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings, any, {}, any>>"
+          "returns": "Promise<AxiosResponse<RoleDerivationSettings, any, {}, any>>"
         },
         "path": "/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/implicit_grants/conditions"
       },
@@ -20110,9 +20110,9 @@
         "kind": "interface",
         "members": [
           "readonly envId: string;",
-          "readonly permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings;",
           "readonly projId: string;",
           "readonly resourceId: string;",
+          "readonly roleDerivationSettings: RoleDerivationSettings;",
           "readonly roleId: string;"
         ]
       },
@@ -21769,7 +21769,7 @@
       "src/api/resource-roles.ts:ResourceRolesApi.list": "fa1b3c5257d55fb32475254f4a6570f38e296ecf0db16a47f2d3234477617c0a",
       "src/api/resource-roles.ts:ResourceRolesApi.removePermissions": "a5a62cec9448ccaff0525271f6b5c3f965576d84b9786018dfc31e61345405b7",
       "src/api/resource-roles.ts:ResourceRolesApi.update": "f6d1d029e8fcb44ea4c8f6a7082380a8fd38c16d6bf672e53b55de46f47dff94",
-      "src/api/resource-roles.ts:ResourceRolesApi.updateRoleDerivationConditions": "0d2c55588e1506779f7b35858cf49eef8aa27a23b87ccf367ed0f659424d8682",
+      "src/api/resource-roles.ts:ResourceRolesApi.updateRoleDerivationConditions": "1115715bad5e13153ac5ddd98d01258dff2a689a0c71809a2a3fe898748e69be",
       "src/api/resources.ts:ResourcesApi.create": "d0e2d2e8dfff0b79ea1c4c53435b02a2b7aef44bfcc98025d02ff10a54290c4f",
       "src/api/resources.ts:ResourcesApi.delete": "db6d020096b35c888f1c855ee8ea7e1157a93d3b757ab63c40e9ae8f3ae3f38a",
       "src/api/resources.ts:ResourcesApi.get": "cb2053ec93b1e1130b90769280f40f59ecc29728b126dc39d52f2cc0fbbde117",
@@ -25745,7 +25745,7 @@
         "deprecated": false,
         "factsProxy": false,
         "publicSignatures": [
-          "(resourceKey: string, roleKey: string, conditions: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings): Promise<PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings>"
+          "(resourceKey: string, roleKey: string, conditions: RoleDerivationSettings): Promise<RoleDerivationSettings>"
         ],
         "routes": [
           {
@@ -25780,10 +25780,10 @@
               "initializer": null,
               "name": "conditions",
               "optional": false,
-              "type": "PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings"
+              "type": "RoleDerivationSettings"
             }
           ],
-          "returns": "Promise<PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings>"
+          "returns": "Promise<RoleDerivationSettings>"
         }
       },
       "permit.api.resources.create": {
@@ -28643,6 +28643,10 @@
         "kind": "interface",
         "members": ["permissions: Array<string>;"]
       },
+      "ApiErrorCode": {
+        "kind": "type",
+        "type": "(typeof ApiErrorCode)[keyof typeof ApiErrorCode]"
+      },
       "ApproveMessage": {
         "extends": [],
         "kind": "interface",
@@ -28670,6 +28674,10 @@
       "Audience": {
         "kind": "type",
         "type": "Array<string> | string"
+      },
+      "AuditLogEngine": {
+        "kind": "type",
+        "type": "(typeof AuditLogEngine)[keyof typeof AuditLogEngine]"
       },
       "AuditLogModel": {
         "extends": [],
@@ -28714,6 +28722,10 @@
       "AuditLogQueryType": {
         "kind": "type",
         "type": "(typeof AuditLogQueryType)[keyof typeof AuditLogQueryType]"
+      },
+      "AuditLogRawData": {
+        "kind": "type",
+        "type": "AVPEngineDecisionLog | DummyEngineModel | GenericEngineDecisionLog | OPAEngineDecisionLog"
       },
       "AuditLogReplayRequest": {
         "extends": [],
@@ -28932,7 +28944,7 @@
         "kind": "interface",
         "members": [
           "users_with_role?: Array<DerivedRoleRuleCreate>;",
-          "when?: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings;"
+          "when?: RoleDerivationSettings;"
         ]
       },
       "DerivedRoleBlockRead": {
@@ -28941,7 +28953,7 @@
         "members": [
           "id: string;",
           "users_with_role?: Array<DerivedRoleRuleRead>;",
-          "when?: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings;"
+          "when?: RoleDerivationSettings;"
         ]
       },
       "DerivedRoleRuleCreate": {
@@ -28951,7 +28963,7 @@
           "linked_by_relation: string;",
           "on_resource: string;",
           "role: string;",
-          "when?: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings;"
+          "when?: RoleDerivationSettings;"
         ]
       },
       "DerivedRoleRuleDelete": {
@@ -28961,7 +28973,7 @@
           "linked_by_relation: string;",
           "on_resource: string;",
           "role: string;",
-          "when?: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings;"
+          "when?: RoleDerivationSettings;"
         ]
       },
       "DerivedRoleRuleRead": {
@@ -28974,7 +28986,7 @@
           "resource_id: string;",
           "role: string;",
           "role_id: string;",
-          "when?: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings;"
+          "when?: RoleDerivationSettings;"
         ]
       },
       "DetailedAuditLogModel": {
@@ -28992,7 +29004,7 @@
           "pdp_config_id?: string | null;",
           "project_id: string;",
           "query?: string | null;",
-          "raw_data: RawData;",
+          "raw_data: AuditLogRawData;",
           "reason?: string | null;",
           "resource_type?: string | null;",
           "result?: any;",
@@ -29006,7 +29018,7 @@
       "DummyEngineModel": {
         "extends": [],
         "kind": "interface",
-        "members": ["[key: string]: any;", "engine?: Engine | null;", "timestamp?: string;"]
+        "members": ["[key: string]: any;", "engine?: AuditLogEngine | null;", "timestamp?: string;"]
       },
       "EdgePDPKeyRead": {
         "extends": [],
@@ -29224,10 +29236,6 @@
           "token?: string | null;"
         ]
       },
-      "Engine": {
-        "kind": "type",
-        "type": "(typeof Engine)[keyof typeof Engine]"
-      },
       "EnvironmentCopy": {
         "extends": [],
         "kind": "interface",
@@ -29375,16 +29383,12 @@
           "settings?: {\n    [key: string]: any;\n} | null;"
         ]
       },
-      "ErrorCode": {
-        "kind": "type",
-        "type": "(typeof ErrorCode)[keyof typeof ErrorCode]"
-      },
       "ErrorDetails": {
         "extends": [],
         "kind": "interface",
         "members": [
           "additional_info?: any;",
-          "error_code: ErrorCode;",
+          "error_code: ApiErrorCode;",
           "id: string;",
           "message?: string;",
           "support_link?: string | null;",
@@ -29644,12 +29648,16 @@
         "members": [
           "action?: string | null;",
           "headers?: {\n    [key: string]: string;\n} | null;",
-          "http_method: Methods;",
+          "http_method: MappingRuleHttpMethod;",
           "priority?: number | null;",
           "resource: string;",
           "url: string;",
           "url_type?: MappingRuleUrlTypeEnum | null;"
         ]
+      },
+      "MappingRuleHttpMethod": {
+        "kind": "type",
+        "type": "(typeof MappingRuleHttpMethod)[keyof typeof MappingRuleHttpMethod]"
       },
       "MappingRuleUpdate": {
         "extends": [],
@@ -29657,7 +29665,7 @@
         "members": [
           "action?: string | null;",
           "headers?: {\n    [key: string]: string;\n} | null;",
-          "http_method: Methods;",
+          "http_method: MappingRuleHttpMethod;",
           "priority?: number | null;",
           "resource: string;",
           "should_delete?: boolean;",
@@ -29684,10 +29692,6 @@
       "MemberAccessObj": {
         "kind": "type",
         "type": "(typeof MemberAccessObj)[keyof typeof MemberAccessObj]"
-      },
-      "Methods": {
-        "kind": "type",
-        "type": "(typeof Methods)[keyof typeof Methods]"
       },
       "MissingUserPolicy": {
         "kind": "type",
@@ -29938,7 +29942,24 @@
         "members": [
           "email?: string | null;",
           "id?: string | null;",
-          "permissions: Array<Permission>;"
+          "permissions: Array<OrgMemberGrant>;"
+        ]
+      },
+      "OrgMemberGrant": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "access_level: MemberAccessLevel;",
+          "environment_id?: string | null;",
+          "environment_key?: string | null;",
+          "environment_name?: string | null;",
+          "object_type: MemberAccessObj;",
+          "organization_id: string;",
+          "organization_key?: string | null;",
+          "organization_name?: string | null;",
+          "project_id?: string | null;",
+          "project_key?: string | null;",
+          "project_name?: string | null;"
         ]
       },
       "OrgMemberRead": {
@@ -29973,7 +29994,7 @@
           "email_verified: boolean;",
           "family_name?: string | null;",
           "given_name?: string | null;",
-          "grants: Array<Permission>;",
+          "grants: Array<OrgMemberGrant>;",
           "id: string;",
           "identities: Array<IdentityRead>;",
           "invite?: InviteRead | null;",
@@ -29991,7 +30012,7 @@
       "OrgMemberRemovePermissions": {
         "extends": [],
         "kind": "interface",
-        "members": ["id: string;", "permissions: Array<Permission>;"]
+        "members": ["id: string;", "permissions: Array<OrgMemberGrant>;"]
       },
       "OrgMemberUpdate": {
         "extends": [],
@@ -30347,32 +30368,10 @@
           "OPA_DECISION_LOG_INGRESS_ROUTE: string;"
         ]
       },
-      "Permission": {
-        "extends": [],
-        "kind": "interface",
-        "members": [
-          "access_level: MemberAccessLevel;",
-          "environment_id?: string | null;",
-          "environment_key?: string | null;",
-          "environment_name?: string | null;",
-          "object_type: MemberAccessObj;",
-          "organization_id: string;",
-          "organization_key?: string | null;",
-          "organization_name?: string | null;",
-          "project_id?: string | null;",
-          "project_key?: string | null;",
-          "project_name?: string | null;"
-        ]
-      },
       "PermissionLevelRoleRead": {
         "extends": [],
         "kind": "interface",
         "members": ["id: string;", "key: string;", "name: string;", "resource_id: string;"]
-      },
-      "PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["no_direct_roles_on_object?: boolean;"]
       },
       "PermitBackendSchemasSchemaOpalDataDerivedRole": {
         "extends": [],
@@ -30581,7 +30580,7 @@
           "key: string;",
           "mapping_rules?: Array<MappingRule>;",
           "name: string;",
-          "secret: Secret | null;"
+          "secret: ProxyConfigSecret | null;"
         ]
       },
       "ProxyConfigRead": {
@@ -30597,9 +30596,13 @@
           "name: string;",
           "organization_id: string;",
           "project_id: string;",
-          "secret: Secret | null;",
+          "secret: ProxyConfigSecret | null;",
           "updated_at: string;"
         ]
+      },
+      "ProxyConfigSecret": {
+        "kind": "type",
+        "type": "string | {\n    [key: string]: string;\n}"
       },
       "ProxyConfigUpdate": {
         "extends": [],
@@ -30608,12 +30611,8 @@
           "auth_mechanism?: AuthMechanism | null;",
           "mapping_rules?: Array<MappingRuleUpdate>;",
           "name?: string;",
-          "secret?: Secret | null;"
+          "secret?: ProxyConfigSecret | null;"
         ]
-      },
-      "RawData": {
-        "kind": "type",
-        "type": "AVPEngineDecisionLog | DummyEngineModel | GenericEngineDecisionLog | OPAEngineDecisionLog"
       },
       "RelationBlockRead": {
         "extends": [],
@@ -31309,6 +31308,11 @@
           "grants: {\n    [key: string]: Array<string>;\n} | null;"
         ]
       },
+      "RoleDerivationSettings": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["no_direct_roles_on_object?: boolean;"]
+      },
       "RoleList": {
         "extends": [],
         "kind": "interface",
@@ -31442,10 +31446,6 @@
       "SearchOperator": {
         "kind": "type",
         "type": "(typeof SearchOperator)[keyof typeof SearchOperator]"
-      },
-      "Secret": {
-        "kind": "type",
-        "type": "string | {\n    [key: string]: string;\n}"
       },
       "SettingsValue": {
         "kind": "type",
@@ -31749,7 +31749,9 @@
       "value:AVPEngineDecisionLogEngineEnum": "{\n    Avp: 'AVP',\n} as const",
       "value:ActivityDetailsListKindEnum": "{\n    List: 'list',\n} as const",
       "value:ActivityDetailsObjectKindEnum": "{\n    Object: 'object',\n} as const",
+      "value:ApiErrorCode": "{\n    InvalidInput: 'INVALID_INPUT',\n    InvalidJwksConfiguration: 'INVALID_JWKS_CONFIGURATION',\n    UnexpectedError: 'UNEXPECTED_ERROR',\n    NotFound: 'NOT_FOUND',\n    DuplicateEntity: 'DUPLICATE_ENTITY',\n    EmptyDecisionLogs: 'EMPTY_DECISION_LOGS',\n    MissingRequestAttribute: 'MISSING_REQUEST_ATTRIBUTE',\n    ForbiddenAccess: 'FORBIDDEN_ACCESS',\n    InvalidPermissionFormat: 'INVALID_PERMISSION_FORMAT',\n    MissingPermissions: 'MISSING_PERMISSIONS',\n    UnsupportedAttributeType: 'UNSUPPORTED_ATTRIBUTE_TYPE',\n    MissingResourceAttribute: 'MISSING_RESOURCE_ATTRIBUTE',\n    MismatchAttributesTypes: 'MISMATCH_ATTRIBUTES_TYPES',\n    InvalidPolicyRepoStatus: 'INVALID_POLICY_REPO_STATUS',\n    InvalidSmtpConfiguration: 'INVALID_SMTP_CONFIGURATION',\n    MismatchResourceInstancesTenants: 'MISMATCH_RESOURCE_INSTANCES_TENANTS',\n    PaginationSizeOverreached: 'PAGINATION_SIZE_OVERREACHED',\n    MismatchRelationType: 'MISMATCH_RELATION_TYPE',\n    ConcurrentOperationDisallowed: 'CONCURRENT_OPERATION_DISALLOWED',\n    Unauthorized: 'UNAUTHORIZED',\n    ConditionSetOverDepth: 'CONDITION_SET_OVER_DEPTH',\n    PolicyGuardProtected: 'POLICY_GUARD_PROTECTED',\n    KeyScope: 'KEY_SCOPE',\n    NotProvisioned: 'NOT_PROVISIONED',\n    PolicyBuildNotRecorded: 'POLICY_BUILD_NOT_RECORDED',\n} as const",
       "value:AttributeType": "{\n    Bool: 'bool',\n    Number: 'number',\n    String: 'string',\n    Time: 'time',\n    Array: 'array',\n    Json: 'json',\n    Object: 'object',\n    ObjectArray: 'object_array',\n} as const",
+      "value:AuditLogEngine": "{\n    Opa: 'OPA',\n    Avp: 'AVP',\n    Generic: 'GENERIC',\n} as const",
       "value:AuditLogQueryType": "{\n    Check: 'check',\n    GetUserPermissions: 'get_user_permissions',\n    GetAuthorizedUsers: 'get_authorized_users',\n    None: 'none',\n} as const",
       "value:AuditLogSortKey": "{\n    None: 'None',\n    Timestamp: 'timestamp',\n} as const",
       "value:AuthMechanism": "{\n    Bearer: 'Bearer',\n    Basic: 'Basic',\n    Headers: 'Headers',\n} as const",
@@ -31759,19 +31761,17 @@
       "value:ElementsType": "{\n    UserManagement: 'user_management',\n    AuditLog: 'audit_log',\n    ApprovalFlow: 'approval_flow',\n    OperationApproval: 'operation_approval',\n    ApprovalManagement: 'approval_management',\n} as const",
       "value:EmailMessageKeys": "{\n    ApprovalFlowsDeny: 'approval_flows_deny',\n    UserManagementInvite: 'user_management_invite',\n    ApprovalFlowsApprove: 'approval_flows_approve',\n    ApprovalFlowsRequest: 'approval_flows_request',\n    TestEmail: 'test_email',\n} as const",
       "value:EmailTemplateType": "{\n    ApprovalFlows: 'approval_flows',\n    UserManagement: 'user_management',\n    TestEmail: 'test_email',\n} as const",
-      "value:Engine": "{\n    Opa: 'OPA',\n    Avp: 'AVP',\n    Generic: 'GENERIC',\n} as const",
       "value:EnvironmentCopyConflictStrategy": "{\n    Fail: 'fail',\n    Overwrite: 'overwrite',\n} as const",
-      "value:ErrorCode": "{\n    InvalidInput: 'INVALID_INPUT',\n    InvalidJwksConfiguration: 'INVALID_JWKS_CONFIGURATION',\n    UnexpectedError: 'UNEXPECTED_ERROR',\n    NotFound: 'NOT_FOUND',\n    DuplicateEntity: 'DUPLICATE_ENTITY',\n    EmptyDecisionLogs: 'EMPTY_DECISION_LOGS',\n    MissingRequestAttribute: 'MISSING_REQUEST_ATTRIBUTE',\n    ForbiddenAccess: 'FORBIDDEN_ACCESS',\n    InvalidPermissionFormat: 'INVALID_PERMISSION_FORMAT',\n    MissingPermissions: 'MISSING_PERMISSIONS',\n    UnsupportedAttributeType: 'UNSUPPORTED_ATTRIBUTE_TYPE',\n    MissingResourceAttribute: 'MISSING_RESOURCE_ATTRIBUTE',\n    MismatchAttributesTypes: 'MISMATCH_ATTRIBUTES_TYPES',\n    InvalidPolicyRepoStatus: 'INVALID_POLICY_REPO_STATUS',\n    InvalidSmtpConfiguration: 'INVALID_SMTP_CONFIGURATION',\n    MismatchResourceInstancesTenants: 'MISMATCH_RESOURCE_INSTANCES_TENANTS',\n    PaginationSizeOverreached: 'PAGINATION_SIZE_OVERREACHED',\n    MismatchRelationType: 'MISMATCH_RELATION_TYPE',\n    ConcurrentOperationDisallowed: 'CONCURRENT_OPERATION_DISALLOWED',\n    Unauthorized: 'UNAUTHORIZED',\n    ConditionSetOverDepth: 'CONDITION_SET_OVER_DEPTH',\n    PolicyGuardProtected: 'POLICY_GUARD_PROTECTED',\n    KeyScope: 'KEY_SCOPE',\n    NotProvisioned: 'NOT_PROVISIONED',\n    PolicyBuildNotRecorded: 'POLICY_BUILD_NOT_RECORDED',\n} as const",
       "value:GenericEngineDecisionLogEngineEnum": "{\n    Generic: 'GENERIC',\n} as const",
       "value:HttpMethods": "{\n    Get: 'get',\n    Post: 'post',\n    Put: 'put',\n    Patch: 'patch',\n    Head: 'head',\n    Delete: 'delete',\n} as const",
       "value:InviteStatus": "{\n    Pending: 'pending',\n    Accepted: 'accepted',\n    Failed: 'failed',\n    Canceled: 'canceled',\n} as const",
       "value:MailgunEmailConfigurationCreateEmailProviderTypeEnum": "{\n    Mailgun: 'mailgun',\n} as const",
       "value:MailgunEmailConfigurationReadEmailProviderTypeEnum": "{\n    Mailgun: 'mailgun',\n} as const",
+      "value:MappingRuleHttpMethod": "{\n    Get: 'get',\n    Post: 'post',\n    Put: 'put',\n    Patch: 'patch',\n    Delete: 'delete',\n    Head: 'head',\n    Options: 'options',\n} as const",
       "value:MappingRuleUpdateUrlTypeEnum": "{\n    Regex: 'regex',\n} as const",
       "value:MappingRuleUrlTypeEnum": "{\n    Regex: 'regex',\n} as const",
       "value:MemberAccessLevel": "{\n    Admin: 'admin',\n    Write: 'write',\n    Read: 'read',\n    NoAccess: 'no_access',\n} as const",
       "value:MemberAccessObj": "{\n    Org: 'org',\n    Project: 'project',\n    Env: 'env',\n} as const",
-      "value:Methods": "{\n    Get: 'get',\n    Post: 'post',\n    Put: 'put',\n    Patch: 'patch',\n    Delete: 'delete',\n    Head: 'head',\n    Options: 'options',\n} as const",
       "value:MissingUserPolicy": "{\n    Fail: 'fail',\n    Ignore: 'ignore',\n    Create: 'create',\n} as const",
       "value:OPAEngineDecisionLogEngineEnum": "{\n    Opa: 'OPA',\n} as const",
       "value:OnboardingStep": "{\n    CreateOrganization: 'create_organization',\n    CreateProject: 'create_project',\n    CreateResource: 'create_resource',\n    CreateActions: 'create_actions',\n    AssignPermissions: 'assign_permissions',\n    AssignUserRoles: 'assign_user_roles',\n    ConnectSdk: 'connect_sdk',\n    Done: 'done',\n} as const",

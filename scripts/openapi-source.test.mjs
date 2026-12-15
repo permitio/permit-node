@@ -179,6 +179,65 @@ test.each(excludedFields)('rejects %s.%s once the API may send it', (model, prop
   );
 });
 
+const modelNames = [
+  ['Engine', 'AuditLogEngine'],
+  ['ErrorCode', 'ApiErrorCode'],
+  ['Methods', 'MappingRuleHttpMethod'],
+  ['Permission', 'OrgMemberGrant'],
+  [
+    'permit_backend__schemas__schema_derived_role_rule__DerivationSettings',
+    'RoleDerivationSettings',
+  ],
+];
+const unionTitles = [
+  ['DetailedAuditLogModel', 'raw_data', 'AuditLogRawData'],
+  ['ProxyConfigCreate', 'secret', 'ProxyConfigSecret'],
+  ['ProxyConfigRead', 'secret', 'ProxyConfigSecret'],
+  ['ProxyConfigUpdate', 'secret', 'ProxyConfigSecret'],
+];
+
+const referenceCount = (document, schema) =>
+  JSON.stringify(document).split(`"#/components/schemas/${schema}"`).length - 1;
+
+test.each(modelNames)('renames the schema %s to %s with its references', (name, replacement) => {
+  const prepared = prepareOpenApi(source, supplement);
+  expect(prepared.components.schemas).not.toHaveProperty(name);
+  expect(prepared.components.schemas[replacement]).toEqual(source.components.schemas[name]);
+  expect(referenceCount(source, name)).toBeGreaterThan(0);
+  expect(referenceCount(prepared, replacement)).toBe(referenceCount(source, name));
+  expect(referenceCount(prepared, name)).toBe(0);
+});
+
+test.each(modelNames)('rejects a source without %s or with its own %s', (name, replacement) => {
+  const removed = structuredClone(source);
+  delete removed.components.schemas[name];
+  expect(() => prepareOpenApi(removed, supplement)).toThrow(`/schemas/${name} is stale`);
+  const taken = structuredClone(source);
+  taken.components.schemas[replacement] = { type: 'string' };
+  expect(() => prepareOpenApi(taken, supplement)).toThrow(`/schemas/${replacement} is stale`);
+});
+
+test.each(unionTitles)('names the union %s.%s %s', (model, property, replacement) => {
+  const original = source.components.schemas[model].properties[property];
+  const { schemas } = prepareOpenApi(source, supplement).components;
+  expect(schemas[model].properties[property]).toEqual({ ...original, title: replacement });
+  const retitled = structuredClone(source);
+  retitled.components.schemas[model].properties[property].title = 'Changed upstream';
+  expect(() => prepareOpenApi(retitled, supplement)).toThrow(`${property}/title is stale`);
+  const taken = structuredClone(source);
+  taken.components.schemas[replacement] = { type: 'string' };
+  expect(() => prepareOpenApi(taken, supplement)).toThrow(`/schemas/${replacement} is stale`);
+});
+
+test('renames references below a property that shares its name with a value keyword', () => {
+  const changed = structuredClone(source);
+  changed.components.schemas.RoleRead.properties.default = { $ref: '#/components/schemas/Engine' };
+  changed.components.schemas.RoleRead.example = { $ref: '#/components/schemas/Engine' };
+  const { RoleRead } = prepareOpenApi(changed, supplement).components.schemas;
+  expect(RoleRead.properties.default).toEqual({ $ref: '#/components/schemas/AuditLogEngine' });
+  expect(RoleRead.example).toEqual({ $ref: '#/components/schemas/Engine' });
+});
+
 test('preserves unique UUID arrays while correcting exactly nine descriptions', () => {
   const original = structuredClone(source);
   const prepared = prepareOpenApi(source, supplement);
@@ -276,6 +335,9 @@ function differences(before, after, pointer = '') {
 
 test('changes nothing in the source beyond the documented corrections and adaptations', () => {
   const schemas = '/components/schemas';
+  const conditions =
+    '/paths//v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}' +
+    '/implicit_grants/conditions/put';
   expect(differences(source, prepareOpenApi(source, supplement)).toSorted()).toEqual(
     [
       '/tags',
@@ -286,6 +348,24 @@ test('changes nothing in the source beyond the documented corrections and adapta
         ([model, property]) => `${schemas}/${model}/properties/${property}/description`,
       ),
       ...excludedFields.map(([model, property]) => `${schemas}/${model}/properties/${property}`),
+      ...modelNames.flat().map((name) => `${schemas}/${name}`),
+      ...unionTitles.map(([model, property]) => `${schemas}/${model}/properties/${property}/title`),
+      `${schemas}/DummyEngineModel/properties/engine/anyOf`,
+      ...[
+        'ErrorDetails/properties/error_code',
+        'MappingRule/properties/http_method',
+        'MappingRuleUpdate/properties/http_method',
+        'OrgMemberCreate/properties/permissions/items',
+        'OrgMemberReadWithGrants/properties/grants/items',
+        'OrgMemberRemovePermissions/properties/permissions/items',
+        'DerivedRoleBlockEdit/properties/when',
+        'DerivedRoleBlockRead/properties/when',
+        'DerivedRoleRuleCreate/properties/when',
+        'DerivedRoleRuleDelete/properties/when',
+        'DerivedRoleRuleRead/properties/when',
+      ].map((field) => `${schemas}/${field}/$ref`),
+      `${conditions}/requestBody/content/application/json/schema/$ref`,
+      `${conditions}/responses/200/content/application/json/schema/$ref`,
       '/paths//v2/orgs/get/parameters',
       `${schemas}/JSONPatchAction/properties/value/anyOf`,
       `${schemas}/ResourceRead/properties/roles/additionalProperties`,

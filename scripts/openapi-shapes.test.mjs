@@ -24,7 +24,7 @@ test('accepts every current model including exact unconstrained source fields', 
 });
 
 for (const [file, source, pattern] of [
-  ['secret.ts', 'export interface Secret {}', /empty interface/],
+  ['proxy-config-secret.ts', 'export interface ProxyConfigSecret {}', /empty interface/],
   [
     'callbacks-inner.ts',
     'export type CallbacksInner = Array<any> | string;',
@@ -42,8 +42,9 @@ for (const [file, source, pattern] of [
   ],
   ['data.ts', 'export type Data = any;', /data.ts.*any/],
   [
-    'raw-data.ts',
-    'export interface RawData { decision_id: string; input?: any; result?: any; context?: any; }',
+    'audit-log-raw-data.ts',
+    'export interface AuditLogRawData { decision_id: string; ' +
+      'input?: any; result?: any; context?: any; }',
     /raw-data\.ts:input: unexpected any[\s\S]*raw-data\.ts: expected union AVPEngineDecisionLog\|/,
   ],
 ]) {

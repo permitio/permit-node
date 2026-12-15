@@ -15,7 +15,7 @@ import type { MemberAccessLevel } from './member-access-level';
 // May contain unused imports in some cases
 import type { MemberAccessObj } from './member-access-obj';
 
-export interface Permission {
+export interface OrgMemberGrant {
   organization_id: string;
   project_id?: string | null;
   environment_id?: string | null;

@@ -483,8 +483,7 @@ uses a synchronous object-array snapshot. No new public global context registrat
 Replace root `EnvironmentCopyConflictStrategyEnum` with `EnvironmentCopyConflictStrategy`.
 Replace root `Statistics` with `EnvironmentStatistics`, which has the same fields plus a required
 `mau`. Together with A2, exactly seven root names were removed from the reviewed main baseline. The
-generated derivation-settings name becomes
-`PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings` and is available from `permitio`
+generated derivation-settings name becomes `RoleDerivationSettings` and is available from `permitio`
 alongside the resource-role method contracts. Other generated-only internal imports need review.
 Resource-role and `granted_to` dictionaries use current named models. Review the historical
 [generated inventory][inventory] and compile against the final package, not its old counts.

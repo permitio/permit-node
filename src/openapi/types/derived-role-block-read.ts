@@ -13,13 +13,13 @@
 // May contain unused imports in some cases
 import type { DerivedRoleRuleRead } from './derived-role-rule-read';
 // May contain unused imports in some cases
-import type { PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings } from './permit-backend-schemas-schema-derived-role-rule-derivation-settings';
+import type { RoleDerivationSettings } from './role-derivation-settings';
 
 export interface DerivedRoleBlockRead {
   /**
    * the settings of the derived role
    */
-  when?: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings;
+  when?: RoleDerivationSettings;
   /**
    * The unique id of the derived_role
    */

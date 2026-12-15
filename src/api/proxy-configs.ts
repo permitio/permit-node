@@ -13,14 +13,14 @@ import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 
 export {
   AuthMechanism,
-  Methods,
+  MappingRuleHttpMethod,
   MappingRuleUrlTypeEnum,
   type MappingRule,
   type MappingRuleUpdate,
   type ProxyConfigCreate,
   type ProxyConfigRead,
+  type ProxyConfigSecret,
   type ProxyConfigUpdate,
-  type Secret,
 } from '#src/openapi/index';
 
 /** Manages environment proxy configurations and their complete URL mapping rules. */

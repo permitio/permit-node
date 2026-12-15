@@ -105,7 +105,7 @@ const relationInput: SDK.RelationCreate = {
 };
 const roleInput: SDK.ResourceRoleCreate = { key: 'reader', name: 'Reader', permissions: ['read'] };
 const roleUpdate: SDK.ResourceRoleUpdate = { permissions: ['read'] };
-const conditions: SDK.PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings = {
+const conditions: SDK.RoleDerivationSettings = {
   no_direct_roles_on_object: true,
 };
 const derivation: SDK.DerivedRoleRuleCreate = {
@@ -162,7 +162,7 @@ async function contracts() {
 const invalidRelation: SDK.RelationCreate = { key: 'parent', name: 'Parent' };
 // @ts-expect-error Permission entries retain string arrays.
 const invalidRole: SDK.ResourceRoleUpdate = { permissions: [123] };
-const invalidConditions: SDK.PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings = {
+const invalidConditions: SDK.RoleDerivationSettings = {
   // @ts-expect-error Derived-role conditions retain boolean fields.
   no_direct_roles_on_object: 'true',
 };
@@ -222,7 +222,7 @@ async function proxyConfigurations(client: SDK.IPermitApi): Promise<void> {
   const rule: SDK.MappingRule = {
     url: '^https://service.example.test/items/[0-9]+$',
     url_type: SDK.MappingRuleUrlTypeEnum.Regex,
-    http_method: SDK.Methods.Get,
+    http_method: SDK.MappingRuleHttpMethod.Get,
     resource: 'document',
     action: 'read',
     headers: { 'X-Tenant': 'east' },
@@ -245,7 +245,7 @@ async function proxyConfigurations(client: SDK.IPermitApi): Promise<void> {
   const changed: SDK.ProxyConfigRead = await api.update(created.key, patch);
   const listed: SDK.ProxyConfigRead[] = await api.list({ page: 1, perPage: 7 });
   const deleted: void = await api.delete(created.id);
-  const secret: SDK.Secret | null = got.secret;
+  const secret: SDK.ProxyConfigSecret | null = got.secret;
   // @ts-expect-error Proxy creation requires key, name and secret.
   void api.create({ key: 'payments', name: 'Payments' });
   // @ts-expect-error Secret dictionaries contain strings.
@@ -386,7 +386,7 @@ async function auditLogs(client: SDK.IPermitApi) {
   const page: SDK.LimitedPaginatedResultAuditLogModel = await api.list(options);
   for (const row of page.data) {
     const detail: SDK.DetailedAuditLogModel = await api.get(row.id);
-    const raw: SDK.RawData = detail.raw_data;
+    const raw: SDK.AuditLogRawData = detail.raw_data;
     if ('metrics' in raw) {
       const duration: number | null | undefined = raw.metrics.timer_rego_query_eval_ns;
       void duration;

@@ -51,13 +51,13 @@ const listed=api.list(filters),defaults=api.list(),got=api.get('log-uuid');
 type Results=[Assert<Equal<Awaited<typeof listed>,sdk.LimitedPaginatedResultAuditLogModel>>,
   Assert<Equal<Awaited<typeof defaults>,sdk.LimitedPaginatedResultAuditLogModel>>,
   Assert<Equal<Awaited<typeof got>,sdk.DetailedAuditLogModel>>,
-  Assert<Equal<sdk.DetailedAuditLogModel['raw_data'],sdk.RawData>>];
+  Assert<Equal<sdk.DetailedAuditLogModel['raw_data'],sdk.AuditLogRawData>>];
 declare const page:sdk.LimitedPaginatedResultAuditLogModel;
 const rows:sdk.AuditLogModel[]=page.data;
 const counts:number[]=[page.total_count,page.pagination_count];
 const pages:number|undefined=page.page_count;
 declare const detail:sdk.DetailedAuditLogModel;
-const raw:sdk.RawData=detail.raw_data;
+const raw:sdk.AuditLogRawData=detail.raw_data;
 // @ts-expect-error The list never returns raw_data; get() does.
 void rows[0]?.raw_data;
 const objects:AuditLogObjects|undefined=detail.objects;
@@ -66,7 +66,7 @@ const opa:sdk.OPAEngineDecisionLog={decision_id:'id',labels:{id:'opa',version:'1
 const avp:sdk.AVPEngineDecisionLog={timestamp:'date',tenant:'east',input:{},result:{}};
 const generic:sdk.GenericEngineDecisionLog={timestamp:'date',decision:false};
 const dummy:sdk.DummyEngineModel={};
-const branches:sdk.RawData[]=[opa,avp,generic,dummy];
+const branches:sdk.AuditLogRawData[]=[opa,avp,generic,dummy];
 if ('metrics' in raw) { const metrics=raw.metrics; void metrics; }
 // @ts-expect-error Generic records have no metrics, so reading them needs a guard.
 void raw.metrics;

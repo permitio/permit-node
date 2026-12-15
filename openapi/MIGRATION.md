@@ -11,8 +11,7 @@ the generated file count exceeds the source schema count.
   `EnvironmentCopyConflictStrategy`. The CJS and ESM root surfaces each still contain 31 named
   exports; this is their only removed/added runtime name.
 - The unused `Statistics` type export is removed. The implicit-grants settings type is now
-  `PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings`, replacing
-  `PermitBackendSchemasSchemaDerivedRoleDerivedRoleSettings`.
+  `RoleDerivationSettings`, replacing `PermitBackendSchemasSchemaDerivedRoleDerivedRoleSettings`.
 - `ResourceInstanceCreate.tenant`, `ResourceInstanceRead.tenant` and `tenant_id`,
   `RoleAssignmentRemove.tenant`, and `UserRoleRemove.tenant` are required by the reviewed schema.
   Callers must supply tenant information where required.

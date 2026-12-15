@@ -15,7 +15,7 @@ import type { AuthMechanism } from './auth-mechanism';
 // May contain unused imports in some cases
 import type { MappingRule } from './mapping-rule';
 // May contain unused imports in some cases
-import type { Secret } from './secret';
+import type { ProxyConfigSecret } from './proxy-config-secret';
 
 export interface ProxyConfigRead {
   /**
@@ -46,7 +46,7 @@ export interface ProxyConfigRead {
    * Date and time when the proxy config was last updated/modified (ISO_8601 format).
    */
   updated_at: string;
-  secret: Secret | null;
+  secret: ProxyConfigSecret | null;
   /**
    * The name of the proxy config, for example: \'Stripe API\'
    */

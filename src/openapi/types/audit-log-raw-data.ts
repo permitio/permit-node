@@ -13,8 +13,8 @@
 // May contain unused imports in some cases
 import type { AVPEngineDecisionLog } from './avpengine-decision-log';
 // May contain unused imports in some cases
-import type { DummyEngineModel } from './dummy-engine-model';
 // May contain unused imports in some cases
+import type { DummyEngineModel } from './dummy-engine-model';
 // May contain unused imports in some cases
 import type { GenericEngineDecisionLog } from './generic-engine-decision-log';
 // May contain unused imports in some cases
@@ -22,7 +22,7 @@ import type { OPAEngineDecisionLog } from './opaengine-decision-log';
 // May contain unused imports in some cases
 // May contain unused imports in some cases
 
-export type RawData =
+export type AuditLogRawData =
   | AVPEngineDecisionLog
   | DummyEngineModel
   | GenericEngineDecisionLog

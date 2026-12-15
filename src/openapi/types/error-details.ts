@@ -11,13 +11,13 @@
  */
 
 // May contain unused imports in some cases
-import type { ErrorCode } from './error-code';
+import type { ApiErrorCode } from './api-error-code';
 
 export interface ErrorDetails {
   id: string;
   title: string;
   support_link?: string | null;
-  error_code: ErrorCode;
+  error_code: ApiErrorCode;
   message?: string;
   additional_info?: any;
 }

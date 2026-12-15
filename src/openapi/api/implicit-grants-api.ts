@@ -28,7 +28,7 @@ import type {
   DerivedRoleRuleCreate,
   DerivedRoleRuleDelete,
   DerivedRoleRuleRead,
-  PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
+  RoleDerivationSettings,
 } from '../types';
 /**
  * ImplicitGrantsApi - axios parameter creator
@@ -190,7 +190,7 @@ export const ImplicitGrantsApiAxiosParamCreator = function (configuration?: Conf
      * @param {string} roleId Either the unique id of the role, or the URL-friendly key of the role (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings} permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings
+     * @param {RoleDerivationSettings} roleDerivationSettings
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -199,7 +199,7 @@ export const ImplicitGrantsApiAxiosParamCreator = function (configuration?: Conf
       roleId: string,
       projId: string,
       envId: string,
-      permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
+      roleDerivationSettings: RoleDerivationSettings,
       options: RawAxiosRequestConfig = {},
     ): Promise<RequestArgs> => {
       // verify required parameter 'resourceId' is not null or undefined
@@ -210,11 +210,11 @@ export const ImplicitGrantsApiAxiosParamCreator = function (configuration?: Conf
       assertParamExists('updateImplicitGrantsConditions', 'projId', projId);
       // verify required parameter 'envId' is not null or undefined
       assertParamExists('updateImplicitGrantsConditions', 'envId', envId);
-      // verify required parameter 'permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings' is not null or undefined
+      // verify required parameter 'roleDerivationSettings' is not null or undefined
       assertParamExists(
         'updateImplicitGrantsConditions',
-        'permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings',
-        permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
+        'roleDerivationSettings',
+        roleDerivationSettings,
       );
       const localVarPath =
         `/v2/schema/{proj_id}/{env_id}/resources/{resource_id}/roles/{role_id}/implicit_grants/conditions`
@@ -257,7 +257,7 @@ export const ImplicitGrantsApiAxiosParamCreator = function (configuration?: Conf
         ...options.headers,
       };
       localVarRequestOptions.data = serializeDataIfNeeded(
-        permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
+        roleDerivationSettings,
         localVarRequestOptions,
         configuration,
       );
@@ -361,7 +361,7 @@ export const ImplicitGrantsApiFp = function (configuration?: Configuration) {
      * @param {string} roleId Either the unique id of the role, or the URL-friendly key of the role (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
-     * @param {PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings} permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings
+     * @param {RoleDerivationSettings} roleDerivationSettings
      * @param {*} [options] Override http request option.
      * @throws If a required parameter is missing.
      */
@@ -370,20 +370,15 @@ export const ImplicitGrantsApiFp = function (configuration?: Configuration) {
       roleId: string,
       projId: string,
       envId: string,
-      permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
+      roleDerivationSettings: RoleDerivationSettings,
       options?: RawAxiosRequestConfig,
-    ): Promise<
-      (
-        axios?: AxiosInstance,
-        basePath?: string,
-      ) => AxiosPromise<PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings>
-    > {
+    ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<RoleDerivationSettings>> {
       const localVarAxiosArgs = await localVarAxiosParamCreator.updateImplicitGrantsConditions(
         resourceId,
         roleId,
         projId,
         envId,
-        permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
+        roleDerivationSettings,
         options,
       );
       const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
@@ -466,14 +461,14 @@ export const ImplicitGrantsApiFactory = function (
     updateImplicitGrantsConditions(
       requestParameters: ImplicitGrantsApiUpdateImplicitGrantsConditionsRequest,
       options?: RawAxiosRequestConfig,
-    ): AxiosPromise<PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings> {
+    ): AxiosPromise<RoleDerivationSettings> {
       return localVarFp
         .updateImplicitGrantsConditions(
           requestParameters.resourceId,
           requestParameters.roleId,
           requestParameters.projId,
           requestParameters.envId,
-          requestParameters.permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
+          requestParameters.roleDerivationSettings,
           options,
         )
         .then((request) => request(axios, basePath));
@@ -559,7 +554,7 @@ export interface ImplicitGrantsApiUpdateImplicitGrantsConditionsRequest {
    */
   readonly envId: string;
 
-  readonly permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings: PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings;
+  readonly roleDerivationSettings: RoleDerivationSettings;
 }
 
 /**
@@ -629,7 +624,7 @@ export class ImplicitGrantsApi extends BaseAPI {
         requestParameters.roleId,
         requestParameters.projId,
         requestParameters.envId,
-        requestParameters.permitBackendSchemasSchemaDerivedRoleRuleDerivationSettings,
+        requestParameters.roleDerivationSettings,
         options,
       )
       .then((request) => request(this.axios, this.basePath));

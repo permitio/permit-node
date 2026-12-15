@@ -44,14 +44,14 @@ const api: sdk.IProxyConfigsApi = permit.api.proxyConfigs;
 const clientApi: sdk.IProxyConfigsApi = client.api.proxyConfigs;
 const rule: sdk.MappingRule = {
   url:'^https://service.example.test/items/[0-9]+$',url_type:sdk.MappingRuleUrlTypeEnum.Regex,
-  http_method:sdk.Methods.Get,resource:'document',action:'read',priority:0,
+  http_method:sdk.MappingRuleHttpMethod.Get,resource:'document',action:'read',priority:0,
   headers:{'X-Tenant':'east'},
 };
 const removal: sdk.MappingRuleUpdate = {...rule,should_delete:false,
   url_type:sdk.MappingRuleUrlTypeEnum.Regex};
 const create: sdk.ProxyConfigCreate = {key:'payments',name:'Payments',secret:'dummy',
   auth_mechanism:sdk.AuthMechanism.Bearer,mapping_rules:[rule]};
-const headerSecret: sdk.Secret = {'X-Authorization':'dummy-header'};
+const headerSecret: sdk.ProxyConfigSecret = {'X-Authorization':'dummy-header'};
 const patch: sdk.ProxyConfigUpdate = {secret:headerSecret,auth_mechanism:sdk.AuthMechanism.Headers,
   mapping_rules:[removal]};
 const options: sdk.IPagination = {page:2,perPage:3};
@@ -71,9 +71,9 @@ type Results=[
 declare const row:sdk.ProxyConfigRead;
 const metadata:string[]=[row.id,row.key,row.name,row.organization_id,row.project_id,
   row.environment_id,row.created_at,row.updated_at];
-const received:sdk.Secret|null=row.secret;
+const received:sdk.ProxyConfigSecret|null=row.secret;
 // @ts-expect-error The received secret can be null.
-const uncheckedSecret:sdk.Secret=row.secret;
+const uncheckedSecret:sdk.ProxyConfigSecret=row.secret;
 // @ts-expect-error Creation requires a key.
 api.create({name:'Payments',secret:'dummy'});
 // @ts-expect-error Creation requires a name.

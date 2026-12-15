@@ -11,7 +11,7 @@
  */
 
 // May contain unused imports in some cases
-import type { Engine } from './engine';
+import type { AuditLogEngine } from './audit-log-engine';
 
 /**
  * dummy engine class in case we couldn\'t parse the log but we didn\'t want to drop it
@@ -19,6 +19,6 @@ import type { Engine } from './engine';
 export interface DummyEngineModel {
   [key: string]: any;
 
-  engine?: Engine | null;
+  engine?: AuditLogEngine | null;
   timestamp?: string;
 }

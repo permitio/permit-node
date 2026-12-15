@@ -522,7 +522,7 @@ control-plane API. It supports `list`, `get`, `create`, `update` and `delete`; k
 individual configurations. Listing returns a plain array and defaults to page 1/perPage 100.
 
 ```typescript
-import { AuthMechanism, Methods, Permit } from 'permitio';
+import { AuthMechanism, MappingRuleHttpMethod, Permit } from 'permitio';
 
 const permit = new Permit({ token: process.env.PERMIT_API_KEY });
 const created = await permit.api.proxyConfigs.create({
@@ -533,7 +533,7 @@ const created = await permit.api.proxyConfigs.create({
   mapping_rules: [
     {
       url: 'https://service.example.test/items/{id}',
-      http_method: Methods.Get,
+      http_method: MappingRuleHttpMethod.Get,
       resource: 'document',
       action: 'read',
       priority: 0,
@@ -549,10 +549,11 @@ const page = await permit.api.proxyConfigs.list({ page: 1, perPage: 7 });
 await permit.api.proxyConfigs.delete(created.id);
 ```
 
-The exported `ProxyConfigCreate`, `ProxyConfigUpdate`, `ProxyConfigRead`, `Secret`, `MappingRule`
-and `MappingRuleUpdate` retain the published fields. `Secret` accepts a string or string-valued
-header dictionary. Mapping rules use the lowercase `Methods` enum; regex rules set
-`url_type: MappingRuleUrlTypeEnum.Regex`, while plain/template rules omit `url_type`.
+The exported `ProxyConfigCreate`, `ProxyConfigUpdate`, `ProxyConfigRead`, `ProxyConfigSecret`,
+`MappingRule` and `MappingRuleUpdate` retain the published fields. `ProxyConfigSecret` accepts a
+string or string-valued header dictionary. Mapping rules use the lowercase `MappingRuleHttpMethod`
+enum; regex rules set `url_type: MappingRuleUrlTypeEnum.Regex`, while plain/template rules omit
+`url_type`.
 Updates may mark a rule with `should_delete: true`; they cannot rename the configuration key.
 
 Results preserve the complete received configuration and any returned secret mask. Submitted
@@ -606,7 +607,7 @@ published contract. Omitted sorting/query fields retain the service's timestamp/
 
 The SDK defaults to page 1/perPage 100; the REST omission default is 1/30 and maximum page size
 is 100. Reads do not auto-paginate or promise an atomic list/detail snapshot. The exported
-`AuditLogModel`, `DetailedAuditLogModel`, `RawData`, `OPAEngineDecisionLog`,
+`AuditLogModel`, `DetailedAuditLogModel`, `AuditLogRawData`, `OPAEngineDecisionLog`,
 `AVPEngineDecisionLog`, `GenericEngineDecisionLog` and `DummyEngineModel` preserve the published
 read schemas, including optional engine tags and metrics that can be `null`.
 Guard properties before using engine-specific fields. OPA, AVP and dummy records can carry fields
@@ -1011,8 +1012,8 @@ and any additional response fields. Status is `processing`, `success`, `failure`
 a failure or cancelled task response is data, while HTTP and transport failures throw named SDK
 errors. A fast task may already be complete in the submission response. The SDK does not poll,
 replay submission or cancel the task. Keep the acknowledged task ID to request another result.
-Compare `error.error_code` with the exported `ErrorCode` values, and keep a default branch: the API
-can return a code that this SDK version does not list.
+Compare `error.error_code` with the exported `ApiErrorCode` values, and keep a default branch: the
+API can return a code that this SDK version does not list.
 
 The optional `wait` is a finite server wait in seconds from 0 through 60, including fractions.
 Omitting it omits the query parameter; explicit zero is forwarded. It is independent of the

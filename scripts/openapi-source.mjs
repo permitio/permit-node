@@ -54,6 +54,68 @@ function adaptToGenerator(node, pointer) {
   }
 }
 
+// The package root exports these models, so each name must be clear without the document.
+// The generator names a model after its schema key.
+const MODEL_NAMES = new Map([
+  ['Engine', 'AuditLogEngine'],
+  ['ErrorCode', 'ApiErrorCode'],
+  ['Methods', 'MappingRuleHttpMethod'],
+  ['Permission', 'OrgMemberGrant'],
+  [
+    'permit_backend__schemas__schema_derived_role_rule__DerivationSettings',
+    'RoleDerivationSettings',
+  ],
+]);
+// The generator names the model of an inline union after the union's title.
+const UNION_TITLES = [
+  ['DetailedAuditLogModel', 'raw_data', 'Raw Data', 'AuditLogRawData'],
+  ...['ProxyConfigCreate', 'ProxyConfigRead', 'ProxyConfigUpdate'].map((model) => [
+    model,
+    'secret',
+    'Secret',
+    'ProxyConfigSecret',
+  ]),
+];
+const SCHEMA_REF = '#/components/schemas/';
+
+function renameReferences(node) {
+  if (!node || typeof node !== 'object') return;
+  if (typeof node.$ref === 'string' && node.$ref.startsWith(SCHEMA_REF)) {
+    const name = node.$ref.slice(SCHEMA_REF.length);
+    node.$ref = SCHEMA_REF + (MODEL_NAMES.get(name) ?? name);
+  }
+  for (const [key, child] of Object.entries(node)) {
+    if (VALUE_KEYWORDS.has(key)) continue;
+    if (NAMED_SCHEMAS.has(key)) {
+      for (const schema of Object.values(child)) renameReferences(schema);
+    } else renameReferences(child);
+  }
+}
+
+/**
+ * Gives seven models the names that the package root exports.
+ *
+ * @param spec - Complete OpenAPI document, changed in place.
+ * @throws If the document no longer has an old name, or already uses a new one.
+ */
+function renameModels(spec) {
+  const { schemas } = spec.components;
+  for (const [name, replacement] of MODEL_NAMES) {
+    requireShape(Object.hasOwn(schemas, name), true, `/components/schemas/${name}`);
+    requireShape(Object.hasOwn(schemas, replacement), false, `/components/schemas/${replacement}`);
+  }
+  spec.components.schemas = Object.fromEntries(
+    Object.entries(schemas).map(([name, schema]) => [MODEL_NAMES.get(name) ?? name, schema]),
+  );
+  renameReferences(spec);
+  for (const [model, property, title, replacement] of UNION_TITLES) {
+    const union = schemas[model]?.properties?.[property];
+    requireShape(union?.title, title, `/components/schemas/${model}/${property}/title`);
+    requireShape(Object.hasOwn(schemas, replacement), false, `/components/schemas/${replacement}`);
+    union.title = replacement;
+  }
+}
+
 /**
  * Rejects unresolved references and invalid JSON Schema primitive names before generation.
  *
@@ -230,6 +292,7 @@ export function prepareOpenApi(source, supplement) {
       spec.components.schemas[name] = structuredClone(model);
     }
   }
+  renameModels(spec);
   adaptToGenerator(spec, '');
   validateSource(spec);
   return spec;

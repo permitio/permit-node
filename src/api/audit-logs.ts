@@ -19,7 +19,7 @@ export {
   type AuditLogModel,
   type DetailedAuditLogModel,
   type LimitedPaginatedResultAuditLogModel,
-  type RawData,
+  type AuditLogRawData,
   type OPAEngineDecisionLog,
   type AVPEngineDecisionLog,
   type GenericEngineDecisionLog,

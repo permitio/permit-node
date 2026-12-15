@@ -44,7 +44,7 @@ const PRODUCTION_EXPECTED = {
   'role-read.ts:granted_to': 'DerivedRoleBlockRead|null',
   'role-assignment-detailed-read.ts:resource_instance': 'RoleAssignmentResourceInstance|null',
   'relationship-tuple-read.ts:subject_details': 'ResourceInstanceBlockRead|null',
-  'proxy-config-read.ts:secret': 'Secret|null',
+  'proxy-config-read.ts:secret': 'ProxyConfigSecret|null',
   'resource-read.ts:roles': '{[key:string]:ResourceRoleRead}',
   'resource-create.ts:roles': '{[key:string]:RoleBlockEditable}|null',
   'resource-create.ts:relations': '{[key:string]:string}|null',
@@ -79,7 +79,7 @@ const OPTIONAL = {
 
 // Every multi-branch alias that openapi/templates/modelAnyOf.mustache emits, compared exactly.
 const UNIONS = {
-  'raw-data.ts':
+  'audit-log-raw-data.ts':
     'AVPEngineDecisionLog|DummyEngineModel|GenericEngineDecisionLog|OPAEngineDecisionLog',
   'roles.ts': 'Array<ResourceRoleRead>|PaginatedResultResourceRoleRead',
   'roles1.ts': 'Array<RoleRead>|PaginatedResultRoleRead',
@@ -116,7 +116,7 @@ const UNIONS = {
   'response-list-role-assignments-v2-facts-proj-id-env-id-role-assignments-get.ts':
     'Array<RoleAssignmentDetailedRead>|Array<RoleAssignmentRead>|' +
     'PaginatedResultRoleAssignmentDetailedRead|PaginatedResultRoleAssignmentRead',
-  'secret.ts': 'string|{[key:string]:string}',
+  'proxy-config-secret.ts': 'string|{[key:string]:string}',
   'callbacks-inner.ts': 'string|[string,OPALHttpFetcherConfig]',
 };
 
