@@ -442,6 +442,11 @@ Existing permission-query and bulk OPA error policies remain unchanged. `checkAl
 retained; future deprecation planning does not remove it here. AuthZEN remains deferred.
 Internal context transforms are not activated by these methods.
 
+`checkAllTenants` needs a container PDP: the cloud PDP does not publish `/allowed/all-tenants`.
+On HTTP 404, 405 or 501 its error says so; with `throwOnError: false` the call returns `[]`. On
+the cloud PDP, call `getUserPermissions` without a `tenants` filter instead: it returns the
+user's permissions in every tenant.
+
 ## Local role assignments
 
 `permit.getLocalRoleAssignments(query?, config?)` reads one page of assignments cached by a

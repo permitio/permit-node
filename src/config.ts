@@ -113,7 +113,8 @@ export interface IPermitConfig {
    */
   readonly axiosInstance: AxiosInstance;
   /**
-   * Create facts via the PDP API instead of using the default Permit REST API.
+   * Create facts via the PDP API instead of using the default Permit REST API. This needs a
+   * container PDP: the cloud PDP does not serve the facts routes.
    */
   readonly proxyFactsViaPdp: boolean;
   /**
@@ -206,7 +207,10 @@ export interface IPermitOptions {
    * {@link IPermitConfig.axiosInstance}.
    */
   axiosInstance?: AxiosInstance | undefined;
-  /** Whether facts writes go through the PDP; defaults to `false`. */
+  /**
+   * Whether facts calls go through the PDP; defaults to `false`. See
+   * {@link IPermitConfig.proxyFactsViaPdp}.
+   */
   proxyFactsViaPdp?: boolean | undefined;
   /**
    * Seconds a proxied facts write waits for the PDP cache: a finite number of at least 0, or

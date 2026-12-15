@@ -123,6 +123,14 @@ function pdpStatusMessage(
       'contract does not publish this endpoint.'
     );
   }
+  if (method === 'checkAllTenants' && unavailable) {
+    return (
+      `Permit.checkAllTenants() endpoint /allowed/all-tenants is unavailable (status ${status}). ` +
+      'Configure a compatible Permit container PDP; the cloud PDP contract does not publish ' +
+      'this endpoint. On the cloud PDP, call Permit.getUserPermissions() without a tenants ' +
+      "filter instead: it returns the user's permissions in every tenant."
+    );
+  }
   if (method === 'getUserTenants' && unavailable) {
     return (
       `Permit.getUserTenants() endpoint /user-tenants is unavailable (status ${status}). ` +
@@ -315,6 +323,10 @@ export interface IEnforcer {
    * Returns the tenants in which the PDP allows `user` to perform `action` on `resource`, from one
    * all-tenants query. The default tenant is not added to the resource. There are no per-call
    * options: the SDK `throwOnError` and `timeout` settings apply.
+   *
+   * Needs a container PDP: the cloud PDP does not serve this query. There, call
+   * {@link getUserPermissions} without a `tenants` filter, which returns the user's permissions
+   * in every tenant.
    *
    * @param user - User key or attributes.
    * @param action - Action to evaluate in each tenant.

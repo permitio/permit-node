@@ -132,6 +132,26 @@ export type ReturnPaginationType<T extends IPaginationExtended, Y, Z> = T extend
     : never
   : never;
 
+const FACTS_UNAVAILABLE =
+  'The /v2/facts routes are unavailable on this PDP (status 404). proxyFactsViaPdp needs a ' +
+  'compatible Permit container PDP; the cloud PDP does not serve these routes. Point pdp at a ' +
+  'container PDP, or turn proxyFactsViaPdp off to send facts to the Permit REST API.';
+
+/**
+ * Whether the PDP answered a proxied facts request with 404 and an empty body, as the cloud PDP
+ * answers a route it does not serve. A 404 from a container PDP has a body, and so does the REST
+ * API's 404 that it passes on, such as for a user that does not exist.
+ */
+function isFactsRouteUnavailable(error: unknown, config: IPermitConfig): boolean {
+  return (
+    config.proxyFactsViaPdp &&
+    axios.isAxiosError<unknown>(error) &&
+    error.response?.status === 404 &&
+    error.response.data === '' &&
+    error.config?.url?.startsWith(`${config.pdp}/v2/facts/`) === true
+  );
+}
+
 export abstract class BasePermitApi {
   protected openapiClientConfig: Configuration;
   private scopeApi: APIKeysApi;
@@ -256,7 +276,10 @@ export abstract class BasePermitApi {
       ? diagnosticAxiosError(err, [this.config.token])
       : new axios.AxiosError(diagnosticMessage(err, privacy), metadata.code);
     if (metadata.status !== undefined) snapshot.status = metadata.status;
-    const failure = new PermitApiError(snapshot.message, snapshot);
+    const failure = new PermitApiError(
+      isFactsRouteUnavailable(err, this.config) ? FACTS_UNAVAILABLE : snapshot.message,
+      snapshot,
+    );
     this.logger.error({ err: failure, operation: 'REST' }, 'Permit REST API request failed');
     throw failure;
   }

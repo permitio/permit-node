@@ -81,6 +81,8 @@ export {
   RETRYABLE_STATUS_CODES,
 } from '#src/utils/retry';
 
+const CLOUD_PDP_HOST = 'cloudpdp.api.permit.io';
+
 export interface IPermitClient extends IEnforcer {
   /**
    * Access the SDK configuration using this property.
@@ -217,10 +219,20 @@ export class Permit implements IPermitClient {
 
     // Where the SDK sends requests, and nothing else: never the token or other settings. Origins
     // only, since a base URL's path can hold a value that a later request marks private.
+    const pdp = new URL(this.config.pdp);
     this.logger.debug(
-      { pdp: new URL(this.config.pdp).origin, apiUrl: new URL(this.config.apiUrl).origin },
+      { pdp: pdp.origin, apiUrl: new URL(this.config.apiUrl).origin },
       'Permit.io SDK initialized',
     );
+    if (this.config.proxyFactsViaPdp && pdp.hostname === CLOUD_PDP_HOST) {
+      this.logger.warn(
+        { pdp: pdp.origin },
+        'proxyFactsViaPdp is on, but pdp is the cloud PDP, which does not serve the facts routes: ' +
+          'every users, tenants, roleAssignments, resourceInstances and relationshipTuples call ' +
+          'sent to it will fail with HTTP 404. Point pdp at a container PDP, or turn ' +
+          'proxyFactsViaPdp off to send facts to the Permit REST API.',
+      );
+    }
   }
 
   /**
@@ -397,6 +409,10 @@ export class Permit implements IPermitClient {
    * Returns the tenants in which the PDP allows `user` to perform `action` on `resource`, from one
    * all-tenants query. The default tenant is not added to the resource. There are no per-call
    * options: the SDK `throwOnError` and `timeout` settings apply.
+   *
+   * Needs a container PDP: the cloud PDP does not serve this query. There, call
+   * {@link getUserPermissions} without a `tenants` filter, which returns the user's permissions
+   * in every tenant.
    *
    * @param user - User key or attributes.
    * @param action - Action to evaluate in each tenant.
