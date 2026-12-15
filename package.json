@@ -2,7 +2,16 @@
   "name": "permitio",
   "version": "3.0.0",
   "description": "Node.js client library for the Permit.io full-stack permissions platform",
-  "keywords": [],
+  "keywords": [
+    "abac",
+    "access-control",
+    "authorization",
+    "permissions",
+    "permit",
+    "rbac",
+    "rebac",
+    "sdk"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

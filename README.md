@@ -62,7 +62,7 @@ LCOV and JSON summaries are saved in `coverage/`; this measured scope has no per
 
 ## Release
 
-The shared candidate workflow builds `permitio@3.0.0` from the committed version, validates the
+The shared candidate workflow builds the package from the committed version, validates the
 package metadata and file allowlist, and records its archive hash and source identity. Required
 quality checks cover lint, strict types, local unit/tooling tests, generated contracts, workflow
 security, and external packed ESM/CommonJS customers on Node 22.13.0, 24.0.0, and current
@@ -96,11 +96,6 @@ verifies the provenance with `gh attestation verify`. To verify an archive yours
 gh attestation verify permitio-<version>.tgz --repo permitio/permit-node
 ```
 
-PDP requests generate a request ID for each logical call and preserve it through SDK retries.
-A usable inherited ID is kept; unusable or blank IDs receive a generated UUID. Other inherited
-headers and caller defaults remain unchanged. OPA and control-plane requests keep their existing
-header behavior. This requires no additional configuration.
-
 Repository check, production approval, release tag and npm publisher settings require the separate
 owner setup described in [Contributing](.github/CONTRIBUTING.md). Workflow
 source alone does not configure those protections. Actual merge, tag creation and publication
@@ -125,7 +120,7 @@ calls then fail with 401, and the SDK logs a warning for `apiUrl` when the clien
 Omitted `pdp` and `apiUrl` use the existing `PERMIT_PDP_URL` and `PERMIT_API_URL` defaults. Invalid
 settings throw before the SDK creates a logger or transport, with errors that omit caller values.
 
-In 3.0, `permit.config` settings and their SDK-owned nested objects are frozen. Configure tokens,
+Since 3.0, `permit.config` settings and their SDK-owned nested objects are frozen. Configure tokens,
 URLs, logging, tenancy and retry settings at construction time. Supplied Axios instances and
 retry callbacks remain caller-owned and live; their defaults, interceptors and mutable callback
 state can still change.
@@ -180,7 +175,7 @@ delays must be finite milliseconds from 0 through 2,147,483,647; the backoff mul
 finite and at least 1. Retry predicates must return a boolean. Invalid configuration fails with
 an actionable error instead of silently accepting a malformed policy.
 
-For 3.0, failed attempts and backoff consume **one Axios timeout budget**. Each retry gets the
+Since 3.0, failed attempts and backoff consume **one Axios timeout budget**. Each retry gets the
 remaining timeout, and a delay that exhausts the budget prevents another attempt. The SDK `timeout`
 option applies to PDP/OPA; REST and Elements use the supplied Axios instance's timeout. A timeout
 of 0 disables the deadline; omitted SDK timeouts preserve caller defaults. This changes the earlier
@@ -198,7 +193,7 @@ Direct caller requests retain that caller restriction and remain usable and acqu
 Default Basic credentials cannot replace an explicit
 SDK Bearer token. Intentional caller hooks can still rewrite request configuration, including
 headers and transforms; caller-owned retry or redirect behavior remains the caller's responsibility.
-For 3.0, the SDK serializes enforcement request bodies before dispatch so legal JSON dictionary
+Since 3.0, the SDK serializes enforcement request bodies before dispatch so legal JSON dictionary
 keys such as `__proto__` and `constructor` survive Axios merging. A supplied OPA request
 interceptor or transform receives **JSON text**, including the `{ input: ... }` envelope.
 To edit it, parse the text, update the parsed object, and return serialized JSON. Earlier hooks
@@ -409,6 +404,32 @@ With `throwOnError: false`, failures, including an invalid resource string, retu
 `checkAllTenants`. The first three methods also accept per-call error-policy overrides;
 `checkAllTenants` uses the SDK setting. The SDK logs each of these failures once, at the `error`
 level.
+
+## PDP request IDs
+
+Each permission check or query that the SDK sends to the PDP has an `X-Request-ID` header. The SDK
+generates a new UUID for each call and sends the same ID again when it retries that call. You do not
+need to configure anything.
+
+To send your own ID, set it in the global Axios defaults before you create the client:
+
+```typescript
+import axios from 'axios';
+import { Permit } from 'permitio';
+
+axios.defaults.headers.common['X-Request-ID'] = 'nightly-report';
+const permit = new Permit({ token: 'your-api-key' });
+```
+
+The client reads the ID once, when it is created, and sends it with every PDP call; there is no
+option to set an ID per call. If the ID is blank, the SDK generates one as usual. This default also
+applies to your own Axios requests and to the SDK's REST requests.
+
+Each copy of Axios has its own defaults, so this works only on the copy that `permitio` uses. Install
+the Axios version that `permitio` depends on, and load both with `import` or both with `require`.
+
+The SDK does not add an ID to `useOpa` checks, REST requests or the facts requests that
+`proxyFactsViaPdp` sends to the PDP. It does not write the ID to its logs or errors.
 
 ## PDP discovery and object filtering
 

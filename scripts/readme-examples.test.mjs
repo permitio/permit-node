@@ -90,6 +90,11 @@ function compileExamples(examples) {
     mkdirSync(join(directory, 'node_modules'));
     // The real package directory, so 'permitio' resolves through package.json exports.
     symlinkSync(root, join(directory, 'node_modules/permitio'), 'junction');
+    symlinkSync(
+      join(root, 'node_modules/axios'),
+      join(directory, 'node_modules/axios'),
+      'junction',
+    );
     const files = examples.map((example, index) => {
       const file = `example-${index}.mts`;
       // Line 1 holds the prelude, so file line N is source line example.line + N - 2.

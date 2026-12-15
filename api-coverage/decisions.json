@@ -1,6 +1,6 @@
 {
   "scope": "Node-local evidence; not the unpublished shared parity target",
-  "reviewedAt": "2026-10-08",
+  "reviewedAt": "2026-12-16",
   "operations": {
     "control-plane DELETE /v2/api-key/{api_key_id}": {
       "action": "add",
@@ -129,9 +129,9 @@
       "lifecycle": "GA"
     },
     "control-plane DELETE /v2/facts/{proj_id}/{env_id}/users/{user_id}/roles": {
-      "action": "undecided",
+      "action": "exclude",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "permit.api.roleAssignments.unassign does the same. It sends the user key in the request body instead of the path.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -194,7 +194,7 @@
     "control-plane DELETE /v2/projects/{proj_id}/{env_id}/opal_scope": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "OPAL scope setup belongs to CLI/Terraform workflows.",
+      "reason": "OPAL scope setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -208,7 +208,7 @@
     "control-plane DELETE /v2/projects/{proj_id}/repos/{repo_id}": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -789,7 +789,7 @@
     "control-plane GET /v2/pdps/{proj_id}/{env_id}/configs": {
       "action": "defer",
       "owner": "PER-14243",
-      "reason": "Adoption depends on the PDP-config security issue being resolved and reviewed.",
+      "reason": "The published response model includes the API key of each PDP. A list method needs a result type without it.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -838,7 +838,7 @@
     "control-plane GET /v2/projects/{proj_id}/{env_id}/opal_scope": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "OPAL scope setup belongs to CLI/Terraform workflows.",
+      "reason": "OPAL scope setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -873,21 +873,21 @@
     "control-plane GET /v2/projects/{proj_id}/repos": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/projects/{proj_id}/repos/{repo_id}": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/projects/{proj_id}/repos/active": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -1209,7 +1209,7 @@
     "control-plane PATCH /v2/projects/{proj_id}/repos/{repo_id}": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -1473,9 +1473,9 @@
       "lifecycle": "GA"
     },
     "control-plane POST /v2/facts/{proj_id}/{env_id}/users/{user_id}/roles": {
-      "action": "undecided",
+      "action": "exclude",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "permit.api.roleAssignments.assign does the same. It sends the user key in the request body instead of the path.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -1509,7 +1509,7 @@
     },
     "control-plane POST /v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/refresh": {
       "action": "add",
-      "owner": "PER-16337",
+      "owner": "PER-16345",
       "reason": "Expose the GA refresh of one PDP configuration, with its optional reason and shard.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
@@ -1594,7 +1594,7 @@
     "control-plane POST /v2/projects/{proj_id}/repos": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -1797,21 +1797,21 @@
     "control-plane PUT /v2/projects/{proj_id}/{env_id}/opal_scope": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "OPAL scope setup belongs to CLI/Terraform workflows.",
+      "reason": "OPAL scope setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane PUT /v2/projects/{proj_id}/repos/{repo_id}/activate": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane PUT /v2/projects/{proj_id}/repos/disable": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -1865,9 +1865,9 @@
       "lifecycle": "GA"
     },
     "pdp-container DELETE /facts/users/{user_id}/roles": {
-      "action": "undecided",
+      "action": "exclude",
       "owner": "PER-16345",
-      "reason": "No exposed matching typed method or adopted target decision for this PDP-local facts route.",
+      "reason": "permit.api.roleAssignments.unassign does the same through the PDP when proxyFactsViaPdp is on. It sends the user key in the request body instead of the path.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -2026,9 +2026,9 @@
       "lifecycle": "GA"
     },
     "pdp-container POST /facts/users/{user_id}/roles": {
-      "action": "undecided",
+      "action": "exclude",
       "owner": "PER-16345",
-      "reason": "No exposed matching typed method or adopted target decision for this PDP-local facts route.",
+      "reason": "permit.api.roleAssignments.assign does the same through the PDP when proxyFactsViaPdp is on. It sends the user key in the request body instead of the path.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -2160,7 +2160,7 @@
     },
     "pdp-cloud POST /user-tenants": {
       "action": "defer",
-      "owner": "PER-16568",
+      "owner": "PER-16345",
       "reason": "The cloud contract captured on 2026-12-13 publishes this route and the existing getUserTenants posts to it. Cloud support is not claimed: no reviewed cloud test covers getUserTenants yet.",
       "source": "https://linear.app/permit/issue/PER-16568",
       "lifecycle": "GA"

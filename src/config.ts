@@ -59,6 +59,10 @@ export interface IPermitConfig {
    *
    * A user name or password in it is sent as Basic auth in place of the API key, so a PDP answers
    * 401. Only `useOpa` checks can use one, for an OPA server behind Basic auth.
+   *
+   * Each permission check or query sent to it has an `X-Request-ID` header: a new UUID for each
+   * call, kept when the SDK retries that call. An ID that the global Axios defaults hold when the
+   * client is created is sent with every call instead.
    */
   readonly pdp: string;
 

@@ -15,14 +15,15 @@
     {
       "name": "pdp-container",
       "file": "openapi/pdp/container.json",
-      "image": "permitio/pdp-v2:0.9.16@sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c606e214e0bf8669a",
-      "capturedAt": "2026-09-30",
-      "sha256": "863635167e13483f21ccce5b3f38d93a2f8625c4e480d5fdea306c56a461b46f",
+      "image": "permitio/pdp-v2:0.9.17@sha256:8ff1c2ce4d568ece7d9651d3909106b853ffb02d1a2f09d3c9e48fef76dbe848",
+      "capturedAt": "2026-12-16",
+      "sha256": "d1c1cc2050fedc3cf0373d41236b5ed9678f02afd4b02d5cbafcb25a83c6408e",
       "counts": {
         "paths": 29,
         "operations": 34,
         "schemas": 39
-      }
+      },
+      "basis": "Built from the public PDP source at tag 0.9.17 with its locked dependencies, because the image needs an API key to serve this document. The image has the same Python source files and the same versions of the packages that build it."
     },
     {
       "name": "pdp-cloud",
@@ -40,7 +41,7 @@
   "containerFactsAlias": {
     "from": "/v2/facts/{proj_id}/{env_id}",
     "to": "/facts",
-    "sourceSha256": "8a5f22fd7e1e65f576716d73db9e58eb6801208c1d9f0ede89b581c7b892c5e8",
+    "sourceSha256": "0560cade381b8be73c752d8e4b8d2d79e0a33e13aea141b99e34191961a65fc4",
     "basis": "The pinned image mounts the same facts router at both prefixes; the compatibility mount is intentionally omitted from OpenAPI."
   },
   "factsSyncHeaders": {

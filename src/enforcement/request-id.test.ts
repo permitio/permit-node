@@ -109,6 +109,37 @@ test.each([7, true])('preserves Axios-normalized usable scalar ID %j', async (va
   expect(pdp.requests[0]!.headers['x-request-id']).toBe(String(value));
 });
 
+test('a client keeps the inherited request ID it was created with', async () => {
+  const pdp = await startPdp({ status: 200, body: { allow: true } });
+  const earlier = new Permit({ ...options, pdp: pdp.url });
+  const { target } = inherited('caller-chosen-id');
+  const later = new Permit({ ...options, pdp: pdp.url });
+  await earlier.check('alice', 'read', resource);
+  Reflect.deleteProperty(target, 'x-request-id');
+  await later.check('alice', 'read', resource);
+  await later.check('alice', 'read', resource);
+  const ids = pdp.requests.map((row) => row.headers['x-request-id']);
+  expect(ids).toEqual([expect.stringMatching(uuid), 'caller-chosen-id', 'caller-chosen-id']);
+});
+
+test('facts requests through the PDP get no request ID', async () => {
+  const pdp = await startPdp({ status: 200, body: { key: 'alice' } });
+  const api = await startApi();
+  api.enqueue(
+    { method: 'GET', path: '/v2/api-key/scope' },
+    { body: { organization_id: 'org', project_id: 'project', environment_id: 'environment' } },
+  );
+  const permit = new Permit({
+    ...options,
+    apiUrl: api.url,
+    pdp: pdp.url,
+    proxyFactsViaPdp: true,
+  });
+  await permit.api.users.get('alice');
+  expect(pdp.requests).toHaveLength(1);
+  expect(pdp.requests[0]!.headers['x-request-id']).toBeUndefined();
+});
+
 test('PDP request IDs remain private in failure diagnostics', async () => {
   const canary = 'CALLER_REQUEST_ID_PRIVATE_CANARY';
   inherited(canary);

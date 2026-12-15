@@ -3,6 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { parse } from 'yaml';
+
 import { digest, extractSdk } from '#scripts/api-contracts.mjs';
 import {
   coverageReport,
@@ -15,6 +17,24 @@ const publicSources = new Set([
   'https://api.permit.io/v2/openapi.json',
   'https://cloudpdp.api.permit.io/openapi.json',
 ]);
+const pdpPins = [
+  ['.github/workflows/ci.yaml', 'PDP_IMAGE'],
+  ['.github/workflows/backend-e2e.yaml', 'PINNED_PDP_IMAGE'],
+];
+
+/** Throws unless the workflows run the PDP image that the container contract was captured from. */
+function checkPdpPins(root, provenance) {
+  const { image } = provenance.sources.find((record) => record.name === 'pdp-container');
+  for (const [file, variable] of pdpPins) {
+    const pin = parse(readFileSync(join(root, file), 'utf8')).env?.[variable];
+    if (pin !== image) {
+      throw new Error(
+        `${file} sets ${variable} to ${pin}, but api-coverage/sources.json records the ` +
+          `container contract of ${image}. Capture the contract of the image that the tests run.`,
+      );
+    }
+  }
+}
 
 /** Fetches only public schema documentation, with bounded time and response size. */
 export async function fetchInventory(record, fetcher = fetch) {
@@ -49,6 +69,7 @@ export async function inspectContracts({ root, live = false, fetcher = fetch }) 
   if (digest(provenance) !== digest(baseline.provenance)) {
     throw new Error('Source provenance changed without a reviewed contract baseline update.');
   }
+  checkPdpPins(root, provenance);
   baseline.sources = Object.fromEntries(
     Object.entries(reviewed).map(([name, inventory]) => [name, sourceSnapshot(inventory)]),
   );

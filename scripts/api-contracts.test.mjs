@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { beforeAll, expect, onTestFinished, test, vi } from 'vitest';
+import { parse, stringify } from 'yaml';
 
 import { extractSdk } from '#scripts/api-contracts.mjs';
 import {
@@ -53,6 +54,13 @@ function sourceCopy() {
   return path;
 }
 
+/** Adds the reviewed evidence and the workflows that pin the PDP image to a copied root. */
+function copyEvidence(copy) {
+  for (const folder of ['api-coverage', 'openapi', '.github/workflows']) {
+    cpSync(join(root, folder), join(copy, folder), { recursive: true });
+  }
+}
+
 function replace(path, before, after) {
   const original = readFileSync(path, 'utf8');
   expect(original.includes(before), `Fixture ${path} must contain the mutation target`).toBe(true);
@@ -62,7 +70,7 @@ function replace(path, before, after) {
 test('counts complete source denominators while leaving parity and backend gaps visible', () => {
   const report = coverageReport(evidence());
   expect(report.integrity).toBe('PASS');
-  expect(report.coverage).toBe('GAPS');
+  expect(report.coverage).toBe('DECISIONS_ACCOUNTED_FOR');
   expect(report.sharedTarget.status).toBe('UNAVAILABLE');
   expect(report.capabilityLimits.futurePdp).toMatchObject({
     status: 'NOT_ADOPTED',
@@ -88,6 +96,12 @@ test('counts complete source denominators while leaving parity and backend gaps 
       .routes.map((route) => route.target)
       .toSorted(),
   ).toEqual(['opa', 'pdp']);
+});
+
+test('reports coverage GAPS while an operation decided as add has no public method', () => {
+  const changed = evidence();
+  changed.decisions.operations['control-plane GET /v2/projects/{proj_id}/repos'].action = 'add';
+  expect(coverageReport(changed)).toMatchObject({ integrity: 'PASS', coverage: 'GAPS' });
 });
 
 test('exposes both audit reads directly with supporting scope discovery and finite filters', () => {
@@ -490,6 +504,13 @@ for (const [name, mutate, kind] of [
     'undecided-operation',
   ],
   [
+    'undecided operation',
+    (changed) => {
+      changed.decisions.operations['pdp-cloud POST /allowed'].action = 'undecided';
+    },
+    'undecided-operation',
+  ],
+  [
     'removed operation',
     (changed) => changed.sources['pdp-cloud'].operations.pop(),
     'denominator-drift',
@@ -774,13 +795,32 @@ for (const [name, mutate, pattern] of [
 for (const name of ['containerFactsAlias', 'unmeasuredCapabilities']) {
   test(`rejects unexplained ${name} provenance changes`, async () => {
     const copy = temporaryRoot();
-    for (const folder of ['api-coverage', 'openapi']) {
-      cpSync(join(root, folder), join(copy, folder), { recursive: true });
-    }
+    copyEvidence(copy);
     const changed = readJson(join(copy, 'api-coverage/sources.json'));
     changed[name] = {};
     writeFileSync(join(copy, 'api-coverage/sources.json'), JSON.stringify(changed));
     await expect(inspectContracts({ root: copy })).rejects.toThrow(/provenance changed/u);
+  });
+}
+
+for (const [file, variable] of [
+  ['ci.yaml', 'PDP_IMAGE'],
+  ['backend-e2e.yaml', 'PINNED_PDP_IMAGE'],
+]) {
+  test(`rejects a container contract of another PDP image than ${file} runs`, async () => {
+    const copy = temporaryRoot();
+    copyEvidence(copy);
+    const path = join(copy, '.github/workflows', file);
+    const workflow = parse(readFileSync(path, 'utf8'));
+    const { image } = provenance.sources.find((record) => record.name === 'pdp-container');
+    expect(workflow.env[variable]).toBe(image);
+    const moved = `permitio/pdp-v2:99.0.0@sha256:${'0'.repeat(64)}`;
+    workflow.env[variable] = moved;
+    writeFileSync(path, stringify(workflow));
+    await expect(inspectContracts({ root: copy })).rejects.toThrow(
+      `.github/workflows/${file} sets ${variable} to ${moved}, but api-coverage/sources.json ` +
+        `records the container contract of ${image}.`,
+    );
   });
 }
 
@@ -964,9 +1004,7 @@ test('the command returns 0 for local consistency without claiming parity', asyn
 
 test('the command returns 1 and retained evidence for a changed declared shape', async () => {
   const copy = sourceCopy();
-  for (const folder of ['api-coverage', 'openapi']) {
-    cpSync(join(root, folder), join(copy, folder), { recursive: true });
-  }
+  copyEvidence(copy);
   replace(join(copy, 'src/enforcement/interfaces.ts'), '  key: string;', '  key: number;');
   const output = temporaryRoot();
   expect(await main(['--output', output], copy)).toBe(1);
@@ -977,9 +1015,7 @@ test('the command returns 1 and retained evidence for a changed declared shape',
 
 test('labels removed exports, members and overloads BREAKING, not internal removals', async () => {
   const copy = sourceCopy();
-  for (const folder of ['api-coverage', 'openapi']) {
-    cpSync(join(root, folder), join(copy, folder), { recursive: true });
-  }
+  copyEvidence(copy);
   replace(
     join(copy, 'src/index.ts'),
     '  type RetryConditionFn,\n  RETRYABLE_STATUS_CODES,\n',
