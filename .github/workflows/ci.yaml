@@ -67,12 +67,12 @@ jobs:
       - name: Require backend secrets on same-repo runs
         if: env.BACKEND_REQUIRED == 'true'
         env:
-          HAS_PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY != '' }}
+          HAS_PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY != '' }}
           HAS_PROJECT_ID: ${{ secrets.CI_PROJECT_ID != '' }}
         run: |
           if [[ "$HAS_PROJECT_API_KEY" != 'true' || "$HAS_PROJECT_ID" != 'true' ]]; then
-            echo "::error::UNAVAILABLE: PROJECT_API_KEY or CI_PROJECT_ID is not set for a" \
-              "same-repo run; integration and e2e tests cannot run." >&2
+            echo "::error::UNAVAILABLE: PERMITIO_SDK_CI_PROJECT_API_KEY or CI_PROJECT_ID is not" \
+              "set for a same-repo run; integration and e2e tests cannot run." >&2
             exit 1
           fi
 
@@ -93,7 +93,7 @@ jobs:
 
       # The runner keeps every secret this job references in memory for the whole
       # job, so later steps can read them (passwordless sudo). Step order only keeps
-      # PROJECT_API_KEY and CI_PROJECT_ID out of the environment of later steps: they
+      # the CI project key and CI_PROJECT_ID out of the environment of later steps: they
       # are mapped only in the next two steps, which run before checkout. The residual
       # risk is accepted for the job.
       - name: Provision temp Permit env
@@ -101,7 +101,7 @@ jobs:
         if: env.BACKEND_REQUIRED == 'true'
         timeout-minutes: 2
         env:
-          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
+          PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
           PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
         run: |
           # BEGIN CI_ENVIRONMENT_PROVISION
@@ -279,7 +279,7 @@ jobs:
         if: env.BACKEND_REQUIRED == 'true'
         timeout-minutes: 2
         env:
-          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
+          PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
           PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
           ENV_ID: ${{ steps.provision.outputs.env_id }}
         run: |
@@ -600,7 +600,7 @@ jobs:
       - name: Delete temp Permit envs
         if: env.BACKEND_REQUIRED == 'true'
         env:
-          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
+          PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
           PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
           ENV_KEY_PREFIX: node-sdk-ci-${{ github.run_id }}
         run: |

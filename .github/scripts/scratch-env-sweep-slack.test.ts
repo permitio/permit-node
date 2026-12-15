@@ -215,8 +215,8 @@ describe("buildSweepMessage", () => {
     assert.deepEqual(payload, {
       text:
         ":rotating_light: Scratch environment sweep did not complete in " +
-        "permitio/permit-node: `PROJECT_API_KEY` or `CI_PROJECT_ID` is not set, or the CI " +
-        "project's environments could not be listed.",
+        "permitio/permit-node: `PERMITIO_SDK_CI_PROJECT_API_KEY` or `CI_PROJECT_ID` " +
+        "is not set, or the CI project's environments could not be listed.",
       blocks: [
         {
           type: "header",
@@ -233,9 +233,10 @@ describe("buildSweepMessage", () => {
           text: {
             type: "mrkdwn",
             text:
-              ":x: *The sweep did not run to the end*: `PROJECT_API_KEY` or `CI_PROJECT_ID` is " +
-              "not set, or the CI project's environments could not be listed. There is no " +
-              "result, which is not a clean one. Read the log and run the workflow again.",
+              ":x: *The sweep did not run to the end*: `PERMITIO_SDK_CI_PROJECT_API_KEY` or " +
+              "`CI_PROJECT_ID` is not set, or the CI project's environments could not be " +
+              "listed. There is no result, which is not a clean one. Read the log and run " +
+              "the workflow again.",
           },
         },
         WHAT_TO_DO,

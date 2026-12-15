@@ -88,7 +88,7 @@ function runStep(job, name, context) {
   const filled = {
     ...context,
     env: backend.env,
-    secrets: { PROJECT_API_KEY: 'project-key', CI_PROJECT_ID: 'project-id' },
+    secrets: { PERMITIO_SDK_CI_PROJECT_API_KEY: 'project-key', CI_PROJECT_ID: 'project-id' },
     steps: {
       provision: { outputs: { env_id: 'env-id' } },
       env_api_key: { outputs: { api_key: 'env-key' } },

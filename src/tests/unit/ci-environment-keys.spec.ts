@@ -23,9 +23,9 @@ interface Workflow {
   readonly jobs: Readonly<Record<string, WorkflowJob>>;
 }
 
-// Each backend key is mapped from the repository secret the workflow stores it under.
+// Each backend key is mapped from the secret that holds it.
 const secretFor = new Map([
-  ['PROJECT_API_KEY', 'PROJECT_API_KEY'],
+  ['PROJECT_API_KEY', 'PERMITIO_SDK_CI_PROJECT_API_KEY'],
   ['PROJECT_ID', 'CI_PROJECT_ID'],
 ]);
 
@@ -37,7 +37,7 @@ const jobSteps = Object.entries(workflow.jobs).flatMap(([job, value]) =>
   (value.steps ?? []).map((step) => ({ job, step })),
 );
 
-// Names of the steps whose env passes the repository secret behind `name` straight through.
+// Names of the steps whose env passes the secret behind `name` straight through.
 function stepsReceiving(name: string): (string | undefined)[] {
   return jobSteps
     .filter(({ step }) => step.env?.[name] === `\${{ secrets.${secretFor.get(name)} }}`)
