@@ -1,0 +1,214 @@
+name: Backend Tests
+
+# Runs the integration and end-to-end tests against the Permit API and a PDP on the runner:
+# - for each published release, with the PDP image that ci.yaml pins;
+# - every day on main, with the newest PDP image;
+# - by hand, from main or a tag, with either image.
+#
+# It runs only code that is on main or tagged, never a pull request's. So, unlike ci.yaml, it
+# checks out first and runs the repository's scripts as they are. On a release it is a run of its
+# own beside node_sdk_publish.yaml, so it can neither stop nor delay the publish.
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: '23 4 * * *' # every day, 04:23 UTC
+  workflow_dispatch:
+    inputs:
+      pdp:
+        description: The PDP image to test with. `pinned` is the one that CI uses.
+        type: choice
+        options: [pinned, latest]
+        default: pinned
+
+permissions:
+  contents: read
+
+# A release's run has a group of its own, so no other run can cancel it or take its place while it
+# waits.
+concurrency:
+  group: backend-e2e-${{ github.event_name == 'release' && github.run_id || github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+env:
+  # The same image as PDP_IMAGE in ci.yaml; scripts/backend-e2e.test.mjs compares the two.
+  PINNED_PDP_IMAGE: "permitio/pdp-v2:0.9.16@sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c\
+    606e214e0bf8669a"
+
+jobs:
+  test:
+    name: Integration and e2e tests
+    # A fork has no CI project. The second line stops a manual run on any other branch.
+    if: >-
+      github.repository == 'permitio/permit-node' &&
+      (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # `e2e` is where ci.yaml's keys have the attempt number, so the two cannot be equal. The
+      # cleanup job derives this key, and scripts/scratch-env-sweep.mjs recognizes it.
+      ENV_KEY: node-sdk-ci-${{ github.run_id }}-e2e-${{ github.run_attempt }}-n24
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        env:
+          npm_config_ignore_scripts: 'true'
+        with:
+          run_install: false
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          # The same version as the publish job of node_sdk_publish.yaml.
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Install dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Provision temp Permit env
+        id: provision
+        timeout-minutes: 2
+        env:
+          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
+          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { provisionEnvironment, runCiEnvironment } from './scripts/ci-environment.mjs';
+          process.exitCode = await runCiEnvironment('provision', provisionEnvironment, process.env);
+          NODE
+      - name: Fetch env API key
+        id: env_api_key
+        timeout-minutes: 2
+        env:
+          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
+          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+          ENV_ID: ${{ steps.provision.outputs.env_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { fetchEnvironmentKey, runCiEnvironment } from './scripts/ci-environment.mjs';
+          process.exitCode = await runCiEnvironment('fetch-key', fetchEnvironmentKey, process.env);
+          NODE
+
+      # The pull prints the digest that the tag resolved to. 7766 is the PDP API and 8181 its OPA,
+      # as in ci.yaml.
+      - name: Start local PDP
+        id: pdp
+        timeout-minutes: 5
+        env:
+          PDP_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
+          PERMIT_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
+          PDP_IMAGE: >-
+            ${{ (github.event_name == 'schedule' || inputs.pdp == 'latest') &&
+            'permitio/pdp-v2:latest' || env.PINNED_PDP_IMAGE }}
+        run: |
+          docker pull "$PDP_IMAGE"
+          docker run -d --name pdp \
+            -p 127.0.0.1:7766:7000 -p 127.0.0.1:8181:8181 \
+            -e PDP_API_KEY -e PERMIT_API_KEY \
+            "$PDP_IMAGE"
+      - name: Wait for PDP to be ready
+        timeout-minutes: 3
+        run: |
+          curl -fsS -o /dev/null --max-time 2 \
+            --retry 60 --retry-delay 2 --retry-max-time 150 --retry-all-errors \
+            http://127.0.0.1:7766/healthy
+
+      - name: Run integration tests
+        timeout-minutes: 10
+        env:
+          PDP_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
+          PERMIT_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
+          API_TIER: prod
+          # While this secret is unset, the report names the project-level test as unavailable.
+          PROJECT_PDP_API_KEY: ${{ secrets.PROJECT_PDP_API_KEY }}
+        run: pnpm test:integration
+      - name: Run e2e tests
+        timeout-minutes: 20
+        env:
+          PDP_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
+          PERMIT_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
+          API_TIER: prod
+          # Not localhost: Node.js tries ::1 first, and the PDP listens on 127.0.0.1 only.
+          PDP_URL: http://127.0.0.1:7766
+          PERMIT_RUN_OPA_E2E: 'true'
+        run: pnpm test:e2e
+      - name: Dump PDP diagnostics on failure
+        if: failure() && steps.pdp.outcome != 'skipped'
+        timeout-minutes: 2
+        run: node scripts/ci-diagnostics.mjs
+
+  # A job of its own, so it also runs when the test job was cancelled, timed out or lost its runner.
+  # It deletes the environments of every attempt of this run; scratch-env-sweep.yaml finds the ones
+  # it could not delete.
+  cleanup:
+    name: Delete temp Permit env
+    needs: test
+    if: always() && needs.test.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Delete temp Permit env
+        env:
+          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
+          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+          # With the attempt number between them, these two make the test job's ENV_KEY.
+          ENV_KEY_PREFIX: node-sdk-ci-${{ github.run_id }}-e2e
+          NODE_LABELS: '24'
+        run: |
+          node --input-type=module <<'NODE'
+          import { cleanupEnvironments, runCiEnvironment } from './scripts/ci-environment.mjs';
+          process.exitCode = await runCiEnvironment('cleanup', cleanupEnvironments, process.env);
+          NODE
+
+  # A run that did not pass goes to the R&D channel as one fixed sentence, as in ci.yaml.
+  alert:
+    name: Alert on a failed run
+    needs: [test, cleanup]
+    if: >-
+      ${{ always() && needs.test.result != 'skipped' &&
+      (needs.test.result != 'success' || needs.cleanup.result != 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Post the failed run to Slack
+        env:
+          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RESULT: ${{ needs.test.result }}
+          SOURCE: ${{ github.ref_type == 'tag' && 'a release tag' || 'main' }}
+          PDP: >-
+            ${{ (github.event_name == 'schedule' || inputs.pdp == 'latest') &&
+            'newest' || 'pinned' }}
+        run: |
+          if [[ -z ${WEBHOOK} ]]; then
+            echo "::notice title=Slack not configured::SLACK_WEBHOOK_URL is not set; no post."
+            exit 0
+          fi
+          case ${RESULT} in
+            success) ended="passed, but their scratch environment may still exist" ;;
+            failure) ended="failed" ;;
+            *) ended="were cancelled" ;;
+          esac
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          what="The backend tests on ${SOURCE} with the ${PDP} PDP ${ended}."
+          jq -n --arg repo "${GITHUB_REPOSITORY}" --arg what "${what}" --arg run "${run_url}" \
+            '{text: ":rotating_light: \($repo): \($what) <\($run)|The run>"}' |
+            curl --fail-with-body --silent --show-error --max-time 10 \
+              --header 'Content-Type: application/json' --data-binary @- "${WEBHOOK}"

@@ -184,8 +184,9 @@ Two repository secrets hold the Slack webhooks. No other secret posts to Slack.
 
 - `SLACK_WEBHOOK_URL` posts to the R&D channel: each release or failed release
   (`node_sdk_publish.yaml`), each reference deployment or failed one (`reference-pages.yaml`), the
-  leftover environments the daily sweep found or could not delete (`scratch-env-sweep.yaml`), and
-  one line when `CI` or the published API contract check does not pass on `main`.
+  leftover environments the daily sweep found or could not delete (`scratch-env-sweep.yaml`), one
+  line when `CI` or the published API contract check does not pass on `main`, and one line when the
+  backend tests of `backend-e2e.yaml` do not pass or may have left their environment behind.
 
 The scripts in `.github/scripts` word and post every message except those one-line notices.
 `slack.ts` holds what they share: it escapes untrusted text, checks the message against Slack's
@@ -322,11 +323,27 @@ Both scanners and the CI secret scan run release binaries pinned by version and 
 Dependabot does not update: change a version and its checksum together, and keep the CI gitleaks
 version equal to the frozen prek hook.
 
+### Backend tests outside CI
+
+`backend-e2e.yaml` runs the integration and end-to-end tests on Node 24 against the Permit API and a
+PDP on the runner. It never runs for a pull request, and a fork skips it. It runs:
+
+- for each published release, with the PDP image that CI pins. This is a run of its own, beside the
+  release run: the package is published whether these tests pass or not;
+- every day at 04:23 UTC on `main`, with the newest PDP image, `permitio/pdp-v2:latest`. The log of
+  the `Start local PDP` step shows the digest of that image;
+- by hand, from `main` or a tag, with either image:
+  `gh workflow run backend-e2e.yaml -f pdp=latest`.
+
+The pinned image is in both `ci.yaml` and `backend-e2e.yaml`. Change the two together; a test fails
+when they differ.
+
 ### Leftover scratch environments
 
-The `test` jobs of `ci.yaml` create environments in the CI project, with keys that start with
-`node-sdk-ci-<run id>-<attempt>-`, and the cleanup job deletes them. A run that is killed before that
-job, or whose delete fails, leaves them behind with their API keys.
+The `test` jobs of `ci.yaml` and `backend-e2e.yaml` create environments in the CI project, and the
+cleanup job of each workflow deletes them. Their keys start with `node-sdk-ci-<run id>-<attempt>-` and
+`node-sdk-ci-<run id>-e2e-<attempt>-`. A run that is killed before the cleanup job, or whose delete
+fails, leaves them behind with their API keys.
 
 `scratch-env-sweep.yaml` runs every day at 05:37 UTC. It finds the environments whose key this
 repository's CI made and that are older than 6 hours, which is past the end of any run that could

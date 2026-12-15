@@ -292,6 +292,8 @@ test('always() stays only on cleanup, aggregate and Slack jobs', () => {
   expect(found.sort()).toEqual(
     [
       'api-contract-drift.yaml:alert',
+      'backend-e2e.yaml:alert',
+      'backend-e2e.yaml:cleanup',
       'ci.yaml:CI',
       'ci.yaml:alert',
       'ci.yaml:cleanup',

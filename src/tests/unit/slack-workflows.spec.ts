@@ -123,7 +123,10 @@ const simpleNotices = [
   },
 ] as const;
 
-test('only the Slack scripts, their fallback and the two simple notices read a webhook', () => {
+// The same kind of post, for two jobs: scripts/backend-e2e.test.mjs checks when it runs.
+const backendAlert = 'Post the failed run to Slack';
+
+test('only the Slack scripts, their fallback and the simple notices read a webhook', () => {
   const readers = steps
     .filter(({ step }) => JSON.stringify(step).includes('SLACK_WEBHOOK_URL'))
     .map(({ where }) => where);
@@ -136,6 +139,7 @@ test('only the Slack scripts, their fallback and the two simple notices read a w
       'scratch-env-sweep.yaml:notify/Post the sweep to Slack',
       ...notifyWorkflows.map(([file]) => `${file}:notify/${runFailed}`),
       ...simpleNotices.map(({ file, step }) => `${file}:alert/${step}`),
+      `backend-e2e.yaml:alert/${backendAlert}`,
     ].toSorted(),
   );
   // Nor does a job or a whole workflow hold one, where every step could read it.
@@ -592,6 +596,57 @@ test.each(simpleNotices)('$file logs a notice and posts nothing without a webhoo
 
 test.each(simpleNotices)('$file fails its alert job when Slack refuses the post', (notice) => {
   const { result } = runPost(noticeStep(notice), { RESULT: 'failure', FAKE_EXIT: '22' });
+  expect(result.status).toBe(22);
+  expect(result.stdout + result.stderr).not.toContain('planted');
+});
+
+const runBackendAlert = (env: Readonly<Record<string, string>>): PostRun =>
+  runPost(stepOf(jobOf('backend-e2e.yaml', 'alert'), backendAlert), {
+    SOURCE: 'a release tag',
+    PDP: 'pinned',
+    ...env,
+  });
+
+test('the backend tests alert in a job of their own, with no untrusted value', () => {
+  const job = jobOf('backend-e2e.yaml', 'alert');
+  expect(job.permissions).toStrictEqual({});
+  expect(job.steps).toHaveLength(1);
+  const step = stepOf(job, backendAlert);
+  // A tag's name is untrusted, so the message says only that it is one.
+  expect(JSON.stringify(step)).not.toMatch(/github\.(?:event\.|ref\b|ref_name|head_ref)/u);
+  expect(step.run).not.toContain('${{');
+  expect(step).not.toHaveProperty('continue-on-error');
+  for (const [id, other] of Object.entries(jobsOf('backend-e2e.yaml'))) {
+    expect([other.needs].flat(), id).not.toContain('alert');
+  }
+});
+
+test.each([
+  ['failure', 'failed'],
+  ['cancelled', 'were cancelled'],
+  ['success', 'passed, but their scratch environment may still exist'],
+])('the backend tests post that %s means they %s', (outcome, words) => {
+  const { result, calls } = runBackendAlert({ RESULT: outcome });
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  expect(calls.map(({ payload }) => payload)).toStrictEqual([
+    {
+      text:
+        `:rotating_light: ${upstream}: The backend tests on a release tag with the pinned PDP ` +
+        `${words}. <https://github.com/${upstream}/actions/runs/42|The run>`,
+    },
+  ]);
+  expect(calls[0]?.args.at(-1)).toBe(slackHook);
+});
+
+test('the backend tests log a notice and post nothing without a webhook', () => {
+  const { result, calls } = runBackendAlert({ WEBHOOK: '', RESULT: 'failure' });
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  expect(result.stdout).toMatch(/^::notice title=Slack not configured::/u);
+  expect(calls).toStrictEqual([]);
+});
+
+test('the backend tests fail their alert job when Slack refuses the post', () => {
+  const { result } = runBackendAlert({ RESULT: 'failure', FAKE_EXIT: '22' });
   expect(result.status).toBe(22);
   expect(result.stdout + result.stderr).not.toContain('planted');
 });

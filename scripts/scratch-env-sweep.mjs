@@ -5,10 +5,11 @@ import { clientFor, deleteEnvironment, patientRequests } from '#scripts/ci-envir
 import { appendGithubOutput } from '#scripts/github-output.mjs';
 
 /*
- * The keys permit-node's CI gives its environments: node-sdk-ci-<run id>-<attempt>-n<label>, the
- * same with the suffix of an environment the integration suite creates, and
- * node-acceptance-<run id>-<attempt> from jobs that CI no longer has. Other repositories' CI shares
- * the project, so the sweep takes no other key.
+ * The keys permit-node's CI gives its environments: node-sdk-ci-<run id>-<attempt>-n<label> from
+ * ci.yaml, node-sdk-ci-<run id>-e2e-<attempt>-n<label> from backend-e2e.yaml, both also with the
+ * suffix of an environment the integration suite creates, and node-acceptance-<run id>-<attempt>
+ * from jobs that CI no longer has. Other repositories' CI shares the project, so the sweep takes no
+ * other key.
  */
 const ciKeyPattern = /^(?:node-sdk-ci-\d+(?:-[a-z0-9]+)+|node-acceptance-\d+-\d+)$/u;
 // A younger environment may belong to a run that is still using it.

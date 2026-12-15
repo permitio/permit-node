@@ -105,6 +105,8 @@ test.each([
   'node-sdk-ci-49056408497-2-nlts',
   'node-sdk-ci-49056408497-1-n24-env-1',
   'node-sdk-ci-49056408497-1-n24-env-2',
+  'node-sdk-ci-49056408497-e2e-1-n24',
+  'node-sdk-ci-49056408497-e2e-2-n24-env-1',
   'node-acceptance-38024605946-1',
 ])('%s is a key of this repository’s CI', (key) => {
   expect(isCiKey(key)).toBe(true);
@@ -318,6 +320,7 @@ test('nothing the sweep writes holds the project key or the project ID', async (
 
 const workflow = readWorkflow('scratch-env-sweep.yaml');
 const ci = readWorkflow('ci.yaml');
+const backend = readWorkflow('backend-e2e.yaml');
 
 test('the sweep runs on a schedule or by hand, one at a time, and lists by default', () => {
   expect(Object.keys(workflow.on)).toStrictEqual(['schedule', 'workflow_dispatch']);
@@ -355,14 +358,17 @@ test('no package is installed in the job that holds the project key', () => {
 });
 
 test('the age is past the end of any CI job', () => {
-  const longest = Math.max(...Object.values(ci.jobs).map((job) => job['timeout-minutes'] ?? 0));
+  const jobs = [ci, backend].flatMap((maker) => Object.values(maker.jobs));
+  const longest = Math.max(...jobs.map((job) => job['timeout-minutes'] ?? 0));
   expect(Number(workflow.env.MAX_AGE_HOURS)).toBeGreaterThanOrEqual(6);
   expect(Number(workflow.env.MAX_AGE_HOURS) * 60).toBeGreaterThan(longest);
 });
 
-test('every environment key that ci.yaml makes is one the sweep takes', () => {
-  const template = ci.jobs.test.env.ENV_KEY;
-  const labels = ci.jobs.test.strategy.matrix.include.map(({ node }) => node);
+test.each([
+  ['ci.yaml', ci.jobs.test, ci.jobs.test.strategy.matrix.include.map(({ node }) => node)],
+  ['backend-e2e.yaml', backend.jobs.test, ['no matrix']],
+])('every environment key that %s makes is one the sweep takes', (_file, job, labels) => {
+  const template = job.env.ENV_KEY;
   expect(labels.length).toBeGreaterThan(0);
   for (const label of labels) {
     const values = {

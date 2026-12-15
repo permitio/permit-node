@@ -3,8 +3,8 @@ version: 2
 # updates only, so each major update opens its own pull request.
 updates:
   # Keeps the SHA-pinned actions in .github/workflows current. The PDP image in
-  # ci.yaml is started with docker run, which Dependabot does not track, so its
-  # version and digest are bumped by hand.
+  # ci.yaml and backend-e2e.yaml is started with docker run, which Dependabot does
+  # not track, so its version and digest are bumped by hand, in both files.
   - package-ecosystem: github-actions
     directory: /
     schedule:
