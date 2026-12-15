@@ -305,9 +305,18 @@ describe('packed customer migration tooling', () => {
     expect(new Set([...docs[2].matchAll(/^### ([A-Z]\d+) —/gmu)].map((match) => match[1]))).toEqual(
       new Set(headings),
     );
-    expect(
-      new Set([...docs[1].matchAll(/^- \*\*([A-Z]\d+)\*\*/gmu)].map((match) => match[1])),
-    ).toEqual(new Set(headings));
+    const anchors = [...docs[0].matchAll(/^### (.+)$/gmu)].map((match) =>
+      match[1]
+        .toLowerCase()
+        .replaceAll(/[^\p{L}\p{N}\s_-]/gu, '')
+        .replaceAll(' ', '-'),
+    );
+    const changelogLinks = [...docs[1].matchAll(/\[([A-Z]\d+)\]\(MIGRATION\.md#([^)]+)\)/gu)];
+    expect(new Set(changelogLinks.map((match) => match[1]))).toEqual(new Set(headings));
+    for (const [, id, anchor] of changelogLinks) {
+      expect(anchors).toContain(anchor);
+      expect(anchor.startsWith(`${id.toLowerCase()}--`)).toBe(true);
+    }
     const skillLink = /(\[the customer migration skill\]\()[^)]+\)/u;
     expect(docs[2].replace(skillLink, '$1)')).toEqual(docs[0].replace(skillLink, '$1)'));
     const reference = await readFile(join(skill, 'references/changes.md'), 'utf8');
