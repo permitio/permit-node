@@ -218,15 +218,15 @@ const RESULTS = {
 };
 
 /**
- * The module an `npm:` specifier (Deno, Bun) loads, without its version: `npm:permitio@2/x` is
- * `permitio/x`. Other specifiers are returned unchanged.
+ * The module a specifier loads, without its version: `npm:permitio@2/x` (Deno, Bun) and
+ * `permitio@2/x` (Bun) are `permitio/x`. Paths and URLs are returned unchanged.
  *
  * @param {unknown} specifier - A module specifier, or undefined when it is not a literal.
  * @returns {unknown} The specifier as a package name and optional subpath.
  */
 function moduleName(specifier) {
-  if (typeof specifier !== 'string' || !specifier.startsWith('npm:')) return specifier;
-  return specifier.replace(/^npm:\/?((?:@[^/@]+\/)?[^/@]+)(?:@[^/]*)?/u, '$1');
+  if (typeof specifier !== 'string') return specifier;
+  return specifier.replace(/^(?:npm:\/?)?((?:@[^/@]+\/)?[^/@]+)(?:@[^/]*)?/u, '$1');
 }
 
 function decoded(text) {
@@ -239,7 +239,7 @@ function decoded(text) {
 }
 
 /**
- * The version an `npm:` specifier or a URL names for permitio: `npm:permitio@%5E2.7.5/x` and
+ * The version a specifier names for permitio: `permitio@^2.7.5`, `npm:permitio@%5E2.7.5/x` and
  * `https://esm.sh/permitio@^2.7.5` name `^2.7.5`. esm.sh also takes options after the version,
  * as in `permitio@3.0.0&external=pino`.
  *
@@ -247,7 +247,8 @@ function decoded(text) {
  * @returns {string | undefined} The version, or undefined when the specifier names none.
  */
 function pinnedVersion(specifier) {
-  for (const segment of URL.parse(specifier)?.pathname.split('/') ?? []) {
+  const path = URL.parse(specifier)?.pathname ?? specifier;
+  for (const segment of path.split('/')) {
     const version = /^(?:npm:)?permitio@([^&]+)/u.exec(decoded(segment))?.[1];
     if (version) return version;
   }

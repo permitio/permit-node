@@ -1370,6 +1370,8 @@ describe('customer migration scanner false-clean and missed-file cases', () => {
 
   it.each([
     ['tool.ts', "import { Permit } from 'npm:permitio@2';"],
+    ['tool.ts', "import { Permit } from 'permitio@2.7.5';"],
+    ['tool.ts', "import { UsersApi } from 'permitio@^2/build/openapi';"],
     ['tool.ts', "import { Permit } from 'https://esm.sh/permitio@2';"],
     ['tool.ts', "import type { Permit } from 'npm:permitio@^2.7.5';"],
     ['tool.ts', "export { Permit } from 'https://unpkg.com/permitio@2.7.5/build/index.mjs';"],
@@ -1389,7 +1391,7 @@ describe('customer migration scanner false-clean and missed-file cases', () => {
     ],
   ])('reports an old version pinned in a specifier once, in %s: %s', async (file, source) => {
     const report = await scan(await project({ [file]: source }));
-    const [, observed] = /'((?:npm|https):[^']*permitio@[^']*)'/u.exec(source);
+    const [, observed] = /'((?:(?:npm|https):[^']*)?permitio@[^']*)'/u.exec(source);
     const before = source.slice(0, source.indexOf(`'${observed}'`)).split('\n');
     expect(report.status).toBe('COMPLETE');
     expect(report.findings.filter((item) => item.id === 'P1')).toEqual([
@@ -1433,7 +1435,7 @@ describe('customer migration scanner false-clean and missed-file cases', () => {
     ['@*', false],
     ['@latest', false],
   ])('decides whether a specifier ending in permitio%s needs review: %s', async (pin, review) => {
-    const specifiers = [`npm:permitio${pin}`, `https://esm.sh/permitio${pin}`];
+    const specifiers = [`permitio${pin}`, `npm:permitio${pin}`, `https://esm.sh/permitio${pin}`];
     const report = await scan(
       await project({ 'tool.ts': specifiers.map((item) => `import '${item}';`).join('\n') }),
     );
@@ -1522,10 +1524,11 @@ describe('customer migration scanner false-clean and missed-file cases', () => {
   });
 
   it.each([
+    "import { Permit } from 'permitio@2.7.5';",
     "import { Permit } from 'https://esm.sh/permitio@2?target=deno';",
     "const { Permit } = await import('https://cdn.jsdelivr.net/npm/permitio@2/+esm');",
     "import { Permit } from 'https://ga.jspm.io/npm:permitio@2.7.5/build/index.js';",
-  ])('treats a URL import that names permitio as the SDK: %s', async (load) => {
+  ])('treats an import that names a permitio version as the SDK: %s', async (load) => {
     const report = await scan(
       await project({ 'tool.ts': `${load}\nnew Permit({ token: 'opaque' }).api.getUser('u');` }),
     );
@@ -1533,7 +1536,7 @@ describe('customer migration scanner false-clean and missed-file cases', () => {
       expect.objectContaining({ id: 'A1', line: 2, classification: 'MECHANICAL' }),
     );
     expect(report.findings.filter((item) => item.id === 'P1')).toEqual([
-      expect.objectContaining({ line: 1, observed: /'(https:.*)'/u.exec(load)[1] }),
+      expect.objectContaining({ line: 1, observed: /'([^']*permitio@.*)'/u.exec(load)[1] }),
     ]);
   });
 
