@@ -549,9 +549,8 @@ export class Enforcer implements IEnforcer {
    * @returns All tenants, or [] on operational failure in explicit non-throwing mode.
    * @throws {PermitError} For unsupported OPA regardless of policy; for non-JSON input in throwing
    *   mode.
-   * @throws {PermitPDPStatusError} If the endpoint is unavailable (HTTP 404, 405 or 501,
-   *   including cloud PDPs), even in non-throwing mode; also on other rejected or malformed
-   *   responses in throwing mode.
+   * @throws {PermitPDPStatusError} If the endpoint is unavailable (HTTP 404, 405 or 501), even in
+   *   non-throwing mode; also on other rejected or malformed responses in throwing mode.
    * @throws {PermitConnectionError} On operational failure in throwing mode.
    */
   public async getUserTenants(

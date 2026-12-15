@@ -283,9 +283,8 @@ own dictionary keys and additive response fields are preserved. Malformed result
 whole response. A resource type or <code>type:key</code> string follows the same tenant defaults as <code>check</code>.</p>
 <p><code>getUserTenants(user, context?, config?)</code> queries <code>/user-tenants</code> on a compatible container PDP.
 It returns role-derived tenant details; membership without a relevant role does not establish a
-positive result. Missing tenant attributes default to <code>{}</code>. The cloud PDP contract publishes this
-endpoint, but no release proof covers it on the cloud PDP yet, so no cloud runtime support is
-claimed. HTTP 404, 405 or 501 raises an actionable
+positive result. Missing tenant attributes default to <code>{}</code>. The cloud PDP publishes this endpoint
+too, but the SDK is not tested against it there. HTTP 404, 405 or 501 raises an actionable
 capability error regardless of <code>throwOnError</code>; it does not guess which PDP host is configured.</p>
 <p><code>filterObjects(user, action, objects, context?, config?)</code> performs one supported bulk check and
 returns the authorized original objects in input order, preserving duplicates, extra fields and
@@ -447,9 +446,8 @@ resource identity, environment, timestamps and <code>built_in</code>; list retur
 defaults page 1 and perPage 100. This dedicated group has no resource selector or <code>waitForSync()</code>
 method. Deleting a definition also removes its related data; policies then evaluate it as
 <code>undefined</code>. Context failures use <code>PermitContextError</code>; HTTP failures use <code>PermitApiError</code>.</p>
-<p>Known issue: until the permit-backend fix PER-16954 is deployed, <code>userAttributes.update()</code> fails
-with HTTP 500 from the backend and rejects with <code>PermitApiError</code> (<code>status</code> 500). The SDK request is
-correct; no SDK change is needed once the backend fix is deployed.</p>
+<p>Known issue: the API currently answers <code>userAttributes.update()</code> with HTTP 500, so the call rejects
+with <code>PermitApiError</code> (<code>status</code> 500). The correction is on the server; the SDK needs no change.</p>
 <h2 id="api-keys" class="tsd-anchor-link">API keys<a href="#api-keys" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>permit.api.apiKeys</code> exposes <code>list</code>, <code>get</code>, <code>create</code>, <code>delete</code>, <code>rotate</code> and <code>getScope</code> through
 the control-plane <code>/v2/api-key</code> routes on <code>apiUrl</code>, including with <code>proxyFactsViaPdp</code> enabled.
@@ -500,8 +498,8 @@ reuses the user, adds tenant membership and grants the invite's role. It returns
 <code>UserInviteApprovalRead</code>, whose optional names and attributes can be null. An optional attribute
 type argument is a caller assertion of the response shape, without validation or write inference;
 approval does not guarantee replacing an existing user's profile attributes. HTTP 400 approval
-refusals retain safe status, transport code and route details with generic guidance; remote text
-and response bodies are omitted because they can contain another invite's stored email.
+refusals retain safe status, transport code and route details with generic guidance; they omit the
+server's text and response body.
 Other failures use the existing API diagnostics. Deleting an invite resolves to undefined and
 does not revoke membership or roles created by approval.</p>
 <h2 id="tenant-lists-and-totals" class="tsd-anchor-link">Tenant lists and totals<a href="#tenant-lists-and-totals" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>

@@ -65,8 +65,7 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - **N2**: Add new-user tenant membership, three detailed lists, and environment refresh ack.
 - **N3**: Add permission context, authorized-user/role-tenant discovery, and object filtering.
 - Add `permit.api.userInvites` create/list/get/update/delete/approve for facts invites. `approve()`
-  reports every HTTP 400 with a generic message, because the server's text can contain another
-  invite's stored email.
+  reports every HTTP 400 with a fixed message and omits the server's text.
 - Add `permit.api.auditLogs` list/get for the selected environment's authorization audit logs.
   `DetailedAuditLogModel.raw_data` is typed `RawData1`, which the package root exports; it is the
   same union as `RawData`, so a value of either type is assignable to the other.
@@ -89,9 +88,9 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   creation/replacement, preserving the complete `created` and `updated` result arrays.
 - Add `permit.api.userAttributes` for user attribute schema list/get/create/update/delete,
   preserving the dedicated routes and complete `ResourceAttributeRead` results. User values
-  remain managed through `permit.api.users`. Known issue: until the permit-backend fix PER-16954 is
-  deployed, `userAttributes.update()` fails with HTTP 500 from the backend and rejects with
-  `PermitApiError` (`status` 500). The SDK request is correct.
+  remain managed through `permit.api.users`. Known issue: the API currently answers
+  `userAttributes.update()` with HTTP 500, so the call rejects with `PermitApiError` (`status` 500).
+  The correction is on the server; the SDK needs no change.
 - Export existing resource-relation/resource-role clients and their public contracts, plus missing
   method input/result types. `ApiContextLevel` and `PermitContextChangeError` are also named root
   exports. Generate linked group reference pages and validate local reference targets; building

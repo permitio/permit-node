@@ -396,9 +396,8 @@ whole response. A resource type or `type:key` string follows the same tenant def
 
 `getUserTenants(user, context?, config?)` queries `/user-tenants` on a compatible container PDP.
 It returns role-derived tenant details; membership without a relevant role does not establish a
-positive result. Missing tenant attributes default to `{}`. The cloud PDP contract publishes this
-endpoint, but no release proof covers it on the cloud PDP yet, so no cloud runtime support is
-claimed. HTTP 404, 405 or 501 raises an actionable
+positive result. Missing tenant attributes default to `{}`. The cloud PDP publishes this endpoint
+too, but the SDK is not tested against it there. HTTP 404, 405 or 501 raises an actionable
 capability error regardless of `throwOnError`; it does not guess which PDP host is configured.
 
 `filterObjects(user, action, objects, context?, config?)` performs one supported bulk check and
@@ -697,9 +696,8 @@ defaults page 1 and perPage 100. This dedicated group has no resource selector o
 method. Deleting a definition also removes its related data; policies then evaluate it as
 `undefined`. Context failures use `PermitContextError`; HTTP failures use `PermitApiError`.
 
-Known issue: until the permit-backend fix PER-16954 is deployed, `userAttributes.update()` fails
-with HTTP 500 from the backend and rejects with `PermitApiError` (`status` 500). The SDK request is
-correct; no SDK change is needed once the backend fix is deployed.
+Known issue: the API currently answers `userAttributes.update()` with HTTP 500, so the call rejects
+with `PermitApiError` (`status` 500). The correction is on the server; the SDK needs no change.
 
 ## API keys
 
@@ -800,8 +798,8 @@ reuses the user, adds tenant membership and grants the invite's role. It returns
 `UserInviteApprovalRead`, whose optional names and attributes can be null. An optional attribute
 type argument is a caller assertion of the response shape, without validation or write inference;
 approval does not guarantee replacing an existing user's profile attributes. HTTP 400 approval
-refusals retain safe status, transport code and route details with generic guidance; remote text
-and response bodies are omitted because they can contain another invite's stored email.
+refusals retain safe status, transport code and route details with generic guidance; they omit the
+server's text and response body.
 Other failures use the existing API diagnostics. Deleting an invite resolves to undefined and
 does not revoke membership or roles created by approval.
 

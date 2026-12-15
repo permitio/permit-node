@@ -240,6 +240,11 @@ Mutating the originally supplied context no longer changes this client. Current 
 interoperate; an old-version/plain context is not a supported substitute. Concurrent wrappers
 share one scope lookup, and a failed lookup allows a later retry.
 
+Selecting an empty organization, project or environment raises an error. The messages of
+`PermitContextError` and `PermitContextChangeError` changed and no longer repeat the selected
+value, so match the class instead of the text. `waitForSync()` throws `TypeError` for a negative,
+infinite or `NaN` timeout.
+
 `util.inspect()` and `JSON.stringify()` of `permit.config` show the token as `[REDACTED]`;
 `permit.config.token` still returns it. A spread copy, `Object.entries()`, `console.table()`,
 `structuredClone()` of a copy without the Axios instances, and pino merge objects or child bindings
@@ -281,6 +286,11 @@ try {
   throw error;
 }
 ```
+
+`checkAllTenants()` rejects with these two classes as well. In 2.x it rejected with the raw Axios
+error, so replace `error.response?.status` with `error.statusCode` on `PermitPDPStatusError`.
+A resource string with more than one `:` raises `PermitError` instead of a plain `Error`, and the
+message no longer repeats the string.
 
 With `throwOnError: false`, check failure returns `false`, bulk failure returns one `false` per
 input rather than `[]`, permissions return `{}`, and `checkAllTenants()` returns `[]` where 2.x
@@ -471,8 +481,9 @@ uses a synchronous object-array snapshot. No new public global context registrat
 ### T1 — Removed symbols and generated models
 
 Replace root `EnvironmentCopyConflictStrategyEnum` with `EnvironmentCopyConflictStrategy`.
-Root `Statistics` is removed without a generic substitute. Together with A2, exactly seven root
-names were removed from the reviewed main baseline. The generated derivation-settings name becomes
+Replace root `Statistics` with `EnvironmentStatistics`, which has the same fields plus a required
+`mau`. Together with A2, exactly seven root names were removed from the reviewed main baseline. The
+generated derivation-settings name becomes
 `PermitBackendSchemasSchemaDerivedRoleRuleDerivationSettings` and is available from `permitio`
 alongside the resource-role method contracts. Other generated-only internal imports need review.
 Resource-role and `granted_to` dictionaries use current named models. Review the historical
@@ -481,6 +492,20 @@ Resource-role and `granted_to` dictionaries use current named models. Review the
 Required fields include `ResourceInstanceCreate.tenant`, `ResourceInstanceRead.tenant/tenant_id`,
 `RoleAssignmentRemove.tenant` and generated-only `UserRoleRemove.tenant`. Supply actual tenants in
 typed fixtures. Role inheritance remains optional `string[]`; it is not a new stricter behavior.
+
+These types changed on records that 2.x already returned or accepted. With strict null checks,
+handle the new `null` and `undefined` cases:
+
+- `APIKeyRead`, also returned by `environments.getApiKey()`: `project_id`, `environment_id`,
+  `object_type`, `access_level`, `name`, `secret`, `created_by_member`, `last_used_at`, `env` and
+  `project` can be `null`.
+- `RelationshipTupleRead.object_id` is optional.
+- `jwks` on environment create, read and update is a `JwksConfig` with `ttl`, `url` and `jwks`. The
+  key set that 2.x typed there is its inner `jwks`.
+- `roles` and `relations` on `ResourceCreate`, `ResourceUpdate` and `ResourceReplace`, and `roles`
+  on `ResourceRead`, are typed maps instead of `object`.
+- `ResourceId` and `ParentId` are `string`; in 2.x they were empty interfaces.
+
 Server-generated array/envelope unions and generated removals do not imply backend route removal.
 
 ```ts
@@ -551,6 +576,10 @@ Downstream projects are not forced to adopt the SDK's compiler flags. Import `Ch
 for explicit call and result annotations. `FormattedAxiosError` describes sanitized REST
 diagnostics; its `error` body remains unknown until narrowed.
 
+The declarations use `ErrorOptions`, which TypeScript defines in its ES2022 library. A project
+that sets `skipLibCheck: false` needs `target` or `lib` at ES2022 or later; with an older library,
+`tsc` reports TS2304 for that name.
+
 Classes that implement the exported interfaces no longer compile until they add the new members.
 `IPermitClient` gains `checkUrl`, `getAuthorizedUsers`, `getUserTenants`,
 `getLocalRoleAssignments` and `filterObjects`, and its `config` is readonly. `IPermitApi` loses
@@ -590,8 +619,9 @@ individual-PDP refresh API. Do not treat acknowledgements as synchronization gua
 ### N3 — Permission context, discovery and filtering
 
 Permission context uses the fifth `getUserPermissions()` config argument. `getAuthorizedUsers()`
-returns a validated full envelope for container/cloud PDP contracts. `getUserTenants()` is container
-role-derived tenant discovery, not general membership; cloud PDP use is not yet supported.
+returns a validated full envelope for container/cloud PDP contracts. `getUserTenants()` is
+role-derived tenant discovery, not general membership. Use it with a container PDP: the cloud PDP
+publishes the endpoint too, but the SDK is not tested against it there.
 An unavailable 404, 405
 or 501 always rejects with actionable status, including non-throwing mode. New discovery/filter
 `useOpa` always rejects. Other operational failures follow their documented error policy:

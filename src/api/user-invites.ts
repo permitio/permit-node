@@ -155,7 +155,7 @@ export interface IUserInvitesApi {
    * @param userInviteId - The internal invite ID.
    * @param approval - Matching email, final user key and required nullable attributes.
    * @returns The actual user; existing-user profile attributes are not guaranteed to be replaced.
-   * HTTP 400 refusals omit remote text and body, which can contain another invite's email.
+   * HTTP 400 refusals carry a fixed message, without the server's text and body.
    * @throws {@link PermitApiError} If approval is refused or the API denies write access.
    * @throws {@link PermitContextError} If the selected context or API key scope is insufficient.
    */

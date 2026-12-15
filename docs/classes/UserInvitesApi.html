@@ -13,7 +13,7 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Direct API-key client for the six facts user-invite operations.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="2017">
+<section class="tsd-panel tsd-hierarchy" data-refl="2013">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">BasePermitApi</span>
@@ -91,7 +91,7 @@ Uses the control plane even when facts proxying is enabled; success is not PDP s
 <div class="tsd-comment tsd-typography"><p>Matching email, final user key and required nullable attributes.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/UserInviteApprovalRead.html" class="tsd-signature-type tsd-kind-interface">UserInviteApprovalRead</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#approveattributes">Attributes</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The actual user; existing-user profile attributes are not guaranteed to be replaced.
-HTTP 400 refusals omit remote text and body, which can contain another invite's email.</p>
+HTTP 400 refusals carry a fixed message, without the server's text and body.</p>
 <aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUserInvitesApi.html">IUserInvitesApi</a>.<a href="../interfaces/IUserInvitesApi.html#approve">approve</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
