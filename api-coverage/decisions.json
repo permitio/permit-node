@@ -1206,6 +1206,13 @@
       "source": "https://linear.app/permit/issue/PER-16561",
       "lifecycle": "GA"
     },
+    "control-plane PATCH /v2/projects/{proj_id}/repos/{repo_id}": {
+      "action": "exclude",
+      "owner": "PER-16345",
+      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "source": "https://linear.app/permit/issue/PER-16337",
+      "lifecycle": "GA"
+    },
     "control-plane PATCH /v2/schema/{proj_id}/{env_id}/condition_sets/{condition_set_id}": {
       "action": "retain",
       "owner": "PER-16561",

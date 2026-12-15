@@ -27,7 +27,7 @@ inventories, unresolved references or a failed source fetch. Structural checks c
 response, parameter, server and local-reference forms this inventory consumes; they are not an
 exhaustive OpenAPI specification validator. A network error cannot produce a clean drift result.
 
-The reviewed denominator is 263 control-plane operations, 34 pinned-container PDP
+The reviewed denominator is 264 control-plane operations, 34 pinned-container PDP
 operations and 11 cloud-PDP operations. Every published operation remains visible, including
 GA, EAP, deprecated, generated-only and excluded operations. There is no coverage percentage
 that silently removes exclusions from the denominator.

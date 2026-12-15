@@ -81,7 +81,7 @@ export const InvitesApiAxiosParamCreator = function (configuration?: Configurati
       };
     },
     /**
-     * Invite new members into the organization.
+     * Invites people into the organization: an address that has no access to it yet gets `role` and an invite e-mail, and an address that has not joined yet is sent its invite again when `role` is the access it already has. Any other address that already has access is returned in `failed` with the reason, with nothing changed and no e-mail sent: this route never changes existing access (use `POST /v2/members`).
      * @summary Invite Members To Organization
      * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
      * @param {Array<InviteCreate>} inviteCreate
@@ -247,7 +247,7 @@ export const InvitesApiFp = function (configuration?: Configuration) {
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Invite new members into the organization.
+     * Invites people into the organization: an address that has no access to it yet gets `role` and an invite e-mail, and an address that has not joined yet is sent its invite again when `role` is the access it already has. Any other address that already has access is returned in `failed` with the reason, with nothing changed and no e-mail sent: this route never changes existing access (use `POST /v2/members`).
      * @summary Invite Members To Organization
      * @param {string} orgId Either the unique id of the organization, or the URL-friendly key of the organization (i.e: the \&quot;slug\&quot;).
      * @param {Array<InviteCreate>} inviteCreate
@@ -344,7 +344,7 @@ export const InvitesApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Invite new members into the organization.
+     * Invites people into the organization: an address that has no access to it yet gets `role` and an invite e-mail, and an address that has not joined yet is sent its invite again when `role` is the access it already has. Any other address that already has access is returned in `failed` with the reason, with nothing changed and no e-mail sent: this route never changes existing access (use `POST /v2/members`).
      * @summary Invite Members To Organization
      * @param {InvitesApiInviteMembersToOrganizationRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -459,7 +459,7 @@ export class InvitesApi extends BaseAPI {
   }
 
   /**
-   * Invite new members into the organization.
+   * Invites people into the organization: an address that has no access to it yet gets `role` and an invite e-mail, and an address that has not joined yet is sent its invite again when `role` is the access it already has. Any other address that already has access is returned in `failed` with the reason, with nothing changed and no e-mail sent: this route never changes existing access (use `POST /v2/members`).
    * @summary Invite Members To Organization
    * @param {InvitesApiInviteMembersToOrganizationRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.

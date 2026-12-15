@@ -5,12 +5,12 @@
         "name": "control-plane",
         "file": "openapi/permit-api.json",
         "url": "https://api.permit.io/v2/openapi.json",
-        "capturedAt": "2026-12-15",
-        "sha256": "0d41007a1ba8a6f93642bf9ec7363e4596321013cf389096c585767913e1314d",
+        "capturedAt": "2026-12-16",
+        "sha256": "20dd9ffccc1f34111cc15b9e2655a758f7a59ff7611982349b526f22870920a5",
         "counts": {
           "paths": 164,
-          "operations": 263,
-          "schemas": 330
+          "operations": 264,
+          "schemas": 333
         }
       },
       {
@@ -1085,6 +1085,7 @@
       "CheckUrlConfig": "src/utils/context.ts:CheckUrlConfig",
       "ConditionSetCreate": "ConditionSetCreate",
       "ConditionSetRead": "ConditionSetRead",
+      "ConditionSetRenderIssueRead": "ConditionSetRenderIssueRead",
       "ConditionSetRuleCreate": "ConditionSetRuleCreate",
       "ConditionSetRuleRead": "ConditionSetRuleRead",
       "ConditionSetRuleRemove": "ConditionSetRuleRemove",
@@ -1248,6 +1249,7 @@
       "RelationshipTupleDelete": "RelationshipTupleDelete",
       "RelationshipTupleDetailedRead": "RelationshipTupleDetailedRead",
       "RelationshipTupleRead": "RelationshipTupleRead",
+      "RenderIssueCode": "RenderIssueCode",
       "ResourceActionCreate": "ResourceActionCreate",
       "ResourceActionGroupCreate": "ResourceActionGroupCreate",
       "ResourceActionGroupRead": "ResourceActionGroupRead",
@@ -11965,6 +11967,62 @@
         },
         "path": "/v2/projects/{proj_id}/repos"
       },
+      "PolicyGitRepositoriesApi.updatePolicyRepo": {
+        "body": "policyRepoUpdate",
+        "dispatchSha256": "d20f1480b36aae1e7902fad830840cc7289a6b5e291845e4a130fbe84f2aadef",
+        "generatedMethod": "PolicyGitRepositoriesApi.updatePolicyRepo",
+        "implementationSha256": "ac51e203dd0b60dd7b5b4a6c723cb6f3992f575d3adcf518fcd9202c23a2a7dd",
+        "input": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "projId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "repoId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "policyRepoUpdate",
+              "optional": false,
+              "type": "PolicyRepoUpdate"
+            },
+            {
+              "initializer": "{}",
+              "name": "options",
+              "optional": true,
+              "type": "RawAxiosRequestConfig"
+            }
+          ],
+          "returns": "Promise<RequestArgs>"
+        },
+        "method": "PATCH",
+        "output": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "requestParameters",
+              "optional": false,
+              "type": "PolicyGitRepositoriesApiUpdatePolicyRepoRequest"
+            },
+            {
+              "initializer": null,
+              "name": "options",
+              "optional": true,
+              "type": "RawAxiosRequestConfig"
+            }
+          ],
+          "returns": "Promise<AxiosResponse<PolicyRepoRead, any, {}, any>>"
+        },
+        "path": "/v2/projects/{proj_id}/repos/{repo_id}"
+      },
       "PolicyGuardsEAPApi.associatePolicyGuardScope": {
         "body": "policyGuardScopeAssociate",
         "dispatchSha256": "f9f4455b616c537ee890519179df90f207533b5e27974c193eda02645231334b",
@@ -20701,6 +20759,15 @@
           "readonly projId: string;"
         ]
       },
+      "PolicyGitRepositoriesApiUpdatePolicyRepoRequest": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "readonly policyRepoUpdate: PolicyRepoUpdate;",
+          "readonly projId: string;",
+          "readonly repoId: string;"
+        ]
+      },
       "PolicyGuardsEAPApiAssociatePolicyGuardScopeRequest": {
         "extends": [],
         "kind": "interface",
@@ -29040,11 +29107,17 @@
           "organization_id: string;",
           "parent_id?: ParentId | null;",
           "project_id: string;",
+          "render_issue?: ConditionSetRenderIssueRead | null;",
           "resource?: ResourceRead | null;",
           "resource_id?: ResourceId | null;",
           "type?: ConditionSetType;",
           "updated_at: string;"
         ]
+      },
+      "ConditionSetRenderIssueRead": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["code: RenderIssueCode;", "message: string;", "since: string;"]
       },
       "ConditionSetRuleCreate": {
         "extends": [],
@@ -30728,6 +30801,7 @@
         "members": [
           "activate_when_validated?: boolean;",
           "credentials: SSHAuthData;",
+          "delete_env_branch_on_env_delete?: boolean;",
           "key: string;",
           "main_branch_name?: string;",
           "url: string;"
@@ -30739,6 +30813,8 @@
         "members": [
           "activate_when_validated?: boolean;",
           "credentials: SSHAuthDataRead;",
+          "delete_env_branch_on_env_delete?: boolean;",
+          "failure_reason?: string | null;",
           "id: string;",
           "key: string;",
           "main_branch_name?: string;",
@@ -30749,6 +30825,11 @@
       "PolicyRepoStatus": {
         "kind": "type",
         "type": "(typeof PolicyRepoStatus)[keyof typeof PolicyRepoStatus]"
+      },
+      "PolicyRepoUpdate": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["delete_env_branch_on_env_delete: boolean;"]
       },
       "ProjectCreate": {
         "extends": [],
@@ -30977,6 +31058,10 @@
         "extends": [],
         "kind": "interface",
         "members": ["permissions: Array<string>;"]
+      },
+      "RenderIssueCode": {
+        "kind": "type",
+        "type": "(typeof RenderIssueCode)[keyof typeof RenderIssueCode]"
       },
       "RequestStatus": {
         "kind": "type",
@@ -32009,6 +32094,7 @@
       "value:OnboardingStep": "{\n    CreateOrganization: 'create_organization',\n    CreateProject: 'create_project',\n    CreateResource: 'create_resource',\n    CreateActions: 'create_actions',\n    AssignPermissions: 'assign_permissions',\n    AssignUserRoles: 'assign_user_roles',\n    ConnectSdk: 'connect_sdk',\n    Done: 'done',\n} as const",
       "value:OrganizationScheduleDeleteResponseStatusEnum": "{\n    Scheduled: 'scheduled',\n} as const",
       "value:PolicyRepoStatus": "{\n    Invalid: 'invalid',\n    Pending: 'pending',\n    Valid: 'valid',\n} as const",
+      "value:RenderIssueCode": "{\n    OpaCheck: 'opa_check',\n    Unreadable: 'unreadable',\n    Portability: 'portability',\n    TooLarge: 'too_large',\n} as const",
       "value:RequestStatus": "{\n    Pending: 'pending',\n    Approved: 'approved',\n    Denied: 'denied',\n    Canceled: 'canceled',\n} as const",
       "value:RequestType": "{\n    AccessRequest: 'access_request',\n    OperationApproval: 'operation_approval',\n} as const",
       "value:SMTPEmailConfigurationCreateEmailProviderTypeEnum": "{\n    Smtp: 'smtp',\n} as const",

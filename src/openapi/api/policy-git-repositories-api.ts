@@ -24,7 +24,7 @@ import {
   toPathString,
 } from '../common';
 import type { Configuration } from '../configuration';
-import type { PolicyRepoCreate, PolicyRepoRead, ProjectRead } from '../types';
+import type { PolicyRepoCreate, PolicyRepoRead, PolicyRepoUpdate, ProjectRead } from '../types';
 /**
  * PolicyGitRepositoriesApi - axios parameter creator
  */
@@ -81,7 +81,7 @@ export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration
       };
     },
     /**
-     * Creates a new policy repository configuration under a given project. The given repository is created with status \'pending\', it will be changed and used as the \'active\' repository for the policy only after a successful attempt to use it. The repository main branch must be present in the remote.
+     * Creates a new policy repository configuration under a given project. The given repository is created with status \'pending\', it will be changed and used as the \'active\' repository for the policy only after a successful attempt to use it. The repository main branch must be present in the remote, and the key must have write access to it and to branches under `permit/`. The status becomes \'valid\' only once a push to the repository landed; `failure_reason` says why it did not.
      * @summary Create Policy Repo
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {PolicyRepoCreate} policyRepoCreate
@@ -390,6 +390,66 @@ export const PolicyGitRepositoriesApiAxiosParamCreator = function (configuration
         options: localVarRequestOptions,
       };
     },
+    /**
+     * Sets whether deleting an environment of the project also deletes its branch in this repository, with any content added to it. Nothing else of a repository changes after it is created.
+     * @summary Update Policy Repo
+     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+     * @param {string} repoId Either the unique id of the policy repo, or the URL-friendly key of the policy repo (i.e: the \&quot;slug\&quot;).
+     * @param {PolicyRepoUpdate} policyRepoUpdate
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    updatePolicyRepo: async (
+      projId: string,
+      repoId: string,
+      policyRepoUpdate: PolicyRepoUpdate,
+      options: RawAxiosRequestConfig = {},
+    ): Promise<RequestArgs> => {
+      // verify required parameter 'projId' is not null or undefined
+      assertParamExists('updatePolicyRepo', 'projId', projId);
+      // verify required parameter 'repoId' is not null or undefined
+      assertParamExists('updatePolicyRepo', 'repoId', repoId);
+      // verify required parameter 'policyRepoUpdate' is not null or undefined
+      assertParamExists('updatePolicyRepo', 'policyRepoUpdate', policyRepoUpdate);
+      const localVarPath = `/v2/projects/{proj_id}/repos/{repo_id}`
+        .replace('{proj_id}', encodePathSegment('updatePolicyRepo', 'projId', projId))
+        .replace('{repo_id}', encodePathSegment('updatePolicyRepo', 'repoId', repoId));
+      // use dummy base URL string because the URL constructor only accepts absolute URLs.
+      const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+      let baseOptions;
+      if (configuration) {
+        baseOptions = configuration.baseOptions;
+      }
+
+      const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options };
+      const localVarHeaderParameter = {} as any;
+      const localVarQueryParameter = {} as any;
+
+      // authentication HTTPBearer required
+      // http bearer authentication required
+      await setBearerAuthToObject(localVarHeaderParameter, configuration);
+
+      localVarHeaderParameter['Content-Type'] = 'application/json';
+      localVarHeaderParameter['Accept'] = 'application/json';
+
+      setSearchParams(localVarUrlObj, localVarQueryParameter);
+      let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+      localVarRequestOptions.headers = {
+        ...localVarHeaderParameter,
+        ...headersFromBaseOptions,
+        ...options.headers,
+      };
+      localVarRequestOptions.data = serializeDataIfNeeded(
+        policyRepoUpdate,
+        localVarRequestOptions,
+        configuration,
+      );
+
+      return {
+        url: toPathString(localVarUrlObj),
+        options: localVarRequestOptions,
+      };
+    },
   };
 };
 
@@ -431,7 +491,7 @@ export const PolicyGitRepositoriesApiFp = function (configuration?: Configuratio
         )(axios, localVarOperationServerBasePath || basePath);
     },
     /**
-     * Creates a new policy repository configuration under a given project. The given repository is created with status \'pending\', it will be changed and used as the \'active\' repository for the policy only after a successful attempt to use it. The repository main branch must be present in the remote.
+     * Creates a new policy repository configuration under a given project. The given repository is created with status \'pending\', it will be changed and used as the \'active\' repository for the policy only after a successful attempt to use it. The repository main branch must be present in the remote, and the key must have write access to it and to branches under `permit/`. The status becomes \'valid\' only once a push to the repository landed; `failure_reason` says why it did not.
      * @summary Create Policy Repo
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {PolicyRepoCreate} policyRepoCreate
@@ -612,6 +672,40 @@ export const PolicyGitRepositoriesApiFp = function (configuration?: Configuratio
           configuration,
         )(axios, localVarOperationServerBasePath || basePath);
     },
+    /**
+     * Sets whether deleting an environment of the project also deletes its branch in this repository, with any content added to it. Nothing else of a repository changes after it is created.
+     * @summary Update Policy Repo
+     * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+     * @param {string} repoId Either the unique id of the policy repo, or the URL-friendly key of the policy repo (i.e: the \&quot;slug\&quot;).
+     * @param {PolicyRepoUpdate} policyRepoUpdate
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    async updatePolicyRepo(
+      projId: string,
+      repoId: string,
+      policyRepoUpdate: PolicyRepoUpdate,
+      options?: RawAxiosRequestConfig,
+    ): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<PolicyRepoRead>> {
+      const localVarAxiosArgs = await localVarAxiosParamCreator.updatePolicyRepo(
+        projId,
+        repoId,
+        policyRepoUpdate,
+        options,
+      );
+      const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+      const localVarOperationServerBasePath =
+        operationServerMap['PolicyGitRepositoriesApi.updatePolicyRepo']?.[
+          localVarOperationServerIndex
+        ]?.url;
+      return (axios, basePath) =>
+        createRequestFunction(
+          localVarAxiosArgs,
+          globalAxios,
+          BASE_PATH,
+          configuration,
+        )(axios, localVarOperationServerBasePath || basePath);
+    },
   };
 };
 
@@ -641,7 +735,7 @@ export const PolicyGitRepositoriesApiFactory = function (
         .then((request) => request(axios, basePath));
     },
     /**
-     * Creates a new policy repository configuration under a given project. The given repository is created with status \'pending\', it will be changed and used as the \'active\' repository for the policy only after a successful attempt to use it. The repository main branch must be present in the remote.
+     * Creates a new policy repository configuration under a given project. The given repository is created with status \'pending\', it will be changed and used as the \'active\' repository for the policy only after a successful attempt to use it. The repository main branch must be present in the remote, and the key must have write access to it and to branches under `permit/`. The status becomes \'valid\' only once a push to the repository landed; `failure_reason` says why it did not.
      * @summary Create Policy Repo
      * @param {PolicyGitRepositoriesApiCreatePolicyRepoRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -731,6 +825,26 @@ export const PolicyGitRepositoriesApiFactory = function (
           requestParameters.projId,
           requestParameters.page,
           requestParameters.perPage,
+          options,
+        )
+        .then((request) => request(axios, basePath));
+    },
+    /**
+     * Sets whether deleting an environment of the project also deletes its branch in this repository, with any content added to it. Nothing else of a repository changes after it is created.
+     * @summary Update Policy Repo
+     * @param {PolicyGitRepositoriesApiUpdatePolicyRepoRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws If a required parameter is missing.
+     */
+    updatePolicyRepo(
+      requestParameters: PolicyGitRepositoriesApiUpdatePolicyRepoRequest,
+      options?: RawAxiosRequestConfig,
+    ): AxiosPromise<PolicyRepoRead> {
+      return localVarFp
+        .updatePolicyRepo(
+          requestParameters.projId,
+          requestParameters.repoId,
+          requestParameters.policyRepoUpdate,
           options,
         )
         .then((request) => request(axios, basePath));
@@ -836,6 +950,23 @@ export interface PolicyGitRepositoriesApiListPolicyReposRequest {
 }
 
 /**
+ * Request parameters for updatePolicyRepo operation in PolicyGitRepositoriesApi.
+ */
+export interface PolicyGitRepositoriesApiUpdatePolicyRepoRequest {
+  /**
+   * Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
+   */
+  readonly projId: string;
+
+  /**
+   * Either the unique id of the policy repo, or the URL-friendly key of the policy repo (i.e: the \&quot;slug\&quot;).
+   */
+  readonly repoId: string;
+
+  readonly policyRepoUpdate: PolicyRepoUpdate;
+}
+
+/**
  * PolicyGitRepositoriesApi - object-oriented interface
  */
 export class PolicyGitRepositoriesApi extends BaseAPI {
@@ -856,7 +987,7 @@ export class PolicyGitRepositoriesApi extends BaseAPI {
   }
 
   /**
-   * Creates a new policy repository configuration under a given project. The given repository is created with status \'pending\', it will be changed and used as the \'active\' repository for the policy only after a successful attempt to use it. The repository main branch must be present in the remote.
+   * Creates a new policy repository configuration under a given project. The given repository is created with status \'pending\', it will be changed and used as the \'active\' repository for the policy only after a successful attempt to use it. The repository main branch must be present in the remote, and the key must have write access to it and to branches under `permit/`. The status becomes \'valid\' only once a push to the repository landed; `failure_reason` says why it did not.
    * @summary Create Policy Repo
    * @param {PolicyGitRepositoriesApiCreatePolicyRepoRequest} requestParameters Request parameters.
    * @param {*} [options] Override http request option.
@@ -951,6 +1082,27 @@ export class PolicyGitRepositoriesApi extends BaseAPI {
         requestParameters.projId,
         requestParameters.page,
         requestParameters.perPage,
+        options,
+      )
+      .then((request) => request(this.axios, this.basePath));
+  }
+
+  /**
+   * Sets whether deleting an environment of the project also deletes its branch in this repository, with any content added to it. Nothing else of a repository changes after it is created.
+   * @summary Update Policy Repo
+   * @param {PolicyGitRepositoriesApiUpdatePolicyRepoRequest} requestParameters Request parameters.
+   * @param {*} [options] Override http request option.
+   * @throws If a required parameter is missing.
+   */
+  public updatePolicyRepo(
+    requestParameters: PolicyGitRepositoriesApiUpdatePolicyRepoRequest,
+    options?: RawAxiosRequestConfig,
+  ) {
+    return PolicyGitRepositoriesApiFp(this.configuration)
+      .updatePolicyRepo(
+        requestParameters.projId,
+        requestParameters.repoId,
+        requestParameters.policyRepoUpdate,
         options,
       )
       .then((request) => request(this.axios, this.basePath));

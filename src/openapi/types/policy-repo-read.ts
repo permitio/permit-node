@@ -22,6 +22,10 @@ export interface PolicyRepoRead {
   id: string;
   status: PolicyRepoStatus;
   /**
+   * Why the last validation of, or push to, the repository failed; null once one landed. One of: auth_rejected, read_only, repo_not_found, main_branch_missing, push_refused, host_key_rejected, invalid_configuration, timeout, unreachable, path_refused, repo_too_large, internal_error.
+   */
+  failure_reason?: string | null;
+  /**
    * A URL-friendly name of the policy repo (i.e: slug). You will be able to query later using this key instead of the id (UUID) of the policy repo.
    */
   key: string;
@@ -35,4 +39,8 @@ export interface PolicyRepoRead {
    * if you want to change your policy repository to this repo right after it is validated
    */
   activate_when_validated?: boolean;
+  /**
+   * when an environment of the project is deleted, delete its branch in this repository (its custom branch name, else permit/generated/<environment id>), with any content you added to it, custom policy under custom/ included. The main branch and a branch another environment uses are never deleted. Off by default.
+   */
+  delete_env_branch_on_env_delete?: boolean;
 }

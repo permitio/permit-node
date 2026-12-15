@@ -28,4 +28,8 @@ export interface PolicyRepoCreate {
    * if you want to change your policy repository to this repo right after it is validated
    */
   activate_when_validated?: boolean;
+  /**
+   * when an environment of the project is deleted, delete its branch in this repository (its custom branch name, else permit/generated/<environment id>), with any content you added to it, custom policy under custom/ included. The main branch and a branch another environment uses are never deleted. Off by default.
+   */
+  delete_env_branch_on_env_delete?: boolean;
 }

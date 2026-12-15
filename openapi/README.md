@@ -1,8 +1,8 @@
 # Reviewed OpenAPI generation
 
 `permit-api.json` preserves the exact bytes of the public OpenAPI 3.1.0 document captured on
-2026-12-15 from <https://api.permit.io/v2/openapi.json>. `provenance.json` records its SHA-256,
-164 paths, 263 operations and 330 schemas. Regeneration reads this committed snapshot; it does
+2026-12-16 from <https://api.permit.io/v2/openapi.json>. `provenance.json` records its SHA-256,
+164 paths, 264 operations and 333 schemas. Regeneration reads this committed snapshot; it does
 not fetch a moving API definition. The generated API's `info.version` remains the backend's
 `2.0.0`; that value is separate from the OpenAPI document version `3.1.0`.
 
@@ -72,11 +72,12 @@ longer has the source name or already uses the new one.
 | `secret` of `ProxyConfigCreate`, `ProxyConfigRead` and `ProxyConfigUpdate`, titled `Secret` | `ProxyConfigSecret`      |
 
 `elements-login.json` supplements only the existing `POST /v2/auth/elements_login_as` wrapper route
-and its two request/response models. The contract was verified against the backend models on the
-capture date; its hash is recorded separately. This route is absent from the public document but
-is still used by `permit.elements.loginAs()`. Preparation fails if the route becomes published,
-so the exception must then be reviewed and removed. Other routes omitted by the public snapshot
-are accounted for in [migration notes](MIGRATION.md), without retaining obsolete generated files.
+and its two request/response models. The contract was verified against the backend models on
+2026-12-15; its date and hash are recorded separately. This route is absent from the public
+document but is still used by `permit.elements.loginAs()`. Preparation fails if the route becomes
+published, so the exception must then be reviewed and removed. Other routes omitted by the public
+snapshot are accounted for in [migration notes](MIGRATION.md), without retaining obsolete generated
+files.
 
 ## Generator adaptations and unresolved source contracts
 

@@ -1,6 +1,6 @@
 import { PermitApiError } from '#src/api/base';
 import type { ConditionSetCreate, ConditionSetUpdate } from '#src/api/condition-sets';
-import type { Permit } from '#src/index';
+import { type ConditionSetRenderIssueRead, type Permit, RenderIssueCode } from '#src/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // The mock seeds an environment-level context with these defaults, so every
@@ -73,6 +73,22 @@ describe('ConditionSetsApi (unit)', () => {
       expect(result).toEqual(set);
       expect(rest.last?.method).toBe('GET');
       expect(rest.last?.path).toBe(`${COLLECTION}/set-1`);
+    });
+
+    it.each(Object.values(RenderIssueCode))('returns the render issue %s', async (code) => {
+      const issue: ConditionSetRenderIssueRead = {
+        code,
+        message: 'The policy of the set cannot be generated.',
+        since: '2026-01-02T03:04:05Z',
+      };
+      rest.resolveWith({ ...set, render_issue: issue });
+
+      const result = await permit.api.conditionSets.get('us-employees');
+
+      expectTypeOf(result.render_issue).toEqualTypeOf<
+        ConditionSetRenderIssueRead | null | undefined
+      >();
+      expect(result.render_issue).toEqual(issue);
     });
   });
 

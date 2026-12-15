@@ -18,7 +18,7 @@ test('preserves the reviewed source and prepares only the documented corrections
   expect(source).toEqual(original);
   expect(prepared.openapi).toBe('3.1.0');
   expect(Object.keys(prepared.paths)).toHaveLength(165);
-  expect(Object.keys(prepared.components.schemas)).toHaveLength(332);
+  expect(Object.keys(prepared.components.schemas)).toHaveLength(335);
   expect(prepared.tags.filter((tag) => tag.name === 'Bulk Operations')).toHaveLength(1);
   expect(prepared.paths['/v2/auth/elements_login_as']).toEqual(
     supplement.paths['/v2/auth/elements_login_as'],

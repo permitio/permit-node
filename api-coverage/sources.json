@@ -4,12 +4,12 @@
       "name": "control-plane",
       "file": "openapi/permit-api.json",
       "url": "https://api.permit.io/v2/openapi.json",
-      "capturedAt": "2026-12-15",
-      "sha256": "0d41007a1ba8a6f93642bf9ec7363e4596321013cf389096c585767913e1314d",
+      "capturedAt": "2026-12-16",
+      "sha256": "20dd9ffccc1f34111cc15b9e2655a758f7a59ff7611982349b526f22870920a5",
       "counts": {
         "paths": 164,
-        "operations": 263,
-        "schemas": 330
+        "operations": 264,
+        "schemas": 333
       }
     },
     {

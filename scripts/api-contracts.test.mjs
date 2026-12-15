@@ -69,11 +69,11 @@ test('counts complete source denominators while leaving parity and backend gaps 
     owner: 'PER-20914',
   });
   expect(report.realBackend.status).toBe('NOT_MEASURED');
-  expect(report.operations).toHaveLength(308);
+  expect(report.operations).toHaveLength(309);
   expect(report.counts.publicHttpMethods).toBe(175);
-  expect(report.counts.generatedMethods).toBe(266);
-  expect(report.counts.generatedModels).toBe(412);
-  expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(263);
+  expect(report.counts.generatedMethods).toBe(267);
+  expect(report.counts.generatedModels).toBe(416);
+  expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(264);
   expect(report.operations.filter((op) => op.source === 'pdp-container')).toHaveLength(34);
   expect(report.operations.filter((op) => op.source === 'pdp-cloud')).toHaveLength(11);
   const scope = report.operations.find((op) => op.id === 'get_api_key_scope');
