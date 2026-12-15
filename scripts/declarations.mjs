@@ -60,9 +60,11 @@ export function rewriteDeclarationAliases(directory) {
 }
 
 const emittedAxiosImport = "import { type AxiosInstance } from 'axios';";
-// TypeScript 5 reports a syntax error when `with` starts a new line.
-// Before 5.8, Bundler resolution gives both imports the file of the first one. Its callers have
-// the `import` types, so that import comes first.
+/*
+ * TypeScript 5 reports a syntax error when `with` starts a new line. Before 5.8, Bundler resolution
+ * gives both imports the file of the first one. Its callers have the `import` types, so that import
+ * comes first.
+ */
 const widenedAxiosImport = [
   "import type { AxiosInstance as ImportAxiosInstance } from 'axios' " +
     "with { 'resolution-mode': 'import' };",
