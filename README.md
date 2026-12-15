@@ -698,9 +698,6 @@ defaults page 1 and perPage 100. This dedicated group has no resource selector o
 method. Deleting a definition also removes its related data; policies then evaluate it as
 `undefined`. Context failures use `PermitContextError`; HTTP failures use `PermitApiError`.
 
-Known issue: the API currently answers `userAttributes.update()` with HTTP 500, so the call rejects
-with `PermitApiError` (`status` 500). The correction is on the server; the SDK needs no change.
-
 ## API keys
 
 `permit.api.apiKeys` exposes `list`, `get`, `create`, `delete`, `rotate` and `getScope` through

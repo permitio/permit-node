@@ -97,9 +97,7 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   creation/replacement, preserving the complete `created` and `updated` result arrays.
 - Add `permit.api.userAttributes` for user attribute schema list/get/create/update/delete,
   preserving the dedicated routes and complete `ResourceAttributeRead` results. User values
-  remain managed through `permit.api.users`. Known issue: the API currently answers
-  `userAttributes.update()` with HTTP 500, so the call rejects with `PermitApiError` (`status` 500).
-  The correction is on the server; the SDK needs no change.
+  remain managed through `permit.api.users`.
 - Export the `IResourceRelationsApi` and `IResourceRolesApi` interfaces and their public contracts,
   plus missing method input/result types. `ApiContextLevel` and `PermitContextChangeError` are also
   named root exports. Generate linked group reference pages and validate local reference targets.
