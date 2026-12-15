@@ -1,0 +1,50 @@
+{
+  "message": "security-weekly",
+  "case": "notice-gitleaks-only",
+  "channel": "security",
+  "when": "The weekly scan's only finding is a gitleaks finding to review.",
+  "payload": {
+    "text": ":information_source: Security notice: weekly security scan of permitio/permit-node (main): 1 gitleaks finding to review.",
+    "blocks": [
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": ":information_source: *Security notice: weekly security scan of permitio/permit-node (main)*: 1 gitleaks finding to review."
+        }
+      },
+      {
+        "type": "section",
+        "fields": [
+          {
+            "type": "mrkdwn",
+            "text": "*Dependency audit*\n:white_check_mark: No known advisory in any dependency tree."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*TruffleHog (verified secrets)*\n:white_check_mark: No verified secret in the history."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*gitleaks (whole history)*\n:mag: 1 finding in code scanning to review."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*Dependabot queue*\n:white_check_mark: No open pull request."
+          }
+        ]
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

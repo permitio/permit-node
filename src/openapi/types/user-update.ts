@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -12,34 +10,21 @@
  * Do not edit the class manually.
  */
 
-/**
- *
- * @export
- * @interface UserUpdate
- */
 export interface UserUpdate {
   /**
    * The email of the user. If synced, will be unique inside the environment.
-   * @type {string}
-   * @memberof UserUpdate
    */
-  email?: string;
+  email?: string | null;
   /**
    * First name of the user.
-   * @type {string}
-   * @memberof UserUpdate
    */
-  first_name?: string;
+  first_name?: string | null;
   /**
    * Last name of the user.
-   * @type {string}
-   * @memberof UserUpdate
    */
-  last_name?: string;
+  last_name?: string | null;
   /**
    * Arbitrary user attributes that will be used to enforce attribute-based access control policies.
-   * @type {object}
-   * @memberof UserUpdate
    */
-  attributes?: object;
+  attributes?: { [key: string]: any } | null;
 }

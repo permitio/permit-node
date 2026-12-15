@@ -1,23 +1,31 @@
-import { Logger } from 'pino';
+import { type Logger } from 'pino';
 
-import { IPermitConfig } from '../config';
+import { type IPermitConfig } from '#src/config';
 import {
   ResourceRolesApi as AutogenResourceRolesApi,
   ImplicitGrantsApi as AutogenRoleDerivationsApi,
-  DerivedRoleRuleCreate,
-  DerivedRoleRuleDelete,
-  DerivedRoleRuleRead,
-  PermitBackendSchemasSchemaDerivedRoleDerivedRoleSettings,
-  ResourceRoleCreate,
-  ResourceRoleRead,
-  ResourceRoleUpdate,
-} from '../openapi';
-import { BASE_PATH } from '../openapi/base';
+  type DerivedRoleRuleCreate,
+  type DerivedRoleRuleDelete,
+  type DerivedRoleRuleRead,
+  type ResourceRoleCreate,
+  type ResourceRoleRead,
+  type ResourceRoleUpdate,
+  type RoleDerivationSettings,
+} from '#src/openapi/index';
+import { BASE_PATH } from '#src/openapi/base';
 
-import { BasePermitApi, IPagination } from './base';
-import { ApiContextLevel, ApiKeyLevel } from './context';
+import { BasePermitApi, type IPagination } from '#src/api/base';
+import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 
-export { ResourceRoleCreate, ResourceRoleRead, ResourceRoleUpdate } from '../openapi';
+export {
+  type DerivedRoleRuleCreate,
+  type DerivedRoleRuleDelete,
+  type DerivedRoleRuleRead,
+  type ResourceRoleCreate,
+  type ResourceRoleRead,
+  type ResourceRoleUpdate,
+  type RoleDerivationSettings,
+} from '#src/openapi/index';
 
 export interface IListResourceRoles extends IPagination {
   resourceKey: string;
@@ -30,7 +38,8 @@ export interface IResourceRolesApi {
    * @param params - pagination and filtering params, @see {@link IListResourceRoles}
    * @returns A promise that resolves to an array of roles.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   list(params: IListResourceRoles): Promise<ResourceRoleRead[]>;
 
@@ -41,7 +50,8 @@ export interface IResourceRolesApi {
    * @param roleKey The key of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   get(resourceKey: string, roleKey: string): Promise<ResourceRoleRead>;
 
@@ -53,7 +63,8 @@ export interface IResourceRolesApi {
    * @param roleKey The key of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getByKey(resourceKey: string, roleKey: string): Promise<ResourceRoleRead>;
 
@@ -65,7 +76,8 @@ export interface IResourceRolesApi {
    * @param roleId The ID of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getById(resourceId: string, roleId: string): Promise<ResourceRoleRead>;
 
@@ -76,7 +88,8 @@ export interface IResourceRolesApi {
    * @param roleData The data for the new role.
    * @returns A promise that resolves to the created role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create(resourceKey: string, roleData: ResourceRoleCreate): Promise<ResourceRoleRead>;
 
@@ -88,7 +101,8 @@ export interface IResourceRolesApi {
    * @param roleData The updated data for the role.
    * @returns A promise that resolves to the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   update(
     resourceKey: string,
@@ -103,7 +117,8 @@ export interface IResourceRolesApi {
    * @param roleKey The key of the role to delete.
    * @returns A promise that resolves when the role is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(resourceKey: string, roleKey: string): Promise<void>;
 
@@ -112,10 +127,12 @@ export interface IResourceRolesApi {
    *
    * @param resourceKey The key of the resource.
    * @param roleKey - The key of the role.
-   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be assigned to the role.
+   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be assigned to
+   *   the role.
    * @returns A promise that resolves to a ResourceRoleRead object representing the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   assignPermissions(
     resourceKey: string,
@@ -128,10 +145,12 @@ export interface IResourceRolesApi {
    *
    * @param resourceKey The key of the resource.
    * @param roleKey - The key of the role.
-   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be removed from the role.
+   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be removed from
+   *   the role.
    * @returns A promise that resolves to a ResourceRoleRead object representing the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   removePermissions(
     resourceKey: string,
@@ -145,9 +164,11 @@ export interface IResourceRolesApi {
    * @param resourceKey The key of the resource.
    * @param roleKey - The key of the role.
    * @param derivationData - An object of the derivation data.
-   * @returns A promise that resolves to a DerivedRoleRuleRead object representing the updated derived role.
+   * @returns A promise that resolves to a DerivedRoleRuleRead object representing the updated
+   *   derived role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   createRoleDerivation(
     resourceKey: string,
@@ -163,7 +184,8 @@ export interface IResourceRolesApi {
    * @param derivationRule - An object of the derivation role.
    * @returns void.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   deleteRoleDerivation(
     resourceKey: string,
@@ -172,20 +194,21 @@ export interface IResourceRolesApi {
   ): Promise<void>;
 
   /**
-   * update conditions to a role derivation.
+   * Updates the conditions of a role derivation.
    *
    * @param resourceKey The key of the resource.
    * @param roleKey - The key of the role.
-   * @param conditions - An array of conditions to be assigned to the role.
-   * @returns A promise that resolves to a PermitBackendSchemasSchemaDerivedRoleDerivedRoleSettings object representing the derived role settings.
+   * @param conditions - The conditions object.
+   * @returns A promise that resolves to the updated conditions.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   updateRoleDerivationConditions(
     resourceKey: string,
     roleKey: string,
-    conditions: PermitBackendSchemasSchemaDerivedRoleDerivedRoleSettings,
-  ): Promise<PermitBackendSchemasSchemaDerivedRoleDerivedRoleSettings>;
+    conditions: RoleDerivationSettings,
+  ): Promise<RoleDerivationSettings>;
 }
 
 /**
@@ -221,7 +244,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    * @param params - pagination and filtering params, @see {@link IListResourceRoles}
    * @returns A promise that resolves to an array of roles.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async list(params: IListResourceRoles): Promise<ResourceRoleRead[]> {
     const { resourceKey, page = 1, perPage = 100 } = params;
@@ -248,7 +272,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    * @param roleKey The key of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async get(resourceKey: string, roleKey: string): Promise<ResourceRoleRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -274,7 +299,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    * @param roleKey The key of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getByKey(resourceKey: string, roleKey: string): Promise<ResourceRoleRead> {
     return await this.get(resourceKey, roleKey);
@@ -288,7 +314,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    * @param roleId The ID of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getById(resourceId: string, roleId: string): Promise<ResourceRoleRead> {
     return await this.get(resourceId, roleId);
@@ -301,7 +328,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    * @param roleData The data for the new role.
    * @returns A promise that resolves to the created role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create(
     resourceKey: string,
@@ -330,7 +358,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    * @param roleData The updated data for the role.
    * @returns A promise that resolves to the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async update(
     resourceKey: string,
@@ -360,7 +389,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    * @param roleKey The key of the role to delete.
    * @returns A promise that resolves when the role is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(resourceKey: string, roleKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -381,10 +411,12 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    *
    * @param resourceKey The key of the resource.
    * @param roleKey - The key of the role.
-   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be assigned to the role.
+   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be assigned to
+   *   the role.
    * @returns A promise that resolves to a ResourceRoleRead object representing the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async assignPermissions(
     resourceKey: string,
@@ -414,10 +446,12 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    *
    * @param resourceKey The key of the resource.
    * @param roleKey - The key of the role.
-   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be removed from the role.
+   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be removed from
+   *   the role.
    * @returns A promise that resolves to a ResourceRoleRead object representing the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async removePermissions(
     resourceKey: string,
@@ -444,14 +478,16 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
 
   /**
    * Create a conditional derivation from another role.
-   * The derivation states that users with some other role on a related object will implicitly also be granted this role.
+   * The derivation states that users with some other role on a related object will implicitly also
+   * be granted this role.
    *
    * @param resourceKey - The key of the resource the role belongs to.
    * @param roleKey - The key of the role.
    * @param derivationRule - A rule when to derived this role from another related role.
    * @returns A DerivedRoleRuleRead object representing the newly created role derivation.
    * @throws PermitApiError - If the API returns an error HTTP status code.
-   * @throws PermitContextError - If the configured ApiContext does not match the required endpoint context.
+   * @throws PermitContextError - If the configured ApiContext does not match the required endpoint
+   *   context.
    */
   async createRoleDerivation(
     resourceKey: string,
@@ -481,7 +517,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    * @param roleKey - The key of the role.
    * @param derivationRule - The details of the derivation rule to delete.
    * @throws PermitApiError - If the API returns an error HTTP status code.
-   * @throws PermitContextError - If the configured ApiContext does not match the required endpoint context.
+   * @throws PermitContextError - If the configured ApiContext does not match the required endpoint
+   *   context.
    */
   async deleteRoleDerivation(
     resourceKey: string,
@@ -510,15 +547,16 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
    * @param resourceKey - The key of the resource the role belongs to.
    * @param roleKey - The key of the role.
    * @param conditions - The conditions object.
-   * @returns The updated PermitBackendSchemasSchemaDerivedRoleDerivedRoleSettings.
+   * @returns The updated conditions.
    * @throws PermitApiError - If the API returns an error HTTP status code.
-   * @throws PermitContextError - If the configured ApiContext does not match the required endpoint context.
+   * @throws PermitContextError - If the configured ApiContext does not match the required endpoint
+   *   context.
    */
   async updateRoleDerivationConditions(
     resourceKey: string,
     roleKey: string,
-    conditions: PermitBackendSchemasSchemaDerivedRoleDerivedRoleSettings,
-  ): Promise<PermitBackendSchemasSchemaDerivedRoleDerivedRoleSettings> {
+    conditions: RoleDerivationSettings,
+  ): Promise<RoleDerivationSettings> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
@@ -527,7 +565,7 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
           ...this.config.apiContext.environmentContext,
           resourceId: resourceKey,
           roleId: roleKey,
-          permitBackendSchemasSchemaDerivedRoleDerivedRoleSettings: conditions,
+          roleDerivationSettings: conditions,
         })
       ).data;
     } catch (err) {

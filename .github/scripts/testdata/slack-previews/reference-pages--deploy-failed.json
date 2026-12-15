@@ -1,0 +1,44 @@
+{
+  "message": "reference-pages",
+  "case": "deploy-failed",
+  "channel": "rnd",
+  "when": "The reference was built, but the deployment to its site failed.",
+  "payload": {
+    "text": ":x: API reference not published for permitio/permit-node: Deploy the approved reference failed.",
+    "blocks": [
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": ":x: API reference not published: permitio/permit-node",
+          "emoji": true
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*<https://permitio.github.io/permit-node/|The site> may still document an older commit*: Deploy the approved reference failed. The run's log says why."
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*Jobs*\n:white_check_mark: Validate approved reference source\n:white_check_mark: Build the approved reference artifact\n:x: Deploy the approved reference failed"
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

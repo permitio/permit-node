@@ -1,7 +1,19 @@
 {
-    "entryPoints": ["src/index.ts"],
-    "exclude": ["**/*.spec.ts"],
-    "out": "docs",
-    "excludePrivate": true,
-    "excludeProtected": true
+  "entryPoints": ["src/index.ts"],
+  "tsconfig": "tsconfig.build.json",
+  "exclude": ["**/*.spec.ts"],
+  "out": "docs",
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "disableSources": true,
+  "intentionallyNotExported": [
+    "src/config.ts:OptionalFields",
+    "src/openapi/types/audience.ts:Audience",
+    "src/openapi/types/audit-log-objects-model.ts:AuditLogObjectsModel",
+    "src/openapi/types/identity-read.ts:IdentityRead",
+    "src/openapi/types/invite-read.ts:InviteRead",
+    "src/openapi/types/issuer.ts:Issuer",
+    "src/openapi/types/onboarding-step.ts:OnboardingStep",
+    "src/openapi/types/opalabels.ts:OPALabels"
+  ]
 }

@@ -1,0 +1,58 @@
+{
+  "message": "security-weekly",
+  "case": "audit-job-failed",
+  "channel": "security",
+  "when": "The dependency audit job failed, and its reports show nothing that explains it.",
+  "payload": {
+    "text": ":rotating_light: Security alert: weekly security scan of permitio/permit-node (main): a dependency audit job that failed.",
+    "blocks": [
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": ":rotating_light: Security alert: permitio/permit-node (main)",
+          "emoji": true
+        }
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*Weekly security scan*: a dependency audit job that failed."
+        }
+      },
+      {
+        "type": "section",
+        "fields": [
+          {
+            "type": "mrkdwn",
+            "text": "*Dependency audit*\n:white_check_mark: No known advisory in any dependency tree.\n:x: The job failed, and its reports say nothing that fails it; the run's log says why."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*TruffleHog (verified secrets)*\n:white_check_mark: No verified secret in the history."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*gitleaks (whole history)*\n:white_check_mark: No finding in the history."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*Dependabot queue*\n:inbox_tray: 1 open pull request, the oldest 2 days old."
+          }
+        ]
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

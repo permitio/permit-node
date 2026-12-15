@@ -1,0 +1,270 @@
+import axios, {
+  CanceledError,
+  isAxiosError,
+  type AxiosDefaults,
+  type AxiosInstance,
+  type AxiosRequestConfig,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
+import { type Logger } from 'pino';
+
+import {
+  diagnosticCredentialSecrets,
+  diagnosticRequestSecrets,
+  diagnosticStatus,
+  diagnosticUrl,
+  recordDiagnosticSecrets,
+  withoutShortValues,
+} from '#src/utils/diagnostics';
+
+import {
+  calculateRetryDelay,
+  isNonRetryableError,
+  type IResolvedRetryConfig,
+} from '#src/utils/retry';
+
+interface TransportOptions {
+  caller: AxiosInstance;
+  logger: Logger;
+  retry: IResolvedRetryConfig;
+  name: string;
+  defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers'>;
+}
+
+/**
+ * Checks that a timeout is whole milliseconds from 0 to 2147483647, the range Node timers accept.
+ * Axios parseInt()s a timeout, so 0.5 became 0: no timeout on Node's native transport, or an
+ * immediate one through follow-redirects.
+ *
+ * @internal
+ * @param value - Timeout to check.
+ * @returns Whether Axios sends the timeout unchanged.
+ */
+export function isWholeMilliseconds(value: unknown): value is number {
+  return (
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2_147_483_647
+  );
+}
+
+/** Axios's rule: a URL with a scheme, or starting with `//`, is not joined to the base URL. */
+const absoluteUrl = /^(?:[a-z][a-z\d+.-]*:)?\/\//iu;
+
+/**
+ * Builds the URL a debug or retry line shows: a relative URL after the base URL it goes to, joined
+ * as Axios joins them. The base URL is configuration, such as the PDP address, so short request
+ * values are left in it; credentials and longer request values are removed from both parts.
+ *
+ * @param url - The request URL, absolute or relative.
+ * @param baseURL - The base URL Axios joins a relative URL to, if any.
+ * @param privacy - Secrets collected for the request.
+ * @returns A bounded URL without user information, query or fragment; empty when both are absent.
+ */
+function loggedUrl(
+  url: string | undefined,
+  baseURL: string | undefined,
+  privacy: ReturnType<typeof diagnosticRequestSecrets>,
+): string {
+  const path = url === undefined ? undefined : diagnosticUrl(url, privacy);
+  if (!baseURL || (url !== undefined && absoluteUrl.test(url))) return path ?? '';
+  const base = diagnosticUrl(baseURL, withoutShortValues(privacy));
+  return path ? `${base.replace(/\/+$/u, '')}/${path.replace(/^\/+/u, '')}` : base;
+}
+
+function throwIfCancelled(config: InternalAxiosRequestConfig): void {
+  config.cancelToken?.throwIfRequested();
+  if (config.signal?.aborted) throw new CanceledError('Request canceled', config);
+}
+
+/** Waits between attempts, releasing both cancellation subscriptions on every completion. */
+function waitForRetry(
+  delay: number,
+  configs: readonly InternalAxiosRequestConfig[],
+): Promise<void> {
+  for (const config of configs) throwIfCancelled(config);
+  const signals = new Set(
+    configs.map((config) => config.signal).filter((signal) => signal !== undefined),
+  );
+  const tokens = new Set(
+    configs.map((config) => config.cancelToken).filter((token) => token !== undefined),
+  );
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      clearTimeout(timer);
+      for (const signal of signals) signal.removeEventListener?.('abort', cancel);
+      for (const token of tokens) token.unsubscribe(cancel);
+    };
+    const cancel = () => {
+      cleanup();
+      const config = configs.find((entry) => entry.cancelToken?.reason || entry.signal?.aborted);
+      reject(config?.cancelToken?.reason ?? new CanceledError('Request canceled', config));
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve();
+    }, delay);
+    for (const signal of signals) signal.addEventListener?.('abort', cancel);
+    for (const token of tokens) token.subscribe(cancel);
+  });
+}
+
+async function dispatch(
+  options: TransportOptions,
+  config: InternalAxiosRequestConfig,
+): Promise<AxiosResponse> {
+  // The SDK may supply serialized JSON; the caller owns applied transforms and its adapter.
+  const {
+    adapter: _adapter,
+    transformRequest: _request,
+    transformResponse: _response,
+    ...requestConfig
+  } = config;
+  const forward: InternalAxiosRequestConfig = requestConfig;
+  const signal = forward.signal ?? options.caller.defaults.signal;
+  const cancelToken = forward.cancelToken ?? options.caller.defaults.cancelToken;
+  if (signal !== undefined) forward.signal = signal;
+  if (cancelToken !== undefined) forward.cancelToken = cancelToken;
+  const timeout = forward.timeout ?? options.caller.defaults.timeout;
+  if (timeout !== undefined && !isWholeMilliseconds(timeout)) {
+    throw new TypeError('Invalid HTTP timeout: expected whole milliseconds from 0 to 2147483647.');
+  }
+  // Read now: a caller may rotate a default credential, such as a refreshed token, mid-request.
+  // Its default Basic auth is cleared from each attempt below, so no failure's config holds it.
+  const callerCredentials = diagnosticCredentialSecrets(options.caller.defaults);
+  // The request body is walked on first use (a debug line, a retry warning or a failure).
+  let privacy: ReturnType<typeof diagnosticRequestSecrets> | undefined;
+  const requestPrivacy = () =>
+    (privacy ??= diagnosticRequestSecrets({ config: forward }, callerCredentials));
+  let safeUrl: string | undefined;
+  // An SDK base URL, such as the PDP's, prevails over the caller's default one.
+  const requestUrl = () =>
+    (safeUrl ??= loggedUrl(
+      forward.url,
+      forward.baseURL ?? options.caller.defaults.baseURL,
+      requestPrivacy(),
+    ));
+  const debug = options.logger.isLevelEnabled('debug');
+  const started = performance.now();
+  // Axios sets the method before it calls an adapter.
+  const method = String(forward.method).toUpperCase();
+  const retry = options.retry;
+  const canRetry = retry.enabled && retry.retryMethods.includes(method);
+  let retries = 0;
+  let cancellationConfig = forward;
+  try {
+    while (true) {
+      throwIfCancelled(forward);
+      throwIfCancelled(cancellationConfig);
+      // Axios applies default Basic auth after merging headers. Keep the SDK's explicit Bearer
+      // token authoritative without touching caller defaults; caller hooks may still replace
+      // transforms.
+      const transforms = options.caller.defaults.transformRequest;
+      forward.transformRequest = [
+        ...(Array.isArray(transforms) ? transforms : transforms ? [transforms] : []),
+        function clearDefaultBasicAuth(this: InternalAxiosRequestConfig, data: unknown): unknown {
+          delete this.auth;
+          return data;
+        },
+      ];
+      if (debug)
+        options.logger.debug(
+          { transport: options.name, method, url: requestUrl() },
+          `Sending HTTP request: ${method} ${requestUrl()}`,
+        );
+      try {
+        // Plain headers let a caller's other Axios module instance merge its live defaults.
+        const response = await options.caller.request({
+          ...forward,
+          headers: { ...forward.headers },
+        });
+        if (debug) {
+          const status = diagnosticStatus(response.status);
+          options.logger.debug(
+            {
+              transport: options.name,
+              method,
+              url: requestUrl(),
+              status,
+            },
+            `Received HTTP response: ${method} ${requestUrl()}, status: ${status ?? 'unknown'}`,
+          );
+        }
+        return response;
+      } catch (error) {
+        throwIfCancelled(forward);
+        if (isAxiosError(error) && error.config) cancellationConfig = error.config;
+        throwIfCancelled(cancellationConfig);
+        if (
+          !canRetry ||
+          retries >= retry.maxRetries ||
+          !isAxiosError(error) ||
+          !retry.retryMethods.includes((error.config?.method ?? method).toUpperCase()) ||
+          isNonRetryableError(error)
+        )
+          throw error;
+        const decision = retry.retryCondition(error);
+        if (typeof decision !== 'boolean') {
+          throw new TypeError('Invalid retry.retryCondition result: expected a boolean.', {
+            cause: error,
+          });
+        }
+        if (!decision) throw error;
+        const retryAfter = Object.entries(error.response?.headers ?? {}).find(
+          ([name]) => name.toLowerCase() === 'retry-after',
+        )?.[1];
+        const delay = calculateRetryDelay(retries, retry, retryAfter);
+        if (delay === null) throw error;
+        if (timeout !== undefined && timeout > 0 && performance.now() - started + delay >= timeout)
+          throw error;
+        retries += 1;
+        const status = diagnosticStatus(error.response?.status);
+        options.logger.warn(
+          {
+            transport: options.name,
+            method,
+            url: requestUrl(),
+            retry: retries,
+            status,
+          },
+          `[${options.name}] Request failed (${status ?? 'network error'}), ` +
+            `retry ${retries}/${retry.maxRetries}: ${method} ${requestUrl()}`,
+        );
+        await waitForRetry(delay, [forward, cancellationConfig]);
+        throwIfCancelled(cancellationConfig);
+        if (timeout !== undefined && timeout > 0) {
+          // Whole milliseconds: Axios parseInt()s the timeout, and 0 would turn it off.
+          const remaining = Math.floor(timeout - (performance.now() - started));
+          if (remaining < 1) throw error;
+          forward.timeout = remaining;
+        }
+      }
+    }
+  } catch (error) {
+    recordDiagnosticSecrets(error, requestPrivacy());
+    // A retry sends the caller's defaults as they are then, so the current ones are kept out too.
+    recordDiagnosticSecrets(error, diagnosticCredentialSecrets(options.caller.defaults));
+    throw error;
+  }
+}
+
+/**
+ * Creates a private SDK facade without registering anything on the caller's Axios instance.
+ *
+ * @param options - Caller transport, SDK retry/logging policy and explicit routing defaults.
+ * @returns An SDK-owned instance delegating each attempt through the caller's live pipeline.
+ */
+export function createOwnedTransport(options: TransportOptions): AxiosInstance {
+  const client = axios.create();
+  const defaults: AxiosDefaults = {
+    allowAbsoluteUrls: true,
+    adapter: (config) => dispatch(options, config),
+    transformRequest: [],
+    transformResponse: [],
+    headers: { common: {}, delete: {}, get: {}, head: {}, post: {}, put: {}, patch: {} },
+  };
+  // Axios binds request() to this original defaults object. Clear only our new facade's
+  // inherited defaults so an implicit timeout:0 or transform cannot mask caller defaults.
+  for (const key of Object.keys(client.defaults)) Reflect.deleteProperty(client.defaults, key);
+  Object.assign(client.defaults, defaults, options.defaults);
+  return client;
+}

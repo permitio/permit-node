@@ -27006,7 +27006,7 @@
                   "type": "string"
                 },
                 {
-                  "items": [
+                  "prefixItems": [
                     {
                       "type": "string"
                     },
@@ -30071,18 +30071,19 @@
           "secret": {
             "anyOf": [
               {
-                "type": "HeadersAuth",
+                "type": "object",
+                "additionalProperties": { "type": "string" },
                 "title": "HeadersAuth",
                 "description": "HeadersAuth is a dictionary of headers to be sent with the request."
               },
               {
-                "type": "BasicAuth",
+                "type": "string",
                 "pattern": "^.+:.+$",
                 "title": "BasicAuth",
                 "description": "BasicAuth is a string of the form 'username:password'."
               },
               {
-                "type": "BearerAuth",
+                "type": "string",
                 "minLength": 1,
                 "title": "BearerAuth",
                 "description": "BearerAuth is a string of the token to be sent with the request."
@@ -30188,18 +30189,19 @@
           "secret": {
             "anyOf": [
               {
-                "type": "HeadersAuth",
+                "type": "object",
+                "additionalProperties": { "type": "string" },
                 "title": "HeadersAuth",
                 "description": "HeadersAuth is a dictionary of headers to be sent with the request."
               },
               {
-                "type": "BasicAuth",
+                "type": "string",
                 "pattern": "^.+:.+$",
                 "title": "BasicAuth",
                 "description": "BasicAuth is a string of the form 'username:password'."
               },
               {
-                "type": "BearerAuth",
+                "type": "string",
                 "minLength": 1,
                 "title": "BearerAuth",
                 "description": "BearerAuth is a string of the token to be sent with the request."
@@ -30273,18 +30275,19 @@
           "secret": {
             "anyOf": [
               {
-                "type": "HeadersAuth",
+                "type": "object",
+                "additionalProperties": { "type": "string" },
                 "title": "HeadersAuth",
                 "description": "HeadersAuth is a dictionary of headers to be sent with the request."
               },
               {
-                "type": "BasicAuth",
+                "type": "string",
                 "pattern": "^.+:.+$",
                 "title": "BasicAuth",
                 "description": "BasicAuth is a string of the form 'username:password'."
               },
               {
-                "type": "BearerAuth",
+                "type": "string",
                 "minLength": 1,
                 "title": "BearerAuth",
                 "description": "BearerAuth is a string of the token to be sent with the request."

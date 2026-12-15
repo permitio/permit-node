@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -13,31 +11,19 @@
  */
 
 // May contain unused imports in some cases
-// @ts-ignore
-import { UserRead } from './user-read';
+import type { UserRead } from './user-read';
 
-/**
- *
- * @export
- * @interface PaginatedResultUserRead
- */
 export interface PaginatedResultUserRead {
   /**
    * List of Users
-   * @type {Array<UserRead>}
-   * @memberof PaginatedResultUserRead
    */
   data: Array<UserRead>;
   /**
-   *
-   * @type {number}
-   * @memberof PaginatedResultUserRead
+   * The number of results across all pages.
    */
   total_count: number;
   /**
-   *
-   * @type {number}
-   * @memberof PaginatedResultUserRead
+   * The number of pages at the requested `per_page`: `ceil(total_count / per_page)`. Fetch pages 1 to `page_count` to read every result. It is 0 when there are no results, and on a page past the last one.
    */
   page_count?: number;
 }

@@ -3,144 +3,265 @@ name: Release permit Node SDK
 on:
   release:
     types: [published]
-env: 
-  PROJECT_ID: 7f55831d77c642739bc17733ab0af138 #github actions project id (under 'Permit.io Tests' workspace)
-  ENV_NAME: node-sdk-ci
+
+permissions: {}
+
+# One group for every release, so the registry dist-tag read and the publish cannot interleave
+# across two tags.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
 
 jobs:
-  publish_node_sdk:
-    runs-on: ubuntu-latest
-    environment: production
+  # Posts the release, or that it failed, to the R&D channel. It runs after every job, whatever its
+  # result. It holds no OIDC or attestation rights, only contents: read to check out the scripts,
+  # and only its post steps read the Slack webhook. No job needs it, so it cannot stop a release.
+  notify:
+    name: Notify Slack
+    needs: [candidate, publish_node_sdk]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
-      id-token: write # Required for npm Trusted Publishing (OIDC)
     steps:
       - name: Checkout code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+      - name: Set up Node.js
+        if: ${{ always() }}
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          # Trusted Publishing needs Node 22.14+ and npm 11.5.1+; Node 24.5.0 and later ship both.
-          node-version: '24'
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Post the release to Slack
+        id: post
+        if: ${{ always() }}
+        env:
+          CANDIDATE_RESULT: ${{ needs.candidate.result }}
+          PUBLISH_RESULT: ${{ needs.publish_node_sdk.result }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
+          DIST_TAG: ${{ needs.publish_node_sdk.outputs.dist-tag }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: node .github/scripts/release-slack.ts
+      # The post above did not succeed. This posts that the release workflow failed, from this step
+      # alone. Its bash is the same as the last step of security.yaml's notify job; see there.
+      - name: Post that the run failed
+        if: ${{ always() && steps.post.outcome != 'success' }}
+        shell: bash
+        env:
+          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SECRET_NAME: SLACK_WEBHOOK_URL
+          TITLE: ':x: Release alert: the release workflow failed'
+          DETAIL: >-
+            The release workflow for ${{ github.event.release.tag_name }} could not post its
+            result.
+          RESULT_OF: The Publish to npm job
+          RESULT: ${{ needs.publish_node_sdk.result }}
+        run: |
+          set -euo pipefail
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          webhook=""
+          read -r webhook <<<"${WEBHOOK}" || true
+          not_set="${SECRET_NAME} is not set, so Slack was not told that this run failed."
+          if [[ -z ${webhook} ]]; then
+            if [[ ${GITHUB_REPOSITORY} == "permitio/permit-node" && ${GITHUB_EVENT_NAME} != pull_request* ]]; then
+              echo "::error title=Slack not configured::${not_set}"
+              exit 1
+            fi
+            echo "::notice title=Slack not configured::${not_set}"
+            exit 0
+          fi
+          if [[ ! ${webhook} =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$ ]]; then
+            echo "::error title=Slack post failed::${SECRET_NAME} is not an https://hooks.slack.com/services/ URL."
+            exit 1
+          fi
+          payload="${RUNNER_TEMP}/slack-run-failed.json"
+          detail=${DETAIL}
+          # RESULT_OF names a job whose result, RESULT, the message gives in words.
+          if [[ -n ${RESULT_OF:-} ]]; then
+            case ${RESULT:-} in
+              success) ended="passed" ;;
+              failure) ended="failed" ;;
+              cancelled) ended="was cancelled" ;;
+              skipped) ended="did not run" ;;
+              *) ended="has no result" ;;
+            esac
+            detail="${detail} ${RESULT_OF} ${ended}."
+          fi
+          # DETAIL can hold a tag or a branch name. As escapeMrkdwn in slack.ts does, it is
+          # kept on one line, and can neither ping, link nor format itself. It is cut after
+          # escaping, to 1400 characters, so it fits in Slack's 3000 even when each
+          # character is an emoji, which counts as two.
+          jq -n --arg title "${TITLE}" --arg detail "${detail}" --arg run "${run_url}" '
+            def inert:
+              gsub("[\t\n\r\u000b\u000c]+"; " ") | gsub("[[:cntrl:]]|\\p{Cf}"; "")
+              | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
+              | gsub("@(?<m>channel|here|everyone)"; "@" + ([8203] | implode) + .m; "i")
+              | gsub("`"; [8217] | implode) | gsub("\\*"; [8727] | implode)
+              | gsub("_"; [65343] | implode) | gsub("~"; [65374] | implode);
+            def fit:
+              if length > 1400 then (.[:1399] | sub("&[a-z]*$"; "")) + ([8230] | implode)
+              else . end;
+            {
+              text: $title,
+              blocks: [
+                {type: "header", text: {type: "plain_text", text: $title, emoji: true}},
+                {type: "section", text: {type: "mrkdwn", text: ($detail | inert | fit)}},
+                {type: "context", elements: [{type: "mrkdwn", text: "<\($run)|View the run>"}]}
+              ],
+              unfurl_links: false,
+              unfurl_media: false
+            }' >"${payload}"
+          if ! curl --silent --show-error --fail --proto '=https' --max-time 10 --retry 2 \
+            --header 'Content-Type: application/json' --data-binary "@${payload}" \
+            "${webhook}" >/dev/null; then
+            echo "::error title=Slack post failed::Slack did not take the message that this run failed. Check the ${SECRET_NAME} secret."
+            exit 1
+          fi
+          echo "Posted that the run failed to Slack."
+
+  candidate:
+    name: Release candidate
+    permissions:
+      contents: read
+    # Both forms use the caller's commit; actionlint 1.7.12 does not yet accept `$/`.
+    uses: ./.github/workflows/release-candidate.yaml # zizmor: ignore[self-repository]
+    with:
+      release-tag: ${{ github.event.release.tag_name }}
+      prerelease: ${{ github.event.release.prerelease }}
+
+  publish_node_sdk:
+    name: Publish to npm
+    needs: candidate
+    if: github.repository == 'permitio/permit-node'
+    runs-on: ubuntu-24.04
+    # Longer than the limits of its steps together, so the check after the publish always gets its
+    # time.
+    timeout-minutes: 40
+    environment: production
+    outputs:
+      dist-tag: ${{ steps.dist-tag.outputs.tag }}
+    permissions:
+      contents: read
+      checks: read # Reads the CI check run of the tagged commit
+      id-token: write # Required for npm Trusted Publishing (OIDC) and build attestations
+      attestations: write # Stores the provenance and SBOM attestations
+      artifact-metadata: write # Links the attestations to the release artifact
+    env:
+      NODE_AUTH_TOKEN: ''
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # Full history, so origin/main can contain the tagged commit
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          # Trusted Publishing needs npm 11.5.1+; 24.24.0 bundles npm 11.21.3.
+          # Node 22.13.0 (npm 10.9.2) and 24.0.0 (npm 11.3.0) do not.
+          # The same exact version as the packed-consumer matrix.
+          node-version: '24.24.0'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
-
-      - name: Set git user
+      - name: Require the tagged commit to be on main
         run: |
-          git config --global user.email "eli@permit.io"
-          git config --global user.name "elimoshkovich"
-
-      - name: Install dependencies
-        run: |
-          rm -rf node_modules
-          yarn install
-          yarn run build
-          yarn docs ; git add docs/ ; git commit -m "update tsdoc"
-
-      - name: Creation env ${{ env.ENV_NAME }} under 'Permit.io Tests' workspace
-        run: |
-          response=$(curl -X POST \
-            https://api.permit.io/v2/projects/${{ env.PROJECT_ID }}/envs \
-            -H 'Authorization: Bearer ${{ secrets.PROJECT_API_KEY }}' \
-            -H 'Content-Type: application/json' \
-            -d '{
-            "key": "${{ env.ENV_NAME }}",
-            "name": "${{ env.ENV_NAME }}"
-          }')
-
-          # Extract the new env id
-          echo "ENV_ID=$(echo "$response" | jq -r '.id')" >> $GITHUB_ENV
-
-          echo "New env ID: $ENV_ID"
-      
-      - name: Fetch API_KEY of ${{ env.ENV_NAME }}
-        run: |
-          response=$(curl -X GET \
-            https://api.permit.io/v2/api-key/${{ env.PROJECT_ID }}/${{ env.ENV_ID }} \
-            -H 'Authorization: Bearer ${{ secrets.PROJECT_API_KEY }}')
-
-          # Extract the api key secret and register it for masking BEFORE writing
-          # it to the environment, so it is redacted everywhere in the logs
-          # (including the env-group dumps of every later step). Do not echo it.
-          ENV_API_KEY=$(echo "$response" | jq -r '.secret')
-          echo "::add-mask::$ENV_API_KEY"
-          echo "ENV_API_KEY=$ENV_API_KEY" >> "$GITHUB_ENV"
-
-      - name: local PDP runnning
-        env:
-          PDP_API_KEY: ${{ env.ENV_API_KEY }}
-          PERMIT_API_KEY: ${{ env.ENV_API_KEY }}
-          PDP_DEBUG: true
-        run: docker run -d -p 7766:7000 permitio/pdp-v2:latest
-
-      - name: Run tests
-        env:
-          PDP_API_KEY: ${{ env.ENV_API_KEY }}
-          PERMIT_API_KEY: ${{ env.ENV_API_KEY }}
-          API_TIER: 'prod'
-        run: yarn test
-
-      - name: Delete env ${{ env.ENV_NAME }}
-        if: always()
-        run: |
-          curl -X DELETE \
-            https://api.permit.io/v2/projects/${{ env.PROJECT_ID }}/envs/${{ env.ENV_ID }} \
-            -H 'Authorization: Bearer ${{ secrets.PROJECT_API_KEY }}'
-          
-      - name: Bump version at package.json
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          # Pass the release tag through an environment variable to prevent shell
-          # injection. Validate it is a literal semantic version (not a keyword like
-          # "minor" or "patch" that npm version would accept). Bump only the
-          # top-level "version" field. npm is JSON-aware (unlike greedy sed, which
-          # also rewrites scripts.version); no git tag/commit is created, re-runs on
-          # the same version are tolerated, and the "version" lifecycle script
-          # (standard-version) is skipped.
-          node -e "
-            const semver = require('semver');
-            const tag = process.env.RELEASE_TAG;
-            if (!semver.valid(tag)) {
-              console.error('Release tag', JSON.stringify(tag), 'is not a valid semantic version');
-              process.exit(1);
-            }
-          "
-          npm version "$RELEASE_TAG" --no-git-tag-version --allow-same-version --ignore-scripts
-          # Assert: package.json version matches the normalized release tag
-          node -e "
-            const semver = require('semver');
-            const tag = process.env.RELEASE_TAG;
-            // npm strips both the optional 'v' prefix and semver build metadata.
-            const normalized = semver.valid(tag);
-            const pkg = require('./package.json');
-            if (pkg.version !== normalized) {
-              console.error('Version mismatch: expected', normalized, 'got', pkg.version);
-              process.exit(1);
-            }
-            if (pkg.scripts.version !== 'standard-version') {
-              console.error('scripts.version was corrupted by the version bump');
-              process.exit(1);
-            }
-          "
-
-      - name: Publish package to NPM
-        env:
-          IS_PRERELEASE: ${{ github.event.release.prerelease }}
-        run: |
-          if [[ "$IS_PRERELEASE" == "true" ]]; then
-            echo "Publishing as a release candidate (rc)..."
-            npm publish --access public --tag rc
-          else
-            echo "Publishing as the latest release..."
-            npm publish --access public
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo '::error::Release tag commit is not on origin/main; tag only merged main' \
+              'commits.' >&2
+            exit 1
           fi
-        # No NPM_TOKEN needed — authenticated via npm Trusted Publishing (OIDC),
-        # which requires the job's `id-token: write` permission above plus a
-        # Trusted Publisher configured on npmjs.com:
-        #   permitio/permit-node -> Settings -> Trusted Publishers
-        #   (workflow: node_sdk_publish.yaml, environment: production)
-        # Provenance attestations are generated automatically.
+      - name: Require the tagged commit's CI check to have passed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-commit-ci.mjs
+      - name: Verify bundled npm supports Trusted Publishing
+        run: node scripts/check-publish-runtime.mjs
+      - name: Download the exact tested and scanned archive
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: release-candidate
+          path: .test-results/release-candidate/
+      - name: Recheck archive hash, metadata and source identity
+        env:
+          EXPECTED_SHA256: ${{ needs.candidate.outputs.sha256 }}
+        run: >-
+          node scripts/release-artifact.mjs --artifact .test-results/release-candidate/permitio.tgz
+          --identity .test-results/release-candidate/identity.json --sha256 "$EXPECTED_SHA256"
+      - name: Check the SBOM against the candidate build's
+        env:
+          EXPECTED_SHA256: ${{ needs.candidate.outputs.sbom-sha256 }}
+        run: |
+          actual=$(sha256sum .test-results/release-candidate/sbom.cdx.json | cut -d ' ' -f 1)
+          if [[ "$actual" != "$EXPECTED_SHA256" ]]; then
+            echo "::error::SBOM sha256 $actual differs from the candidate build's" \
+              "'$EXPECTED_SHA256'." >&2
+            exit 1
+          fi
+      # actions/attest makes one attestation per step: provenance without sbom-path, SBOM with it.
+      - name: Attest the candidate archive provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: .test-results/release-candidate/permitio.tgz
+      - name: Attest the candidate archive SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: .test-results/release-candidate/permitio.tgz
+          sbom-path: .test-results/release-candidate/sbom.cdx.json
+      # npm can have the version already, when an earlier attempt of this run stopped after the
+      # publish. Then `published` is true, the next step is skipped, and the last step finishes the
+      # release. Otherwise a stable version gets `latest`, and must be newer than the registry's;
+      # a prerelease gets its identifier (alpha, beta or rc). See scripts/npm-dist-tag.mjs.
+      - name: Look the version up on npm and choose its dist-tag
+        id: dist-tag
+        timeout-minutes: 2
+        env:
+          RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: node scripts/npm-dist-tag.mjs
+      - name: Publish package to NPM
+        if: steps.dist-tag.outputs.published == 'false'
+        timeout-minutes: 15
+        env:
+          DIST_TAG: ${{ steps.dist-tag.outputs.tag }}
+        run: |
+          if [[ -z "$DIST_TAG" ]]; then
+            echo '::error::No npm dist-tag was chosen.' >&2
+            exit 1
+          fi
+          if [[ ! "$DIST_TAG" =~ ^(latest|alpha|beta|rc)$ ]]; then
+            echo "::error::Refusing to publish with unknown npm dist-tag ${DIST_TAG}." >&2
+            exit 1
+          fi
+          npm publish .test-results/release-candidate/permitio.tgz \
+            --ignore-scripts --access public --tag "$DIST_TAG"
+        # npm OIDC trust remains bound to permitio/permit-node,
+        # node_sdk_publish.yaml and production. No NPM_TOKEN is used.
+      # npm can serve a new version minutes late, so the download is tried for 10 minutes. Other
+      # bytes or a failed attestation stop the job at once.
+      - name: Verify the published archive and its attestation
+        timeout-minutes: 15
+        env:
+          RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
+          EXPECTED_SHA256: ${{ needs.candidate.outputs.sha256 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/download-published.mjs "$RELEASE_VERSION" .test-results/published
+          published=".test-results/published/permitio-${RELEASE_VERSION}.tgz"
+          actual=$(sha256sum "$published" | cut -d ' ' -f 1)
+          if [[ "$actual" != "$EXPECTED_SHA256" ]]; then
+            echo "::error::Published archive sha256 $actual differs from the candidate" \
+              "$EXPECTED_SHA256." >&2
+            exit 1
+          fi
+          gh attestation verify "$published" --repo permitio/permit-node

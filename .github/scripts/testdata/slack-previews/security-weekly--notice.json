@@ -1,0 +1,57 @@
+{
+  "message": "security-weekly",
+  "case": "notice",
+  "channel": "security",
+  "when": "The weekly scan finds only advisories below HIGH, here those of a real run, or gitleaks findings to review.",
+  "payload": {
+    "text": ":information_source: Security notice: weekly security scan of permitio/permit-node (main): advisories in 3 packages, none HIGH/CRITICAL; 2 gitleaks findings to review.",
+    "blocks": [
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": ":information_source: *Security notice: weekly security scan of permitio/permit-node (main)*: advisories in 3 packages, none HIGH/CRITICAL; 2 gitleaks findings to review."
+        }
+      },
+      {
+        "type": "section",
+        "fields": [
+          {
+            "type": "mrkdwn",
+            "text": "*Dependency audit*\n:large_orange_diamond: Advisories in 3 packages, none HIGH/CRITICAL."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*TruffleHog (verified secrets)*\n:white_check_mark: No verified secret in the history."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*gitleaks (whole history)*\n:mag: 2 findings in code scanning to review."
+          },
+          {
+            "type": "mrkdwn",
+            "text": "*Dependabot queue*\n:inbox_tray: 1 open pull request, the oldest 2 days old."
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "*Packages with an advisory*\n• `fast-copy` `3.0.0` — MEDIUM worst (GHSA-jggr-w7fw-pc2j) — upgrade to `3.1.0` — in minimum-runtime\n• `minimatch` `10.2.6` — MEDIUM worst (CVE-2026-118764, CVE-2026-140006, GHSA-c859-jr93-m5j4 +1 more) — upgrade to `11.0.8` — in development-tooling\n• `debug` `4.0.0` — LOW worst (CVE-2017-16137, GHSA-gxpj-cx7g-858c) — upgrade to `4.3.1` — in minimum-runtime"
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "Branch `main` · Commit <https://github.com/permitio/permit-node/commit/0123456789abcdef0123456789abcdef01234567|0123456> · <https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

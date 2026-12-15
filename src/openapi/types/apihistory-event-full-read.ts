@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -12,118 +10,24 @@
  * Do not edit the class manually.
  */
 
-/**
- *
- * @export
- * @interface APIHistoryEventFullRead
- */
 export interface APIHistoryEventFullRead {
-  /**
-   *
-   * @type {File}
-   * @memberof APIHistoryEventFullRead
-   */
-  request_body?: File;
-  /**
-   *
-   * @type {File}
-   * @memberof APIHistoryEventFullRead
-   */
-  response_body?: File;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
+  request_body?: File | null;
+  response_body?: File | null;
   timestamp: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
+  timestamp_utc?: string | null;
   method: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
   path: string;
-  /**
-   *
-   * @type {boolean}
-   * @memberof APIHistoryEventFullRead
-   */
   success: boolean;
-  /**
-   *
-   * @type {number}
-   * @memberof APIHistoryEventFullRead
-   */
   status: number;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
-  request_id?: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
+  request_id?: string | null;
   client_ip: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
   actor_type: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
   actor_id: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
-  actor_display_name?: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
-  org_id?: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
-  project_key?: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
-  project_id?: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
-  env_key?: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
-  env_id?: string;
-  /**
-   *
-   * @type {string}
-   * @memberof APIHistoryEventFullRead
-   */
+  actor_display_name?: string | null;
+  org_id?: string | null;
+  project_key?: string | null;
+  project_id?: string | null;
+  env_key?: string | null;
+  env_id?: string | null;
   id: string;
 }

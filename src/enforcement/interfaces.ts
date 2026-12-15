@@ -1,11 +1,19 @@
-import { Context } from '../utils/context';
-import { Dict } from '../utils/dict';
+import { type Context } from '#src/utils/context';
 
 export interface ICheckInput {
   user: IUser;
   action: IAction;
   resource: IResource;
   context?: Context;
+}
+
+/** The published container PDP URL authorization request. */
+export interface ICheckUrlInput {
+  user: IUser;
+  http_method: string;
+  url: string;
+  tenant: string;
+  context: Context;
 }
 
 export interface ICheckOpaInput {
@@ -19,15 +27,8 @@ export interface ICheckQuery {
   context?: Context;
 }
 
-export interface IGetUserPermissionsInput {
-  user: IUser | string;
-  tenants?: string[];
-  resource?: string[];
-  resource_type?: string[];
-}
-
 /**
- * Respresents a user that is attempting to do an action on a protected resource.
+ * Represents a user that is attempting to do an action on a protected resource.
  * Passed as part of the input to the permit.check() function.
  */
 export interface IUser {
@@ -44,23 +45,26 @@ export interface IUser {
    */
   lastName?: string;
   /**
-   * The email address of the user (optional).
+   * The email address of the user (optional). The SDK leaves out null, which is what the API
+   * returns for a user without an email address.
    */
-  email?: string;
+  email?: string | null;
   /**
-   * Custom attributes associated with the user, which can be used in ABAC (Attribute-Based Access Control).
+   * Custom attributes associated with the user, which can be used in ABAC (Attribute-Based Access
+   * Control). The SDK leaves out null, which is what the API can return for a user without
+   * attributes.
    */
-  attributes?: Dict;
+  attributes?: Record<string, any> | null;
 }
 
 /**
- * Respresents an action the user is attempting to do on a protected resource.
+ * Represents an action the user is attempting to do on a protected resource.
  * Passed as part of the input to the permit.check() function.
  */
 export type IAction = string;
 
 /**
- * Respresents a protected resource passed to the permit.check() function.
+ * Represents a protected resource passed to the permit.check() function.
  * The permit.check() function will check if the user is authorized to access
  * the resource described by this interface, according to the specified check parameters.
  */
@@ -80,54 +84,65 @@ export interface IResource {
   key?: string;
   /**
    * The tenant under which the resource is defined.
-   * The permissions service is multi-tenant by default, so a resource must be associated with a tenant.
+   * The permissions service is multi-tenant by default, so a resource must be associated with a
+   * tenant.
    */
   tenant?: string;
   /**
    * Extra attributes associated with the resource.
    * This is particularly relevant if the policy is ABAC (Attribute-Based Access Control).
    */
-  attributes?: Dict;
+  attributes?: Record<string, any>;
 }
 
-/**
- * Represents the bulk decision made by a policy.
- */
-export interface BulkPolicyDecision {
-  /**
-   * Specifies whether the actions are allowed or not.
-   */
-  allow: Array<PolicyDecision>;
+/** An object to filter, with request context that overrides the shared call context. */
+export interface IFilterObject extends IResource {
+  context?: Context;
 }
 
-/**
- * Represents the decision made by a policy.
- */
-export interface PolicyDecision {
-  /**
-   * Specifies whether the action is allowed or not.
-   */
-  allow: boolean;
+/** Filters one page of role assignments cached by a compatible container PDP. */
+export interface ILocalRoleAssignmentsQuery {
+  /** User key; omission leaves users unfiltered. */
+  user?: string;
+  /** Role key; omission leaves roles unfiltered. */
+  role?: string;
+  /** Tenant key; omission does not select the configured default tenant. */
+  tenant?: string;
+  /** Resource type key. */
+  resource?: string;
+  /** Resource type:key identifier, forwarded unchanged. */
+  resourceInstance?: string;
+  /** Positive safe integer; defaults to 1. */
+  page?: number;
+  /** Page size from 1 through 100; defaults to 30. */
+  perPage?: number;
 }
 
-/**
- * Represents the result of a policy decision made by OPA (Open Policy Agent).
- */
-export interface BulkOpaDecisionResult {
-  /**
-   * The policy decision result.
-   */
-  result: BulkPolicyDecision;
+/** A local PDP assignment with keys, distinct from a control-plane assignment with IDs. */
+export interface ILocalRoleAssignment {
+  user: string;
+  role: string;
+  tenant: string;
+  /** Resource type:key identifier; absence and explicit null are preserved. */
+  resource_instance?: string | null;
+  [id: string]: unknown;
 }
 
-/**
- * Represents the result of a policy decision made by OPA (Open Policy Agent).
- */
-export interface OpaDecisionResult {
-  /**
-   * The policy decision result.
-   */
-  result: PolicyDecision;
+/** A role assignment explaining a user's access to a resource. */
+export interface IAuthorizedUserAssignment {
+  user: string;
+  tenant: string;
+  resource: string;
+  role: string;
+  [id: string]: unknown;
+}
+
+/** The complete authorized-user result, including arbitrary user-key dictionary entries. */
+export interface IAuthorizedUsersResult {
+  resource: string;
+  tenant: string;
+  users: Record<string, IAuthorizedUserAssignment[]>;
+  [id: string]: unknown;
 }
 
 export interface TenantDetails {
@@ -137,15 +152,7 @@ export interface TenantDetails {
   };
 }
 
-export interface AllTenantsCheckResponse {
-  tenant: TenantDetails;
-}
-
-export interface AllTenantsResponse {
-  allowed_tenants: AllTenantsCheckResponse[];
-}
-
-interface TenantPermissions {
+export interface TenantPermissions {
   permissions: string[];
   roles?: string[];
   tenant?: {
@@ -156,7 +163,7 @@ interface TenantPermissions {
   };
 }
 
-interface ResourcePermissions {
+export interface ResourcePermissions {
   permissions: string[];
   roles?: string[];
   resource?: {
@@ -170,15 +177,4 @@ interface ResourcePermissions {
 
 export interface IUserPermissions {
   [id: string]: ResourcePermissions | TenantPermissions;
-}
-export interface GetUserPermissionsResult {
-  permissions: IUserPermissions;
-}
-
-export interface OpaGetUserPermissionsResult {
-  result: GetUserPermissionsResult;
-}
-
-export function isOpaGetUserPermissionsResult(obj: any): obj is OpaGetUserPermissionsResult {
-  return 'result' in obj;
 }

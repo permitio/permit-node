@@ -1,29 +1,41 @@
-import { Logger } from 'pino';
+import { type Logger } from 'pino';
 
-import { IPermitConfig } from '../config';
+import { type IPermitConfig } from '#src/config';
 import {
   ConditionSetsApi as AutogenConditionSetsApi,
-  ConditionSetCreate,
-  ConditionSetRead,
-  ConditionSetUpdate,
-} from '../openapi';
-import { BASE_PATH } from '../openapi/base';
+  type ConditionSetCreate,
+  type ConditionSetRead,
+  type ConditionSetUpdate,
+  type ConditionSetType,
+} from '#src/openapi/index';
+import { BASE_PATH } from '#src/openapi/base';
 
-import { BasePermitApi, IPagination, PermitApiError } from './base'; // eslint-disable-line @typescript-eslint/no-unused-vars
-import { ApiContext, ApiContextLevel, ApiKeyLevel, PermitContextError } from './context'; // eslint-disable-line @typescript-eslint/no-unused-vars
+import { BasePermitApi, type IPagination } from '#src/api/base';
+import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 
-export { ConditionSetCreate, ConditionSetRead, ConditionSetUpdate } from '../openapi';
+export {
+  type ConditionSetCreate,
+  type ConditionSetRead,
+  type ConditionSetUpdate,
+} from '#src/openapi/index';
+
+/** Filters and pagination for condition-set listing. */
+export interface IListConditionSets extends IPagination {
+  /** Return only user sets or resource sets; omitted means both kinds. */
+  type?: ConditionSetType;
+}
 
 export interface IConditionSetsApi {
   /**
    * Retrieves a list of condition sets.
    *
-   * @param pagination The pagination options, @see {@link IPagination}
+   * @param params - Optional type filter and pagination, @see {@link IListConditionSets}
    * @returns A promise that resolves to an array of condition sets.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
-  list(pagination?: IPagination): Promise<ConditionSetRead[]>;
+  list(params?: IListConditionSets): Promise<ConditionSetRead[]>;
 
   /**
    * Retrieves a condition set by its key.
@@ -31,7 +43,8 @@ export interface IConditionSetsApi {
    * @param conditionSetKey The key of the condition set.
    * @returns A promise that resolves to the condition set.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   get(conditionSetKey: string): Promise<ConditionSetRead>;
 
@@ -42,7 +55,8 @@ export interface IConditionSetsApi {
    * @param conditionSetKey The key of the condition set.
    * @returns A promise that resolves to the condition set.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getByKey(conditionSetKey: string): Promise<ConditionSetRead>;
 
@@ -53,7 +67,8 @@ export interface IConditionSetsApi {
    * @param conditionSetId The ID of the condition set.
    * @returns A promise that resolves to the condition set.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getById(conditionSetId: string): Promise<ConditionSetRead>;
 
@@ -63,7 +78,8 @@ export interface IConditionSetsApi {
    * @param conditionSetData The data for the new condition set.
    * @returns A promise that resolves to the created condition set.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create(conditionSetData: ConditionSetCreate): Promise<ConditionSetRead>;
 
@@ -74,7 +90,8 @@ export interface IConditionSetsApi {
    * @param conditionSetData The updated data for the condition set.
    * @returns A promise that resolves to the updated condition set.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   update(conditionSetKey: string, conditionSetData: ConditionSetUpdate): Promise<ConditionSetRead>;
 
@@ -84,13 +101,15 @@ export interface IConditionSetsApi {
    * @param conditionSetKey The key of the condition set to delete.
    * @returns A promise that resolves when the condition set is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(conditionSetKey: string): Promise<void>;
 }
 
 /**
- * The ConditionSetsApi class provides methods for interacting with condition sets using the Permit REST API.
+ * The ConditionSetsApi class provides methods for interacting with condition sets using the Permit
+ * REST API.
  */
 export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi {
   private conditionSets: AutogenConditionSetsApi;
@@ -112,23 +131,26 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
   /**
    * Retrieves a list of condition sets.
    *
-   * @param pagination The pagination options, @see {@link IPagination}
+   * @param params - Optional type filter and pagination, @see {@link IListConditionSets}
    * @returns A promise that resolves to an array of condition sets.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
-  public async list(pagination?: IPagination): Promise<ConditionSetRead[]> {
-    const { page = 1, perPage = 100 } = pagination ?? {};
+  public async list(params?: IListConditionSets): Promise<ConditionSetRead[]> {
+    const { type, page = 1, perPage = 100 } = params ?? {};
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
-      return (
+      const response = (
         await this.conditionSets.listConditionSets({
           ...this.config.apiContext.environmentContext,
+          ...(type !== undefined && { type }),
           page,
           perPage,
         })
       ).data;
+      return Array.isArray(response) ? response : response.data;
     } catch (err) {
       this.handleApiError(err);
     }
@@ -140,7 +162,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
    * @param conditionSetKey The key of the condition set.
    * @returns A promise that resolves to the condition set.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async get(conditionSetKey: string): Promise<ConditionSetRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -164,7 +187,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
    * @param conditionSetKey The key of the condition set.
    * @returns A promise that resolves to the condition set.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getByKey(conditionSetKey: string): Promise<ConditionSetRead> {
     return await this.get(conditionSetKey);
@@ -177,7 +201,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
    * @param conditionSetId The ID of the condition set.
    * @returns A promise that resolves to the condition set.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getById(conditionSetId: string): Promise<ConditionSetRead> {
     return await this.get(conditionSetId);
@@ -189,7 +214,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
    * @param conditionSetData The data for the new condition set.
    * @returns A promise that resolves to the created condition set.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create(conditionSetData: ConditionSetCreate): Promise<ConditionSetRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -213,7 +239,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
    * @param conditionSetData The updated data for the condition set.
    * @returns A promise that resolves to the updated condition set.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async update(
     conditionSetKey: string,
@@ -240,7 +267,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
    * @param conditionSetKey The key of the condition set to delete.
    * @returns A promise that resolves when the condition set is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(conditionSetKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

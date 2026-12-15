@@ -1,0 +1,7 @@
+{
+  "message": "security-weekly",
+  "case": "nothing-found",
+  "channel": "security",
+  "when": "Every scan of the weekly run ran and found nothing, so nothing is posted.",
+  "payload": null
+}

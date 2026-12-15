@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -12,34 +10,21 @@
  * Do not edit the class manually.
  */
 
-/**
- *
- * @export
- * @interface ProjectUpdate
- */
 export interface ProjectUpdate {
   /**
    * The name of the project
-   * @type {string}
-   * @memberof ProjectUpdate
    */
   name?: string;
   /**
    * a longer description outlining the project objectives
-   * @type {string}
-   * @memberof ProjectUpdate
    */
-  description?: string;
+  description?: string | null;
   /**
    * the settings for this project
-   * @type {object}
-   * @memberof ProjectUpdate
    */
-  settings?: object;
+  settings?: { [key: string]: any } | null;
   /**
    * the id of the policy repo to use for this project
-   * @type {string}
-   * @memberof ProjectUpdate
    */
-  active_policy_repo_id?: string;
+  active_policy_repo_id?: string | null;
 }

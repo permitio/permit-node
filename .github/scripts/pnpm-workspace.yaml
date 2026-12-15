@@ -1,0 +1,10 @@
+# pnpm settings for the TypeScript in this directory (package.json). Only its type
+# check needs a package: Node runs the scripts and their tests as they are.
+
+# pnpm install and pnpm update skip versions published less than 7 days
+# (10080 minutes) ago, so a compromised release has time to be caught first.
+minimumReleaseAge: 10080
+
+# No dependency runs a lifecycle script, and pnpm add writes exact versions.
+ignoreScripts: true
+savePrefix: ""

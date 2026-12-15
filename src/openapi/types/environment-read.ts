@@ -1,5 +1,3 @@
-/* tslint:disable */
-/* eslint-disable */
 /**
  * Permit.io API
  *  Authorization as a service
@@ -13,73 +11,56 @@
  */
 
 // May contain unused imports in some cases
-// @ts-ignore
-import { Jwks } from './jwks';
+import type { JwksConfig } from './jwks-config';
 
-/**
- *
- * @export
- * @interface EnvironmentRead
- */
 export interface EnvironmentRead {
   /**
    * A URL-friendly name of the environment (i.e: slug). You will be able to query later using this key instead of the id (UUID) of the environment.
-   * @type {string}
-   * @memberof EnvironmentRead
    */
   key: string;
   /**
    * Unique id of the environment
-   * @type {string}
-   * @memberof EnvironmentRead
    */
   id: string;
   /**
    * Unique id of the organization that the environment belongs to.
-   * @type {string}
-   * @memberof EnvironmentRead
    */
   organization_id: string;
   /**
    * Unique id of the project that the environment belongs to.
-   * @type {string}
-   * @memberof EnvironmentRead
    */
   project_id: string;
   /**
    * Date and time when the environment was created (ISO_8601 format).
-   * @type {string}
-   * @memberof EnvironmentRead
    */
   created_at: string;
   /**
    * Date and time when the environment was last updated/modified (ISO_8601 format).
-   * @type {string}
-   * @memberof EnvironmentRead
    */
   updated_at: string;
+  avp_policy_store_id?: string | null;
   /**
    * The name of the environment
-   * @type {string}
-   * @memberof EnvironmentRead
    */
   name: string;
   /**
    * an optional longer description of the environment
-   * @type {string}
-   * @memberof EnvironmentRead
    */
-  description?: string;
+  description?: string | null;
   /**
    * when using gitops feature, an optional branch name for the environment
-   * @type {string}
-   * @memberof EnvironmentRead
    */
-  custom_branch_name?: string;
+  custom_branch_name?: string | null;
   /**
-   *
-   * @type {Jwks}
-   * @memberof EnvironmentRead
+   * jwks for element frontend only login
    */
-  jwks?: Jwks;
+  jwks?: JwksConfig | null;
+  /**
+   * the settings for this environment
+   */
+  settings?: { [key: string]: any } | null;
+  /**
+   * Read-only. Which of `jwks.issuer` and `jwks.audience` this environment leaves unset: Elements login takes each of those from the token itself, so it checks nothing, and any application whose tokens the same JWKS signs can log in. On a JWKS that must pin both (Firebase Auth\'s always; a shared IdP host, such as Entra ID or Google, once the deployment refuses unpinned shared configs) Elements login and invite approval are refused instead. Empty when both are set or no JWKS is configured.
+   */
+  jwks_unpinned?: Array<string>;
 }

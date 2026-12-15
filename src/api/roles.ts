@@ -1,28 +1,39 @@
-import { Logger } from 'pino';
+import { type Logger } from 'pino';
 
-import { IPermitConfig } from '../config';
+import { type IPermitConfig } from '#src/config';
 import {
   RolesApi as AutogenRolesApi,
-  PaginatedResultRoleRead,
-  RoleCreate,
-  RoleRead,
-  RoleUpdate,
-} from '../openapi';
-import { BASE_PATH } from '../openapi/base';
+  BulkOperationsApi,
+  type PaginatedResultRoleRead,
+  type RoleCreate,
+  type RoleCreateBulk,
+  type RoleCreateBulkOperationResult,
+  type RoleRead,
+  type RoleUpdate,
+} from '#src/openapi/index';
+import { BASE_PATH } from '#src/openapi/base';
 
-import { BasePermitApi, IPaginationExtended, ReturnPaginationType } from './base';
-import { ApiContextLevel, ApiKeyLevel } from './context';
+import { BasePermitApi, type IPaginationExtended, type ReturnPaginationType } from '#src/api/base';
+import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 
-export { RoleCreate, RoleRead, RoleUpdate, PaginatedResultRoleRead } from '../openapi';
+export {
+  type RoleCreate,
+  type RoleCreateBulk,
+  type RoleCreateBulkOperationResult,
+  type RoleRead,
+  type RoleUpdate,
+  type PaginatedResultRoleRead,
+} from '#src/openapi/index';
 
 export interface IRolesApi {
   /**
    * Retrieves a list of roles.
    *
-   * @param pagination The pagination options, @see {@link IPaginationExtended}
-   * @returns A promise that resolves to an array of roles.
+   * Accepts optional pagination settings; see {@link IPaginationExtended}.
+   * @returns Role rows by default, or the counted page when includeTotalCount is true.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   list(): Promise<RoleRead[]>;
   list<T extends IPaginationExtended>(
@@ -35,7 +46,8 @@ export interface IRolesApi {
    * @param roleKey The key of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   get(roleKey: string): Promise<RoleRead>;
 
@@ -46,7 +58,8 @@ export interface IRolesApi {
    * @param roleKey The key of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getByKey(roleKey: string): Promise<RoleRead>;
 
@@ -57,7 +70,8 @@ export interface IRolesApi {
    * @param roleId The ID of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getById(roleId: string): Promise<RoleRead>;
 
@@ -67,9 +81,22 @@ export interface IRolesApi {
    * @param roleData The data for the new role.
    * @returns A promise that resolves to the created role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create(roleData: RoleCreate): Promise<RoleRead>;
+
+  /**
+   * Creates or replaces tenant and resource roles in the selected environment.
+   * With REST retries enabled, a retried PUT can replay a request the server already applied, so
+   * the `created` and `updated` classification is reliable only when nothing retries the PUT:
+   * neither the SDK `retry` option nor retry logic in a supplied `axiosInstance`.
+   * @param roles - Role definitions; omit resource for a tenant role, or supply its resource key.
+   * @returns The complete published result containing created and updated string arrays.
+   * @throws {@link PermitApiError} If the API rejects the definitions or denies write access.
+   * @throws {@link PermitContextError} If the environment or API key scope is insufficient.
+   */
+  bulkCreateOrReplace(roles: RoleCreateBulk[]): Promise<RoleCreateBulkOperationResult>;
 
   /**
    * Updates a role.
@@ -78,7 +105,8 @@ export interface IRolesApi {
    * @param roleData The updated data for the role.
    * @returns A promise that resolves to the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   update(roleKey: string, roleData: RoleUpdate): Promise<RoleRead>;
 
@@ -88,27 +116,32 @@ export interface IRolesApi {
    * @param roleKey The key of the role to delete.
    * @returns A promise that resolves when the role is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(roleKey: string): Promise<void>;
 
   /**
    * Assigns permissions to a role.
    * @param roleKey - The key of the role.
-   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be assigned to the role.
+   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be assigned to
+   *   the role.
    * @returns A promise that resolves to a RoleRead object representing the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   assignPermissions(roleKey: string, permissions: string[]): Promise<RoleRead>;
 
   /**
    * Removes permissions from a role.
    * @param roleKey - The key of the role.
-   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be removed from the role.
+   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be removed from
+   *   the role.
    * @returns A promise that resolves to a RoleRead object representing the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   removePermissions(roleKey: string, permissions: string[]): Promise<RoleRead>;
 }
@@ -118,6 +151,7 @@ export interface IRolesApi {
  */
 export class RolesApi extends BasePermitApi implements IRolesApi {
   private roles: AutogenRolesApi;
+  private readonly bulkOperationsApi: BulkOperationsApi;
 
   /**
    * Creates an instance of the RolesApi.
@@ -131,15 +165,21 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
       BASE_PATH,
       this.config.axiosInstance,
     );
+    this.bulkOperationsApi = new BulkOperationsApi(
+      this.openapiClientConfig,
+      BASE_PATH,
+      this.config.axiosInstance,
+    );
   }
 
   /**
    * Retrieves a list of roles.
    *
-   * @param pagination The pagination options, @see {@link IPaginationExtended}
-   * @returns A promise that resolves to an array of roles.
+   * Accepts optional pagination settings; see {@link IPaginationExtended}.
+   * @returns Role rows by default, or the counted page when includeTotalCount is true.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async list(): Promise<RoleRead[]>;
   public async list<T extends IPaginationExtended>(
@@ -157,7 +197,7 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
           ...this.config.apiContext.environmentContext,
           page,
           perPage,
-          includeTotalCount,
+          ...(includeTotalCount !== undefined && { includeTotalCount }),
         })
       ).data;
     } catch (err) {
@@ -171,7 +211,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
    * @param roleKey The key of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async get(roleKey: string): Promise<RoleRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -195,7 +236,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
    * @param roleKey The key of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getByKey(roleKey: string): Promise<RoleRead> {
     return await this.get(roleKey);
@@ -208,7 +250,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
    * @param roleId The ID of the role.
    * @returns A promise that resolves to the role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getById(roleId: string): Promise<RoleRead> {
     return await this.get(roleId);
@@ -220,7 +263,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
    * @param roleData The data for the new role.
    * @returns A promise that resolves to the created role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create(roleData: RoleCreate): Promise<RoleRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -237,6 +281,24 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
     }
   }
 
+  /** {@inheritDoc IRolesApi.bulkCreateOrReplace} */
+  public async bulkCreateOrReplace(
+    roles: RoleCreateBulk[],
+  ): Promise<RoleCreateBulkOperationResult> {
+    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
+    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
+    try {
+      return (
+        await this.bulkOperationsApi.bulkCreateOrReplaceRoles({
+          ...this.config.apiContext.environmentContext,
+          roleCreateBulkOperation: { operations: roles },
+        })
+      ).data;
+    } catch (err) {
+      this.handleApiError(err);
+    }
+  }
+
   /**
    * Updates a role.
    *
@@ -244,7 +306,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
    * @param roleData The updated data for the role.
    * @returns A promise that resolves to the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async update(roleKey: string, roleData: RoleUpdate): Promise<RoleRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -268,7 +331,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
    * @param roleKey The key of the role to delete.
    * @returns A promise that resolves when the role is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(roleKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -286,10 +350,12 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
   /**
    * Assigns permissions to a role.
    * @param roleKey - The key of the role.
-   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be assigned to the role.
+   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be assigned to
+   *   the role.
    * @returns A promise that resolves to a RoleRead object representing the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async assignPermissions(roleKey: string, permissions: string[]): Promise<RoleRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -312,10 +378,12 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
   /**
    * Removes permissions from a role.
    * @param roleKey - The key of the role.
-   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be removed from the role.
+   * @param permissions - An array of permission keys (<resourceKey:actionKey>) to be removed from
+   *   the role.
    * @returns A promise that resolves to a RoleRead object representing the updated role.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async removePermissions(roleKey: string, permissions: string[]): Promise<RoleRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

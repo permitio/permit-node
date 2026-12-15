@@ -1,35 +1,36 @@
-import { Logger } from 'pino';
+import { type Logger } from 'pino';
 
-import { IPermitConfig } from '../config';
+import { type IPermitConfig } from '#src/config';
 import {
   ResourcesApi as AutogenResourcesApi,
-  PaginatedResultResourceRead,
-  ResourceCreate,
-  ResourceRead,
-  ResourceReplace,
-  ResourceUpdate,
-} from '../openapi';
-import { BASE_PATH } from '../openapi/base';
+  type PaginatedResultResourceRead,
+  type ResourceCreate,
+  type ResourceRead,
+  type ResourceReplace,
+  type ResourceUpdate,
+} from '#src/openapi/index';
+import { BASE_PATH } from '#src/openapi/base';
 
-import { BasePermitApi, IPaginationExtended, ReturnPaginationType } from './base';
-import { ApiContextLevel, ApiKeyLevel } from './context';
+import { BasePermitApi, type IPaginationExtended, type ReturnPaginationType } from '#src/api/base';
+import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 
 export {
-  ResourceCreate,
-  ResourceRead,
-  ResourceReplace,
-  ResourceUpdate,
-  PaginatedResultResourceRead,
-} from '../openapi';
+  type ResourceCreate,
+  type ResourceRead,
+  type ResourceReplace,
+  type ResourceUpdate,
+  type PaginatedResultResourceRead,
+} from '#src/openapi/index';
 
 export interface IResourcesApi {
   /**
    * Retrieves a list of resources.
    *
-   * @param pagination The pagination options, @see {@link IPaginationExtended}
-   * @returns A promise that resolves to an array of resources.
+   * Accepts optional pagination settings; see {@link IPaginationExtended}.
+   * @returns Resource rows by default, or the counted page when includeTotalCount is true.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   list(): Promise<ResourceRead[]>;
   list<T extends IPaginationExtended>(
@@ -42,7 +43,8 @@ export interface IResourcesApi {
    * @param resourceKey The key of the resource.
    * @returns A promise that resolves to the resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   get(resourceKey: string): Promise<ResourceRead>;
 
@@ -53,7 +55,8 @@ export interface IResourcesApi {
    * @param resourceKey The key of the resource.
    * @returns A promise that resolves to the resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getByKey(resourceKey: string): Promise<ResourceRead>;
 
@@ -64,7 +67,8 @@ export interface IResourcesApi {
    * @param resourceId The ID of the resource.
    * @returns A promise that resolves to the resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getById(resourceId: string): Promise<ResourceRead>;
 
@@ -74,18 +78,21 @@ export interface IResourcesApi {
    * @param resourceData The data for the new resource.
    * @returns A promise that resolves to the created resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create(resourceData: ResourceCreate): Promise<ResourceRead>;
 
   /**
-   * Creates a resource if such a resource does not exists, otherwise completely replaces the resource configuration.
+   * Creates a resource if such a resource does not exists, otherwise completely replaces the
+   * resource configuration.
    *
    * @param resourceKey The key of the resource.
    * @param resourceData The updated data for the resource.
    * @returns A promise that resolves to the updated resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   replace(resourceKey: string, resourceData: ResourceReplace): Promise<ResourceRead>;
 
@@ -96,7 +103,8 @@ export interface IResourcesApi {
    * @param resourceData The updated data for the resource.
    * @returns A promise that resolves to the updated resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   update(resourceKey: string, resourceData: ResourceUpdate): Promise<ResourceRead>;
 
@@ -106,7 +114,8 @@ export interface IResourcesApi {
    * @param resourceKey The key of the resource to delete.
    * @returns A promise that resolves when the resource is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(resourceKey: string): Promise<void>;
 }
@@ -134,10 +143,11 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
   /**
    * Retrieves a list of resources.
    *
-   * @param pagination The pagination options, @see {@link IPaginationExtended}
-   * @returns A promise that resolves to an array of resources.
+   * Accepts optional pagination settings; see {@link IPaginationExtended}.
+   * @returns Resource rows by default, or the counted page when includeTotalCount is true.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async list(): Promise<ResourceRead[]>;
   public async list<T extends IPaginationExtended>(
@@ -155,7 +165,7 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
           ...this.config.apiContext.environmentContext,
           page,
           perPage,
-          includeTotalCount,
+          ...(includeTotalCount !== undefined && { includeTotalCount }),
         })
       ).data;
     } catch (err) {
@@ -169,7 +179,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
    * @param resourceKey The key of the resource.
    * @returns A promise that resolves to the resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async get(resourceKey: string): Promise<ResourceRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -193,7 +204,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
    * @param resourceKey The key of the resource.
    * @returns A promise that resolves to the resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getByKey(resourceKey: string): Promise<ResourceRead> {
     return await this.get(resourceKey);
@@ -206,7 +218,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
    * @param resourceId The ID of the resource.
    * @returns A promise that resolves to the resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getById(resourceId: string): Promise<ResourceRead> {
     return await this.get(resourceId);
@@ -218,7 +231,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
    * @param resourceData The data for the new resource.
    * @returns A promise that resolves to the created resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create(resourceData: ResourceCreate): Promise<ResourceRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -236,13 +250,15 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
   }
 
   /**
-   * Creates a resource if such a resource does not exists, otherwise completely replaces the resource configuration.
+   * Creates a resource if such a resource does not exists, otherwise completely replaces the
+   * resource configuration.
    *
    * @param resourceKey The key of the resource.
    * @param resourceData The updated data for the resource.
    * @returns A promise that resolves to the updated resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async replace(resourceKey: string, resourceData: ResourceReplace): Promise<ResourceRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -267,7 +283,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
    * @param resourceData The updated data for the resource.
    * @returns A promise that resolves to the updated resource.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async update(resourceKey: string, resourceData: ResourceUpdate): Promise<ResourceRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -291,7 +308,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
    * @param resourceKey The key of the resource to delete.
    * @returns A promise that resolves when the resource is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(resourceKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

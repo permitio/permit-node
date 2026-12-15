@@ -1,18 +1,22 @@
-import { Logger } from 'pino';
+import { type Logger } from 'pino';
 
-import { IPermitConfig } from '../config';
+import { type IPermitConfig } from '#src/config';
 import {
   ResourceActionsApi as AutogenResourceActionsApi,
-  ResourceActionCreate,
-  ResourceActionRead,
-  ResourceActionUpdate,
-} from '../openapi';
-import { BASE_PATH } from '../openapi/base';
+  type ResourceActionCreate,
+  type ResourceActionRead,
+  type ResourceActionUpdate,
+} from '#src/openapi/index';
+import { BASE_PATH } from '#src/openapi/base';
 
-import { BasePermitApi, IPagination, PermitApiError } from './base'; // eslint-disable-line @typescript-eslint/no-unused-vars
-import { ApiContext, ApiContextLevel, ApiKeyLevel, PermitContextError } from './context'; // eslint-disable-line @typescript-eslint/no-unused-vars
+import { BasePermitApi, type IPagination } from '#src/api/base';
+import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 
-export { ResourceActionCreate, ResourceActionRead, ResourceActionUpdate } from '../openapi';
+export {
+  type ResourceActionCreate,
+  type ResourceActionRead,
+  type ResourceActionUpdate,
+} from '#src/openapi/index';
 
 export interface IListActions extends IPagination {
   resourceKey: string;
@@ -25,9 +29,11 @@ export interface IResourceActionsApi {
   /**
    * Retrieves a list of all actions that are defined for a given resource.
    * @param params - pagination and filtering params, @see {@link IListActions}
-   * @returns A promise that resolves to an array of ResourceActionRead objects representing the actions.
+   * @returns A promise that resolves to an array of ResourceActionRead objects representing the
+   *   actions.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   list(params: IListActions): Promise<ResourceActionRead[]>;
 
@@ -38,7 +44,8 @@ export interface IResourceActionsApi {
    * @param actionKey - The action key.
    * @returns A promise that resolves to a ResourceActionRead object representing the action.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   get(resourceKey: string, actionKey: string): Promise<ResourceActionRead>;
 
@@ -50,7 +57,8 @@ export interface IResourceActionsApi {
    * @param actionKey - The action key.
    * @returns A promise that resolves to a ResourceActionRead object representing the action.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getByKey(resourceKey: string, actionKey: string): Promise<ResourceActionRead>;
 
@@ -62,7 +70,8 @@ export interface IResourceActionsApi {
    * @param actionId - The action ID.
    * @returns A promise that resolves to a ResourceActionRead object representing the action.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   getById(resourceId: string, actionId: string): Promise<ResourceActionRead>;
 
@@ -71,9 +80,11 @@ export interface IResourceActionsApi {
    *
    * @param resourceKey - The resource key.
    * @param actionData - The action data.
-   * @returns A promise that resolves to a ResourceActionRead object representing the created action.
+   * @returns A promise that resolves to a ResourceActionRead object representing the created
+   *   action.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   create(resourceKey: string, actionData: ResourceActionCreate): Promise<ResourceActionRead>;
 
@@ -83,9 +94,11 @@ export interface IResourceActionsApi {
    * @param resourceKey - The resource key.
    * @param actionKey - The key of the action to modify.
    * @param actionData - The data for updating the action.
-   * @returns A promise that resolves to a ResourceActionRead object representing the updated action.
+   * @returns A promise that resolves to a ResourceActionRead object representing the updated
+   *   action.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   update(
     resourceKey: string,
@@ -99,7 +112,8 @@ export interface IResourceActionsApi {
    * @param actionKey - The action key.
    * @returns A promise that resolves when the action is successfully deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   delete(resourceKey: string, actionKey: string): Promise<void>;
 }
@@ -127,9 +141,11 @@ export class ResourceActionsApi extends BasePermitApi implements IResourceAction
   /**
    * Retrieves a list of all actions that are defined for a given resource.
    * @param params - pagination and filtering params, @see {@link IListActions}
-   * @returns A promise that resolves to an array of ResourceActionRead objects representing the actions.
+   * @returns A promise that resolves to an array of ResourceActionRead objects representing the
+   *   actions.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async list(params: IListActions): Promise<ResourceActionRead[]> {
     const { resourceKey, page = 1, perPage = 100 } = params;
@@ -156,7 +172,8 @@ export class ResourceActionsApi extends BasePermitApi implements IResourceAction
    * @param actionKey - The action key.
    * @returns A promise that resolves to a ResourceActionRead object representing the action.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async get(resourceKey: string, actionKey: string): Promise<ResourceActionRead> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
@@ -182,7 +199,8 @@ export class ResourceActionsApi extends BasePermitApi implements IResourceAction
    * @param actionKey - The action key.
    * @returns A promise that resolves to a ResourceActionRead object representing the action.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getByKey(resourceKey: string, actionKey: string): Promise<ResourceActionRead> {
     return await this.get(resourceKey, actionKey);
@@ -196,7 +214,8 @@ export class ResourceActionsApi extends BasePermitApi implements IResourceAction
    * @param actionId - The action ID.
    * @returns A promise that resolves to a ResourceActionRead object representing the action.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async getById(resourceId: string, actionId: string): Promise<ResourceActionRead> {
     return await this.get(resourceId, actionId);
@@ -207,9 +226,11 @@ export class ResourceActionsApi extends BasePermitApi implements IResourceAction
    *
    * @param resourceKey - The resource key.
    * @param actionData - The action data.
-   * @returns A promise that resolves to a ResourceActionRead object representing the created action.
+   * @returns A promise that resolves to a ResourceActionRead object representing the created
+   *   action.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async create(
     resourceKey: string,
@@ -236,9 +257,11 @@ export class ResourceActionsApi extends BasePermitApi implements IResourceAction
    * @param resourceKey - The resource key.
    * @param actionKey - The key of the action to modify.
    * @param actionData - The data for updating the action.
-   * @returns A promise that resolves to a ResourceActionRead object representing the updated action.
+   * @returns A promise that resolves to a ResourceActionRead object representing the updated
+   *   action.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async update(
     resourceKey: string,
@@ -267,7 +290,8 @@ export class ResourceActionsApi extends BasePermitApi implements IResourceAction
    * @param actionKey - The action key.
    * @returns A promise that resolves when the action is successfully deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
-   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the required endpoint context.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
    */
   public async delete(resourceKey: string, actionKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

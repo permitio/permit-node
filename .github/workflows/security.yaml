@@ -1,0 +1,364 @@
+name: Security
+
+# The scheduled security scans of the default branch and their one Slack message. A lockfile that
+# was clean when it merged does not stay clean: advisories are published against versions that
+# already shipped. Pull requests and pushes are checked by ci.yaml (the candidate's dependency
+# scan and the secret-scan job). Findings never fail this workflow; a scan that did not complete,
+# a verified secret, and a Slack post that did not succeed do. The post fails when Slack refuses
+# it, and when SECURITY_SLACK_WEBHOOK_URL is not set on permitio/permit-node. A secret candidate
+# that TruffleHog could not check fails nothing, but makes the message an alert.
+on:
+  schedule:
+    # Off the top of the hour, when GitHub delays or drops scheduled runs.
+    - cron: '17 9 * * 1,4' # Mondays and Thursdays 09:17 UTC
+  workflow_dispatch: {}
+
+permissions: {}
+
+env:
+  # The Node versions of the dependency scan's matrix, which notify reads the reports of.
+  SCANNED_NODE_VERSIONS: 22.13.0 24.0.0
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  # pnpm audit and Trivy over the lockfiles, the packed candidate and the consumer trees, through
+  # the reusable scan. Findings are reported, not failed; see dependency-security.yaml.
+  dependency-security:
+    name: Dependency security
+    permissions:
+      contents: read
+    uses: ./.github/workflows/dependency-security.yaml # zizmor: ignore[self-repository]
+    with:
+      fail-on-findings: false
+
+  # gitleaks on every commit in the history, with the rules in .gitleaks.toml. Its findings
+  # go to code scanning as alerts to review, with the secret redacted, and their number to Slack.
+  # They do not fail the job, since a secret in history stays there once revoked. The job fails
+  # when the checkout is shallow, when gitleaks cannot run, and when git fails during its scan.
+  gitleaks:
+    name: gitleaks (whole history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # uploads the findings to code scanning
+    outputs:
+      findings: ${{ steps.count.outputs.findings }}
+    steps:
+      - name: Checkout every branch and tag without credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Writes the count through scripts/github-output.mjs.
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Install the pinned gitleaks release after checking its checksum
+        env:
+          GITLEAKS_VERSION: '8.30.1'
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          release="https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 3 \
+            --output "$archive" "$release/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          actual="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+          if [ "$actual" != "$GITLEAKS_SHA256" ]; then
+            echo "::error::gitleaks archive checksum mismatch: expected '$GITLEAKS_SHA256'," \
+              "received '$actual'." >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+      # Findings become code scanning alerts instead of failing the run.
+      - name: Scan the full history into a redacted SARIF report
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
+            echo '::error::The checkout is shallow, so the secret scan would skip commits.' >&2
+            exit 1
+          fi
+          log="$RUNNER_TEMP/gitleaks.log"
+          "$RUNNER_TEMP/gitleaks/gitleaks" git --config .gitleaks.toml --redact --no-banner \
+            --exit-code 0 --report-format sarif --report-path "$RUNNER_TEMP/gitleaks.sarif" . \
+            2>&1 | tee "$log"
+          # When git fails, gitleaks logs this line, reports no finding and exits 0.
+          if grep --quiet 'stderr is not empty' "$log"; then
+            echo '::error::git failed during the gitleaks scan, so it did not cover every' \
+              'commit. The log above says why.' >&2
+            exit 1
+          fi
+      - name: Count the findings
+        id: count
+        run: |
+          sarif="$RUNNER_TEMP/gitleaks.sarif"
+          FINDINGS="$(jq '[.runs[] | (.results // []) | length] | add // 0' "$sarif")"
+          export FINDINGS
+          node --input-type=module <<'NODE'
+          import { appendGithubOutput } from './scripts/github-output.mjs';
+          const value = process.env.FINDINGS;
+          appendGithubOutput({ file: process.env.GITHUB_OUTPUT, name: 'findings', value });
+          NODE
+      - name: Upload the report to code scanning
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ runner.temp }}/gitleaks.sarif
+          category: gitleaks-history
+
+  # TruffleHog on the history, for verified secrets: candidates it confirmed still work by signing
+  # in with them at their provider. Each candidate is sent to its provider, which may log a failed
+  # sign-in. A verified secret fails the job. The log is public, so it shows only the redacted form
+  # of each secret; the verified-secrets post to Slack gives each one's detector, file, line and
+  # commit. Nothing shows the secret itself. A candidate whose check failed, as when its provider is
+  # down, may still work: the job counts those, and the weekly message says so.
+  trufflehog:
+    name: TruffleHog (verified secrets)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      verified: ${{ steps.scan.outputs.verified }}
+      unchecked: ${{ steps.scan.outputs.unchecked }}
+      # How the post of where the secrets are ended, which the weekly message gives.
+      locations_post: ${{ steps.locations.outcome }}
+    steps:
+      - name: Checkout every branch and tag without credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Writes the counts through scripts/github-output.mjs and runs the verified-secrets post.
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Install the pinned TruffleHog release after checking its checksum
+        env:
+          TRUFFLEHOG_VERSION: '3.100.1'
+          TRUFFLEHOG_SHA256: b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69
+        run: |
+          archive="$RUNNER_TEMP/trufflehog.tar.gz"
+          release="https://github.com/trufflesecurity/trufflehog/releases/download"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 3 \
+            --output "$archive" \
+            "$release/v$TRUFFLEHOG_VERSION/trufflehog_${TRUFFLEHOG_VERSION}_linux_amd64.tar.gz"
+          actual="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+          if [ "$actual" != "$TRUFFLEHOG_SHA256" ]; then
+            echo "::error::TruffleHog archive checksum mismatch: expected '$TRUFFLEHOG_SHA256'," \
+              "received '$actual'." >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/trufflehog"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/trufflehog" trufflehog
+      # Verification signs in with each candidate. The JSON lines also carry the raw secret, and a
+      # failed check's error can too, so only a verified secret's Redacted field is printed.
+      # "unknown" keeps the candidates whose check failed. The tests in this history hold URL logins
+      # for hosts such as example.test and pdp, whose check always fails; those are not counted.
+      # --no-update keeps the checked binary in place.
+      - name: Scan the history for verified secrets
+        id: scan
+        run: |
+          results="$RUNNER_TEMP/trufflehog-results.jsonl"
+          findings="$RUNNER_TEMP/trufflehog.jsonl"
+          "$RUNNER_TEMP/trufflehog/trufflehog" git "file://$GITHUB_WORKSPACE" \
+            --results=verified,unknown --json --no-update > "$results"
+          jq --compact-output 'select(.Verified)' "$results" > "$findings"
+          VERIFIED="$(jq --slurp length "$findings")"
+          # A host with no dot, or one under a name that RFC 2606 and RFC 6761 reserve.
+          local_host='^[^.]+$|(^|[.])(test|example|invalid|localhost|example[.](com|net|org))$'
+          count_unchecked() {
+            jq --slurp --arg local_host "$local_host" --argjson local "$1" '
+              map(select(.Verified | not)
+                | .DetectorName == "URI" and (.SecretParts.host // ""
+                  | sub(":[0-9]+$"; "") | test($local_host; "i")))
+              | map(select(. == $local)) | length' "$results"
+          }
+          UNCHECKED="$(count_unchecked false)"
+          left_out="$(count_unchecked true)"
+          export VERIFIED UNCHECKED
+          node --input-type=module <<'NODE'
+          import { appendGithubOutput } from './scripts/github-output.mjs';
+          const { env } = process;
+          appendGithubOutput({ file: env.GITHUB_OUTPUT, name: 'verified', value: env.VERIFIED });
+          appendGithubOutput({ file: env.GITHUB_OUTPUT, name: 'unchecked', value: env.UNCHECKED });
+          NODE
+          if [ "$VERIFIED" -gt 0 ]; then
+            jq --raw-output 'if .Redacted == "" then "(no redacted form)" else .Redacted end' \
+              "$findings"
+          elif [ "$UNCHECKED" -eq 0 ]; then
+            echo 'TruffleHog verified no secrets in this repository history.'
+          fi
+          if [ "$UNCHECKED" -gt 0 ]; then
+            echo "::warning::TruffleHog could not check $UNCHECKED secret candidate(s) at their" \
+              'provider, so this scan is not complete.'
+          fi
+          if [ "$left_out" -gt 0 ]; then
+            echo "Left out $left_out URL login(s) for test or local hosts, which cannot be checked."
+          fi
+      - name: Post where the verified secrets are to Slack
+        id: locations
+        if: ${{ steps.scan.outputs.verified > 0 }}
+        env:
+          SLACK_NOTICE: verified-secrets
+          LOCATIONS_FILE: ${{ runner.temp }}/trufflehog.jsonl
+          SECURITY_SLACK_WEBHOOK_URL: ${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}
+        run: node .github/scripts/security-slack.ts
+      # Runs even when the post failed, so the log still says to rotate each secret.
+      - name: Fail on verified secrets
+        if: ${{ !cancelled() && steps.scan.outputs.verified > 0 }}
+        env:
+          VERIFIED: ${{ steps.scan.outputs.verified }}
+        run: |
+          echo "::error::TruffleHog verified $VERIFIED live secret(s) in this repository's" \
+            'history. Rotate each one; only redacted values are printed.' >&2
+          exit 1
+
+  # Posts the one message of the run to the security channel: an alert, a notice, or nothing when
+  # every scan ran and found nothing. It runs after every job, whatever its result, so a scan that
+  # failed or was cancelled is reported rather than silent.
+  notify:
+    name: Notify Slack
+    needs: [dependency-security, gitleaks, trufflehog]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # counts the open Dependabot pull requests
+    steps:
+      - name: Checkout code
+        if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        if: ${{ always() }}
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      # The scan's reports. When there are none, the message says why instead of implying clean trees.
+      - name: Download the dependency scan reports
+        id: download
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: dependency-security-*
+          path: ${{ runner.temp }}/audit
+      # How many Dependabot pull requests wait for review, and the oldest one's age. A failure
+      # leaves the counts empty, and the message says they were not counted.
+      - name: Count the Dependabot queue
+        id: queue
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/dependabot-queue.sh
+      # A post Slack refuses fails the job, and so does a missing SECURITY_SLACK_WEBHOOK_URL on
+      # permitio/permit-node. A fork without it posts nothing and logs a notice.
+      - name: Post the results to Slack
+        id: post
+        if: ${{ always() }}
+        env:
+          SLACK_NOTICE: weekly
+          AUDIT_DIR: ${{ runner.temp }}/audit
+          AUDIT_DOWNLOAD: ${{ steps.download.outcome }}
+          AUDIT_RESULT: ${{ needs.dependency-security.result }}
+          GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
+          GITLEAKS_FINDINGS: ${{ needs.gitleaks.outputs.findings }}
+          TRUFFLEHOG_RESULT: ${{ needs.trufflehog.result }}
+          TRUFFLEHOG_VERIFIED: ${{ needs.trufflehog.outputs.verified }}
+          TRUFFLEHOG_UNCHECKED: ${{ needs.trufflehog.outputs.unchecked }}
+          TRUFFLEHOG_LOCATIONS_POST: ${{ needs.trufflehog.outputs.locations_post }}
+          DEPENDABOT_OPEN: ${{ steps.queue.outputs.open }}
+          DEPENDABOT_OLDEST_DAYS: ${{ steps.queue.outputs.oldest_days }}
+          SECURITY_SLACK_WEBHOOK_URL: ${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}
+        run: node .github/scripts/security-slack.ts
+      # The post above did not succeed: the checkout or Node.js failed, the script could not build or
+      # post the message, or the run was cancelled. This posts that the run failed, with its link,
+      # from this step alone, so it needs nothing the checkout brings. Its bash is the same in every
+      # notify job (src/tests/unit/slack-workflows.spec.ts checks that, and runs it, and
+      # .github/scripts/run-failed-step.test.ts checks what it posts). Like slack.ts, it posts only
+      # to an https://hooks.slack.com/services/ URL, never prints it, fails without it on
+      # permitio/permit-node, and logs a notice without it elsewhere. The other notify jobs set
+      # RESULT_OF and RESULT, and it adds how that job ended, as ended() in slack.ts says it.
+      - name: Post that the run failed
+        if: ${{ always() && steps.post.outcome != 'success' }}
+        shell: bash
+        env:
+          WEBHOOK: ${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}
+          SECRET_NAME: SECURITY_SLACK_WEBHOOK_URL
+          TITLE: ':rotating_light: Security alert: the weekly security scan failed'
+          DETAIL: >-
+            The weekly security scan of ${{ github.repository }} (${{ github.ref_name }})
+            could not post its results, so nothing is known about this scan.
+        run: |
+          set -euo pipefail
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          webhook=""
+          read -r webhook <<<"${WEBHOOK}" || true
+          not_set="${SECRET_NAME} is not set, so Slack was not told that this run failed."
+          if [[ -z ${webhook} ]]; then
+            if [[ ${GITHUB_REPOSITORY} == "permitio/permit-node" && ${GITHUB_EVENT_NAME} != pull_request* ]]; then
+              echo "::error title=Slack not configured::${not_set}"
+              exit 1
+            fi
+            echo "::notice title=Slack not configured::${not_set}"
+            exit 0
+          fi
+          if [[ ! ${webhook} =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$ ]]; then
+            echo "::error title=Slack post failed::${SECRET_NAME} is not an https://hooks.slack.com/services/ URL."
+            exit 1
+          fi
+          payload="${RUNNER_TEMP}/slack-run-failed.json"
+          detail=${DETAIL}
+          # RESULT_OF names a job whose result, RESULT, the message gives in words.
+          if [[ -n ${RESULT_OF:-} ]]; then
+            case ${RESULT:-} in
+              success) ended="passed" ;;
+              failure) ended="failed" ;;
+              cancelled) ended="was cancelled" ;;
+              skipped) ended="did not run" ;;
+              *) ended="has no result" ;;
+            esac
+            detail="${detail} ${RESULT_OF} ${ended}."
+          fi
+          # DETAIL can hold a tag or a branch name. As escapeMrkdwn in slack.ts does, it is
+          # kept on one line, and can neither ping, link nor format itself. It is cut after
+          # escaping, to 1400 characters, so it fits in Slack's 3000 even when each
+          # character is an emoji, which counts as two.
+          jq -n --arg title "${TITLE}" --arg detail "${detail}" --arg run "${run_url}" '
+            def inert:
+              gsub("[\t\n\r\u000b\u000c]+"; " ") | gsub("[[:cntrl:]]|\\p{Cf}"; "")
+              | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
+              | gsub("@(?<m>channel|here|everyone)"; "@" + ([8203] | implode) + .m; "i")
+              | gsub("`"; [8217] | implode) | gsub("\\*"; [8727] | implode)
+              | gsub("_"; [65343] | implode) | gsub("~"; [65374] | implode);
+            def fit:
+              if length > 1400 then (.[:1399] | sub("&[a-z]*$"; "")) + ([8230] | implode)
+              else . end;
+            {
+              text: $title,
+              blocks: [
+                {type: "header", text: {type: "plain_text", text: $title, emoji: true}},
+                {type: "section", text: {type: "mrkdwn", text: ($detail | inert | fit)}},
+                {type: "context", elements: [{type: "mrkdwn", text: "<\($run)|View the run>"}]}
+              ],
+              unfurl_links: false,
+              unfurl_media: false
+            }' >"${payload}"
+          if ! curl --silent --show-error --fail --proto '=https' --max-time 10 --retry 2 \
+            --header 'Content-Type: application/json' --data-binary "@${payload}" \
+            "${webhook}" >/dev/null; then
+            echo "::error title=Slack post failed::Slack did not take the message that this run failed. Check the ${SECRET_NAME} secret."
+            exit 1
+          fi
+          echo "Posted that the run failed to Slack."

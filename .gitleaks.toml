@@ -1,0 +1,20 @@
+title = "permit-node"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "permit-api-key"
+description = "Permit API key"
+regex = '''permit_key_[A-Za-z0-9]{20,}'''
+keywords = ["permit_key_"]
+
+# The API coverage baseline stores public sha256 implementation hashes under keys such as
+# "src/api/api-client.ts:ApiClient"; the "api" in those keys trips generic-api-key. Only a
+# 64-character lowercase hex value in that one file is allowed, so any other value still fails.
+[[allowlists]]
+description = "sha256 implementation hashes in the API coverage baseline"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)api-coverage/baseline\.json$''']
+regexes = ['''^[0-9a-f]{64}$''']
