@@ -14,8 +14,11 @@ const longestRetryAfterMs = 60_000;
  * their own: each one that gets no answer takes 30 seconds.
  */
 const cleanupPatienceMs = 180_000;
+// Three tries, which fit the two minutes of a step even when none gets an answer.
+const projectPatienceMs = 5000;
 const diagnosticLimit = 500;
 const secretPattern = /^[\x21-\x7e]+$/u;
+const uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
 
 function requireEnv(env, names) {
   for (const name of names) {
@@ -58,18 +61,6 @@ function isApiNotFound(reply) {
     reply.body !== null &&
     !Array.isArray(reply.body)
   );
-}
-
-/**
- * Opens the API with the CI project's key.
- * @param env - Workflow environment with `PROJECT_API_KEY` and `PROJECT_ID`.
- * @param fetch - Network boundary.
- * @returns The request function of `cloudControlRequest`.
- * @throws When a variable is missing.
- */
-export function clientFor(env, fetch) {
-  requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
-  return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
 }
 
 // A Retry-After header is a number of seconds or an HTTP date.
@@ -117,6 +108,35 @@ function describeReply(reply) {
 }
 
 /**
+ * Opens the API with the CI project's key and asks it which project that is. The run log is public,
+ * so GitHub is told to mask the IDs of the project and its organization in the rest of the job.
+ * @param options - Workflow environment with `PROJECT_API_KEY`, the network boundary, the waiting
+ * left as `patience.remainingMs`, and the sleep function.
+ * @returns The request function of `cloudControlRequest` as `request`, and the `projectId`.
+ * @throws When the key is missing, the API does not accept it, or it is not a project's key.
+ */
+export async function openProject({
+  env,
+  fetch,
+  patience = { remainingMs: projectPatienceMs },
+  sleep: wait,
+}) {
+  requireEnv(env, ['PROJECT_API_KEY']);
+  const request = cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+  const { send } = patientRequests({ request, patience, sleep: wait });
+  const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
+  if (!isSuccess(reply?.status)) {
+    throw new Error(`Asking for the project of PROJECT_API_KEY got ${describeReply(reply)}.`);
+  }
+  const { organization_id: organizationId, project_id: projectId } = reply.body ?? {};
+  if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+    throw new Error('PROJECT_API_KEY is not the API key of a project.');
+  }
+  for (const id of [organizationId, projectId]) console.log(`::add-mask::${id}`);
+  return { request, projectId };
+}
+
+/**
  * Deletes one environment and checks that the API no longer finds it.
  * @param options - The API's request function, the project ID, the environment's `refs` (its ID,
  * its key, or both), the waiting left as `patience.remainingMs`, and the sleep function.
@@ -156,10 +176,10 @@ export async function deleteEnvironment({ request, projectId, refs, patience, sl
  */
 export async function provisionEnvironment({ env, fetch }) {
   requireEnv(env, ['ENV_KEY']);
-  const request = clientFor(env, fetch);
+  const { request, projectId } = await openProject({ env, fetch });
   const reply = await request({
     method: 'POST',
-    path: `/v2/projects/${env.PROJECT_ID}/envs`,
+    path: `/v2/projects/${projectId}/envs`,
     body: { key: env.ENV_KEY, name: env.ENV_KEY },
   });
   if (!isSuccess(reply.status)) {
@@ -182,9 +202,9 @@ export async function provisionEnvironment({ env, fetch }) {
  */
 export async function fetchEnvironmentKey({ env, fetch, retryDelayMs = 1000 }) {
   requireEnv(env, ['ENV_KEY', 'ENV_ID']);
-  const request = clientFor(env, fetch);
+  const { request, projectId } = await openProject({ env, fetch });
   const reply = await requestWithRetries(
-    () => request({ method: 'GET', path: `/v2/api-key/${env.PROJECT_ID}/${env.ENV_ID}` }),
+    () => request({ method: 'GET', path: `/v2/api-key/${projectId}/${env.ENV_ID}` }),
     retryDelayMs,
   );
   if (!isSuccess(reply.status)) {
@@ -235,19 +255,19 @@ function ownedEnvironmentKeys(env) {
  * @returns Exit code 0 when the API no longer finds any of the environments, else 1.
  */
 export async function cleanupEnvironments({ env, fetch, sleep: wait }) {
-  if (!env.PROJECT_API_KEY || !env.PROJECT_ID) {
-    console.log('::notice::Backend secrets are not set; no temp env was provisioned.');
+  if (!env.PROJECT_API_KEY) {
+    console.log('::notice::The CI project key is not set; no temp env was provisioned.');
     return 0;
   }
   requireEnv(env, ['ENV_KEY_PREFIX', 'NODE_LABELS', 'GITHUB_RUN_ATTEMPT']);
   const keys = ownedEnvironmentKeys(env);
-  const request = clientFor(env, fetch);
   const patience = { remainingMs: cleanupPatienceMs };
+  const { request, projectId } = await openProject({ env, fetch, patience, sleep: wait });
   let failures = 0;
   for (const key of keys) {
     const { state, reason } = await deleteEnvironment({
       request,
-      projectId: env.PROJECT_ID,
+      projectId,
       refs: [key],
       patience,
       sleep: wait,

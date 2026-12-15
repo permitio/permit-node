@@ -370,10 +370,9 @@ itself does not report as a failure. Candidate gates require lint, strict types,
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,
 the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
-local checks; same-repository backend runs fail when PERMITIO_SDK_CI_PROJECT_API_KEY or
-CI_PROJECT_ID is missing. The first is an organization secret that the SDK repositories share: the
-API key of the CI project. The second is this repository's secret with that project's ID, so change
-it when the key moves to another project. Cleanup
+local checks; same-repository backend runs fail when PERMITIO_SDK_CI_PROJECT_API_KEY is missing.
+It is an organization secret that the SDK repositories share: the API key of the CI project. The
+scripts ask the API which project that is. Cleanup
 deletes every environment the run owns and checks that the API no longer finds it. When one may
 still exist, it goes on to the others, then fails the aggregate.
 

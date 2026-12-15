@@ -38,8 +38,9 @@ export function runArgv([command, ...args]) {
 
 /*
  * The PDP logs the organization, project and environment IDs with dashes. The run log is public,
- * and GitHub masks the project ID only as the CI_PROJECT_ID secret holds it. Without dashes, only
- * 32 hex digits on their own are an ID: commit hashes and image digests are longer.
+ * and scripts/ci-environment.mjs has GitHub mask only the first two, as the API writes them.
+ * Without dashes, only 32 hex digits on their own are an ID: commit hashes and image digests are
+ * longer.
  */
 const uuidPattern =
   /[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;

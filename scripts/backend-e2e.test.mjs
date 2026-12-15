@@ -62,6 +62,10 @@ const nodeVersions = (job) =>
 const fakeApi = `
 import { appendFileSync } from 'node:fs';
 globalThis.fetch = async (url, { method, body }) => {
+  if (url.pathname === '/v2/api-key/scope') {
+    const id = '00000000-0000-4000-8000-000000000001';
+    return Response.json({ organization_id: id, project_id: id });
+  }
   const ref = url.pathname.split('/').pop();
   const key = method === 'POST' ? JSON.parse(body).key : ref;
   appendFileSync(process.env.CALLS, method + ' ' + key + '\\n');
@@ -88,7 +92,7 @@ function runStep(job, name, context) {
   const filled = {
     ...context,
     env: backend.env,
-    secrets: { PERMITIO_SDK_CI_PROJECT_API_KEY: 'project-key', CI_PROJECT_ID: 'project-id' },
+    secrets: { PERMITIO_SDK_CI_PROJECT_API_KEY: 'project-key' },
     steps: {
       provision: { outputs: { env_id: 'env-id' } },
       env_api_key: { outputs: { api_key: 'env-key' } },

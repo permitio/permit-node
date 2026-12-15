@@ -78,7 +78,6 @@ jobs:
         timeout-minutes: 2
         env:
           PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
         run: |
           node --input-type=module <<'NODE'
           import { provisionEnvironment, runCiEnvironment } from './scripts/ci-environment.mjs';
@@ -89,7 +88,6 @@ jobs:
         timeout-minutes: 2
         env:
           PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
           ENV_ID: ${{ steps.provision.outputs.env_id }}
         run: |
           node --input-type=module <<'NODE'
@@ -168,7 +166,6 @@ jobs:
       - name: Delete temp Permit env
         env:
           PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
           # With the attempt number between them, these two make the test job's ENV_KEY.
           ENV_KEY_PREFIX: node-sdk-ci-${{ github.run_id }}-e2e
           NODE_LABELS: '24'

@@ -1,7 +1,7 @@
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-import { clientFor, deleteEnvironment, patientRequests } from '#scripts/ci-environment.mjs';
+import { deleteEnvironment, openProject, patientRequests } from '#scripts/ci-environment.mjs';
 import { appendGithubOutput } from '#scripts/github-output.mjs';
 
 /*
@@ -27,6 +27,14 @@ class UnusableSweepError extends Error {
 
 function isEnvironment(value) {
   return typeof value === 'object' && value !== null && typeof value.id === 'string';
+}
+
+async function openCiProject(options) {
+  try {
+    return await openProject({ ...options, patience: { remainingMs: listPatienceMs } });
+  } catch (error) {
+    throw new UnusableSweepError(error.message, { cause: error });
+  }
 }
 
 async function listEnvironments({ request, projectId, sleep }) {
@@ -109,11 +117,7 @@ function readMaxAgeHours(value) {
 
 async function sweep({ env, fetch, sleep, now, deleting }) {
   const maxAgeHours = readMaxAgeHours(env.MAX_AGE_HOURS);
-  for (const name of ['PROJECT_API_KEY', 'PROJECT_ID']) {
-    if (!env[name]) throw new UnusableSweepError(`${name} is not set.`);
-  }
-  const request = clientFor(env, fetch);
-  const projectId = env.PROJECT_ID;
+  const { request, projectId } = await openCiProject({ env, fetch, sleep });
   const environments = await listEnvironments({ request, projectId, sleep });
   const selection = selectLeftovers(environments, now(), maxAgeHours);
   const results = [];

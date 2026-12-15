@@ -71,7 +71,6 @@ test.each(['PROVISION', 'FETCH_KEY'])(
         program(workflow, 'CI_ENVIRONMENT_' + name),
       env: {
         PATH: process.env.PATH,
-        PROJECT_ID: 'fixture-project',
         ENV_KEY: 'node-sdk-ci-1-1-n22',
         ENV_ID: 'fixture-env',
         GITHUB_OUTPUT: join(temporary(), 'output'),

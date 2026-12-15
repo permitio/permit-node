@@ -63,16 +63,15 @@ jobs:
       ENV_KEY: node-sdk-ci-${{ github.run_id }}-${{ github.run_attempt }}-n${{ matrix.node }}
     steps:
       # Fail instead of reporting green on the unit and module-import tests alone.
-      # Only whether each secret is set reaches this step, not its value.
-      - name: Require backend secrets on same-repo runs
+      # Only whether the secret is set reaches this step, not its value.
+      - name: Require the CI project key on same-repo runs
         if: env.BACKEND_REQUIRED == 'true'
         env:
           HAS_PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY != '' }}
-          HAS_PROJECT_ID: ${{ secrets.CI_PROJECT_ID != '' }}
         run: |
-          if [[ "$HAS_PROJECT_API_KEY" != 'true' || "$HAS_PROJECT_ID" != 'true' ]]; then
-            echo "::error::UNAVAILABLE: PERMITIO_SDK_CI_PROJECT_API_KEY or CI_PROJECT_ID is not" \
-              "set for a same-repo run; integration and e2e tests cannot run." >&2
+          if [[ "$HAS_PROJECT_API_KEY" != 'true' ]]; then
+            echo "::error::UNAVAILABLE: PERMITIO_SDK_CI_PROJECT_API_KEY is not set for a" \
+              "same-repo run; integration and e2e tests cannot run." >&2
             exit 1
           fi
 
@@ -93,22 +92,22 @@ jobs:
 
       # The runner keeps every secret this job references in memory for the whole
       # job, so later steps can read them (passwordless sudo). Step order only keeps
-      # the CI project key and CI_PROJECT_ID out of the environment of later steps: they
-      # are mapped only in the next two steps, which run before checkout. The residual
-      # risk is accepted for the job.
+      # the CI project key out of the environment of later steps: it is mapped only in
+      # the next two steps, which run before checkout. The residual risk is accepted for
+      # the job.
       - name: Provision temp Permit env
         id: provision
         if: env.BACKEND_REQUIRED == 'true'
         timeout-minutes: 2
         env:
           PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
         run: |
           # BEGIN CI_ENVIRONMENT_PROVISION
           set -euo pipefail
           node --input-type=module <<'NODE'
           // scripts/ci-environment.mjs
           import { randomBytes as randomBytes2 } from 'node:crypto';
+          import { setTimeout as sleep } from 'node:timers/promises';
 
           // scripts/cloud-http.mjs
           var CLOUD_CONTROL_ORIGIN = 'https://api.permit.io';
@@ -218,7 +217,13 @@ jobs:
           }
 
           // scripts/ci-environment.mjs
+          var retryableStatuses = [408, 429, 500, 502, 503, 504];
+          var firstPauseMs = 1e3;
+          var longestPauseMs = 3e4;
+          var longestRetryAfterMs = 6e4;
+          var projectPatienceMs = 5e3;
           var diagnosticLimit = 500;
+          var uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -234,16 +239,68 @@ jobs:
             console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
             console.error(`::${token}::`);
           }
-          function clientFor(env, fetch) {
-            requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
-            return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+          function retryAfterMs(value) {
+            if (value === void 0) return 0;
+            const asked = /^\d+$/u.test(value)
+              ? Number(value) * 1e3
+              : Date.parse(value) - Date.now();
+            return Number.isNaN(asked) ? 0 : Math.min(Math.max(asked, 0), longestRetryAfterMs);
+          }
+          function patientRequests({ request, patience, sleep: wait = sleep }) {
+            let nextPauseMs = firstPauseMs;
+            const pause = async (reply) => {
+              const pauseMs = Math.max(nextPauseMs, retryAfterMs(reply?.retryAfter));
+              if (pauseMs > patience.remainingMs) return false;
+              patience.remainingMs -= pauseMs;
+              nextPauseMs = Math.min(nextPauseMs * 2, longestPauseMs);
+              await wait(pauseMs);
+              return true;
+            };
+            const send = async (options) => {
+              for (;;) {
+                let reply;
+                try {
+                  reply = await request(options);
+                } catch {
+                  reply = void 0;
+                }
+                const answered = reply !== void 0 && !retryableStatuses.includes(reply.status);
+                if (answered || !(await pause(reply))) return reply;
+              }
+            };
+            return { send, pause };
+          }
+          function describeReply(reply) {
+            return reply === void 0 ? 'no HTTP response' : `HTTP ${reply.status}`;
+          }
+          async function openProject({
+            env,
+            fetch,
+            patience = { remainingMs: projectPatienceMs },
+            sleep: wait,
+          }) {
+            requireEnv(env, ['PROJECT_API_KEY']);
+            const request = cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+            const { send } = patientRequests({ request, patience, sleep: wait });
+            const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
+            if (!isSuccess(reply?.status)) {
+              throw new Error(
+                `Asking for the project of PROJECT_API_KEY got ${describeReply(reply)}.`,
+              );
+            }
+            const { organization_id: organizationId, project_id: projectId } = reply.body ?? {};
+            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+              throw new Error('PROJECT_API_KEY is not the API key of a project.');
+            }
+            for (const id of [organizationId, projectId]) console.log(`::add-mask::${id}`);
+            return { request, projectId };
           }
           async function provisionEnvironment({ env, fetch }) {
             requireEnv(env, ['ENV_KEY']);
-            const request = clientFor(env, fetch);
+            const { request, projectId } = await openProject({ env, fetch });
             const reply = await request({
               method: 'POST',
-              path: `/v2/projects/${env.PROJECT_ID}/envs`,
+              path: `/v2/projects/${projectId}/envs`,
               body: { key: env.ENV_KEY, name: env.ENV_KEY },
             });
             if (!isSuccess(reply.status)) {
@@ -280,7 +337,6 @@ jobs:
         timeout-minutes: 2
         env:
           PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
           ENV_ID: ${{ steps.provision.outputs.env_id }}
         run: |
           # BEGIN CI_ENVIRONMENT_FETCH_KEY
@@ -400,8 +456,13 @@ jobs:
           // scripts/ci-environment.mjs
           var maxAttempts = 4;
           var retryableStatuses = [408, 429, 500, 502, 503, 504];
+          var firstPauseMs = 1e3;
+          var longestPauseMs = 3e4;
+          var longestRetryAfterMs = 6e4;
+          var projectPatienceMs = 5e3;
           var diagnosticLimit = 500;
           var secretPattern = /^[\x21-\x7e]+$/u;
+          var uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -429,15 +490,67 @@ jobs:
             console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
             console.error(`::${token}::`);
           }
-          function clientFor(env, fetch) {
-            requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
-            return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+          function retryAfterMs(value) {
+            if (value === void 0) return 0;
+            const asked = /^\d+$/u.test(value)
+              ? Number(value) * 1e3
+              : Date.parse(value) - Date.now();
+            return Number.isNaN(asked) ? 0 : Math.min(Math.max(asked, 0), longestRetryAfterMs);
+          }
+          function patientRequests({ request, patience, sleep: wait = sleep }) {
+            let nextPauseMs = firstPauseMs;
+            const pause = async (reply) => {
+              const pauseMs = Math.max(nextPauseMs, retryAfterMs(reply?.retryAfter));
+              if (pauseMs > patience.remainingMs) return false;
+              patience.remainingMs -= pauseMs;
+              nextPauseMs = Math.min(nextPauseMs * 2, longestPauseMs);
+              await wait(pauseMs);
+              return true;
+            };
+            const send = async (options) => {
+              for (;;) {
+                let reply;
+                try {
+                  reply = await request(options);
+                } catch {
+                  reply = void 0;
+                }
+                const answered = reply !== void 0 && !retryableStatuses.includes(reply.status);
+                if (answered || !(await pause(reply))) return reply;
+              }
+            };
+            return { send, pause };
+          }
+          function describeReply(reply) {
+            return reply === void 0 ? 'no HTTP response' : `HTTP ${reply.status}`;
+          }
+          async function openProject({
+            env,
+            fetch,
+            patience = { remainingMs: projectPatienceMs },
+            sleep: wait,
+          }) {
+            requireEnv(env, ['PROJECT_API_KEY']);
+            const request = cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+            const { send } = patientRequests({ request, patience, sleep: wait });
+            const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
+            if (!isSuccess(reply?.status)) {
+              throw new Error(
+                `Asking for the project of PROJECT_API_KEY got ${describeReply(reply)}.`,
+              );
+            }
+            const { organization_id: organizationId, project_id: projectId } = reply.body ?? {};
+            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+              throw new Error('PROJECT_API_KEY is not the API key of a project.');
+            }
+            for (const id of [organizationId, projectId]) console.log(`::add-mask::${id}`);
+            return { request, projectId };
           }
           async function fetchEnvironmentKey({ env, fetch, retryDelayMs = 1e3 }) {
             requireEnv(env, ['ENV_KEY', 'ENV_ID']);
-            const request = clientFor(env, fetch);
+            const { request, projectId } = await openProject({ env, fetch });
             const reply = await requestWithRetries(
-              () => request({ method: 'GET', path: `/v2/api-key/${env.PROJECT_ID}/${env.ENV_ID}` }),
+              () => request({ method: 'GET', path: `/v2/api-key/${projectId}/${env.ENV_ID}` }),
               retryDelayMs,
             );
             if (!isSuccess(reply.status)) {
@@ -601,7 +714,6 @@ jobs:
         if: env.BACKEND_REQUIRED == 'true'
         env:
           PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
           ENV_KEY_PREFIX: node-sdk-ci-${{ github.run_id }}
         run: |
           # BEGIN CI_ENVIRONMENT_CLEANUP
@@ -704,6 +816,8 @@ jobs:
           var longestPauseMs = 3e4;
           var longestRetryAfterMs = 6e4;
           var cleanupPatienceMs = 18e4;
+          var projectPatienceMs = 5e3;
+          var uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -719,10 +833,6 @@ jobs:
               reply.body !== null &&
               !Array.isArray(reply.body)
             );
-          }
-          function clientFor(env, fetch) {
-            requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
-            return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
           }
           function retryAfterMs(value) {
             if (value === void 0) return 0;
@@ -757,6 +867,28 @@ jobs:
           }
           function describeReply(reply) {
             return reply === void 0 ? 'no HTTP response' : `HTTP ${reply.status}`;
+          }
+          async function openProject({
+            env,
+            fetch,
+            patience = { remainingMs: projectPatienceMs },
+            sleep: wait,
+          }) {
+            requireEnv(env, ['PROJECT_API_KEY']);
+            const request = cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+            const { send } = patientRequests({ request, patience, sleep: wait });
+            const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
+            if (!isSuccess(reply?.status)) {
+              throw new Error(
+                `Asking for the project of PROJECT_API_KEY got ${describeReply(reply)}.`,
+              );
+            }
+            const { organization_id: organizationId, project_id: projectId } = reply.body ?? {};
+            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+              throw new Error('PROJECT_API_KEY is not the API key of a project.');
+            }
+            for (const id of [organizationId, projectId]) console.log(`::add-mask::${id}`);
+            return { request, projectId };
           }
           async function deleteEnvironment({ request, projectId, refs, patience, sleep: wait }) {
             const { send, pause } = patientRequests({ request, patience, sleep: wait });
@@ -801,19 +933,19 @@ jobs:
             return keys;
           }
           async function cleanupEnvironments({ env, fetch, sleep: wait }) {
-            if (!env.PROJECT_API_KEY || !env.PROJECT_ID) {
-              console.log('::notice::Backend secrets are not set; no temp env was provisioned.');
+            if (!env.PROJECT_API_KEY) {
+              console.log('::notice::The CI project key is not set; no temp env was provisioned.');
               return 0;
             }
             requireEnv(env, ['ENV_KEY_PREFIX', 'NODE_LABELS', 'GITHUB_RUN_ATTEMPT']);
             const keys = ownedEnvironmentKeys(env);
-            const request = clientFor(env, fetch);
             const patience = { remainingMs: cleanupPatienceMs };
+            const { request, projectId } = await openProject({ env, fetch, patience, sleep: wait });
             let failures = 0;
             for (const key of keys) {
               const { state, reason } = await deleteEnvironment({
                 request,
-                projectId: env.PROJECT_ID,
+                projectId,
                 refs: [key],
                 patience,
                 sleep: wait,

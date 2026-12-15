@@ -23,11 +23,7 @@ interface Workflow {
   readonly jobs: Readonly<Record<string, WorkflowJob>>;
 }
 
-// Each backend key is mapped from the secret that holds it.
-const secretFor = new Map([
-  ['PROJECT_API_KEY', 'PERMITIO_SDK_CI_PROJECT_API_KEY'],
-  ['PROJECT_ID', 'CI_PROJECT_ID'],
-]);
+const projectKey = `\${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}`;
 
 const workflowPath = resolve(import.meta.dirname, '../../../.github/workflows/ci.yaml');
 const workflowText = readFileSync(workflowPath, 'utf8');
@@ -37,18 +33,9 @@ const jobSteps = Object.entries(workflow.jobs).flatMap(([job, value]) =>
   (value.steps ?? []).map((step) => ({ job, step })),
 );
 
-// Names of the steps whose env passes the secret behind `name` straight through.
-function stepsReceiving(name: string): (string | undefined)[] {
-  return jobSteps
-    .filter(({ step }) => step.env?.[name] === `\${{ secrets.${secretFor.get(name)} }}`)
-    .map(({ step }) => step.name);
-}
-
-// Names the project key variables a run block reads: a shell or JavaScript read, not a mention.
-function projectKeysRead(run: string): string[] {
-  return [...run.matchAll(/(?:\$\{?|\benv\.)(PROJECT_ID|PROJECT_API_KEY)\b/gu)].flatMap(
-    ([, name]) => (name === undefined ? [] : [name]),
-  );
+// Whether a run block reads the project key: a shell or JavaScript read, not a mention.
+function readsProjectKey({ run = '' }: WorkflowStep): boolean {
+  return /(?:\$\{?|\benv\.)PROJECT_API_KEY\b/u.test(run);
 }
 
 describe('CI environment secrets', () => {
@@ -65,25 +52,15 @@ describe('CI environment secrets', () => {
     expect(exposed).toStrictEqual([]);
   });
 
-  it('map each project key in the env of every step that reads it', () => {
-    const readers = jobSteps.filter(({ step }) => projectKeysRead(step.run ?? '').length > 0);
-    expect(readers.length).toBeGreaterThan(0);
-
-    const unmapped = readers.flatMap(({ job, step }) =>
-      [...new Set(projectKeysRead(step.run ?? ''))]
-        .filter((name) => step.env?.[name] !== `\${{ secrets.${secretFor.get(name)} }}`)
-        .map((name) => `${job} / ${step.name ?? '(unnamed)'} reads ${name} without mapping it`),
-    );
-    expect(unmapped).toStrictEqual([]);
-  });
-
-  it('map each project key only in the steps that pass it to the CI environment scripts', () => {
-    expect(stepsReceiving('PROJECT_API_KEY')).toStrictEqual([
+  it('map the project key in exactly the steps that run the CI environment scripts', () => {
+    const steps = jobSteps.map(({ step }) => step);
+    const receivers = steps.filter((step) => step.env?.['PROJECT_API_KEY'] === projectKey);
+    expect(receivers.map(({ name }) => name)).toStrictEqual([
       'Provision temp Permit env',
       'Fetch env API key',
       'Delete temp Permit envs',
     ]);
-    expect(stepsReceiving('PROJECT_ID')).toStrictEqual(stepsReceiving('PROJECT_API_KEY'));
+    expect(steps.filter((step) => readsProjectKey(step))).toStrictEqual(receivers);
   });
 
   it('map the project-level PDP key only on push runs, never on pull requests', () => {

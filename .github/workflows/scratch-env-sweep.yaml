@@ -61,7 +61,6 @@ jobs:
         id: sweep
         env:
           PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
           DELETE: ${{ (github.event_name == 'workflow_dispatch' && inputs.delete) || (github.event_name == 'schedule' && vars.SCRATCH_ENV_SWEEP == 'delete') }}
         run: node scripts/scratch-env-sweep.mjs
 
