@@ -1,0 +1,7 @@
+{
+  "message": "outside-prs",
+  "case": "access-not-read-member",
+  "channel": "github-support",
+  "when": "GitHub does not give the author's access, and author_association says the author is a member, so nothing is posted.",
+  "payload": null
+}

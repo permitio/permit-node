@@ -173,7 +173,8 @@ limitations in the PR. Check [AGENTS.md][rules] for repository development rules
 
 ### Slack notifications
 
-Two repository secrets hold the Slack webhooks. No other secret posts to Slack.
+Three secrets hold the Slack webhooks: two of this repository, and one of the organization,
+`GH_SUPPORT_SLACK_WEBHOOK_URL`. No other secret posts to Slack.
 
 - `SECURITY_SLACK_WEBHOOK_URL` posts to the security channel, from the Monday and Thursday security
   scan (`security.yaml`):
@@ -195,6 +196,16 @@ Two repository secrets hold the Slack webhooks. No other secret posts to Slack.
   line when `CI` or the published API contract check does not pass on `main`, and one line when the
   backend tests of `backend-e2e.yaml` do not pass or may have left their environment behind.
 
+- `GH_SUPPORT_SLACK_WEBHOOK_URL` posts to the #github-support channel: each pull request that someone
+  outside the team opens (`outside-prs.yml`). An author with write, maintain or admin access to the
+  repository is on the team, and a bot's pull request is skipped. When GitHub does not give the
+  author's access, `author_association` decides.
+
+  That workflow runs on `pull_request_target`, so it has the secret for a pull request from a fork
+  too. It runs only the default branch's code: a test fails when it names or fetches the pull
+  request's. GitHub starts it because the organization's Actions policy allows that event for the
+  path `.github/workflows/outside-prs.yml`, so do not rename the file.
+
 The scripts in `.github/scripts` word and post every message except those one-line notices.
 `slack.ts` holds what they share: it escapes untrusted text, checks the message against Slack's
 limits and posts it. Node.js runs the scripts as they are; only their type check installs packages.
@@ -203,7 +214,8 @@ limits and posts it. Node.js runs the scripts as they are; only their type check
   job named `notify`, whose steps all run whatever came before. When the script could not post, the
   job's last step posts that the run failed, with bash alone.
 - A post that Slack refuses fails the job. So does a missing webhook secret on
-  `permitio/permit-node`; a fork logs a notice instead. The one-line notices log a notice in both.
+  `permitio/permit-node`; a fork logs a notice instead, and so does `outside-prs.yml`, whose failure
+  would show on a contributor's pull request. The one-line notices log a notice in both.
 - `slack-previews.ts` runs every script over every case it handles and writes each message to
   `testdata/slack-previews/`. It prints a link that shows each one in Slack's Block Kit Builder. A
   test fails when a message changed and these files did not.

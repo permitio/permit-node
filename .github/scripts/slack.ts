@@ -5,7 +5,8 @@
 // - release-slack.ts: the release announcement, or that the release failed, in
 //   node_sdk_publish.yaml;
 // - reference-pages-slack.ts: the result of reference-pages.yaml;
-// - scratch-env-sweep-slack.ts: the result of scratch-env-sweep.yaml.
+// - scratch-env-sweep-slack.ts: the result of scratch-env-sweep.yaml;
+// - outside-prs-slack.ts: a pull request from outside the team, in outside-prs.yml.
 // slack-previews.ts runs each of them over its cases. The one post not made here is each
 // notify job's last step, in bash, which says the run failed when the script's post did not
 // succeed; run-failed-step.ts runs it for the tests and the previews. Node 24 runs those

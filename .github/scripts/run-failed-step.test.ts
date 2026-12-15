@@ -14,12 +14,14 @@ const WORKFLOWS = [
   { file: "node_sdk_publish.yaml", secret: "SLACK_WEBHOOK_URL", shows: "RELEASE_TAG" },
   { file: "reference-pages.yaml", secret: "SLACK_WEBHOOK_URL", shows: "GITHUB_REF_NAME" },
   { file: "scratch-env-sweep.yaml", secret: "SLACK_WEBHOOK_URL", shows: "GITHUB_REF_NAME" },
+  { file: "outside-prs.yml", secret: "GH_SUPPORT_SLACK_WEBHOOK_URL", shows: "PR_NUMBER" },
 ] as const;
 
 const BASE_ENV = {
   ...RUNNER_ENV,
   GITHUB_EVENT_NAME: "schedule",
   RELEASE_TAG: "3.1.0",
+  PR_NUMBER: "139",
   PUBLISH_RESULT: "failure",
   DEPLOY_RESULT: "failure",
   SWEEP_RESULT: "failure",
@@ -83,8 +85,13 @@ describe("the post that the run failed", () => {
     });
 
     for (const { name, value } of HOSTILE) {
-      it(`${file}: keeps a tag or branch of ${name} inert and within Slack's limits`, async () => {
-        const env = { [secret]: WEBHOOK, GITHUB_REF_NAME: value, RELEASE_TAG: value };
+      it(`${file}: keeps a ${shows} of ${name} inert and within Slack's limits`, async () => {
+        const env = {
+          [secret]: WEBHOOK,
+          GITHUB_REF_NAME: value,
+          RELEASE_TAG: value,
+          PR_NUMBER: value,
+        };
         const { status, payloads, lines } = await runStep(file, env);
 
         assert.equal(status, 0, lines.join("\n"));
@@ -109,6 +116,18 @@ describe("the post that the run failed", () => {
       ]);
     });
   }
+
+  it("outside-prs.yml: passes without its webhook on a contributor's pull request", async () => {
+    const env = { GITHUB_EVENT_NAME: "pull_request_target" };
+    const { status, payloads, lines } = await runStep("outside-prs.yml", env);
+
+    assert.equal(status, 0);
+    assert.deepEqual(payloads, []);
+    assert.deepEqual(lines, [
+      "::notice title=Slack not configured::GH_SUPPORT_SLACK_WEBHOOK_URL is not set, so Slack " +
+        "was not told that this run failed.",
+    ]);
+  });
 
   it("throws when Slack refuses the post, which the stand-in curl cannot show", async () => {
     const { io } = recordingIo({ ...BASE_ENV, SLACK_WEBHOOK_URL: WEBHOOK }, [
