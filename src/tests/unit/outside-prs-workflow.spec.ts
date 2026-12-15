@@ -15,8 +15,6 @@ import { parse } from 'yaml';
 
 interface WorkflowStep {
   readonly name?: string;
-  readonly uses?: string;
-  readonly with?: Readonly<Record<string, unknown>>;
   readonly run?: string;
 }
 
@@ -57,9 +55,9 @@ function expressionsOf(value: Workflow): readonly string[] {
 }
 
 /**
- * Each way to name a pull request's code, or to fetch it: its head or merge commit, in an
+ * The usual ways to name a pull request's code, or to fetch it: its head or merge commit, in an
  * expression or in the variables and the event file the runner gives a step; its refs; and the
- * commands and the input that check it out.
+ * commands and the input that check it out. The list of steps below catches any other way.
  */
 const pullRequestCode = [
   /\bhead\b/iu,
@@ -147,15 +145,71 @@ test('it uses nothing of the event but the number, title and author, and one sec
   for (const { name, run } of stepsOf(workflow)) expect(run ?? '', name).not.toContain('${{');
 });
 
-test('it runs only the default branch, with a token that reads', () => {
+/*
+ * Any other step fails this test, and so does any change to one of these but an action's commit.
+ * Before you add it here, check that it brings nothing of the pull request but the data above.
+ */
+test('it runs these steps and no others, with a token that reads', () => {
   expect(workflow.permissions).toStrictEqual({});
-  const actions = stepsOf(workflow).filter((step) => step.uses);
-  expect(actions.map((step) => step.uses?.replace(/@[0-9a-f]{40}$/u, ''))).toStrictEqual([
-    'actions/checkout',
-    'actions/setup-node',
+  const security = parse(readFileSync(join(workflowDir, 'security.yaml'), 'utf8')) as Workflow;
+  const runFailed = 'Post that the run failed';
+  const withoutCommits = text.replaceAll(/(?<action>uses: \S+)@[0-9a-f]{40}\b/gu, '$<action>');
+  expect(stepsOf(parse(withoutCommits) as Workflow)).toStrictEqual([
+    {
+      name: 'Checkout code',
+      if: expression('always()'),
+      uses: 'actions/checkout',
+      // With no ref or repository, this takes the default branch under pull_request_target.
+      with: { 'persist-credentials': false },
+    },
+    {
+      name: 'Set up Node.js',
+      if: expression('always()'),
+      uses: 'actions/setup-node',
+      with: { 'node-version': '24.24.0', 'package-manager-cache': false },
+    },
+    {
+      name: "Read the author's access to the repository",
+      id: 'access',
+      if: expression('always()'),
+      'continue-on-error': true,
+      env: {
+        GH_TOKEN: expression('github.token'),
+        PR_AUTHOR: expression('github.event.pull_request.user.login'),
+      },
+      run: '.github/scripts/pr-author-permission.sh',
+    },
+    {
+      name: 'Post the pull request to Slack',
+      id: 'post',
+      if: expression('always()'),
+      env: {
+        PR_NUMBER: expression('github.event.pull_request.number'),
+        PR_TITLE: expression('github.event.pull_request.title'),
+        PR_AUTHOR: expression('github.event.pull_request.user.login'),
+        PR_AUTHOR_ASSOCIATION: expression('github.event.pull_request.author_association'),
+        PR_AUTHOR_PERMISSION: expression('steps.access.outputs.permission'),
+        GH_SUPPORT_SLACK_WEBHOOK_URL: expression('secrets.GH_SUPPORT_SLACK_WEBHOOK_URL'),
+      },
+      run: 'node .github/scripts/outside-prs-slack.ts',
+    },
+    {
+      name: runFailed,
+      if: expression("always() && steps.post.outcome != 'success'"),
+      shell: 'bash',
+      env: {
+        WEBHOOK: expression('secrets.GH_SUPPORT_SLACK_WEBHOOK_URL'),
+        SECRET_NAME: 'GH_SUPPORT_SLACK_WEBHOOK_URL',
+        TITLE: ':x: Outside PR alert: the Outside PRs to Slack workflow failed',
+        DETAIL:
+          `Pull request #${expression('github.event.pull_request.number')} of ` +
+          `${expression('github.repository')} was opened, and the workflow could not post it. ` +
+          'It may come from outside the team.',
+      },
+      // Every notify job ends with the same bash.
+      run: security.jobs['notify']?.steps.find(({ name }) => name === runFailed)?.run,
+    },
   ]);
-  // With no ref or repository, the checkout takes the default branch under pull_request_target.
-  expect(actions[0]?.with).toStrictEqual({ 'persist-credentials': false });
 });
 
 interface AccessRun {
