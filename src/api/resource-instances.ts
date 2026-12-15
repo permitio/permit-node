@@ -44,10 +44,6 @@ export interface PaginatedResultResourceInstanceDetailedRead<
   data: ResourceInstanceDetailedRead<Attributes>[];
 }
 
-export interface IListResourceInstanceUsers extends IPagination {
-  instanceKey: string;
-}
-
 export interface IListResourceInstanceParams extends IPagination {
   tenant?: string;
   resource?: string;

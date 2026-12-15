@@ -478,11 +478,6 @@
         "kind": "interface",
         "members": ["resource?: string;", "tenant?: string;"]
       },
-      "src/api/resource-instances.ts:IListResourceInstanceUsers": {
-        "extends": [" extends IPagination"],
-        "kind": "interface",
-        "members": ["instanceKey: string;"]
-      },
       "src/api/resource-instances.ts:IResourceInstancesApi": {
         "extends": [" extends IWaitForSync"],
         "kind": "interface",
@@ -1225,7 +1220,6 @@
       "IListRelationshipTuples": "src/api/relationship-tuples.ts:IListRelationshipTuples",
       "IListResourceInstanceDetailedParams": "src/api/resource-instances.ts:IListResourceInstanceDetailedParams",
       "IListResourceInstanceParams": "src/api/resource-instances.ts:IListResourceInstanceParams",
-      "IListResourceInstanceUsers": "src/api/resource-instances.ts:IListResourceInstanceUsers",
       "IListResourceRoles": "src/api/resource-roles.ts:IListResourceRoles",
       "IListRoleAssignments": "src/api/role-assignments.ts:IListRoleAssignments",
       "IListRoleAssignmentsDetailed": "src/api/role-assignments.ts:IListRoleAssignmentsDetailed",
