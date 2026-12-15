@@ -5,7 +5,7 @@ import { type ActionUse, actionUses, workflowActionUses } from '#src/tests/helpe
 const pinned = /^(?<repository>[\w.-]+\/[\w.-]+)(?:\/[\w./-]+)?@(?<sha>[0-9a-f]{40})$/u;
 const exactVersion = /^v\d+\.\d+\.\d+$/u;
 
-// Lists the uses without a full commit SHA or a version comment, and the repositories with two pins.
+// Lists the uses without a full commit SHA or a version comment, and repositories with two pins.
 function pinProblems(uses: readonly ActionUse[]): string[] {
   const problems: string[] = [];
   const pins = new Map<string, Set<string>>();

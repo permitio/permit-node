@@ -173,8 +173,14 @@ function readAccess(answer: string, status = 0): AccessRun {
   mkdirSync(bin);
   writeFileSync(join(cwd, 'answer'), answer);
   writeFileSync(join(cwd, 'outputs'), '');
-  const gh = `#!/bin/bash\nprintf '%s' "$*" >"$CAPTURE/args"\ncat "$CAPTURE/answer"\nexit ${status}\n`;
-  writeFileSync(join(bin, 'gh'), gh, { mode: 0o755 });
+  const gh = [
+    '#!/bin/bash',
+    'printf \'%s\' "$*" >"$CAPTURE/args"',
+    'cat "$CAPTURE/answer"',
+    `exit ${status}`,
+    '',
+  ];
+  writeFileSync(join(bin, 'gh'), gh.join('\n'), { mode: 0o755 });
   const result = spawnSync(
     'bash',
     ['--noprofile', '--norc', '-euo', 'pipefail', '-c', step?.run ?? 'exit 99'],
