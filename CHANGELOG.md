@@ -21,8 +21,7 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - pino moves from 8 to 10. The SDK's JSON log lines are the same with both. The exported API
   classes, such as `UsersApi`, take a pino `Logger`, so TypeScript code that passes its own logger
   to one needs pino 9.8.0 or later. A logger from an older pino still works at run time.
-- pino-pretty moves from 10 to 13. Pretty output (`log.json: false`) removes terminal control
-  characters from messages and stack traces, such as an escape sequence in a PDP reply.
+- pino-pretty moves from 10 to 13.
 - **A1**: Remove all 29 flat API methods in favor of grouped clients. The 14 user and tenant
   replacements follow `proxyFactsViaPdp` and the facts sync timeout settings; the flat methods
   always used `apiUrl`. The `listTenants(page)` replacement passes `perPage: 30` to keep the 2.x
@@ -141,6 +140,8 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   shorter than 8 characters are removed only where they stand as a whole word: `admin` is removed
   from `role admin`, and `administrator` stays. They stay in a connection failure's own description
   and in the configured PDP and API addresses.
+- **E2**: Each control character in an error's text, such as a line break or a terminal escape
+  sequence in a PDP reply, becomes a space in the thrown error and in the logs.
 - A partly redacted error body keeps its surrounding text when a later error layer sanitizes it
   again. A large request, such as a `bulkCheck()` of many items, keeps the transport `code`,
   including TLS and certificate-verification codes, names it once in the PDP connection message
