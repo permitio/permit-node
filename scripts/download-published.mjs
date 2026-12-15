@@ -64,7 +64,14 @@ export async function downloadPublished({
   log = console.log,
 }) {
   await mkdir(destination, { recursive: true });
-  const args = ['pack', `permitio@${version}`, '--pack-destination', destination];
+  // Without --prefer-online, some npm versions read the list again from their own cache.
+  const args = [
+    'pack',
+    `permitio@${version}`,
+    '--pack-destination',
+    destination,
+    '--prefer-online',
+  ];
   const deadline = now() + waitMs;
   for (;;) {
     try {
