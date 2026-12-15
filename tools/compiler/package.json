@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": "./index.mjs",
-  "dependencies": {
+  "devDependencies": {
     "typedoc": "0.28.20",
     "typescript": "6.0.3"
   }

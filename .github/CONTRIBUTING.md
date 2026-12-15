@@ -3,11 +3,14 @@
 Install the Node version from `.nvmrc` and pnpm 12.8.1. From the repository root:
 
 ```sh
-pnpm audit --audit-level=moderate
+pnpm audit --prod --audit-level=moderate
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm hooks:install
 pnpm verify
 ```
+
+The audit checks the packages that permitio ships. The [dependency security](#dependency-security)
+gate also scans the build and test tools.
 
 `verify` runs the frozen dependency check, Oxlint, Oxfmt, strict TypeScript, the zizmor and
 actionlint workflow checks, the gitleaks scan of staged changes, the typos spelling check, both

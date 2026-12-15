@@ -30,11 +30,12 @@ refreshing the snapshot; never bypass schema validation or invent unspecified bu
 
 ## Dependencies and hooks
 
-Run `pnpm audit --audit-level=moderate` before changing dependencies. Pin exact direct versions,
-keep the 7-day release delay, and leave install scripts disabled. A security fix needed sooner
-gets a temporary exact-version exclude, as `.github/CONTRIBUTING.md` describes; never lower the
-delay. Audit findings require a named owner and follow-up; do not add overrides or ignore advisory
-IDs to hide them.
+Run `pnpm audit --prod --audit-level=moderate` before changing dependencies. It checks the packages
+that permitio ships; the dependency security gate also scans the build and test tools. Pin exact
+direct versions, keep the 7-day release delay, and leave install scripts disabled. A security fix
+needed sooner gets a temporary exact-version exclude, as `.github/CONTRIBUTING.md` describes; never
+lower the delay. Audit findings require a named owner and follow-up; do not add overrides or
+ignore advisory IDs to hide them.
 
 Run `pnpm hooks:install` for each checkout, and rerun it after a prek update: the installed hook
 names the exact prek binary in `node_modules`. It installs pinned prek under that checkout's

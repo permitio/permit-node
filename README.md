@@ -28,7 +28,7 @@ Use the Node version in `.nvmrc` and pnpm 12.8.1, pinned in `package.json`.
 Install pnpm with `npm install --global --ignore-scripts pnpm@12.8.1`. Then run:
 
 ```sh
-pnpm audit --audit-level=moderate
+pnpm audit --prod --audit-level=moderate
 pnpm install --frozen-lockfile
 pnpm hooks:install
 pnpm verify

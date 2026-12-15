@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -7,11 +7,13 @@ import { delimiter, join } from 'node:path';
 
 import semver from 'semver';
 import { expect, onTestFinished, test } from 'vitest';
+import { parse } from 'yaml';
 
 import {
   classifyLowestFindings,
   exitCodeFor,
   gateExitCode,
+  parseInventory,
   parsePnpmAudit,
   parseTrivy,
   registryPackuments,
@@ -576,6 +578,8 @@ const vulnerable=${JSON.stringify(vulnerable)};`;
     'pnpm',
     `const fs=require('node:fs'); const args=process.argv.slice(2); ${flatten}
 const lock=()=>JSON.parse(fs.readFileSync('pnpm-lock.yaml','utf8'));
+if(args.includes('list') || args.includes('audit'))
+  fs.appendFileSync(${JSON.stringify(join(cwd, 'scans'))}, JSON.stringify(args)+'\\n');
 if(args.includes('--version')) console.log('12.8.1');
 else if(args[0]==='config') console.log(process.env.FIXTURE_REGISTRY);
 else if(args.includes('list')) console.log(JSON.stringify([{dependencies:lock()}]));
@@ -1070,3 +1074,39 @@ test('the gate rejects a report that is not JSON', () => {
 test('the gate with no directories is INVALID', () => {
   expect(() => gateExitCode({ dirs: [] })).toThrow(/at least one/);
 });
+
+test('only the runtime lane leaves out the development dependencies of the workspace', async () => {
+  const f = await fixture();
+  const { status } = await f.run();
+  expect(status).toBe(0);
+  // The skill's lane reads its own lockfile, which has no development dependencies.
+  const workspaceScans = f.lines('scans').slice(0, 4);
+  expect(workspaceScans.map((args) => args.join(' '))).toStrictEqual([
+    '--filter fixture-sdk list --lockfile-only --depth Infinity --json --prod',
+    '--filter fixture-sdk audit --json --audit-level info --prod',
+    '-r list --lockfile-only --depth Infinity --json',
+    'audit --json --audit-level info',
+  ]);
+});
+
+/** Lists the locked production packages of a part of this repository's workspace. */
+function productionPackages(...scope) {
+  const args = [...scope, 'list', '--prod', '--lockfile-only', '--depth', 'Infinity', '--json'];
+  return parseInventory(spawnSync('pnpm', args, { encoding: 'utf8' }));
+}
+
+test('the production dependencies of the workspace are those that permitio ships', () => {
+  // `pnpm audit --prod` reads every workspace package, the private tools/compiler included.
+  expect(productionPackages('-r')).toStrictEqual(productionPackages('--filter', 'permitio'));
+});
+
+test.each(['reference-pages.yaml', 'api-contract-drift.yaml'])(
+  '%s audits what permitio ships before it installs',
+  (file) => {
+    const { jobs } = parse(readFileSync(join('.github/workflows', file), 'utf8'));
+    const runs = Object.values(jobs).flatMap((job) => (job.steps ?? []).map((step) => step.run));
+    const audit = runs.indexOf('pnpm audit --prod --audit-level=moderate');
+    expect(audit).toBeGreaterThan(-1);
+    expect(runs.indexOf('pnpm install --frozen-lockfile --ignore-scripts')).toBeGreaterThan(audit);
+  },
+);

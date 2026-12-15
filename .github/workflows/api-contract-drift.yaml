@@ -40,7 +40,7 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Audit dependency metadata before installation
         timeout-minutes: 3
-        run: pnpm audit --audit-level=moderate
+        run: pnpm audit --prod --audit-level=moderate
       - name: Install locked tools
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
