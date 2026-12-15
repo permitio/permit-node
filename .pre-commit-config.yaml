@@ -1,4 +1,4 @@
-minimum_prek_version: '0.5.4'
+minimum_prek_version: '0.6.1'
 update:
   cooldown_days: 7
   freeze: true

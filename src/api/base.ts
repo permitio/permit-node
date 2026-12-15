@@ -82,6 +82,8 @@ export class PermitApiError extends Error {
 
   /** Underlying socket/request objects are never retained on public errors. */
   public get request(): undefined {
+    // TypeScript rejects a getter without a return, and no-useless-return rejects a bare one.
+    // oxlint-disable-next-line unicorn/no-useless-undefined
     return undefined;
   }
 

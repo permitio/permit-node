@@ -77,7 +77,9 @@ export async function requireMainHead({ repository, sha, token, fetchImpl = fetc
   const body = await response.json();
   const head = body.object?.sha;
   if (typeof head !== 'string')
-    throw new Error('The main branch ref has no commit SHA; it cannot be compared to the commit.');
+    throw new TypeError(
+      'The main branch ref has no commit SHA; it cannot be compared to the commit.',
+    );
   if (head !== sha)
     throw new Error(`main is now at ${head}, not ${sha}; dispatch the current main head.`);
 }
