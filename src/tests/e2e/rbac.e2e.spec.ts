@@ -48,12 +48,12 @@ afterAll(async () => {
     [`role ${VIEWER}`]: () => permit.api.roles.delete(VIEWER),
     [`resource ${DOCUMENT}`]: () => permit.api.resources.delete(DOCUMENT),
   });
-  await expectNotFound(permit.api.users.get(ELON), `user ${ELON}`);
-  await expectNotFound(permit.api.users.get(JAMES), `user ${JAMES}`);
-  await expectNotFound(permit.api.tenants.get(TENANT), `tenant ${TENANT}`);
-  await expectNotFound(permit.api.roles.get(ADMIN), `role ${ADMIN}`);
-  await expectNotFound(permit.api.roles.get(VIEWER), `role ${VIEWER}`);
-  await expectNotFound(permit.api.resources.get(DOCUMENT), `resource ${DOCUMENT}`);
+  await expectNotFound(() => permit.api.users.get(ELON), `user ${ELON}`);
+  await expectNotFound(() => permit.api.users.get(JAMES), `user ${JAMES}`);
+  await expectNotFound(() => permit.api.tenants.get(TENANT), `tenant ${TENANT}`);
+  await expectNotFound(() => permit.api.roles.get(ADMIN), `role ${ADMIN}`);
+  await expectNotFound(() => permit.api.roles.get(VIEWER), `role ${VIEWER}`);
+  await expectNotFound(() => permit.api.resources.get(DOCUMENT), `resource ${DOCUMENT}`);
 });
 
 it('Permission check e2e test', async () => {

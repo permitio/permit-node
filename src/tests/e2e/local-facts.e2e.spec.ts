@@ -43,19 +43,20 @@ afterAll(async () => {
   const steps: Record<string, () => Promise<unknown>> = {};
   for (const key of createdUserKeys) {
     steps[`user ${key}`] = () => api.users.delete(key);
-    steps[`verify user ${key} absent`] = () => expectNotFound(api.users.get(key), `user ${key}`);
+    steps[`verify user ${key} absent`] = () =>
+      expectNotFound(() => api.users.get(key), `user ${key}`);
   }
   for (const key of createdTenantKeys) {
     steps[`tenant ${key}`] = () => api.tenants.delete(key);
     steps[`verify tenant ${key} absent`] = () =>
-      expectNotFound(api.tenants.get(key), `tenant ${key}`);
+      expectNotFound(() => api.tenants.get(key), `tenant ${key}`);
   }
   steps[`resource ${REPO}`] = () => api.resources.delete(REPO);
   steps[`verify resource ${REPO} absent`] = () =>
-    expectNotFound(api.resources.get(REPO), `resource ${REPO}`);
+    expectNotFound(() => api.resources.get(REPO), `resource ${REPO}`);
   steps[`role ${ADMIN}`] = () => api.roles.delete(ADMIN);
   steps[`verify role ${ADMIN} absent`] = () =>
-    expectNotFound(api.roles.get(ADMIN), `role ${ADMIN}`);
+    expectNotFound(() => api.roles.get(ADMIN), `role ${ADMIN}`);
   await cleanUp(steps);
 });
 

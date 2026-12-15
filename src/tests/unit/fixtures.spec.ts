@@ -85,22 +85,45 @@ describe('cleanUp', () => {
 });
 
 describe('expectNotFound', () => {
-  it('resolves when the read fails with a 404', async () => {
-    const notFound = apiError(404);
-    await expect(expectNotFound(Promise.reject(notFound), 'user u1')).resolves.toBeUndefined();
+  beforeEach(() => {
+    vi.useFakeTimers();
   });
 
-  it('rejects when the entity is still there', async () => {
-    await expect(expectNotFound(Promise.resolve({ key: 'u1' }), 'user u1')).rejects.toThrow(
-      'user u1 still exists',
-    );
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('resolves when the read fails with a 404', async () => {
+    const read = vi.fn(() => Promise.reject(apiError(404)));
+    await expect(expectNotFound(read, 'user u1')).resolves.toBeUndefined();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads again while the API still returns a deleted entity', async () => {
+    const read = vi
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValueOnce({ key: 'u1' })
+      .mockResolvedValueOnce({ key: 'u1' })
+      .mockRejectedValue(apiError(404));
+    const result = expectNotFound(read, 'user u1');
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect(result).resolves.toBeUndefined();
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
+  it('rejects when the entity is still there after 30 seconds', async () => {
+    const result = expectNotFound(() => Promise.resolve({ key: 'u1' }), 'user u1');
+    const assertion = expect(result).rejects.toThrow('user u1 still exists');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await assertion;
   });
 
   it.each([
-    ['a 500', apiError(500)],
-    ['a request without a response', apiError()],
+    ['a 403', apiError(403)],
     ['a non-API error', new TypeError('boom')],
-  ])('rejects with the original error when the read fails with %s', async (_, error) => {
-    await expect(expectNotFound(Promise.reject(error), 'user u1')).rejects.toBe(error);
+  ])('rejects at once with the original error when the read fails with %s', async (_, error) => {
+    const read = vi.fn(() => Promise.reject(error));
+    await expect(expectNotFound(read, 'user u1')).rejects.toBe(error);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

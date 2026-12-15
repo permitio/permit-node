@@ -61,18 +61,21 @@ afterAll(async () => {
     [`resource ${RESOURCE_KEY}`]: () => permit.api.resources.delete(RESOURCE_KEY),
   });
 
-  await expectNotFound(permit.api.conditionSets.get(USERSET_KEY), `condition set ${USERSET_KEY}`);
   await expectNotFound(
-    permit.api.conditionSets.get(RESOURCESET_KEY),
+    () => permit.api.conditionSets.get(USERSET_KEY),
+    `condition set ${USERSET_KEY}`,
+  );
+  await expectNotFound(
+    () => permit.api.conditionSets.get(RESOURCESET_KEY),
     `condition set ${RESOURCESET_KEY}`,
   );
   await expectNotFound(
-    permit.api.resourceAttributes.get(USER_RESOURCE_KEY, USER_ATTR),
+    () => permit.api.resourceAttributes.get(USER_RESOURCE_KEY, USER_ATTR),
     `attribute ${USER_ATTR} of ${USER_RESOURCE_KEY}`,
   );
-  await expectNotFound(permit.api.users.get(MATCHING_USER_KEY), `user ${MATCHING_USER_KEY}`);
-  await expectNotFound(permit.api.users.get(OTHER_USER_KEY), `user ${OTHER_USER_KEY}`);
-  await expectNotFound(permit.api.resources.get(RESOURCE_KEY), `resource ${RESOURCE_KEY}`);
+  await expectNotFound(() => permit.api.users.get(MATCHING_USER_KEY), `user ${MATCHING_USER_KEY}`);
+  await expectNotFound(() => permit.api.users.get(OTHER_USER_KEY), `user ${OTHER_USER_KEY}`);
+  await expectNotFound(() => permit.api.resources.get(RESOURCE_KEY), `resource ${RESOURCE_KEY}`);
 });
 
 it('ABAC condition sets, rule and users are set up', async () => {
