@@ -276,7 +276,7 @@ test('does not schedule a retry whose delay exhausts the total timeout budget', 
   expect(timer).not.toHaveBeenCalled();
 });
 
-test('does not retry a request that used up its timeout, even if the condition agrees', async () => {
+test('does not retry a request that used up its timeout, whatever the condition', async () => {
   const caller = axios.create({ timeout: 10 });
   const request = vi.spyOn(caller, 'request');
   const retryCondition = vi.fn(() => true);
