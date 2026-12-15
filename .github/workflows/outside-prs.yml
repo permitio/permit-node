@@ -5,9 +5,9 @@ name: Outside PRs to Slack
 # repository is on the team, and bots such as Dependabot are skipped. The GitHub app in Slack cannot
 # filter pull requests by author, so the channel gets them from this workflow.
 #
-# The organization secret GH_SUPPORT_SLACK_WEBHOOK_URL holds the channel's incoming webhook (GitHub
-# refuses secret names that start with GITHUB_). While it is not set, the run logs a notice and
-# passes, so a contributor's pull request shows no failure for it.
+# The organization secret PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL holds the channel's incoming
+# webhook. While it is not set, the run logs a notice and passes, so a contributor's pull request
+# shows no failure for it.
 #
 # GitHub blocks pull_request_target in public repositories unless an Actions policy allows it, so the
 # organization needs a policy that allows it for this path, .github/workflows/outside-prs.yml.
@@ -73,7 +73,8 @@ jobs:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
           PR_AUTHOR_PERMISSION: ${{ steps.access.outputs.permission }}
-          GH_SUPPORT_SLACK_WEBHOOK_URL: ${{ secrets.GH_SUPPORT_SLACK_WEBHOOK_URL }}
+          PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL: >-
+            ${{ secrets.PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL }}
         run: node .github/scripts/outside-prs-slack.ts
       # The post above did not succeed. This posts that this workflow failed, from this step alone.
       # Its bash is the same as the last step of security.yaml's notify job; see there. It cannot tell
@@ -82,8 +83,8 @@ jobs:
         if: ${{ always() && steps.post.outcome != 'success' }}
         shell: bash
         env:
-          WEBHOOK: ${{ secrets.GH_SUPPORT_SLACK_WEBHOOK_URL }}
-          SECRET_NAME: GH_SUPPORT_SLACK_WEBHOOK_URL
+          WEBHOOK: ${{ secrets.PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL }}
+          SECRET_NAME: PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL
           TITLE: ':x: Outside PR alert: the Outside PRs to Slack workflow failed'
           DETAIL: >-
             Pull request #${{ github.event.pull_request.number }} of ${{ github.repository }} was

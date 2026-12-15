@@ -11,7 +11,7 @@ import { posted, recordingIo, type Recorded, RUNNER_ENV, WEBHOOK } from "./slack
 const ENV = {
   ...RUNNER_ENV,
   GITHUB_EVENT_NAME: "pull_request_target",
-  GH_SUPPORT_SLACK_WEBHOOK_URL: WEBHOOK,
+  PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL: WEBHOOK,
   PR_NUMBER: "12",
   PR_TITLE: "fix: a typo",
   PR_AUTHOR: "octocat",
@@ -119,7 +119,7 @@ describe("main", () => {
       for (const webhook of [WEBHOOK, ""]) {
         const { status, recorded } = await run({
           PR_AUTHOR_PERMISSION: permission,
-          GH_SUPPORT_SLACK_WEBHOOK_URL: webhook,
+          PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL: webhook,
         });
         assert.equal(status, 0);
         assert.equal(recorded.calls.length, 0);
@@ -185,7 +185,7 @@ describe("main", () => {
       {},
       { PR_AUTHOR_PERMISSION: "" },
       { PR_AUTHOR_PERMISSION: "write" },
-      { GH_SUPPORT_SLACK_WEBHOOK_URL: "" },
+      { PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL: "" },
       { PR_AUTHOR: "not a login" },
     ]) {
       const { recorded } = await run({ ...env, PR_TITLE: title });
@@ -196,19 +196,23 @@ describe("main", () => {
 
   for (const webhook of ["", " \n"]) {
     it(`passes with a notice when the webhook is ${JSON.stringify(webhook)}`, async () => {
-      const { status, recorded } = await run({ GH_SUPPORT_SLACK_WEBHOOK_URL: webhook });
+      const { status, recorded } = await run({
+        PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL: webhook,
+      });
 
       assert.equal(status, 0);
       assert.equal(recorded.calls.length, 0);
       assert.deepEqual(recorded.lines, [
-        "::notice title=Slack not configured::GH_SUPPORT_SLACK_WEBHOOK_URL is not set for this " +
-          "repository, so #12 was not posted. Add the secret to post it.",
+        "::notice title=Slack not configured::PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL " +
+          "is not set for this repository, so #12 was not posted. Add the secret to post it.",
       ]);
     });
   }
 
   it("takes a webhook that was pasted with a line break", async () => {
-    const { status, recorded } = await run({ GH_SUPPORT_SLACK_WEBHOOK_URL: ` ${WEBHOOK}\n` });
+    const { status, recorded } = await run({
+      PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL: ` ${WEBHOOK}\n`,
+    });
 
     assert.equal(status, 0);
     assert.equal(recorded.calls[0]?.url, WEBHOOK);
@@ -230,7 +234,7 @@ describe("main", () => {
     assert.equal(status, 1);
     assert.deepEqual(recorded.lines, [
       "::error title=Slack post failed::Slack answered 404 (no_service). Check the " +
-        "GH_SUPPORT_SLACK_WEBHOOK_URL secret.",
+        "PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL secret.",
     ]);
   });
 

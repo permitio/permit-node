@@ -179,7 +179,7 @@ limitations in the PR. Check [AGENTS.md][rules] for repository development rules
 ### Slack notifications
 
 Three secrets hold the Slack webhooks: two of this repository, and one of the organization,
-`GH_SUPPORT_SLACK_WEBHOOK_URL`. No other secret posts to Slack.
+`PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL`. No other secret posts to Slack.
 
 - `SECURITY_SLACK_WEBHOOK_URL` posts to the security channel, from the Monday and Thursday security
   scan (`security.yaml`):
@@ -201,10 +201,10 @@ Three secrets hold the Slack webhooks: two of this repository, and one of the or
   line when `CI` or the published API contract check does not pass on `main`, and one line when the
   backend tests of `backend-e2e.yaml` do not pass or may have left their environment behind.
 
-- `GH_SUPPORT_SLACK_WEBHOOK_URL` posts to the #github-support channel: each pull request that someone
-  outside the team opens (`outside-prs.yml`). An author with write, maintain or admin access to the
-  repository is on the team, and a bot's pull request is skipped. When GitHub does not give the
-  author's access, `author_association` decides.
+- `PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL` posts to the #github-support channel: each
+  pull request that someone outside the team opens (`outside-prs.yml`). An author with write,
+  maintain or admin access to the repository is on the team, and a bot's pull request is skipped.
+  When GitHub does not give the author's access, `author_association` decides.
 
   That workflow runs on `pull_request_target`, so it has the secret for a pull request from a fork
   too. It must run only the default branch's code: a test lists its steps and fails when one is added

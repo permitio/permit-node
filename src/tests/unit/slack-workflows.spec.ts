@@ -97,7 +97,7 @@ const notifyWorkflows = [
   ['node_sdk_publish.yaml', 'SLACK_WEBHOOK_URL'],
   ['reference-pages.yaml', 'SLACK_WEBHOOK_URL'],
   ['scratch-env-sweep.yaml', 'SLACK_WEBHOOK_URL'],
-  ['outside-prs.yml', 'GH_SUPPORT_SLACK_WEBHOOK_URL'],
+  ['outside-prs.yml', 'PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL'],
 ] as const;
 
 // A scheduled sweep that found nothing is the one run that has nothing to say.
@@ -383,7 +383,9 @@ test('the outside pull request message gets the event and the access of its auth
     PR_AUTHOR: expression('github.event.pull_request.user.login'),
     PR_AUTHOR_ASSOCIATION: expression('github.event.pull_request.author_association'),
     PR_AUTHOR_PERMISSION: expression('steps.access.outputs.permission'),
-    GH_SUPPORT_SLACK_WEBHOOK_URL: expression('secrets.GH_SUPPORT_SLACK_WEBHOOK_URL'),
+    PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL: expression(
+      'secrets.PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL',
+    ),
   });
 });
 

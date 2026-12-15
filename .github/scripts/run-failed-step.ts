@@ -36,7 +36,7 @@ const EXPRESSIONS: Readonly<Record<string, string>> = {
   "needs.sweep.result": "SWEEP_RESULT",
   "secrets.SLACK_WEBHOOK_URL": "SLACK_WEBHOOK_URL",
   "secrets.SECURITY_SLACK_WEBHOOK_URL": "SECURITY_SLACK_WEBHOOK_URL",
-  "secrets.GH_SUPPORT_SLACK_WEBHOOK_URL": "GH_SUPPORT_SLACK_WEBHOOK_URL",
+  "secrets.PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL": "PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL",
 };
 
 // What the step reads from the runner, beside its own env.

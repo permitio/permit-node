@@ -138,7 +138,7 @@ test('it uses nothing of the event but the number, title and author, and one sec
       'github.event.pull_request.user.login',
       'github.repository',
       'github.token',
-      'secrets.GH_SUPPORT_SLACK_WEBHOOK_URL',
+      'secrets.PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL',
       'steps.access.outputs.permission',
     ].toSorted(),
   );
@@ -189,7 +189,9 @@ test('it runs these steps and no others, with a token that reads', () => {
         PR_AUTHOR: expression('github.event.pull_request.user.login'),
         PR_AUTHOR_ASSOCIATION: expression('github.event.pull_request.author_association'),
         PR_AUTHOR_PERMISSION: expression('steps.access.outputs.permission'),
-        GH_SUPPORT_SLACK_WEBHOOK_URL: expression('secrets.GH_SUPPORT_SLACK_WEBHOOK_URL'),
+        PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL: expression(
+          'secrets.PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL',
+        ),
       },
       run: 'node .github/scripts/outside-prs-slack.ts',
     },
@@ -198,8 +200,8 @@ test('it runs these steps and no others, with a token that reads', () => {
       if: expression("always() && steps.post.outcome != 'success'"),
       shell: 'bash',
       env: {
-        WEBHOOK: expression('secrets.GH_SUPPORT_SLACK_WEBHOOK_URL'),
-        SECRET_NAME: 'GH_SUPPORT_SLACK_WEBHOOK_URL',
+        WEBHOOK: expression('secrets.PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL'),
+        SECRET_NAME: 'PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL',
         TITLE: ':x: Outside PR alert: the Outside PRs to Slack workflow failed',
         DETAIL:
           `Pull request #${expression('github.event.pull_request.number')} of ` +

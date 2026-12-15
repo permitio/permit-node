@@ -702,7 +702,7 @@ export const MESSAGES: readonly PreviewMessage[] = [
   {
     message: "outside-prs",
     channel: "github-support",
-    secretName: "GH_SUPPORT_SLACK_WEBHOOK_URL",
+    secretName: "PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL",
     main: outsidePrsMain,
     env: {
       GITHUB_EVENT_NAME: "pull_request_target",

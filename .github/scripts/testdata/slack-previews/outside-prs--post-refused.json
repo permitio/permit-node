@@ -31,6 +31,6 @@
     "body": "no_service"
   },
   "log": [
-    "::error title=Slack post failed::Slack answered 404 (no_service). Check the GH_SUPPORT_SLACK_WEBHOOK_URL secret."
+    "::error title=Slack post failed::Slack answered 404 (no_service). Check the PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL secret."
   ]
 }

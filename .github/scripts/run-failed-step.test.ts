@@ -14,7 +14,11 @@ const WORKFLOWS = [
   { file: "node_sdk_publish.yaml", secret: "SLACK_WEBHOOK_URL", shows: "RELEASE_TAG" },
   { file: "reference-pages.yaml", secret: "SLACK_WEBHOOK_URL", shows: "GITHUB_REF_NAME" },
   { file: "scratch-env-sweep.yaml", secret: "SLACK_WEBHOOK_URL", shows: "GITHUB_REF_NAME" },
-  { file: "outside-prs.yml", secret: "GH_SUPPORT_SLACK_WEBHOOK_URL", shows: "PR_NUMBER" },
+  {
+    file: "outside-prs.yml",
+    secret: "PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL",
+    shows: "PR_NUMBER",
+  },
 ] as const;
 
 const BASE_ENV = {
@@ -124,8 +128,8 @@ describe("the post that the run failed", () => {
     assert.equal(status, 0);
     assert.deepEqual(payloads, []);
     assert.deepEqual(lines, [
-      "::notice title=Slack not configured::GH_SUPPORT_SLACK_WEBHOOK_URL is not set, so Slack " +
-        "was not told that this run failed.",
+      "::notice title=Slack not configured::PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL " +
+        "is not set, so Slack was not told that this run failed.",
     ]);
   });
 

@@ -10,7 +10,7 @@
 // log still shows the title: the runner prints each step's environment.
 //
 // Input, through the environment:
-// - GH_SUPPORT_SLACK_WEBHOOK_URL: the #github-support channel's incoming webhook,
+// - PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL: the #github-support channel's incoming webhook,
 //   https://hooks.slack.com/services/... When it is not set, slack.ts's runStep skips the
 //   post with a notice, as on every pull request's run, so the contributor's pull request
 //   does not show a failure.
@@ -21,9 +21,9 @@
 //   GITHUB_EVENT_NAME come from the runner.
 //
 // Exit codes are runStep's (slack.ts): 0 posted, nothing to post, or no webhook (a notice);
-// 1 Slack did not take the message, or GH_SUPPORT_SLACK_WEBHOOK_URL is not a Slack webhook;
-// 2 an input is missing or invalid. On 1 or 2 the notify job's last step posts that the run
-// failed, without this script.
+// 1 Slack did not take the message, or PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL is not a
+// Slack webhook; 2 an input is missing or invalid. On 1 or 2 the notify job's last step posts
+// that the run failed, without this script.
 
 import {
   annotation,
@@ -41,7 +41,7 @@ import {
   type SlackPayload,
 } from "./slack.ts";
 
-export const SECRET_NAME = "GH_SUPPORT_SLACK_WEBHOOK_URL";
+export const SECRET_NAME = "PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL";
 
 // GitHub's limit for a title, so a title is never cut.
 const TITLE_MAX_CHARS = 256;
