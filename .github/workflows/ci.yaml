@@ -32,8 +32,8 @@ env:
   BACKEND_REQUIRED: ${{ github.event_name == 'push' ||
     (github.event.pull_request.head.repo.full_name == github.repository &&
     github.actor != 'dependabot[bot]') }}
-  PDP_IMAGE: "permitio/pdp-v2:0.9.16@sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c\
-    606e214e0bf8669a"
+  PDP_IMAGE: "permitio/pdp-v2:0.9.17@sha256:8ff1c2ce4d568ece7d9651d3909106b8\
+    53ffb02d1a2f09d3c9e48fef76dbe848"
 
 jobs:
   candidate:
