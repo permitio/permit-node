@@ -82,7 +82,7 @@
   "devDependencies": {
     "@j178/prek": "0.6.1",
     "@permitio/compiler-tools": "workspace:*",
-    "@types/node": "22.20.4",
+    "@types/node": "22.20.7",
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
     "oxfmt": "0.82.0",
