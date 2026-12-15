@@ -296,7 +296,7 @@ describe('TenantsApi (unit)', () => {
       expect(rest.last?.path).toBe(`${COLLECTION}/t1/users/u1`);
     });
 
-    it('refuses a user key that the PDP would change, but sends it straight to the API', async () => {
+    it('refuses a user key only when the PDP would change it', async () => {
       const proxied = createMockPermit({ proxyFactsViaPdp: true });
 
       const error = await rejectionOf(
