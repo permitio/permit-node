@@ -303,7 +303,16 @@ test.each([
 
 test.each([
   ['the API refuses', () => json({ detail: 'response-canary' }, 401), 'got HTTP 401'],
-  ['belongs to no project', () => json({ ...projectScope, project_id: null }), 'of a project'],
+  [
+    'belongs to an organization',
+    () => json({ ...projectScope, project_id: null }),
+    "holds an organization's key",
+  ],
+  [
+    'belongs to an environment',
+    () => json({ ...projectScope, environment_id: '10111213-1415-4617-9819-1a1b1c1d1e1f' }),
+    "holds an environment's key",
+  ],
 ])('a key that %s stops the sweep before it lists', async (_name, reply, problem) => {
   const project = fakeProject({ environments: plantedEnvironments(), reply });
   const { exit, outputs, printed } = await sweep({ ...project, env: { DELETE: 'true' } });

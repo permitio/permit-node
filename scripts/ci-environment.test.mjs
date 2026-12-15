@@ -38,7 +38,13 @@ function json(body, status) {
 
 const organizationId = '0f0e0d0c-0b0a-4908-8706-050403020100';
 const projectId = '00010203-0405-4607-8809-0a0b0c0d0e0f';
-const projectScope = { organization_id: organizationId, project_id: projectId };
+const environmentId = '10111213-1415-4617-9819-1a1b1c1d1e1f';
+// The API gives these three IDs for every key, with null for what the key is not limited to.
+const projectScope = {
+  organization_id: organizationId,
+  project_id: projectId,
+  environment_id: null,
+};
 const projectMasks = [`::add-mask::${organizationId}`, `::add-mask::${projectId}`];
 
 // Answers for the project of the key by itself, and keeps those requests apart in `scopeCalls`.
@@ -144,24 +150,36 @@ async function askForProject(scopeReply) {
 }
 
 test.each([
-  ['is refused', () => json({ detail: canary }, 401), 'got HTTP 401.'],
+  [
+    'is refused',
+    () => json({ detail: canary }, 401),
+    'Asking for the project of PERMITIO_SDK_CI_PROJECT_API_KEY got HTTP 401.',
+  ],
   [
     'belongs to an organization',
     () => json({ ...projectScope, project_id: null }, 200),
-    'PROJECT_API_KEY is not the API key of a project.',
+    "PERMITIO_SDK_CI_PROJECT_API_KEY holds an organization's key; set it to the CI project's key.",
+  ],
+  [
+    'belongs to an environment',
+    () => json({ ...projectScope, environment_id: environmentId }, 200),
+    "PERMITIO_SDK_CI_PROJECT_API_KEY holds an environment's key; set it to the CI project's key.",
   ],
   [
     'has a project ID that is no UUID',
     () => json({ ...projectScope, project_id: `${projectId}\n::warning::${canary}` }, 200),
-    'PROJECT_API_KEY is not the API key of a project.',
+    'The API gave no valid scope for PERMITIO_SDK_CI_PROJECT_API_KEY.',
   ],
-  ['has no scope', () => json(null, 200), 'PROJECT_API_KEY is not the API key of a project.'],
+  [
+    'has no scope',
+    () => json(null, 200),
+    'The API gave no valid scope for PERMITIO_SDK_CI_PROJECT_API_KEY.',
+  ],
 ])(
   'a key that %s stops the step and prints nothing of the reply',
   async (_name, reply, problem) => {
     const asked = await askForProject(reply);
-    expect(asked.problem).toContain(problem);
-    expect(asked.problem).not.toContain(canary);
+    expect(asked.problem).toBe(problem);
     expect(asked.tries).toBe(1);
     expect([...asked.output.logs(), ...asked.output.errors()]).toStrictEqual([]);
   },
@@ -204,7 +222,7 @@ test.each([
   expect(calls).toHaveLength(0);
   expect(output.errors()).toStrictEqual([
     `::error::CI environment ${name} failed: ` +
-      'Asking for the project of PROJECT_API_KEY got HTTP 403.',
+      'Asking for the project of PERMITIO_SDK_CI_PROJECT_API_KEY got HTTP 403.',
   ]);
 });
 
