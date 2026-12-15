@@ -9,10 +9,10 @@ name: Outside PRs to Slack
 # refuses secret names that start with GITHUB_). While it is not set, the run logs a notice and
 # passes, so a contributor's pull request shows no failure for it.
 #
-# Keep the name of this file. GitHub blocks pull_request_target in public repositories unless an
-# Actions policy allows it, and the organization's policy allows it for this path,
-# .github/workflows/outside-prs.yml. Under another name the workflow never starts, and nothing on
-# the pull request shows that.
+# GitHub blocks pull_request_target in public repositories unless an Actions policy allows it, so the
+# organization needs a policy that allows it for this path, .github/workflows/outside-prs.yml.
+# Without one, or under another file name than the policy's, the workflow never starts, and nothing
+# on the pull request shows that.
 on:
   # pull_request would run a fork's pull request without the secret. With pull_request_target, GitHub
   # takes this file, GITHUB_SHA and what actions/checkout fetches from the default branch. The trigger

@@ -28,7 +28,7 @@ interface Workflow {
 
 const root = resolve(import.meta.dirname, '../../..');
 const workflowDir = join(root, '.github/workflows');
-// An Actions policy of the organization allows pull_request_target for this path alone.
+// The organization needs an Actions policy that allows pull_request_target for this path.
 const outsidePrs = 'outside-prs.yml';
 const text = readFileSync(join(workflowDir, outsidePrs), 'utf8');
 const workflow = parse(text) as Workflow;
