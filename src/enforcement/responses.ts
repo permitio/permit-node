@@ -59,7 +59,7 @@ function decisionEnvelope(value: unknown, field: string): Record<string, unknown
  */
 export function parseCheckResponse(value: unknown): boolean {
   const decision = decisionEnvelope(value, 'allow')['allow'];
-  if (typeof decision !== 'boolean') throw new Error('Expected a boolean allow decision');
+  if (typeof decision !== 'boolean') throw new TypeError('Expected a boolean allow decision');
   return decision;
 }
 
@@ -159,7 +159,7 @@ export function parsePermissionsResponse(value: unknown): IUserPermissions {
  */
 export function parseAllTenantsResponse(value: unknown): TenantDetails[] {
   const tenants = decisionEnvelope(value, 'allowed_tenants')['allowed_tenants'];
-  if (!Array.isArray(tenants)) throw new Error('Expected an allowed_tenants array');
+  if (!Array.isArray(tenants)) throw new TypeError('Expected an allowed_tenants array');
   const result: TenantDetails[] = [];
   for (const entry of tenants) {
     if (!isRecord(entry) || entry['allow'] !== true || !isTenantDetails(entry['tenant'])) {
@@ -188,7 +188,7 @@ export function parseAuthorizedUsersResponse(value: unknown): IAuthorizedUsersRe
   }
   const users: [string, IAuthorizedUserAssignment[]][] = [];
   for (const [key, assignments] of Object.entries(value['users'])) {
-    if (!Array.isArray(assignments)) throw new Error('Expected an assignment array per user');
+    if (!Array.isArray(assignments)) throw new TypeError('Expected an assignment array per user');
     const checked: IAuthorizedUserAssignment[] = [];
     for (const assignment of assignments) {
       if (
@@ -226,7 +226,7 @@ export function parseAuthorizedUsersResponse(value: unknown): IAuthorizedUsersRe
  * @throws {Error} If the array or any tenant is malformed.
  */
 export function parseUserTenantsResponse(value: unknown): TenantDetails[] {
-  if (!Array.isArray(value)) throw new Error('Expected a user-tenants array');
+  if (!Array.isArray(value)) throw new TypeError('Expected a user-tenants array');
   const result: TenantDetails[] = [];
   for (const tenant of value) {
     if (!isTenantDetails(tenant)) throw new Error('Expected a tenant with a string key');
@@ -243,7 +243,7 @@ export function parseUserTenantsResponse(value: unknown): TenantDetails[] {
  * @throws {Error} If the body or any required or optional row field is malformed.
  */
 export function parseLocalRoleAssignmentsResponse(value: unknown): ILocalRoleAssignment[] {
-  if (!Array.isArray(value)) throw new Error('Expected a local role-assignment array');
+  if (!Array.isArray(value)) throw new TypeError('Expected a local role-assignment array');
   const result: ILocalRoleAssignment[] = [];
   for (const assignment of value) {
     if (

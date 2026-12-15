@@ -183,7 +183,7 @@ export async function readRegistryPackage({ name, registry, request = fetch }) {
     throw new Error('The npm registry answer has no latest dist-tag.');
   for (const value of Object.values(distTags))
     if (typeof value !== 'string')
-      throw new Error('The npm registry answer has a malformed dist-tag.');
+      throw new TypeError('The npm registry answer has a malformed dist-tag.');
   return { versions, distTags };
 }
 

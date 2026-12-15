@@ -356,7 +356,7 @@ test('the readonly context bridge exposes only detached permission and selection
   const descriptor = Object.getOwnPropertyDescriptor(context, contextBridgeKey);
   expect(descriptor).toMatchObject({ writable: false, configurable: false, enumerable: false });
   const bridge: unknown = Reflect.get(context, contextBridgeKey);
-  if (typeof bridge !== 'function') throw new Error('Context fixture has no snapshot bridge.');
+  if (typeof bridge !== 'function') throw new TypeError('Context fixture has no snapshot bridge.');
   const snapshot: unknown = Reflect.apply(bridge, context, []);
   expect(snapshot).toStrictEqual(validSnapshot);
   if (snapshot === null || typeof snapshot !== 'object')

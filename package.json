@@ -80,17 +80,17 @@
     "pino-pretty": "10.3.1"
   },
   "devDependencies": {
-    "@j178/prek": "0.5.4",
+    "@j178/prek": "0.6.1",
     "@permitio/compiler-tools": "workspace:*",
     "@types/node": "22.20.4",
-    "@vitest/coverage-v8": "5.0.5",
+    "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
-    "oxfmt": "0.71.0",
-    "oxlint": "1.86.0",
-    "semver": "7.8.5",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "semver": "7.8.6",
     "typescript": "7.0.2",
-    "vite": "8.3.5",
-    "vitest": "5.0.5",
+    "vite": "8.4.2",
+    "vitest": "5.1.2",
     "yaml": "2.9.1"
   },
   "engines": {
