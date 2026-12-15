@@ -28,43 +28,45 @@ test('preserves the reviewed source and prepares only the documented corrections
 for (const [name, mutate, pattern] of [
   [
     'schema version',
-    (s) => {
-      s.openapi = '3.0.3';
+    (changed) => {
+      changed.openapi = '3.0.3';
     },
     /3.1.0/u,
   ],
   [
     'corrected upstream tag',
-    (s) => {
-      s.tags.splice(19, 1);
+    (changed) => {
+      changed.tags.splice(19, 1);
     },
     /stale/u,
   ],
   [
     'unrelated duplicated tag',
-    (s) => {
-      s.tags.push(s.tags[0]);
+    (changed) => {
+      changed.tags.push(changed.tags[0]);
     },
     /Unexpected duplicate/u,
   ],
   [
     'new published Elements login',
-    (s) => {
-      s.paths['/v2/auth/elements_login_as'] = supplement.paths['/v2/auth/elements_login_as'];
+    (changed) => {
+      changed.paths['/v2/auth/elements_login_as'] = supplement.paths['/v2/auth/elements_login_as'];
     },
     /now published/u,
   ],
   [
     'unresolved reference',
-    (s) => {
-      s.components.schemas.RoleRead.properties.name = { $ref: '#/components/schemas/Missing' };
+    (changed) => {
+      changed.components.schemas.RoleRead.properties.name = {
+        $ref: '#/components/schemas/Missing',
+      };
     },
     /Unresolved.*Missing/u,
   ],
   [
     'invalid primitive',
-    (s) => {
-      s.components.schemas.RoleRead.properties.name.type = 'NamedString';
+    (changed) => {
+      changed.components.schemas.RoleRead.properties.name.type = 'NamedString';
     },
     /Invalid schema type NamedString/u,
   ],
@@ -94,22 +96,22 @@ test('does not interpret application example values as schema keywords', () => {
 for (const [file, mutate, pattern] of [
   [
     'permit-api.json',
-    (s) => {
-      s.info.title = 'unreviewed';
+    (changed) => {
+      changed.info.title = 'unreviewed';
     },
     /snapshot hash changed/u,
   ],
   [
     'elements-login.json',
-    (s) => {
-      s.paths = {};
+    (changed) => {
+      changed.paths = {};
     },
     /supplement changed/u,
   ],
   [
     'provenance.json',
-    (s) => {
-      s.counts.operations = 0;
+    (changed) => {
+      changed.counts.operations = 0;
     },
     /inventory.*stale/u,
   ],

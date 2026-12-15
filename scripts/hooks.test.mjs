@@ -38,7 +38,8 @@ const gitDir = (cwd) => git(cwd, 'rev-parse', '--absolute-git-dir');
 const hooksPath = (cwd) => git(cwd, 'rev-parse', '--path-format=absolute', '--git-path', 'hooks');
 
 function temporaryRoot() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'permit hooks ')));
+  const prefix = join(tmpdir(), 'permit hooks ');
+  const root = realpathSync(mkdtempSync(prefix));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   return root;
 }
@@ -219,7 +220,8 @@ test.each(Object.keys(sharedWorktreeLayouts))(
     expect(result.stderr).toContain(`to ${join(common, 'config.worktree')}`);
     expect(result.stderr).toContain('git-worktree(1)');
     expect(readFileSync(configFile, 'utf8')).toBe(before);
-    expect(existsSync(join(gitDir(cwd), 'permit-hooks'))).toBe(false);
+    const installedHooks = join(gitDir(cwd), 'permit-hooks');
+    expect(existsSync(installedHooks)).toBe(false);
     expect(existsSync(join(common, 'config.worktree'))).toBe(false);
     for (const checkout of [cwd, sibling]) {
       git(checkout, 'status', '--porcelain');

@@ -61,12 +61,8 @@ test('rejects a missing navigation entry even while its interface page exists', 
   const page = 'interfaces/IResourceRolesApi.html';
   const filtered = navigation.filter((item) => item.path !== page);
   expect(filtered.length).toBeLessThan(navigation.length);
-  writeFileSync(
-    file,
-    `window.navigationData = ${JSON.stringify(
-      deflateSync(JSON.stringify(filtered)).toString('base64'),
-    )}`,
-  );
+  const reencoded = deflateSync(JSON.stringify(filtered)).toString('base64');
+  writeFileSync(file, `window.navigationData = ${JSON.stringify(reencoded)}`);
   expect(() => checkReferenceLinks(directory, contracts.groups)).toThrow(
     /navigation.*IResourceRolesApi/u,
   );
@@ -191,7 +187,7 @@ export { ${names.join(', ')} } from './group';
 export interface IPermitApi { group: IGroupApi; }
 `,
     );
-    expect(() => auditPublicExports(directory)).toThrow(new RegExp(`missing:.*${omitted}`));
+    expect(() => auditPublicExports(directory)).toThrow(new RegExp(`missing:.*${omitted}`, 'u'));
   },
 );
 

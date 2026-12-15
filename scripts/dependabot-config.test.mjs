@@ -38,7 +38,7 @@ function entry(ecosystem, directory) {
  */
 function matchesPattern(pattern, name) {
   const escaped = pattern.replaceAll(/[.+?^${}()|[\]\\/]/gu, String.raw`\$&`);
-  return new RegExp(`^${escaped.replaceAll('*', '.*')}$`).test(name);
+  return new RegExp(`^${escaped.replaceAll('*', '.*')}$`, 'u').test(name);
 }
 
 /**
@@ -54,15 +54,15 @@ function matchesPattern(pattern, name) {
  */
 function groupFor(update, { name, update: level, type = 'production', security = false }) {
   const kind = security ? 'security-updates' : 'version-updates';
-  for (const [group, rule] of Object.entries(update.groups ?? {})) {
-    if ((rule['applies-to'] ?? 'version-updates') !== kind) continue;
-    if (rule['dependency-type'] && rule['dependency-type'] !== type) continue;
-    if (rule['update-types'] && !rule['update-types'].includes(level)) continue;
-    if (!rule.patterns.some((pattern) => matchesPattern(pattern, name))) continue;
-    if ((rule['exclude-patterns'] ?? []).some((pattern) => matchesPattern(pattern, name))) continue;
-    return group;
-  }
-  return;
+  const match = Object.entries(update.groups ?? {}).find(
+    ([, rule]) =>
+      (rule['applies-to'] ?? 'version-updates') === kind &&
+      (!rule['dependency-type'] || rule['dependency-type'] === type) &&
+      (!rule['update-types'] || rule['update-types'].includes(level)) &&
+      rule.patterns.some((pattern) => matchesPattern(pattern, name)) &&
+      !(rule['exclude-patterns'] ?? []).some((pattern) => matchesPattern(pattern, name)),
+  );
+  return match?.[0];
 }
 
 /**

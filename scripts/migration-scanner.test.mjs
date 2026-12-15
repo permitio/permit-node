@@ -43,6 +43,17 @@ async function copySkill(target) {
   await cp(sourceScript, join(target, 'scripts/scan.mjs'));
 }
 
+// A loadable compiler at the pinned version, so the semver check is the one that fails.
+async function stubCompiler(skill) {
+  const directory = join(skill, 'node_modules', 'typescript');
+  await mkdir(directory, { recursive: true });
+  await writeFile(
+    join(directory, 'package.json'),
+    JSON.stringify({ name: 'typescript', version: '6.0.3', main: 'index.js' }),
+  );
+  await writeFile(join(directory, 'index.js'), "module.exports = { version: '6.0.3' };\n");
+}
+
 beforeAll(async () => {
   decoyRoot = await mkdtemp(join(tmpdir(), 'permit-migration-scanner-root-'));
   await plantDecoys(decoyRoot);
@@ -723,29 +734,27 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     expect(result.stderr).toBe('');
   });
 
-  it(
-    'excludes build output only at a package root and scans ' + 'same-named source folders',
-    async () => {
-      const sdk = `${construct} p.api.getUser('u');`;
-      const report = await scan(
-        await project({
-          'package.json': '{}',
-          'dist/bundle.js': sdk,
-          'src/build/helper.ts': sdk,
-          'packages/app/package.json': '{}',
-          'packages/app/coverage/report.js': sdk,
-          'packages/app/src/dist/tool.ts': sdk,
-        }),
-      );
-      expect(report.excluded.map((item) => item.path)).toEqual(['dist', 'packages/app/coverage']);
-      expect(new Set(report.findings.map((item) => item.path))).toEqual(
-        new Set(['src/build/helper.ts', 'packages/app/src/dist/tool.ts']),
-      );
-      const bare = await scan(await project({ 'dist/bundle.js': sdk }));
-      expect(bare.scanned).toEqual(['dist/bundle.js']);
-      expect(bare.findings.some((item) => item.id === 'A1')).toBe(true);
-    },
-  );
+  const title = 'excludes build output only at a package root and scans same-named source folders';
+  it(title, async () => {
+    const sdk = `${construct} p.api.getUser('u');`;
+    const report = await scan(
+      await project({
+        'package.json': '{}',
+        'dist/bundle.js': sdk,
+        'src/build/helper.ts': sdk,
+        'packages/app/package.json': '{}',
+        'packages/app/coverage/report.js': sdk,
+        'packages/app/src/dist/tool.ts': sdk,
+      }),
+    );
+    expect(report.excluded.map((item) => item.path)).toEqual(['dist', 'packages/app/coverage']);
+    expect(new Set(report.findings.map((item) => item.path))).toEqual(
+      new Set(['src/build/helper.ts', 'packages/app/src/dist/tool.ts']),
+    );
+    const bare = await scan(await project({ 'dist/bundle.js': sdk }));
+    expect(bare.scanned).toEqual(['dist/bundle.js']);
+    expect(bare.findings.some((item) => item.id === 'A1')).toBe(true);
+  });
 
   it('scans extensionless Node shebang scripts under their real path', async () => {
     const report = await scan(
@@ -838,10 +847,10 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
   });
 
   it('reviews throwOnError: false only in SDK-bearing files', async () => {
+    const check = "await p.check('u', 'read', 'doc', {}, { throwOnError: false });";
     const report = await scan(
       await project({
-        'customer.ts':
-          `${construct} ` + "await p.check('u', 'read', 'doc', {}, { throwOnError: false });",
+        'customer.ts': `${construct} ${check}`,
         'other.ts': 'export const options = { throwOnError: false };',
       }),
     );
@@ -1133,17 +1142,6 @@ describe('customer migration scanner failure paths and documented coverage', () 
       ]);
     },
   );
-
-  // A loadable compiler at the pinned version, so the semver check is the one that fails.
-  async function stubCompiler(skill) {
-    const directory = join(skill, 'node_modules', 'typescript');
-    await mkdir(directory, { recursive: true });
-    await writeFile(
-      join(directory, 'package.json'),
-      JSON.stringify({ name: 'typescript', version: '6.0.3', main: 'index.js' }),
-    );
-    await writeFile(join(directory, 'index.js'), "module.exports = { version: '6.0.3' };\n");
-  }
 
   it('exits 2 instead of loading an ancestor semver', async () => {
     const bare = join(decoyRoot, 'semver-ancestor-skill');

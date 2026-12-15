@@ -11,7 +11,6 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { expect, onTestFinished, test } from 'vitest';
 
@@ -52,7 +51,9 @@ function report(results) {
   };
 }
 
-function evaluate(raw, expectedFiles = { unit: [boundary] }, env = {}) {
+const boundaryOnly = { unit: [boundary] };
+
+function evaluate(raw, expectedFiles = boundaryOnly, env = {}) {
   return evaluateTestReport(raw, { root, expectedFiles, env });
 }
 

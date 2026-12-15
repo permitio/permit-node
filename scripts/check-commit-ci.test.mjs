@@ -18,7 +18,7 @@ function stubApi(pages, status = 200) {
   const fetchImpl = async (url) => {
     requests.push(url);
     const page = Number(new URL(url).searchParams.get('page'));
-    return new Response(JSON.stringify({ check_runs: pages[page - 1] ?? [] }), { status });
+    return Response.json({ check_runs: pages[page - 1] ?? [] }, { status });
   };
   return { fetchImpl, requests };
 }
@@ -107,7 +107,7 @@ function stubMainRef(object, status = 200) {
   const requests = [];
   const fetchImpl = async (url) => {
     requests.push(url);
-    return new Response(JSON.stringify({ object }), { status });
+    return Response.json({ object }, { status });
   };
   return { fetchImpl, requests };
 }

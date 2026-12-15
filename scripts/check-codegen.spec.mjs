@@ -13,8 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
 
 import { expect, onTestFinished, test } from 'vitest';
 
@@ -115,7 +114,8 @@ if (!config.noManifest) {
 `;
 
 function setup(changes = {}) {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'codegen test ')));
+  const prefix = join(tmpdir(), 'codegen test ');
+  const dir = realpathSync(mkdtempSync(prefix));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
   for (const name of ['scripts', 'openapi', 'src/tests/codegen/fixtures', 'mock-java/bin']) {
     mkdirSync(join(dir, name), { recursive: true });
@@ -180,7 +180,7 @@ function fails(dir, pattern) {
   expect(result.output).toMatch(pattern);
   expect(result.output.includes('codegen guard OK')).toBe(false);
   expect(
-    readdirSync(join(dir, 'node_modules')).filter((f) => f.startsWith('.codegen-')),
+    readdirSync(join(dir, 'node_modules')).filter((name) => name.startsWith('.codegen-')),
   ).toStrictEqual([]);
 }
 
@@ -202,7 +202,7 @@ test('uses the repository pin from another directory and relative paths with spa
     expect(invocation.args[invocation.args.indexOf(flag) + 1].includes(' ')).toBe(false);
   }
   expect(
-    readdirSync(join(dir, 'node_modules')).filter((f) => f.startsWith('.codegen-')),
+    readdirSync(join(dir, 'node_modules')).filter((name) => name.startsWith('.codegen-')),
   ).toStrictEqual([]);
 });
 

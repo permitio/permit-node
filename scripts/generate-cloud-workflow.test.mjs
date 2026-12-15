@@ -16,7 +16,8 @@ import { generateCloudWorkflow, main } from '#scripts/generate-cloud-workflow.mj
 
 const root = resolve(import.meta.dirname, '..');
 function temporary() {
-  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'permit-cloud-workflow-')));
+  const prefix = join(tmpdir(), 'permit-cloud-workflow-');
+  const directory = realpathSync(mkdtempSync(prefix));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
   return directory;
 }

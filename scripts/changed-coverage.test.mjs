@@ -19,9 +19,10 @@ const script = join(root, 'scripts/changed-coverage.mjs');
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
 function temporaryRoot() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'permit-changed-coverage-')));
-  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
-  return root;
+  const prefix = join(tmpdir(), 'permit-changed-coverage-');
+  const directory = realpathSync(mkdtempSync(prefix));
+  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
 }
 
 /** lcov for `return Number.isNaN(value) ? 0 : Math.sign(value);` on line 2 of src/math.ts. */
@@ -213,8 +214,8 @@ function repository(path) {
  * pull request branched, which the gate must ignore.
  */
 function pullRequestCheckout() {
-  const root = temporaryRoot();
-  const origin = join(root, 'origin');
+  const directory = temporaryRoot();
+  const origin = join(directory, 'origin');
   const commit = repository(origin);
   commit(
     'src/math.ts',
@@ -231,8 +232,8 @@ function pullRequestCheckout() {
   git(origin, 'checkout', '--quiet', 'main');
   commit('src/legacy.ts', 'export const legacy = 1;\n', 'Add an unmeasured file on main');
   git(origin, 'merge', '--quiet', '--no-ff', '-m', 'Merge feature', 'feature');
-  const checkout = join(root, 'checkout');
-  git(root, 'clone', '--quiet', '--depth', '2', pathToFileURL(origin).href, checkout);
+  const checkout = join(directory, 'checkout');
+  git(directory, 'clone', '--quiet', '--depth', '2', pathToFileURL(origin).href, checkout);
   mkdirSync(join(checkout, 'coverage'));
   return checkout;
 }

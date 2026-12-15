@@ -146,10 +146,11 @@ describe('packed customer migration tooling', () => {
     const manifest = JSON.parse(await readFile(join(skill, 'package.json'), 'utf8'));
     expect(manifest.dependencies).toEqual({ semver: '7.8.6', typescript: '6.0.3' });
     const require = createRequire(pathToFileURL(join(skill, 'package.json')));
+    const skillModules = join(await realpath(skill), 'node_modules');
     const compiler = require.resolve('typescript');
-    expect(compiler.startsWith(join(await realpath(skill), 'node_modules'))).toBe(true);
+    expect(compiler.startsWith(skillModules)).toBe(true);
     const semver = require.resolve('semver');
-    expect(semver.startsWith(join(await realpath(skill), 'node_modules'))).toBe(true);
+    expect(semver.startsWith(skillModules)).toBe(true);
     expect(require('typescript').version).toBe('6.0.3');
     expect(require('semver/package.json').version).toBe('7.8.6');
     const lock = await readFile(join(skill, 'pnpm-lock.yaml'), 'utf8');
@@ -453,7 +454,9 @@ describe('packed customer migration tooling', () => {
         });
       } finally {
         server.closeAllConnections();
-        await new Promise((done) => server.close(done));
+        await new Promise((done) => {
+          server.close(done);
+        });
       }
     },
   );

@@ -20,7 +20,8 @@ const root = resolve(import.meta.dirname, '..');
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 let cleanRoot;
 beforeAll(() => {
-  cleanRoot = realpathSync(mkdtempSync(join(tmpdir(), 'permit-pages-clean-source-')));
+  const prefix = join(tmpdir(), 'permit-pages-clean-source-');
+  cleanRoot = realpathSync(mkdtempSync(prefix));
   execFileSync(
     'git',
     [

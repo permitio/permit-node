@@ -90,7 +90,7 @@ test.each([
   ['resource-create.ts', 'relations'],
 ])('rejects lost null in %s:%s', async (name, field) => {
   await expect(
-    checkChangedModel(name, new RegExp(`(?<=${field}\\??: [^\\n]+) \\| null;`), ';'),
+    checkChangedModel(name, new RegExp(`(?<=${field}\\??: [^\\n]+) \\| null;`, 'u'), ';'),
   ).rejects.toThrow(`${name}:${field}: expected`);
 });
 
@@ -100,7 +100,7 @@ test.each([
   ['jsonpatch-action.ts', 'value', 'null'],
 ])('rejects the unadapted form of %s:%s', async (name, field, type) => {
   await expect(
-    checkChangedModel(name, new RegExp(`${field}\\?: [^\\n]+;`), `${field}?: ${type};`),
+    checkChangedModel(name, new RegExp(`${field}\\?: [^\\n]+;`, 'u'), `${field}?: ${type};`),
   ).rejects.toThrow(`${name}:${field}: expected`);
 });
 
@@ -110,7 +110,7 @@ test.each([
   ['tenant-obj.ts', 'id: string', 'id?: string', 'required'],
 ])('rejects changed requiredness in %s', async (name, before, after, expected) => {
   await expect(checkChangedModel(name, before, after)).rejects.toThrow(
-    new RegExp(`${name}:\\w+: expected ${expected} field`),
+    new RegExp(`${name}:\\w+: expected ${expected} field`, 'u'),
   );
 });
 

@@ -135,16 +135,16 @@ test('the publish job reads full history and both tag checks before npm runs', (
   expect(job.permissions.checks).toBe('read');
   const checkout = job.steps.find((step) => step.uses?.startsWith('actions/checkout@'));
   expect(checkout.with['fetch-depth']).toBe(0);
-  const names = job.steps.map((step) => step.name);
-  const publish = names.indexOf('Publish package to NPM');
+  const stepNames = job.steps.map((step) => step.name);
+  const publish = stepNames.indexOf('Publish package to NPM');
   for (const name of [
     'Require the tagged commit to be on main',
     "Require the tagged commit's CI check to have passed",
   ]) {
-    expect(names.indexOf(name)).toBeGreaterThanOrEqual(0);
+    expect(stepNames.indexOf(name)).toBeGreaterThanOrEqual(0);
   }
-  expect(names.indexOf('Require the tagged commit to be on main')).toBeLessThan(publish);
-  expect(names.indexOf("Require the tagged commit's CI check to have passed")).toBeLessThan(
+  expect(stepNames.indexOf('Require the tagged commit to be on main')).toBeLessThan(publish);
+  expect(stepNames.indexOf("Require the tagged commit's CI check to have passed")).toBeLessThan(
     publish,
   );
 });
