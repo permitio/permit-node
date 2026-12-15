@@ -10,10 +10,10 @@ import { rejectionOf } from '#src/tests/helpers/rejection';
 const CLOUD_PDP = 'https://cloudpdp.api.permit.io';
 const FACTS = '/v2/facts/proj/env';
 const WARNING =
-  'proxyFactsViaPdp is on, but pdp is the cloud PDP, which does not serve the facts routes: every ' +
-  'users, tenants, roleAssignments, resourceInstances and relationshipTuples call sent to it will ' +
-  'fail with HTTP 404. Point pdp at a container PDP, or turn proxyFactsViaPdp off to send facts ' +
-  'to the Permit REST API.';
+  'proxyFactsViaPdp is on, but pdp is the cloud PDP, which does not serve the facts routes: ' +
+  'every users, tenants, roleAssignments, resourceInstances and relationshipTuples call sent ' +
+  'to it will fail with HTTP 404. Point pdp at a container PDP, or turn proxyFactsViaPdp off ' +
+  'to send facts to the Permit REST API.';
 const FACTS_UNAVAILABLE =
   'The /v2/facts routes are unavailable on this PDP (status 404). proxyFactsViaPdp needs a ' +
   'compatible Permit container PDP; the cloud PDP does not serve these routes. Point pdp at a ' +

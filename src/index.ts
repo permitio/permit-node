@@ -227,10 +227,10 @@ export class Permit implements IPermitClient {
     if (this.config.proxyFactsViaPdp && pdp.hostname === CLOUD_PDP_HOST) {
       this.logger.warn(
         { pdp: pdp.origin },
-        'proxyFactsViaPdp is on, but pdp is the cloud PDP, which does not serve the facts routes: ' +
-          'every users, tenants, roleAssignments, resourceInstances and relationshipTuples call ' +
-          'sent to it will fail with HTTP 404. Point pdp at a container PDP, or turn ' +
-          'proxyFactsViaPdp off to send facts to the Permit REST API.',
+        'proxyFactsViaPdp is on, but pdp is the cloud PDP, which does not serve the facts ' +
+          'routes: every users, tenants, roleAssignments, resourceInstances and ' +
+          'relationshipTuples call sent to it will fail with HTTP 404. Point pdp at a ' +
+          'container PDP, or turn proxyFactsViaPdp off to send facts to the Permit REST API.',
       );
     }
   }

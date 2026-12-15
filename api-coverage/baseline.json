@@ -84,7 +84,7 @@
       "src/api/api-keys.ts:ApiKeysApi": "a13a80f5ea83d1bfc72637a995ea2989356f1b40854d1e87cd449ac275bb3707",
       "src/api/audit-logs.ts:AuditLogsApi": "720dd81102eafcb51dfb3ca17defd46660f48eab651235326efd72cdcd0c38e2",
       "src/api/base.ts:BaseFactsPermitAPI": "ca7393b4934bf7d09d773715dddc1fc23dc1505c5ef7f5827665826e3f5f6f8c",
-      "src/api/base.ts:BasePermitApi": "4189ab79b8a195c62d7d2975e355e86b3928ff3238caab10cac7acb910ac5099",
+      "src/api/base.ts:BasePermitApi": "74021df745bafec7e2ceff4688efd7bacac52d8977bbd4de7fb90642e1482751",
       "src/api/base.ts:PermitApiError": "6aa8dbec715101edd3fe8b7835cc023149bf80f041964aa6f18783d1daa47f9a",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi": "ad23b57cb878461b52c1af1d01242bd36c23d9213ff9c2cf509b7bc257a7d775",
       "src/api/condition-sets.ts:ConditionSetsApi": "8a19f562a555a3a502208dc6a319400c410b0266192c4607a362dba174148188",
@@ -115,7 +115,7 @@
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
       "src/enforcement/enforcer.ts:PermitError": "93daac3739a0e4feefad07b32fd3817ddfd0682880874c0783c9ffd8d528e8c9",
       "src/enforcement/enforcer.ts:PermitPDPStatusError": "25fff480295bb4b4afaca85625891e5ea3e98c8767a68333a2a246f3a4acd82a",
-      "src/index.ts:Permit": "3528cc9b774d6b987a16827e523455a45744791413d4c2e43c3c673ddd75f46e",
+      "src/index.ts:Permit": "033d826bd02c4dcdc02af2043053775221b32647afcc0d47c75d185ca2ca8cb0",
       "src/utils/context.ts:ContextStore": "0a94c1379b87bea55588ee5624ef329a97befe0e32988588dce84847798c2d09"
     },
     "authoredShapes": {
@@ -1322,6 +1322,27 @@
       "loginAsSchema": "src/api/elements.ts:loginAsSchema"
     },
     "functionShapes": {
+      "src/api/base.ts:isFactsRouteUnavailable": {
+        "implementationSha256": "267d6a7721d2b59d787955f9ef8ee4fdbaf6d9865760e01517cd03daf4bdb02d",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "unknown"
+            },
+            {
+              "initializer": null,
+              "name": "config",
+              "optional": false,
+              "type": "IPermitConfig"
+            }
+          ],
+          "returns": "boolean"
+        }
+      },
       "src/api/base.ts:sdkConfiguration": {
         "implementationSha256": "f7a2085184ce0db023d16387d8c597278e3e6dfa73760b873035d35945fe2b0d",
         "signature": {
@@ -1771,7 +1792,7 @@
         }
       },
       "src/enforcement/enforcer.ts:pdpStatusMessage": {
-        "implementationSha256": "622ed5f989979d7a0aa9ba902ae29a1ccd2f52df17118806f206622023601ed9",
+        "implementationSha256": "f4bdd6e05bc766197020660c54b753cf5e693ebacf4e8f693bb714713db9690d",
         "signature": {
           "generics": [],
           "parameters": [
@@ -21955,11 +21976,12 @@
       "src/api/api-keys.ts:ApiKeysApi.rotate": "41877f781bc78b49141a3564e541b9f571a7f79a98dab4f847240e05d42714e2",
       "src/api/audit-logs.ts:AuditLogsApi.get": "d67cea0791e796fd2c4e8a6f686bedaf74d0e262bad45530c2672242bb140075",
       "src/api/audit-logs.ts:AuditLogsApi.list": "2389bd3b4875ab3deb7b0bde69df640861bd2454e5c6654effedae6bf3eaaf55",
+      "src/api/base.ts:.isFactsRouteUnavailable": "c503cdc0809d34f9c7b253bc19054ee7b7aa230066f847f2ca0aab2a4fda8f04",
       "src/api/base.ts:BaseFactsPermitAPI.clone": "3b46132f3c954b259f0d3cbabd8ae38817c138bd74aeb5d79989f741b0f5bd8b",
       "src/api/base.ts:BaseFactsPermitAPI.waitForSync": "cb6889985380873df3d310785550a62fd4b5431c6578746cc8e59c94e35729e3",
       "src/api/base.ts:BasePermitApi.ensureAccessLevel": "9d097d6d9827a9e07d537b7ce9d1b9b2400bb922e184e4a03e8fc60b9756159e",
       "src/api/base.ts:BasePermitApi.ensureContext": "5c8d5313cc44ac97e0967587bed048eca29c2c91011cb7a59d13c8c2549ba7bb",
-      "src/api/base.ts:BasePermitApi.handleApiError": "5668e6078e96ee2069f8fad51692ec453bc34b1c7db32ca53cb623a57f37b0f4",
+      "src/api/base.ts:BasePermitApi.handleApiError": "16561ef47d491ea1c98ae54a928953850cad477d0bc5556a3f37c2bd0de769a9",
       "src/api/base.ts:BasePermitApi.setContextFromApiKey": "2d8b2ee0048959b095b849e44311a1b17248ff5e1af3eded1dced1638666013e",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.create": "2ca6ba64c7b2fe3a6f9cd14accec2b0f166057f322f134fbb9603e365b00d14e",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.delete": "bfe195cb1f12d3c4a9b26706747e1233a68ac151dbb3ed86891aabcaf37339f1",
@@ -22127,7 +22149,7 @@
       "src/enforcement/enforcer.ts:.isCheckQuery": "38580d16bfa4010be13303682a0c309f4c3774600092518e77f656da609d9800",
       "src/enforcement/enforcer.ts:.isRecord": "94511897c966b20783e75168d816162ebf75e6094d1204f78f0ccaab16824e4d",
       "src/enforcement/enforcer.ts:.isString": "338c31807cf892bca201d28b1af6bd70f2948b1a6ce38fdff471b68e798ecfb1",
-      "src/enforcement/enforcer.ts:.pdpStatusMessage": "708059479ed003b3e252d0ccaae15a8e43492d9f6aa4f8babcad7b1f535036e9",
+      "src/enforcement/enforcer.ts:.pdpStatusMessage": "eb9b393bf8551b83b1d9f7688e0d01bde93892423c61e89a5cbfb629a492c4b3",
       "src/enforcement/enforcer.ts:.toUserInput": "575490f62341bc84cdf50a01fa82d5874b7b58c6db782b74a2c0276fe6472765",
       "src/enforcement/enforcer.ts:.validateCallTimeout": "eb6153f764e5ea741e03317ed9c65a9c5e54df5161b21a0ddd014953884d407f",
       "src/enforcement/enforcer.ts:Enforcer.buildCheckInput": "cc5088e77b5f7520aa60c316606e96e33776f03248acd7fcde823828d29df4ed",
@@ -22212,6 +22234,7 @@
       "src/api/audit-logs.ts:AuditLogsApi.constructor": "a7a55498c8c53b1bddcdfde2a1ebfce0aaf61a5d4340744f980eab643607c9a3",
       "src/api/base.ts:BaseFactsPermitAPI.constructor": "9a3b235538fcb56cdd4da4275e18cb5169255d952ff38c06c01fb93e96c2c3d6",
       "src/api/base.ts:BasePermitApi.constructor": "6dd31c6a51dde3418f10bf136f12aab149e5e5ee86333037a232407224d5b86b",
+      "src/api/base.ts:FACTS_UNAVAILABLE": "631ca43465e63b2d806f0f83fdc1b390930f747b48f5a87934e243b07f7e49d1",
       "src/api/base.ts:PermitApiError.constructor": "2ca0da89f1fe278121953aab7b5adf980a90905b1dfde38c413a0191b56f9436",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.constructor": "f00624544d62ec2c914a3bb190f6b07cd27306c96e3a4866d6e34dab7f86c759",
       "src/api/condition-sets.ts:ConditionSetsApi.constructor": "0f2d9665eda7fba31431d66eb565dbfe8156ef5afe695f3d2274e0aa26a37bdb",
@@ -22248,7 +22271,8 @@
       "src/enforcement/enforcer.ts:PermitError.constructor": "a8d51a5d6e781bfaf7dfadcafcd82b022e184ae22cb292b7f348b17813484b39",
       "src/enforcement/enforcer.ts:PermitPDPStatusError.constructor": "ce81b6aa208ad9ce0f3d6a6f4387135ac18dcd04f718163f6d119f990058f54f",
       "src/enforcement/enforcer.ts:RESOURCE_DELIMITER": "84621939eae999affeb1c6c48d23371c99a953b6c56aa67ebd94e3b541a3cfd1",
-      "src/index.ts:Permit.constructor": "940ea522600514a9e74ecfbb36f0b78650e8bdaf30c88cf1ed0cac1d6a39e445",
+      "src/index.ts:CLOUD_PDP_HOST": "a80bd2bd6ab2650ec0e891b1089d2de651d17404c1e612d2b94d676319f12a18",
+      "src/index.ts:Permit.constructor": "cc6c84cb5408301aa37a2855bc38eb7cc497ba5b5e561665500fa6bf90435ddc",
       "src/logger.ts:LoggerFactory": "70a944511ccad9bc481902fb864e7c5de4687b5c4a78f6d720a7a1cb6a68cd73",
       "src/utils/context.ts:ContextStore.baseContext": "e55a3d84c22b3b144eb4ab9b68731dd74c2e3e92b54db022740dfdcfd3c5cd96",
       "src/utils/diagnostics.ts:BODY_FIELDS": "8533027b452b98b0291789bf46f339c6f5859afb5ac9677d9972407b2cc19a15",
