@@ -5,8 +5,9 @@
 // message is one line that links the author and the pull request, then a link to the run.
 //
 // The author chose the title, and the login too, so both are untrusted: the title is only
-// shown through escapeMrkdwn, and the login must have the form GitHub gives one. The log,
-// which is public, never has the title.
+// shown through escapeMrkdwn, and the login must have the form GitHub gives one. This script
+// never prints the title, because the runner would run a workflow command in it. The public
+// log still shows the title: the runner prints each step's environment.
 //
 // Input, through the environment:
 // - GH_SUPPORT_SLACK_WEBHOOK_URL: the #github-support channel's incoming webhook,

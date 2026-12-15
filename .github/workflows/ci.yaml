@@ -222,8 +222,14 @@ jobs:
           var longestPauseMs = 3e4;
           var longestRetryAfterMs = 6e4;
           var projectPatienceMs = 5e3;
+          var keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
           var diagnosticLimit = 500;
           var uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
+          var uuidsInText =
+            /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
+          function withoutUuids(text) {
+            return text.replaceAll(uuidsInText, '<uuid>');
+          }
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -236,7 +242,7 @@ jobs:
             const token = randomBytes2(16).toString('hex');
             console.error(`::error::${operation} failed with HTTP ${status}.`);
             console.error(`::stop-commands::${token}`);
-            console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
+            console.error(withoutUuids(JSON.stringify(body ?? null)).slice(0, diagnosticLimit));
             console.error(`::${token}::`);
           }
           function retryAfterMs(value) {
@@ -273,6 +279,22 @@ jobs:
           function describeReply(reply) {
             return reply === void 0 ? 'no HTTP response' : `HTTP ${reply.status}`;
           }
+          function projectOfScope(scope) {
+            const {
+              organization_id: organizationId,
+              project_id: projectId,
+              environment_id: environmentId,
+            } = scope ?? {};
+            const isOrganizationKey = uuidPattern.test(organizationId) && !projectId;
+            if (environmentId || isOrganizationKey) {
+              const owner = environmentId ? 'an environment' : 'an organization';
+              throw new Error(`${keySecret} holds ${owner}'s key; set it to the CI project's key.`);
+            }
+            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+              throw new Error(`The API gave no valid scope for ${keySecret}.`);
+            }
+            return { organizationId, projectId };
+          }
           async function openProject({
             env,
             fetch,
@@ -285,13 +307,10 @@ jobs:
             const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
             if (!isSuccess(reply?.status)) {
               throw new Error(
-                `Asking for the project of PROJECT_API_KEY got ${describeReply(reply)}.`,
+                `Asking for the project of ${keySecret} got ${describeReply(reply)}.`,
               );
             }
-            const { organization_id: organizationId, project_id: projectId } = reply.body ?? {};
-            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
-              throw new Error('PROJECT_API_KEY is not the API key of a project.');
-            }
+            const { organizationId, projectId } = projectOfScope(reply.body);
             for (const id of [organizationId, projectId]) console.log(`::add-mask::${id}`);
             return { request, projectId };
           }
@@ -460,9 +479,15 @@ jobs:
           var longestPauseMs = 3e4;
           var longestRetryAfterMs = 6e4;
           var projectPatienceMs = 5e3;
+          var keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
           var diagnosticLimit = 500;
           var secretPattern = /^[\x21-\x7e]+$/u;
           var uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
+          var uuidsInText =
+            /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
+          function withoutUuids(text) {
+            return text.replaceAll(uuidsInText, '<uuid>');
+          }
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -487,7 +512,7 @@ jobs:
             const token = randomBytes2(16).toString('hex');
             console.error(`::error::${operation} failed with HTTP ${status}.`);
             console.error(`::stop-commands::${token}`);
-            console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
+            console.error(withoutUuids(JSON.stringify(body ?? null)).slice(0, diagnosticLimit));
             console.error(`::${token}::`);
           }
           function retryAfterMs(value) {
@@ -524,6 +549,22 @@ jobs:
           function describeReply(reply) {
             return reply === void 0 ? 'no HTTP response' : `HTTP ${reply.status}`;
           }
+          function projectOfScope(scope) {
+            const {
+              organization_id: organizationId,
+              project_id: projectId,
+              environment_id: environmentId,
+            } = scope ?? {};
+            const isOrganizationKey = uuidPattern.test(organizationId) && !projectId;
+            if (environmentId || isOrganizationKey) {
+              const owner = environmentId ? 'an environment' : 'an organization';
+              throw new Error(`${keySecret} holds ${owner}'s key; set it to the CI project's key.`);
+            }
+            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+              throw new Error(`The API gave no valid scope for ${keySecret}.`);
+            }
+            return { organizationId, projectId };
+          }
           async function openProject({
             env,
             fetch,
@@ -536,13 +577,10 @@ jobs:
             const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
             if (!isSuccess(reply?.status)) {
               throw new Error(
-                `Asking for the project of PROJECT_API_KEY got ${describeReply(reply)}.`,
+                `Asking for the project of ${keySecret} got ${describeReply(reply)}.`,
               );
             }
-            const { organization_id: organizationId, project_id: projectId } = reply.body ?? {};
-            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
-              throw new Error('PROJECT_API_KEY is not the API key of a project.');
-            }
+            const { organizationId, projectId } = projectOfScope(reply.body);
             for (const id of [organizationId, projectId]) console.log(`::add-mask::${id}`);
             return { request, projectId };
           }
@@ -817,6 +855,7 @@ jobs:
           var longestRetryAfterMs = 6e4;
           var cleanupPatienceMs = 18e4;
           var projectPatienceMs = 5e3;
+          var keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
           var uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
           function requireEnv(env, names) {
             for (const name of names) {
@@ -868,6 +907,22 @@ jobs:
           function describeReply(reply) {
             return reply === void 0 ? 'no HTTP response' : `HTTP ${reply.status}`;
           }
+          function projectOfScope(scope) {
+            const {
+              organization_id: organizationId,
+              project_id: projectId,
+              environment_id: environmentId,
+            } = scope ?? {};
+            const isOrganizationKey = uuidPattern.test(organizationId) && !projectId;
+            if (environmentId || isOrganizationKey) {
+              const owner = environmentId ? 'an environment' : 'an organization';
+              throw new Error(`${keySecret} holds ${owner}'s key; set it to the CI project's key.`);
+            }
+            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+              throw new Error(`The API gave no valid scope for ${keySecret}.`);
+            }
+            return { organizationId, projectId };
+          }
           async function openProject({
             env,
             fetch,
@@ -880,13 +935,10 @@ jobs:
             const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
             if (!isSuccess(reply?.status)) {
               throw new Error(
-                `Asking for the project of PROJECT_API_KEY got ${describeReply(reply)}.`,
+                `Asking for the project of ${keySecret} got ${describeReply(reply)}.`,
               );
             }
-            const { organization_id: organizationId, project_id: projectId } = reply.body ?? {};
-            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
-              throw new Error('PROJECT_API_KEY is not the API key of a project.');
-            }
+            const { organizationId, projectId } = projectOfScope(reply.body);
             for (const id of [organizationId, projectId]) console.log(`::add-mask::${id}`);
             return { request, projectId };
           }

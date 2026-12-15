@@ -16,9 +16,19 @@ const longestRetryAfterMs = 60_000;
 const cleanupPatienceMs = 180_000;
 // Three tries, which fit the two minutes of a step even when none gets an answer.
 const projectPatienceMs = 5000;
+// The secret that the workflows give these scripts as PROJECT_API_KEY, for messages about the key.
+const keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
 const diagnosticLimit = 500;
 const secretPattern = /^[\x21-\x7e]+$/u;
 const uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
+// Without dashes, only 32 hex digits on their own are an ID: hashes and image digests are longer.
+const uuidsInText =
+  /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
+
+/** Puts `<uuid>` in place of every UUID in a text for the run log, which is public. */
+export function withoutUuids(text) {
+  return text.replaceAll(uuidsInText, '<uuid>');
+}
 
 function requireEnv(env, names) {
   for (const name of names) {
@@ -43,12 +53,15 @@ async function requestWithRetries(send, retryDelayMs) {
   }
 }
 
-// The reply body can hold anything, so it is printed only inside a stop-commands block.
+/*
+ * The reply body can hold anything, so it is printed only inside a stop-commands block. Its IDs are
+ * replaced before the cut, which could leave part of one that GitHub's mask does not match.
+ */
 function reportHttpFailure(operation, status, body) {
   const token = randomBytes(16).toString('hex');
   console.error(`::error::${operation} failed with HTTP ${status}.`);
   console.error(`::stop-commands::${token}`);
-  console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
+  console.error(withoutUuids(JSON.stringify(body ?? null)).slice(0, diagnosticLimit));
   console.error(`::${token}::`);
 }
 
@@ -108,6 +121,28 @@ function describeReply(reply) {
 }
 
 /**
+ * Reads the project from the scope the API gives a key, and refuses any key but a project's. An
+ * organization's key could change all its projects. An environment's key has a project too, but
+ * finds no other environment, so a cleanup with it would leave the rest and still pass.
+ */
+function projectOfScope(scope) {
+  const {
+    organization_id: organizationId,
+    project_id: projectId,
+    environment_id: environmentId,
+  } = scope ?? {};
+  const isOrganizationKey = uuidPattern.test(organizationId) && !projectId;
+  if (environmentId || isOrganizationKey) {
+    const owner = environmentId ? 'an environment' : 'an organization';
+    throw new Error(`${keySecret} holds ${owner}'s key; set it to the CI project's key.`);
+  }
+  if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+    throw new Error(`The API gave no valid scope for ${keySecret}.`);
+  }
+  return { organizationId, projectId };
+}
+
+/**
  * Opens the API with the CI project's key and asks it which project that is. The run log is public,
  * so GitHub is told to mask the IDs of the project and its organization in the rest of the job.
  * @param options - Workflow environment with `PROJECT_API_KEY`, the network boundary, the waiting
@@ -126,12 +161,9 @@ export async function openProject({
   const { send } = patientRequests({ request, patience, sleep: wait });
   const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
   if (!isSuccess(reply?.status)) {
-    throw new Error(`Asking for the project of PROJECT_API_KEY got ${describeReply(reply)}.`);
+    throw new Error(`Asking for the project of ${keySecret} got ${describeReply(reply)}.`);
   }
-  const { organization_id: organizationId, project_id: projectId } = reply.body ?? {};
-  if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
-    throw new Error('PROJECT_API_KEY is not the API key of a project.');
-  }
+  const { organizationId, projectId } = projectOfScope(reply.body);
   for (const id of [organizationId, projectId]) console.log(`::add-mask::${id}`);
   return { request, projectId };
 }

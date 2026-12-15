@@ -207,8 +207,8 @@ Three secrets hold the Slack webhooks: two of this repository, and one of the or
   author's access, `author_association` decides.
 
   That workflow runs on `pull_request_target`, so it has the secret for a pull request from a fork
-  too. It runs only the default branch's code: a test fails when it names or fetches the pull
-  request's. GitHub blocks that event in public repositories by default: the organization needs an
+  too. It must run only the default branch's code: a test lists its steps and fails when one is added
+  or changed. GitHub blocks that event in public repositories by default: the organization needs an
   Actions policy that allows it for the path `.github/workflows/outside-prs.yml`. Without one, or if
   the file has another name, the workflow never starts, and nothing on the pull request shows that.
 
