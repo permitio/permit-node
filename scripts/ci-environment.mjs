@@ -34,7 +34,7 @@ export function withoutUuids(text) {
 /** Both ways to write a UUID: the API's replies have no dashes, its error texts can. */
 function uuidForms(uuid) {
   const digits = uuid.replaceAll('-', '');
-  return [digits, digits.replace(/^(.{8})(.{4})(.{4})(.{4})/u, '$1-$2-$3-$4-')];
+  return [digits, digits.replaceAll(/(?<=^(?:.{8}|.{12}|.{16}|.{20}))/gu, '-')];
 }
 
 function requireEnv(env, names) {
@@ -171,7 +171,7 @@ export async function openProject({
     throw new Error(`Asking for the project of ${keySecret} got ${describeReply(reply)}.`);
   }
   const { organizationId, projectId } = projectOfScope(reply.body);
-  for (const id of [organizationId, projectId].flatMap(uuidForms)) {
+  for (const id of [...uuidForms(organizationId), ...uuidForms(projectId)]) {
     console.log(`::add-mask::${id}`);
   }
   return { request, projectId };
