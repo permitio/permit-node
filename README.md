@@ -1,6 +1,6 @@
 ![Node.png](imgs/Node.png)
 
-Preparing for 3.0? Read the [2.x-to-3.0 migration guide](MIGRATION.md) and the
+Upgrading from 2.x? Read the [2.x-to-3.0 migration guide](MIGRATION.md) and the
 [customer agent skill](skills/permit-node-3-migration/SKILL.md).
 
 # Permit.io client for Node.js
@@ -383,7 +383,7 @@ identifiers
 such as `result`, `permissions`, and `__proto__` remain valid; a valid direct map takes precedence
 over interpreting it as an OPA envelope.
 
-These are deliberate next-major response contract changes: malformed responses that previously
+These are deliberate 3.0 response contract changes: malformed responses that previously
 escaped as truthy values, incomplete bulk arrays, or unchecked permission/tenant objects now fail.
 `useOpa: true` is supported by `check()` only; bulk and permission calls reject it under the same
 error policy instead of ignoring it. Per-call `timeout: 0` disables the timeout.
@@ -531,6 +531,72 @@ OPA-only envelope) and unavailable HTTP `404`, `405` or `501` always reject with
 `PermitPDPStatusError`. Ordinary HTTP, connection and timeout failures follow the per-call
 `throwOnError` override or SDK policy: throwing mode preserves typed sanitized errors, and
 non-throwing mode returns `false`.
+
+## Read your writes through the PDP
+
+By default, facts calls go to the Permit REST API, and the PDP gets each change a moment later. A
+check sent right after a write can still see the old data. With `proxyFactsViaPdp: true`, the
+`users`, `tenants`, `roleAssignments`, `resourceInstances` and `relationshipTuples` methods of
+`permit.api` go to the PDP, which forwards them to the REST API. Only `listDetailed()` and
+`tenants.addUser()` still go straight to the REST API. On some of the writes, the PDP also waits
+until it has the change before it answers:
+
+```typescript
+import { Permit } from 'permitio';
+
+const permit = new Permit({
+  token: process.env.PERMIT_API_KEY,
+  pdp: 'http://localhost:7766',
+  proxyFactsViaPdp: true,
+});
+
+await permit.api.users
+  .waitForSync(5, 'fail')
+  .assignRole({ user: 'alice', role: 'editor', tenant: 'default' });
+
+// true, if the editor role grants "edit" on documents
+const allowed = await permit.check('alice', 'edit', { type: 'document', tenant: 'default' });
+```
+
+This needs a container PDP. The cloud PDP does not serve the facts routes: the SDK logs a warning
+when you create such a client, and each call sent to the cloud PDP throws `PermitApiError` with
+status 404.
+
+The PDP waits on these writes only:
+
+- `users.create()`, `users.update()`, `users.sync()`, `users.assignRole()` and
+  `users.unassignRole()`
+- `tenants.create()`
+- `roleAssignments.assign()` and `roleAssignments.unassign()`
+- `resourceInstances.create()` and `resourceInstances.update()`
+- `relationshipTuples.create()`
+
+A PDP older than 0.9.1 does not wait on `users.unassignRole()` or `roleAssignments.unassign()`.
+
+Every other write returns before the PDP has the change, even after `waitForSync()`, so a check sent
+right after it can still see the old data. This is true for every `delete()`, `tenants.update()`,
+`tenants.deleteTenantUser()` and every bulk method. `tenants.addUser()` does not go through the
+PDP, so it does not wait either.
+
+`waitForSync(timeout, policy?)` returns a copy of the API group with these settings. Calls on the
+group itself use the `factsSyncTimeout` and `factsSyncTimeoutPolicy` options. Without
+`proxyFactsViaPdp`, `waitForSync()` logs a warning and changes nothing.
+
+The timeout is in seconds:
+
+- `0` does not wait. A successful answer does not mean that the PDP has the change.
+- `waitForSync(null)` waits without a limit. Only a timeout on your `axiosInstance` ends the call.
+- `factsSyncTimeout: null`, the default, sends no timeout, so the PDP uses its own: 10 seconds,
+  unless its `PDP_LOCAL_FACTS_WAIT_TIMEOUT` setting says otherwise.
+
+The policy says what the PDP does when the time is up first. The write itself is done either way:
+
+- `'ignore'` returns the result of the write, as if the PDP had the change. This is the PDP's
+  default.
+- `'fail'` answers HTTP 424, which the SDK throws as `PermitApiError` with `status` 424.
+
+The wait covers only the PDP that received the write. With several PDPs behind one address, the next
+check can reach a PDP that does not have the change yet.
 
 ## Proxy configurations
 

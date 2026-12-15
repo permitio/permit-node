@@ -119,7 +119,9 @@ export interface IPermitConfig {
   readonly proxyFactsViaPdp: boolean;
   /**
    * The amount of time in seconds to wait for facts to be available
-   * in the PDP cache before returning the response.
+   * in the PDP cache before returning the response. 0 does not wait; null sends no timeout, so
+   * the PDP uses its own, 10 seconds unless it is configured otherwise. `waitForSync()` names the
+   * writes that wait.
    */
   readonly factsSyncTimeout: number | null;
   /**

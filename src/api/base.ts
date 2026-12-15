@@ -287,13 +287,23 @@ export abstract class BasePermitApi {
 
 export interface IWaitForSync {
   /**
-   * Wait for the facts to be synchronized with the PDP. Available only when `proxyFactsViaPdp` is
-   * set to `true`.
-   * @param timeout - The maximum number of seconds to wait for the synchronization to complete.
-   * Set to null to wait indefinitely.
-   * @param policy - Controls what happens when the timeout is reached during synchronization.
-   * - 'ignore': Respond immediately when data update did not apply within the timeout period
-   * - 'fail': Respond with 424 status code when data update did not apply within the timeout period
+   * Returns a copy of this API group whose writes wait until the PDP has the change, so that a
+   * check sent next to the same PDP sees it. Needs `proxyFactsViaPdp: true` and a container PDP.
+   * Without `proxyFactsViaPdp` it logs a warning and returns the same group.
+   *
+   * The PDP waits on these writes only: `create()` of users, tenants, resource instances and
+   * relationship tuples, `update()` of users and resource instances, `users.sync()`,
+   * `users.assignRole()`, `users.unassignRole()`, `roleAssignments.assign()` and
+   * `roleAssignments.unassign()`. Every other write, such as a delete, `tenants.update()` or a bulk
+   * write, returns before the PDP has the change.
+   *
+   * @param timeout - The maximum number of seconds to wait. 0 does not wait; null waits without a
+   *   limit.
+   * @param policy - What the PDP does when the time is up first; defaults to
+   *   `factsSyncTimeoutPolicy`. The write itself is done either way.
+   * - 'ignore': Respond with the result of the write
+   * - 'fail': Respond with 424 status code, which the SDK throws as {@link PermitApiError}
+   * @returns A copy of this API group that sends the timeout and the policy with each call.
    * @throws TypeError When `timeout` is neither null nor a finite nonnegative number.
    */
   waitForSync(timeout: number | null, policy?: FactsSyncTimeoutPolicy): this;
