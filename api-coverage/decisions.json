@@ -493,16 +493,16 @@
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -1139,7 +1139,7 @@
     "control-plane PATCH /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/reviewer": {
       "action": "defer",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "The API refuses every caller on this route today; add the method when the route works.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -1340,9 +1340,9 @@
       "lifecycle": "EAP"
     },
     "control-plane POST /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -1739,23 +1739,23 @@
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/approve": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/cancel": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/deny": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },

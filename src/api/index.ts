@@ -118,6 +118,24 @@ export {
   UserInviteStatus,
 } from '#src/api/user-invites';
 export { type IUserAttributesApi } from '#src/api/user-attributes';
+export {
+  type AccessRequestApproved,
+  type AccessRequestCanceled,
+  type AccessRequestCreateDetails,
+  type AccessRequestDenied,
+  type AccessRequestDetails,
+  type AccessRequestList,
+  type AccessRequestRead,
+  type AccessRequestReview,
+  type AccessRequestReviewDeny,
+  type AccessRequestUserCreate,
+  type IAccessRequestScope,
+  type IAccessRequestsApi,
+  type IListAccessRequests,
+  type PaginatedResultAccessRequestList,
+  RequestStatus,
+  RequestType,
+} from '#src/api/access-requests';
 
 // referenced by other exports
 export {

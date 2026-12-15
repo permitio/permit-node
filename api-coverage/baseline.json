@@ -80,7 +80,8 @@
   "scope": "Reviewed Node AST evidence, not a shared target",
   "sdk": {
     "authoredClassShapes": {
-      "src/api/api-client.ts:ApiClient": "df687bd8d749332a4f3b7ea096cf6d9147be47002e03c027c4a7b737dc130cd5",
+      "src/api/access-requests.ts:AccessRequestsApi": "28eb3644cac6b19ba3c7f96e72e7db651a4ba91a74c4480c03c06ece68f6292d",
+      "src/api/api-client.ts:ApiClient": "470ed0b9075abe4651b3a2b229bdb65bb41bf455c9aaf6f5305a85672960a5cf",
       "src/api/api-keys.ts:ApiKeysApi": "a13a80f5ea83d1bfc72637a995ea2989356f1b40854d1e87cd449ac275bb3707",
       "src/api/audit-logs.ts:AuditLogsApi": "720dd81102eafcb51dfb3ca17defd46660f48eab651235326efd72cdcd0c38e2",
       "src/api/base.ts:BaseFactsPermitAPI": "bdab1ea4a2e03b0583c9089fd821a896ac6f31040c005255180d742031785dfa",
@@ -119,10 +120,38 @@
       "src/utils/context.ts:ContextStore": "0a94c1379b87bea55588ee5624ef329a97befe0e32988588dce84847798c2d09"
     },
     "authoredShapes": {
+      "src/api/access-requests.ts:IAccessRequestScope": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["elementsConfig: string;", "tenant: string;", "user: string;"]
+      },
+      "src/api/access-requests.ts:IAccessRequestsApi": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "approve(scope: IAccessRequestScope, accessRequestId: string, review?: AccessRequestReview): Promise<AccessRequestApproved>;",
+          "cancel(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestCanceled>;",
+          "create(scope: IAccessRequestScope, accessRequest: AccessRequestUserCreate): Promise<AccessRequestRead>;",
+          "deny(scope: IAccessRequestScope, accessRequestId: string, review?: AccessRequestReviewDeny): Promise<AccessRequestDenied>;",
+          "get(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestRead>;",
+          "list(scope: IAccessRequestScope, params?: IListAccessRequests): Promise<PaginatedResultAccessRequestList>;"
+        ]
+      },
+      "src/api/access-requests.ts:IListAccessRequests": {
+        "extends": [" extends IPagination"],
+        "kind": "interface",
+        "members": [
+          "resource?: string;",
+          "resourceInstance?: string;",
+          "role?: string;",
+          "status?: RequestStatus;"
+        ]
+      },
       "src/api/api-client.ts:IPermitApi": {
         "extends": [],
         "kind": "interface",
         "members": [
+          "accessRequests: IAccessRequestsApi;",
           "actionGroups: IResourceActionGroupsApi;",
           "apiKeys: IApiKeysApi;",
           "auditLogs: IAuditLogsApi;",
@@ -1075,6 +1104,16 @@
       "APIKeyRead": "APIKeyRead",
       "APIKeyScopeRead": "APIKeyScopeRead",
       "AVPEngineDecisionLog": "AVPEngineDecisionLog",
+      "AccessRequestApproved": "AccessRequestApproved",
+      "AccessRequestCanceled": "AccessRequestCanceled",
+      "AccessRequestCreateDetails": "AccessRequestCreateDetails",
+      "AccessRequestDenied": "AccessRequestDenied",
+      "AccessRequestDetails": "AccessRequestDetails",
+      "AccessRequestList": "AccessRequestList",
+      "AccessRequestRead": "AccessRequestRead",
+      "AccessRequestReview": "AccessRequestReview",
+      "AccessRequestReviewDeny": "AccessRequestReviewDeny",
+      "AccessRequestUserCreate": "AccessRequestUserCreate",
       "ActionBlockEditable": "ActionBlockEditable",
       "ActionBlockRead": "ActionBlockRead",
       "ApiClient": "src/api/api-client.ts:ApiClient",
@@ -1142,6 +1181,8 @@
       "GroupCreate": "GroupCreate",
       "GroupRead": "GroupRead",
       "GroupReadSchema": "GroupReadSchema",
+      "IAccessRequestScope": "src/api/access-requests.ts:IAccessRequestScope",
+      "IAccessRequestsApi": "src/api/access-requests.ts:IAccessRequestsApi",
       "IAction": "src/enforcement/interfaces.ts:IAction",
       "IApiKeysApi": "src/api/api-keys.ts:IApiKeysApi",
       "IAuditLogsApi": "src/api/audit-logs.ts:IAuditLogsApi",
@@ -1157,6 +1198,7 @@
       "IEnvironmentsApi": "src/api/environments.ts:IEnvironmentsApi",
       "IFilterObject": "src/enforcement/interfaces.ts:IFilterObject",
       "IGroupsApi": "src/api/groups.ts:IGroupsApi",
+      "IListAccessRequests": "src/api/access-requests.ts:IListAccessRequests",
       "IListActionGroups": "src/api/resource-action-groups.ts:IListActionGroups",
       "IListActions": "src/api/resource-actions.ts:IListActions",
       "IListApiKeys": "src/api/api-keys.ts:IListApiKeys",
@@ -1228,6 +1270,7 @@
       "PDPConfigRead": "PDPConfigRead",
       "PDPDataRefreshResponse": "PDPDataRefreshResponse",
       "PaginatedResultAPIKeyRead": "PaginatedResultAPIKeyRead",
+      "PaginatedResultAccessRequestList": "PaginatedResultAccessRequestList",
       "PaginatedResultElementsUserInviteRead": "PaginatedResultElementsUserInviteRead",
       "PaginatedResultGroupReadSchema": "PaginatedResultGroupReadSchema",
       "PaginatedResultRelationshipTupleDetailedRead": "PaginatedResultRelationshipTupleDetailedRead",
@@ -1264,6 +1307,8 @@
       "RelationshipTupleDetailedRead": "RelationshipTupleDetailedRead",
       "RelationshipTupleRead": "RelationshipTupleRead",
       "RenderIssueCode": "RenderIssueCode",
+      "RequestStatus": "RequestStatus",
+      "RequestType": "RequestType",
       "ResourceActionCreate": "ResourceActionCreate",
       "ResourceActionGroupCreate": "ResourceActionGroupCreate",
       "ResourceActionGroupRead": "ResourceActionGroupRead",
@@ -1336,6 +1381,63 @@
       "loginAsSchema": "src/api/elements.ts:loginAsSchema"
     },
     "functionShapes": {
+      "src/api/access-requests.ts:keyOrId": {
+        "implementationSha256": "2e671de4ee49806cde089914d5ae80cc756c194154aaccc0b402a44b9ce03a93",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "name",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "value",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        }
+      },
+      "src/api/access-requests.ts:requestPath": {
+        "implementationSha256": "72bf072899ef3d85b99a0cd4ccee36d17ef3ee50522a134f1bbebb5c6e13016a",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "{ accessRequestId: string; elementsConfigId: string; userId: string; tenantId: string; }"
+        }
+      },
+      "src/api/access-requests.ts:scopePath": {
+        "implementationSha256": "defc4d1cff4f1b061164cc7e087f6123a12973180cb76ad86cd4ab67c628b8d5",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "{ elementsConfig, user, tenant }",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            }
+          ],
+          "returns": "{ elementsConfigId: string; userId: string; tenantId: string; }"
+        }
+      },
       "src/api/base.ts:isFactsRouteUnavailable": {
         "implementationSha256": "267d6a7721d2b59d787955f9ef8ee4fdbaf6d9865760e01517cd03daf4bdb02d",
         "signature": {
@@ -21982,6 +22084,15 @@
       "src/openapi/index.ts": "98471e02cfe26a2700ae09063879ca6cd10204f31fd06c85ffbc8b665d357330"
     },
     "implementationShapes": {
+      "src/api/access-requests.ts:.keyOrId": "5bfb9baf4e1ab297ffe805dadf0b635229d5e300a56502b637fe06f5b9f7092f",
+      "src/api/access-requests.ts:.requestPath": "f494d19f718e2dde8130bf44f5abf685e83b22b9d30c52247fda68c390667ddd",
+      "src/api/access-requests.ts:.scopePath": "37fc6339fc2dc4ca60fd2d1dcdda6d8a9ff1274534b11bf58c360ec6b25d224f",
+      "src/api/access-requests.ts:AccessRequestsApi.approve": "d6829a686c97ec9bf49925da04c29b640d6a0a17d3ae63accc17c5458628a7ab",
+      "src/api/access-requests.ts:AccessRequestsApi.cancel": "ff7604f6cec53f74e26827273a9690418ea9ed6a3d815308bec4b0a5de550450",
+      "src/api/access-requests.ts:AccessRequestsApi.create": "2713df0392280371867c9eee2aeff99506d40bc92dec76cd93f4538d89aeaa39",
+      "src/api/access-requests.ts:AccessRequestsApi.deny": "781a769d4a923625597e188b986916ec5e8b2dc632787139935c7770924fd007",
+      "src/api/access-requests.ts:AccessRequestsApi.get": "f305a5b161b94daa88536166dee1023849acf8d15d43183e9bce614226ff58a0",
+      "src/api/access-requests.ts:AccessRequestsApi.list": "a8b62ee75fa41cd4c92035c4828fbc31c3b9903d9b0016bd186fdd364ae297da",
       "src/api/api-keys.ts:ApiKeysApi.create": "7e9d69127ae3d2d424350f952ca13530bd94fa8006491276d1a027ce7348ecdc",
       "src/api/api-keys.ts:ApiKeysApi.delete": "4ce86dd8c3b0d16ae011bc98cb5b9c8321eb70c06140522a3307e5fb5eed5be1",
       "src/api/api-keys.ts:ApiKeysApi.get": "8d2b595f03c4037eed1cd8a1382d5f505daf6e5673df658c6cb8248721c836f6",
@@ -22251,7 +22362,9 @@
       "src/utils/http-transport.ts:.isWholeMilliseconds": "5f9a3c5ea32484198e7490f7982380cb7e8fae3fa8ca417e4f014fbb93126ef1"
     },
     "initializationShapes": {
-      "src/api/api-client.ts:ApiClient.constructor": "4f138b7d207032a9d67b2cbb1512e9345daee21a1e9af590a5215acac2c691ae",
+      "src/api/access-requests.ts:AccessRequestsApi.constructor": "bf6c8b4af60d59e97422cc2aac7df81e3213d9aac481bb270e1267f5228940fb",
+      "src/api/access-requests.ts:KEY_OR_ID": "f29f3962a57f2ce6d84afbbe76f539de1948eb7c1019ccad7583063b384d4964",
+      "src/api/api-client.ts:ApiClient.constructor": "536e407ae87e3af28869ea87a3e4d2289a730a3ad9b1569fcc68c4bd30894c62",
       "src/api/api-keys.ts:ApiKeysApi.constructor": "9fc07806f1fd9b01e15ce74ae4f3fa383842077545c86cf17f0a577339681004",
       "src/api/audit-logs.ts:AuditLogsApi.constructor": "a7a55498c8c53b1bddcdfde2a1ebfce0aaf61a5d4340744f980eab643607c9a3",
       "src/api/base.ts:BaseFactsPermitAPI.constructor": "9a3b235538fcb56cdd4da4275e18cb5169255d952ff38c06c01fb93e96c2c3d6",
@@ -22326,6 +22439,252 @@
       "src/version.ts:__PERMIT_SDK_VERSION__": "60e700f96ac35a839cbc8982dfc7b91a5a613ded3d48ffbdf1ba299ea5777139"
     },
     "methods": {
+      "permit.api.accessRequests.approve": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, accessRequestId: string, review?: AccessRequestReview | undefined): Promise<AccessRequestApproved>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.approveAccessRequest",
+            "method": "PUT",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/approve",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "review",
+              "optional": true,
+              "type": "AccessRequestReview"
+            }
+          ],
+          "returns": "Promise<AccessRequestApproved>"
+        }
+      },
+      "permit.api.accessRequests.cancel": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestCanceled>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.cancelAccessRequest",
+            "method": "PUT",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/cancel",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<AccessRequestCanceled>"
+        }
+      },
+      "permit.api.accessRequests.create": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, accessRequest: AccessRequestUserCreate): Promise<AccessRequestRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.createAccessRequest",
+            "method": "POST",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequest",
+              "optional": false,
+              "type": "AccessRequestUserCreate"
+            }
+          ],
+          "returns": "Promise<AccessRequestRead>"
+        }
+      },
+      "permit.api.accessRequests.deny": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, accessRequestId: string, review?: AccessRequestReviewDeny | undefined): Promise<AccessRequestDenied>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.denyAccessRequest",
+            "method": "PUT",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/deny",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "review",
+              "optional": true,
+              "type": "AccessRequestReviewDeny"
+            }
+          ],
+          "returns": "Promise<AccessRequestDenied>"
+        }
+      },
+      "permit.api.accessRequests.get": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.getAccessRequest",
+            "method": "GET",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<AccessRequestRead>"
+        }
+      },
+      "permit.api.accessRequests.list": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, params?: IListAccessRequests | undefined): Promise<PaginatedResultAccessRequestList>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.listAccessRequests",
+            "method": "GET",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": "{}",
+              "name": "params",
+              "optional": true,
+              "type": "IListAccessRequests"
+            }
+          ],
+          "returns": "Promise<PaginatedResultAccessRequestList>"
+        }
+      },
       "permit.api.actionGroups.create": {
         "deprecated": false,
         "factsProxy": false,

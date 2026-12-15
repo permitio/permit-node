@@ -915,6 +915,52 @@ server's text and response body.
 Other failures use the existing API diagnostics. Deleting an invite resolves to undefined and
 does not revoke membership or roles created by approval.
 
+## Access requests (early access)
+
+`permit.api.accessRequests` files and reviews access requests: a user asks for a role, and a
+reviewer approves the request, which assigns the role, or denies it. Early access: the API may
+change, and these methods and types with it, also in a minor release.
+
+Each request is filed through a Permit Elements element. Every call acts as one user in one tenant,
+which its first argument names, with the element, by key or ID:
+
+```typescript
+const { accessRequests } = permit.api;
+const element = { elementsConfig: 'approvals', tenant: 'acme' };
+
+const filed = await accessRequests.create(
+  { ...element, user: 'alice' },
+  { access_request_details: { tenant: 'acme', role: 'auditor' }, reason: 'Audit' },
+);
+
+// bob reviews in the same tenant; approving assigns alice the auditor role there.
+await accessRequests.approve({ ...element, user: 'bob' }, filed.id, {
+  reviewer_comment: 'Welcome',
+});
+```
+
+| Method                                     | `user` is                                                                                      |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `create(scope, accessRequest)`             | the one who asks for the role                                                                  |
+| `cancel(scope, accessRequestId)`           | the one who filed the request                                                                  |
+| `list(scope, params?)`                     | a reviewer, who sees every request of the element, or another user, who sees at most their own |
+| `get(scope, accessRequestId)`              | one who may review the request                                                                 |
+| `approve(scope, accessRequestId, review?)` | the reviewer, who cannot be the one who filed it                                               |
+| `deny(scope, accessRequestId, review?)`    | the reviewer, who cannot be the one who filed it                                               |
+
+- The API decides what a call may do from the roles the user has in the tenant and the permission
+  levels the element gives those roles, as the element's own interface does.
+- `list` takes the filters `status`, `role`, `resource` and `resourceInstance`, and returns the
+  complete page with `total_count`. The defaults are page 1 and perPage 100.
+- The API finds an access request by its `id` only.
+- `elementsConfig`, `user`, `tenant` and the request ID each take only letters, digits and `|@+-._`,
+  and not `.` or `..`. Another value, such as one with a `/`, could make the call act as another
+  user, so it throws a `TypeError` before anything is sent.
+- The calls need an environment-level API key, or a broader key with a selected environment. They go
+  to the Permit REST API, also with `proxyFactsViaPdp` on, and have no `waitForSync()` method.
+- With `retry` on, the SDK can repeat `approve`, `deny` and `cancel`, which are PUT requests. When
+  the first answer is lost, the repeated call throws a 403 for a change that was made.
+
 ## Tenant lists and totals
 
 `permit.api.tenants.list()` returns a tenant array. Pass `includeTotalCount: true` to keep the

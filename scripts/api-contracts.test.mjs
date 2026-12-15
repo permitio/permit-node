@@ -70,7 +70,7 @@ test('counts complete source denominators while leaving parity and backend gaps 
   });
   expect(report.realBackend.status).toBe('NOT_MEASURED');
   expect(report.operations).toHaveLength(309);
-  expect(report.counts.publicHttpMethods).toBe(182);
+  expect(report.counts.publicHttpMethods).toBe(188);
   expect(report.counts.generatedMethods).toBe(267);
   expect(report.counts.generatedModels).toBe(416);
   expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(264);
@@ -150,6 +150,34 @@ test('exposes six direct invite operations, one method each', () => {
     expect(operation.methods).toHaveLength(1);
     expect(operation.decision).toMatchObject({ action: 'add', owner: 'PER-12882' });
   }
+});
+
+test('exposes six direct early access request operations and defers the reviewer route', () => {
+  const report = coverageReport(evidence());
+  const names = ['approve', 'cancel', 'create', 'deny', 'get', 'list'];
+  const methods = sdk.methods.filter((method) =>
+    method.name.startsWith('permit.api.accessRequests.'),
+  );
+  expect(methods.map((method) => method.name)).toEqual(
+    names.map((name) => `permit.api.accessRequests.${name}`),
+  );
+  expect(methods.every((method) => !method.factsProxy && !method.deprecated)).toBe(true);
+  const operations = report.operations.filter(
+    (operation) =>
+      operation.source === 'control-plane' && operation.path.includes('/{env_id}/access_requests/'),
+  );
+  expect(operations).toHaveLength(7);
+  expect(operations.every((operation) => operation.lifecycle === 'EAP')).toBe(true);
+  const exposed = operations.filter((operation) => operation.coverage === 'exposed');
+  expect(exposed).toHaveLength(6);
+  for (const operation of exposed) {
+    expect(operation.methods).toHaveLength(1);
+    expect(operation.decision.action).toBe('add');
+  }
+  const [reviewer] = operations.filter((operation) => operation.coverage !== 'exposed');
+  expect(reviewer.path.endsWith('/reviewer')).toBe(true);
+  expect(reviewer.methods).toEqual([]);
+  expect(reviewer.decision.action).toBe('defer');
 });
 
 test('exposes five dedicated user attribute schema operations with explicit ownership', () => {
