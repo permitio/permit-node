@@ -43,14 +43,16 @@ checks the original text or shape and fails if the upstream schema changes; unre
 tags, unknown primitive types and unresolved references fail validation. [PER-16342] tracks the
 backend schema fix for each row.
 
-| Source pointer                                                                                                 | Correction and basis                                                                  |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `/tags`                                                                                                        | Remove the second identical `Bulk Operations` tag. OpenAPI requires unique tag names. |
-| `data_generator_lib__schemas__schema_opal_data__DerivationSettings.superseded_by_direct_role`                  | Split two sentences that run together.                                                |
-| `ElementsUserInviteApprove.email`                                                                              | Fix the grammar of the description.                                                   |
-| `group_instance_key` of `GroupAssignment`, `GroupCreate` and `GroupReadSchema`                                 | Remove a repeated word.                                                               |
-| `data` of `PaginatedResult_RelationshipTupleDetailedRead_` and `PaginatedResult_ResourceInstanceDetailedRead_` | Name the detailed records correctly.                                                  |
-| `TenantBlockRead.attributes`                                                                                   | Fix a typo.                                                                           |
+| Source pointer                                                                                                                                                     | Correction and basis                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `/tags`                                                                                                                                                            | Remove the second identical `Bulk Operations` tag. OpenAPI requires unique tag names.                         |
+| `data_generator_lib__schemas__schema_opal_data__DerivationSettings.superseded_by_direct_role`                                                                      | Split two sentences that run together.                                                                        |
+| `ElementsUserInviteApprove.email`                                                                                                                                  | Fix the grammar of the description.                                                                           |
+| `group_instance_key` of `GroupAssignment`, `GroupCreate` and `GroupReadSchema`                                                                                     | Remove a repeated word.                                                                                       |
+| `data` of `PaginatedResult_RelationshipTupleDetailedRead_` and `PaginatedResult_ResourceInstanceDetailedRead_`                                                     | Name the detailed records correctly.                                                                          |
+| `TenantBlockRead.attributes`                                                                                                                                       | Fix a typo.                                                                                                   |
+| `RelationBlockRead.resource_id`                                                                                                                                    | Say that the ID belongs to the related resource, which is what the backend returns.                           |
+| `raw_data` and `created_at` of `AuditLogModel`, `DetailedAuditLogModel.created_at`, `PDPConfigRead.opal_server_access_token` and `RelationBlockRead.relation_name` | Remove the field. The document marks it `hidden_from_schema` and the backend excludes it from every response. |
 
 The document states which fields can be `null`, and no correction adds or removes `null`.
 

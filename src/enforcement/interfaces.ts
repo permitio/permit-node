@@ -1,5 +1,4 @@
 import { type Context } from '#src/utils/context';
-import { type Dict } from '#src/utils/dict';
 
 export interface ICheckInput {
   user: IUser;
@@ -55,7 +54,7 @@ export interface IUser {
    * Control). The SDK leaves out null, which is what the API can return for a user without
    * attributes.
    */
-  attributes?: Dict | null;
+  attributes?: Record<string, any> | null;
 }
 
 /**
@@ -93,7 +92,7 @@ export interface IResource {
    * Extra attributes associated with the resource.
    * This is particularly relevant if the policy is ABAC (Attribute-Based Access Control).
    */
-  attributes?: Dict;
+  attributes?: Record<string, any>;
 }
 
 /** An object to filter, with request context that overrides the shared call context. */

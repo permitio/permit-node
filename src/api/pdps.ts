@@ -3,7 +3,6 @@ import { type Logger } from 'pino';
 import { type IPermitConfig } from '#src/config';
 import {
   PolicyDecisionPointsApi as AutogenPolicyDecisionPointsApi,
-  type PDPDataRefreshRequest,
   type PDPDataRefreshResponse,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
@@ -14,7 +13,10 @@ import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 export { type PDPDataRefreshResponse } from '#src/openapi/index';
 
 /** Environment-wide refresh accepts a reason; shard targeting is a per-PDP operation. */
-export type IEnvironmentPdpDataRefreshRequest = Pick<PDPDataRefreshRequest, 'reason'>;
+export interface IEnvironmentPdpDataRefreshRequest {
+  /** Human-readable reason for the refresh. */
+  reason?: string;
+}
 
 /** Manages environment-wide PDP data refresh requests through the control plane. */
 export interface IPdpsApi {

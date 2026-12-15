@@ -16,13 +16,9 @@ export interface RelationBlockRead {
    */
   description?: string | null;
   /**
-   * Unique id of the relation
+   * Unique id of the related resource
    */
   resource_id: string;
-  /**
-   * a more descriptive name for the relation
-   */
-  relation_name?: string | null;
   /**
    * The resource key
    */

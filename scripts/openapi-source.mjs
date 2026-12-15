@@ -179,6 +179,12 @@ export function prepareOpenApi(source, supplement) {
       'List of Detailed Resource Instances',
     ],
     [
+      'RelationBlockRead',
+      'resource_id',
+      'Unique id of the relation',
+      'Unique id of the related resource',
+    ],
+    [
       'TenantBlockRead',
       'attributes',
       'Arbitraty tenant attributes that will be used to enforce attribute-based ' +
@@ -194,6 +200,23 @@ export function prepareOpenApi(source, supplement) {
       `/components/schemas/${model}/${property}/description`,
     );
     field.description = replacement;
+  }
+
+  // The backend excludes these fields from every response, so a typed read is always undefined.
+  for (const [model, property] of [
+    ['AuditLogModel', 'raw_data'],
+    ['AuditLogModel', 'created_at'],
+    ['DetailedAuditLogModel', 'created_at'],
+    ['PDPConfigRead', 'opal_server_access_token'],
+    ['RelationBlockRead', 'relation_name'],
+  ]) {
+    const properties = spec.components.schemas[model]?.properties;
+    requireShape(
+      properties?.[property]?.hidden_from_schema,
+      true,
+      `/components/schemas/${model}/${property}/hidden_from_schema`,
+    );
+    delete properties[property];
   }
 
   if (supplement) {

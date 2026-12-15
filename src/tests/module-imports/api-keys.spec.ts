@@ -22,7 +22,6 @@ import * as esm from 'permitio';
 const cjs = createRequire(import.meta.url)('permitio');
 for (const sdk of [esm, cjs]) {
   const permit = new sdk.Permit({ token: 'fixture', log: { level: 'silent' } });
-  assert.ok(permit.api.apiKeys instanceof sdk.ApiKeysApi);
   for (const method of ['list', 'get', 'create', 'delete', 'rotate', 'getScope']) {
     assert.equal(typeof permit.api.apiKeys[method], 'function');
   }
@@ -40,7 +39,6 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends
   (<T>() => T extends B ? 1 : 2) ? true : false;
 type Assert<T extends true> = T;
 declare const permit: sdk.Permit;
-declare const concrete: sdk.ApiKeysApi;
 declare const client: sdk.IPermitClient;
 const api: sdk.IApiKeysApi = permit.api.apiKeys;
 const clientApi: sdk.IApiKeysApi = client.api.apiKeys;
@@ -55,11 +53,11 @@ const options: sdk.IListApiKeys = {
   objectType: sdk.MemberAccessObj.Project, projId: 'project-key-or-uuid', page: 2, perPage: 3,
 };
 const listed = api.list(options);
-const defaults = concrete.list();
+const defaults = api.list();
 const created = api.create(minimal);
-const scopedCreated = concrete.create(scoped);
+const scopedCreated = api.create(scoped);
 const got = api.get('api-key-id');
-const rotated = concrete.rotate('api-key-uuid');
+const rotated = api.rotate('api-key-uuid');
 const deleted = api.delete('api-key-id');
 const scope = api.getScope();
 type Results = [

@@ -22,7 +22,6 @@ import * as esm from 'permitio';
 const cjs = createRequire(import.meta.url)('permitio');
 for (const sdk of [esm, cjs]) {
   const permit = new sdk.Permit({ token: 'fixture', log: { level: 'silent' } });
-  assert.ok(permit.api.userAttributes instanceof sdk.UserAttributesApi);
   for (const method of ['list', 'get', 'create', 'update', 'delete']) {
     assert.equal(typeof permit.api.userAttributes[method], 'function');
   }
@@ -40,7 +39,6 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends
   (<T>() => T extends B ? 1 : 2) ? true : false;
 type Assert<T extends true> = T;
 declare const permit: sdk.Permit;
-declare const concrete: sdk.UserAttributesApi;
 declare const client: sdk.IPermitClient;
 const api: sdk.IUserAttributesApi = permit.api.userAttributes;
 const clientApi: sdk.IUserAttributesApi = client.api.userAttributes;
@@ -55,8 +53,7 @@ const created = api.create(create);
 const got = api.get('attribute-key-or-uuid');
 const updated = api.update('attribute-key-or-uuid', patch);
 const deleted = api.delete('attribute-key-or-uuid');
-const concreteList = concrete.list();
-const emptyPatch = concrete.update('attribute-key-or-uuid', {});
+const emptyPatch = api.update('attribute-key-or-uuid', {});
 type Results = [
   Assert<Equal<Awaited<typeof listed>, sdk.ResourceAttributeRead[]>>,
   Assert<Equal<Awaited<typeof defaults>, sdk.ResourceAttributeRead[]>>,
@@ -64,7 +61,6 @@ type Results = [
   Assert<Equal<Awaited<typeof got>, sdk.ResourceAttributeRead>>,
   Assert<Equal<Awaited<typeof updated>, sdk.ResourceAttributeRead>>,
   Assert<Equal<Awaited<typeof deleted>, void>>,
-  Assert<Equal<Awaited<typeof concreteList>, sdk.ResourceAttributeRead[]>>,
   Assert<Equal<Awaited<typeof emptyPatch>, sdk.ResourceAttributeRead>>,
 ];
 declare const row: sdk.ResourceAttributeRead;

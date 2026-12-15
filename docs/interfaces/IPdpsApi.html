@@ -13,11 +13,7 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Manages environment-wide PDP data refresh requests through the control plane.</p>
 </div></section>
-<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IPdpsApi</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-call-signature" href="#refresh-1">refresh</a><span class="tsd-signature-symbol">(</span><br/>        <span class="tsd-kind-parameter">request</span><span class="tsd-signature-symbol">?:</span> <a href="../types/IEnvironmentPdpDataRefreshRequest.html" class="tsd-signature-type tsd-kind-type-alias">IEnvironmentPdpDataRefreshRequest</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="PDPDataRefreshResponse.html" class="tsd-signature-type tsd-kind-interface">PDPDataRefreshResponse</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel">
-<h4>Implemented by</h4>
-<ul class="tsd-hierarchy">
-<li><a href="../classes/PdpsApi.html" class="tsd-signature-type tsd-kind-class">PdpsApi</a></li></ul></section>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IPdpsApi</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-call-signature" href="#refresh-1">refresh</a><span class="tsd-signature-symbol">(</span><br/>        <span class="tsd-kind-parameter">request</span><span class="tsd-signature-symbol">?:</span> <a href="IEnvironmentPdpDataRefreshRequest.html" class="tsd-signature-type tsd-kind-interface">IEnvironmentPdpDataRefreshRequest</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="PDPDataRefreshResponse.html" class="tsd-signature-type tsd-kind-interface">PDPDataRefreshResponse</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -34,7 +30,7 @@
 <h3 class="tsd-anchor-link" id="refresh"><span>refresh</span><a href="#refresh" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="refresh-1"><span class="tsd-kind-call-signature">refresh</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">request</span><span class="tsd-signature-symbol">?:</span> <a href="../types/IEnvironmentPdpDataRefreshRequest.html" class="tsd-signature-type tsd-kind-type-alias">IEnvironmentPdpDataRefreshRequest</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="PDPDataRefreshResponse.html" class="tsd-signature-type tsd-kind-interface">PDPDataRefreshResponse</a><span class="tsd-signature-symbol">&gt;</span><a href="#refresh-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="refresh-1"><span class="tsd-kind-call-signature">refresh</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">request</span><span class="tsd-signature-symbol">?:</span> <a href="IEnvironmentPdpDataRefreshRequest.html" class="tsd-signature-type tsd-kind-interface">IEnvironmentPdpDataRefreshRequest</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="PDPDataRefreshResponse.html" class="tsd-signature-type tsd-kind-interface">PDPDataRefreshResponse</a><span class="tsd-signature-symbol">&gt;</span><a href="#refresh-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Requests a data refresh for all PDP configurations in the selected environment.
 Requires an API key with write access to those configurations.</p>
@@ -42,7 +38,7 @@ Requires an API key with write access to those configurations.</p>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">request</span>: <a href="../types/IEnvironmentPdpDataRefreshRequest.html" class="tsd-signature-type tsd-kind-type-alias">IEnvironmentPdpDataRefreshRequest</a></span>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">request</span>: <a href="IEnvironmentPdpDataRefreshRequest.html" class="tsd-signature-type tsd-kind-interface">IEnvironmentPdpDataRefreshRequest</a></span>
 <div class="tsd-comment tsd-typography"><p>An optional human-readable reason. Environment refresh does not accept a
 shard.</p>
 </div></li></ul></div>

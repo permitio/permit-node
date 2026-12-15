@@ -81,8 +81,6 @@ const OPTIONAL = {
 const UNIONS = {
   'raw-data.ts':
     'AVPEngineDecisionLog|DummyEngineModel|GenericEngineDecisionLog|OPAEngineDecisionLog',
-  'raw-data1.ts':
-    'AVPEngineDecisionLog|DummyEngineModel|GenericEngineDecisionLog|OPAEngineDecisionLog',
   'roles.ts': 'Array<ResourceRoleRead>|PaginatedResultResourceRoleRead',
   'roles1.ts': 'Array<RoleRead>|PaginatedResultRoleRead',
   'environment-object.ts': 'EnvironmentObj|{[key:string]:any}',

@@ -39,9 +39,9 @@ Root-only package exports already existed in 2.x. If you bypassed them with gene
 paths, review those imports: generated files and the physical runtime layout changed. Do not replace
 them with another internal path. The historical generated inventory lists removed declarations.
 
-`ResourceRelationsApi`, `ResourceRolesApi`, `ApiContextLevel` and `PermitContextChangeError` are
+`IResourceRelationsApi`, `IResourceRolesApi`, `ApiContextLevel` and `PermitContextChangeError` are
 now named root exports. Use the grouped clients through `permit.api.resourceRelations` and
-`permit.api.resourceRoles`, and use their exported classes for constructor identity checks.
+`permit.api.resourceRoles`, which have these interface types.
 
 ### C3 — Direct use of former transitive dependencies
 

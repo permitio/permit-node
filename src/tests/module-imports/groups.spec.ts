@@ -22,8 +22,7 @@ import * as esm from 'permitio';
 const cjs = createRequire(import.meta.url)('permitio');
 for (const sdk of [esm, cjs]) {
   const permit = new sdk.Permit({ token: 'fixture', log: { level: 'silent' } });
-  assert.ok(permit.api.groups instanceof sdk.GroupsApi);
-  assert.deepEqual(Object.getOwnPropertyNames(sdk.GroupsApi.prototype).sort(), [
+  assert.deepEqual(Object.getOwnPropertyNames(Object.getPrototypeOf(permit.api.groups)).sort(), [
     'assignRole', 'assignUser', 'constructor', 'create', 'delete', 'get', 'list',
     'removeRole', 'removeUser',
   ]);

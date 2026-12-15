@@ -102,16 +102,6 @@ export interface IBaseGetUserRoles {
   readonly perPage?: number;
 }
 
-/** The getAssignedRoles() filters; {@link ReturnIGetUserRolesType} maps its flags to the result. */
-export type IGetUserRoles = IBaseGetUserRoles;
-
-/**
- * The getAssignedRoles() result for its detail and count flags. A literal `true` selects the
- * detailed rows or the counted page; a runtime or optional boolean gives the union of both shapes,
- * as for roleAssignments.list().
- */
-export type ReturnIGetUserRolesType<T extends IGetUserRoles> = ReturnListRoleAssignments<T>;
-
 export interface IUsersListParams extends IPagination {
   search?: string;
   /**
@@ -264,7 +254,7 @@ export interface IUsersApi extends IWaitForSync {
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
-  getAssignedRoles<T extends IGetUserRoles>(params: T): Promise<ReturnIGetUserRolesType<T>>;
+  getAssignedRoles<T extends IBaseGetUserRoles>(params: T): Promise<ReturnListRoleAssignments<T>>;
 
   /**
    * Creates users in bulk.
@@ -669,9 +659,9 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
-  public async getAssignedRoles<T extends IGetUserRoles>(
+  public async getAssignedRoles<T extends IBaseGetUserRoles>(
     params: T,
-  ): Promise<ReturnIGetUserRolesType<T>>;
+  ): Promise<ReturnListRoleAssignments<T>>;
   public async getAssignedRoles({
     user,
     tenant,
@@ -679,7 +669,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
     perPage = 100,
     detailed = false,
     includeTotalCount = false,
-  }: IGetUserRoles): Promise<
+  }: IBaseGetUserRoles): Promise<
     | RoleAssignmentRead[]
     | RoleAssignmentDetailedRead[]
     | PaginatedResultRoleAssignmentRead

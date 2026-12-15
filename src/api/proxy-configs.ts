@@ -15,7 +15,6 @@ export {
   AuthMechanism,
   Methods,
   MappingRuleUrlTypeEnum,
-  MappingRuleUpdateUrlTypeEnum,
   type MappingRule,
   type MappingRuleUpdate,
   type ProxyConfigCreate,

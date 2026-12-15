@@ -13,7 +13,7 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>The RolesApi class provides methods for interacting with Permit Roles.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="1542">
+<section class="tsd-panel tsd-hierarchy" data-refl="861">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">BasePermitApi</span>
@@ -298,7 +298,7 @@ required endpoint context.</p>
 <div class="tsd-signature tsd-anchor-link" id="list-1"><span class="tsd-kind-call-signature">list</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/RoleRead.html" class="tsd-signature-type tsd-kind-interface">RoleRead</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><a href="#list-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Retrieves a list of roles.</p>
-<p>Accepts optional pagination settings; see <a href="../types/IPaginationExtended.html" class="tsd-kind-type-alias">IPaginationExtended</a>.</p>
+<p>Accepts optional pagination settings; see <a href="../interfaces/IPaginationExtended.html" class="tsd-kind-interface">IPaginationExtended</a>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/RoleRead.html" class="tsd-signature-type tsd-kind-interface">RoleRead</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span></h4><p>Role rows by default, or the counted page when includeTotalCount is true.</p>
 
@@ -312,15 +312,15 @@ required endpoint context.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IRolesApi.html">IRolesApi</a>.<a href="../interfaces/IRolesApi.html#list">list</a></p></aside></div></li>
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="list-2"><span class="tsd-kind-call-signature">list</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a> <span class="tsd-signature-keyword">extends</span> <a href="../types/IPaginationExtended.html" class="tsd-signature-type tsd-kind-type-alias">IPaginationExtended</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">pagination</span><span class="tsd-signature-symbol">?:</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/ReturnPaginationType.html" class="tsd-signature-type tsd-kind-type-alias">ReturnPaginationType</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a><span class="tsd-signature-symbol">,</span> <a href="../interfaces/PaginatedResultRoleRead.html" class="tsd-signature-type tsd-kind-interface">PaginatedResultRoleRead</a><span class="tsd-signature-symbol">,</span> <a href="../interfaces/RoleRead.html" class="tsd-signature-type tsd-kind-interface">RoleRead</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#list-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="list-2"><span class="tsd-kind-call-signature">list</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a> <span class="tsd-signature-keyword">extends</span> <a href="../interfaces/IPaginationExtended.html" class="tsd-signature-type tsd-kind-interface">IPaginationExtended</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">pagination</span><span class="tsd-signature-symbol">?:</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/ReturnPaginationType.html" class="tsd-signature-type tsd-kind-type-alias">ReturnPaginationType</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a><span class="tsd-signature-symbol">,</span> <a href="../interfaces/PaginatedResultRoleRead.html" class="tsd-signature-type tsd-kind-interface">PaginatedResultRoleRead</a><span class="tsd-signature-symbol">,</span> <a href="../interfaces/RoleRead.html" class="tsd-signature-type tsd-kind-interface">RoleRead</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#list-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Retrieves a list of roles.</p>
-<p>Accepts optional pagination settings; see <a href="../types/IPaginationExtended.html" class="tsd-kind-type-alias">IPaginationExtended</a>.</p>
+<p>Accepts optional pagination settings; see <a href="../interfaces/IPaginationExtended.html" class="tsd-kind-interface">IPaginationExtended</a>.</p>
 </div>
 <section class="tsd-panel">
 <h4>Type Parameters</h4>
 <ul class="tsd-type-parameter-list">
-<li><span id="listt"><span class="tsd-kind-type-parameter">T</span> <span class="tsd-signature-keyword">extends</span> <a href="../types/IPaginationExtended.html" class="tsd-signature-type tsd-kind-type-alias">IPaginationExtended</a></span></li></ul></section>
+<li><span id="listt"><span class="tsd-kind-type-parameter">T</span> <span class="tsd-signature-keyword">extends</span> <a href="../interfaces/IPaginationExtended.html" class="tsd-signature-type tsd-kind-interface">IPaginationExtended</a></span></li></ul></section>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">

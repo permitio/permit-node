@@ -13,13 +13,12 @@
 // May contain unused imports in some cases
 import type { AuditLogObjectsModel } from './audit-log-objects-model';
 // May contain unused imports in some cases
-import type { RawData1 } from './raw-data1';
+import type { RawData } from './raw-data';
 
 export interface DetailedAuditLogModel {
   id: string;
-  raw_data: RawData1;
+  raw_data: RawData;
   timestamp: string;
-  created_at?: string;
   query?: string | null;
   user_key?: string | null;
   user_email?: string | null;

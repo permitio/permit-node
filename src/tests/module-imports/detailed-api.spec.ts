@@ -26,9 +26,8 @@ for (const sdk of [esm, cjs]) {
   for (const name of ['relationshipTuples', 'resourceInstances', 'roleAssignments']) {
     assert.equal(typeof permit.api[name].listDetailed, 'function');
   }
-  assert.ok(permit.api.pdps instanceof sdk.PdpsApi);
   assert.deepEqual(
-    Object.getOwnPropertyNames(sdk.PdpsApi.prototype).sort(),
+    Object.getOwnPropertyNames(Object.getPrototypeOf(permit.api.pdps)).sort(),
     ['constructor', 'refresh'],
   );
   assert.equal(permit.api.pdps.refreshPdp, undefined);

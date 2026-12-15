@@ -2,7 +2,7 @@
 
 This major-version rebaseline replaces the old generated source with the reviewed 2026-12-15
 public contract and the existing Elements login supplement. It generates 264 operations across
-165 paths, with 332 source schemas and 405 TypeScript files. Internal inline schemas explain why
+165 paths, with 332 source schemas and 404 TypeScript files. Internal inline schemas explain why
 the generated file count exceeds the source schema count.
 
 ## Public SDK changes
@@ -81,7 +81,7 @@ working. The refreshed public snapshot adds 102 operations.
 | `roles-api.ts`                  | `addParentRole`                            | `PUT /v2/schema/{proj_id}/{env_id}/roles/{role_id}/parents/{parent_role_id}`                                 |
 | `roles-api.ts`                  | `removeParentRole`                         | `DELETE /v2/schema/{proj_id}/{env_id}/roles/{role_id}/parents/{parent_role_id}`                              |
 
-The packed declaration surface grows from 356 to 445 files. The following generated declaration
+The packed declaration surface grows from 356 to 443 files. The following generated declaration
 files are removed, including names replaced by current schema models. All remaining declarations
 are checked by the strict SDK build and packed-consumer checks.
 

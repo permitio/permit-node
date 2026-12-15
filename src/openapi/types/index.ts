@@ -232,7 +232,6 @@ export * from './proxy-config-create';
 export * from './proxy-config-read';
 export * from './proxy-config-update';
 export * from './raw-data';
-export * from './raw-data1';
 export * from './relation-block-read';
 export * from './relation-create';
 export * from './relation-read';

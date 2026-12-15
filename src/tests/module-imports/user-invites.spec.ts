@@ -22,8 +22,8 @@ import * as esm from 'permitio';
 const cjs = createRequire(import.meta.url)('permitio');
 for (const sdk of [esm, cjs]) {
   const permit = new sdk.Permit({ token: 'fixture', log: { level: 'silent' } });
-  assert.ok(permit.api.userInvites instanceof sdk.UserInvitesApi);
-  assert.deepEqual(Object.getOwnPropertyNames(sdk.UserInvitesApi.prototype).sort(), [
+  const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(permit.api.userInvites)).sort();
+  assert.deepEqual(methods, [
     'approve', 'constructor', 'create', 'delete', 'get', 'list', 'update',
   ]);
   assert.deepEqual(sdk.UserInviteStatus, { Pending: 'pending', Approved: 'approved' });
@@ -43,7 +43,6 @@ type Assert<T extends true> = T;
 interface Attributes { readonly access: 'reader'; note: string | null; }
 type ApprovalAttributes = sdk.UserInviteApprovalRead<Attributes>['attributes'];
 declare const permit: sdk.Permit;
-declare const concrete: sdk.UserInvitesApi;
 const api: sdk.IUserInvitesApi = permit.api.userInvites;
 const invite: sdk.ElementsUserInviteCreate = {
   key: null, first_name: null, last_name: null, resource_instance_id: null,
@@ -65,7 +64,6 @@ const updated = api.update('invite-id', update);
 const deleted = api.delete('invite-id');
 const approved = api.approve('invite-id', approval);
 const typed = api.approve<Attributes>('invite-id', approval);
-const concreteTyped = concrete.approve<Attributes>('invite-id', approval);
 type Results = [
   Assert<Equal<Awaited<typeof listed>, sdk.PaginatedResultElementsUserInviteRead>>,
   Assert<Equal<Awaited<typeof defaultList>, sdk.PaginatedResultElementsUserInviteRead>>,
@@ -75,7 +73,6 @@ type Results = [
   Assert<Equal<Awaited<typeof deleted>, void>>,
   Assert<Equal<Awaited<typeof approved>, sdk.UserInviteApprovalRead>>,
   Assert<Equal<Awaited<typeof typed>, sdk.UserInviteApprovalRead<Attributes>>>,
-  Assert<Equal<Awaited<typeof concreteTyped>, sdk.UserInviteApprovalRead<Attributes>>>,
   Assert<Equal<ApprovalAttributes, Attributes | null | undefined>>,
   Assert<Equal<sdk.UserInviteApprovalRead['first_name'], string | null | undefined>>,
   Assert<Equal<sdk.ElementsUserInviteRead['resource_instance_id'], string | null>>,

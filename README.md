@@ -568,8 +568,9 @@ the control plane even when `proxyFactsViaPdp` is enabled and have no `waitForSy
 through the control-plane API, including when `proxyFactsViaPdp` is enabled. List returns the full
 `LimitedPaginatedResultAuditLogModel` envelope with `data`, `total_count`, `pagination_count` and
 optional `page_count`. Get takes a log UUID and returns `DetailedAuditLogModel`, including its
-required `raw_data` and optional `objects`. Successful results preserve all received decision
-data, including `null` fields and nested objects.
+required `raw_data`, which list rows leave out, and optional `objects`. `objects` is a legacy
+field: the API no longer fills it, so its members are `null` on new logs. Successful results
+preserve all received decision data, including `null` fields and nested objects.
 
 ```typescript
 import { AuditLogQueryType, AuditLogSortKey, Permit } from 'permitio';
@@ -606,8 +607,8 @@ published contract. Omitted sorting/query fields retain the service's timestamp/
 The SDK defaults to page 1/perPage 100; the REST omission default is 1/30 and maximum page size
 is 100. Reads do not auto-paginate or promise an atomic list/detail snapshot. The exported
 `AuditLogModel`, `DetailedAuditLogModel`, `RawData`, `OPAEngineDecisionLog`,
-`AVPEngineDecisionLog`, `GenericEngineDecisionLog`, `DummyEngineModel` and `AuditLogObjectsModel`
-preserve the published read schemas, including optional engine tags and metrics that can be `null`.
+`AVPEngineDecisionLog`, `GenericEngineDecisionLog` and `DummyEngineModel` preserve the published
+read schemas, including optional engine tags and metrics that can be `null`.
 Guard properties before using engine-specific fields. OPA, AVP and dummy records can carry fields
 that the schema does not declare, so `raw_data.metrics` has type `any` after the guard. Named
 REST/context failures reject, including unavailable records; there is no empty-page fallback. Audit
@@ -1010,6 +1011,8 @@ and any additional response fields. Status is `processing`, `success`, `failure`
 a failure or cancelled task response is data, while HTTP and transport failures throw named SDK
 errors. A fast task may already be complete in the submission response. The SDK does not poll,
 replay submission or cancel the task. Keep the acknowledged task ID to request another result.
+Compare `error.error_code` with the exported `ErrorCode` values, and keep a default branch: the API
+can return a code that this SDK version does not list.
 
 The optional `wait` is a finite server wait in seconds from 0 through 60, including fractions.
 Omitting it omits the query parameter; explicit zero is forwarded. It is independent of the

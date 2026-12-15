@@ -36,7 +36,7 @@ void urlAuthorization;
 
 async function userAttributeSchema(client: SDK.IPermitApi): Promise<void> {
   const definitions: SDK.IUserAttributesApi = client.userAttributes;
-  const listMethod: SDK.UserAttributesApi['list'] = definitions.list;
+  const listMethod: SDK.IUserAttributesApi['list'] = definitions.list;
   const body: SDK.ResourceAttributeCreate = { key: 'department', type: SDK.AttributeType.String };
   const patch: SDK.ResourceAttributeUpdate = { description: 'Department schema' };
   const created: SDK.ResourceAttributeRead = await definitions.create(body);
@@ -94,10 +94,8 @@ void bulkRoleDefinitions;
 
 declare const api: SDK.IPermitApi;
 declare const permit: SDK.Permit;
-declare const relationClient: SDK.ResourceRelationsApi;
-declare const roleClient: SDK.ResourceRolesApi;
-const relations: SDK.IResourceRelationsApi = relationClient;
-const roles: SDK.IResourceRolesApi = roleClient;
+const relations: SDK.IResourceRelationsApi = api.resourceRelations;
+const roles: SDK.IResourceRolesApi = api.resourceRoles;
 const relationQuery: SDK.IListRelations = { resourceKey: 'document', page: 1 };
 const roleQuery: SDK.IListResourceRoles = { resourceKey: 'document' };
 const relationInput: SDK.RelationCreate = {
@@ -121,7 +119,11 @@ const groupUpdate: SDK.ResourceActionGroupUpdate = { actions: ['read'] };
 const check: SDK.ICheckQuery = { user: 'alice', action: 'read', resource: 'document' };
 const checkConfig: SDK.CheckConfig = { timeout: 0, throwOnError: false };
 const pagination: SDK.IPaginationExtended = { includeTotalCount: true };
-const userRoles: SDK.IGetUserRoles = { user: 'alice', tenant: 'default', includeTotalCount: true };
+const userRoles: SDK.IBaseGetUserRoles = {
+  user: 'alice',
+  tenant: 'default',
+  includeTotalCount: true,
+};
 const syncPolicy: SDK.FactsSyncTimeoutPolicy = 'fail';
 declare const error: SDK.PermitApiError;
 const formatted: SDK.FormattedAxiosError = error.formattedAxiosError;
@@ -142,7 +144,7 @@ async function contracts() {
   > = await api.resources.list({ includeTotalCount: true });
   const assigned: SDK.ReturnListRoleAssignments<{ includeTotalCount: true }> =
     await api.roleAssignments.list({ includeTotalCount: true });
-  const userAssigned: SDK.ReturnIGetUserRolesType<{ user: string; includeTotalCount: true }> =
+  const userAssigned: SDK.ReturnListRoleAssignments<{ user: string; includeTotalCount: true }> =
     await api.users.getAssignedRoles({ user: 'alice', includeTotalCount: true });
   await roles.deleteRoleDerivation('document', 'reader', remove);
   await api.ensureContext(SDK.ApiContextLevel.ENVIRONMENT);
@@ -389,7 +391,7 @@ async function auditLogs(client: SDK.IPermitApi) {
       const duration: number | null | undefined = raw.metrics.timer_rego_query_eval_ns;
       void duration;
     }
-    const objects: SDK.AuditLogObjectsModel | undefined = detail.objects;
+    const objects: SDK.DetailedAuditLogModel['objects'] = detail.objects;
     const count: number | undefined = page.page_count;
     void [objects, count];
     // @ts-expect-error Generic records have no metrics, so reading them needs a guard.

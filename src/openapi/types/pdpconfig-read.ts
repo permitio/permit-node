@@ -29,7 +29,6 @@ export interface PDPConfigRead {
    * The PDP\'s API key. An empty string when the key is an ADMIN-level key added on the API keys page and the caller may not grant API keys in the environment.
    */
   client_secret: string;
-  opal_server_access_token?: string | null;
   num_shards?: number | null;
   /**
    * Whether debug audit logs are enabled or not

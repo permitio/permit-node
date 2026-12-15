@@ -22,7 +22,6 @@ import * as esm from 'permitio';
 const cjs = createRequire(import.meta.url)('permitio');
 for (const sdk of [esm, cjs]) {
   const permit = new sdk.Permit({ token: 'fixture', log: { level: 'silent' } });
-  assert.ok(permit.api.proxyConfigs instanceof sdk.ProxyConfigsApi);
   for (const method of ['list', 'get', 'create', 'update', 'delete']) {
     assert.equal(typeof permit.api.proxyConfigs[method], 'function');
   }
@@ -40,7 +39,6 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends
   (<T>() => T extends B ? 1 : 2) ? true : false;
 type Assert<T extends true> = T;
 declare const permit: sdk.Permit;
-declare const concrete: sdk.ProxyConfigsApi;
 declare const client: sdk.IPermitClient;
 const api: sdk.IProxyConfigsApi = permit.api.proxyConfigs;
 const clientApi: sdk.IProxyConfigsApi = client.api.proxyConfigs;
@@ -50,7 +48,7 @@ const rule: sdk.MappingRule = {
   headers:{'X-Tenant':'east'},
 };
 const removal: sdk.MappingRuleUpdate = {...rule,should_delete:false,
-  url_type:sdk.MappingRuleUpdateUrlTypeEnum.Regex};
+  url_type:sdk.MappingRuleUrlTypeEnum.Regex};
 const create: sdk.ProxyConfigCreate = {key:'payments',name:'Payments',secret:'dummy',
   auth_mechanism:sdk.AuthMechanism.Bearer,mapping_rules:[rule]};
 const headerSecret: sdk.Secret = {'X-Authorization':'dummy-header'};
@@ -60,7 +58,7 @@ const options: sdk.IPagination = {page:2,perPage:3};
 const listed=api.list(options),defaults=api.list(),created=api.create(create),
   got=api.get('key-or-id');
 const updated=api.update('key-or-id',patch),deleted=api.delete('key-or-id');
-const concreteList=concrete.list(),emptyPatch=concrete.update('key-or-id',{});
+const emptyPatch=api.update('key-or-id',{});
 type Results=[
   Assert<Equal<Awaited<typeof listed>,sdk.ProxyConfigRead[]>>,
   Assert<Equal<Awaited<typeof defaults>,sdk.ProxyConfigRead[]>>,
@@ -68,7 +66,6 @@ type Results=[
   Assert<Equal<Awaited<typeof got>,sdk.ProxyConfigRead>>,
   Assert<Equal<Awaited<typeof updated>,sdk.ProxyConfigRead>>,
   Assert<Equal<Awaited<typeof deleted>,void>>,
-  Assert<Equal<Awaited<typeof concreteList>,sdk.ProxyConfigRead[]>>,
   Assert<Equal<Awaited<typeof emptyPatch>,sdk.ProxyConfigRead>>,
 ];
 declare const row:sdk.ProxyConfigRead;

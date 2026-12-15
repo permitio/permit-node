@@ -24,7 +24,6 @@ declare const tenants: sdk.ITenantsApi;
 declare const instances: sdk.IResourceInstancesApi;
 declare const userClass: sdk.UsersApi;
 declare const tenantClass: sdk.TenantsApi;
-declare const instanceClass: sdk.ResourceInstancesApi;
 declare const user: sdk.UserRead<UserAttributes>;
 declare const tenant: sdk.TenantRead<TenantAttributes>;
 declare const instance: sdk.ResourceInstanceRead<InstanceAttributes>;
@@ -77,8 +76,6 @@ const concreteTenant: Promise<sdk.TenantRead<TenantAttributes>> =
   tenantClass.get<TenantAttributes>('east');
 const clonedTenant: Promise<sdk.UserRead<UserAttributes>> =
   tenants.waitForSync(5).addUser<UserAttributes>('east', { key: 'alice' });
-const concreteInstance: Promise<sdk.ResourceInstanceRead<InstanceAttributes>> =
-  instanceClass.get<InstanceAttributes>('document:report');
 const clonedDetailed: Promise<sdk.PaginatedResultResourceInstanceDetailedRead<InstanceAttributes>> =
   instances.waitForSync(5).listDetailed<InstanceAttributes>();
 
@@ -178,7 +175,7 @@ const legacyInstances: Pick<sdk.IResourceInstancesApi, 'list'> = {
 void [GenericUsers, LegacyUsers, legacyTenants, legacyInstances];
 void [userReads, userPage, synchronized, tenantReads, tenantList, member, members,
   instanceReads, instanceList, detailedPage, publicReads, concreteTenant, clonedTenant,
-  concreteInstance, clonedDetailed, defaultUser, defaultPage, defaultSync, defaultTenant,
+  clonedDetailed, defaultUser, defaultPage, defaultSync, defaultTenant,
   defaultInstance, defaultDetailed, defaultAttributes, access, note, score, region, tags,
   requiredRelationships, optionalRelationships, created, syncedAttributes, total,
   pageCount, nestedUser, nestedMember, nestedInstance, optionalUser, optionalTenant,

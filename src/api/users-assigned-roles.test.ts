@@ -3,14 +3,11 @@ import { expectTypeOf } from 'vitest';
 import {
   type PaginatedResultRoleAssignmentDetailedRead,
   type PaginatedResultRoleAssignmentRead,
+  type ReturnListRoleAssignments,
   type RoleAssignmentDetailedRead,
   type RoleAssignmentRead,
 } from '#src/api/role-assignments';
-import {
-  type IBaseGetUserRoles,
-  type IGetUserRoles,
-  type ReturnIGetUserRolesType,
-} from '#src/api/users';
+import { type IBaseGetUserRoles } from '#src/api/users';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
 
 type AnyAssignedRoles =
@@ -20,13 +17,13 @@ type AnyAssignedRoles =
   | PaginatedResultRoleAssignmentDetailedRead;
 
 it('types getAssignedRoles from runtime and literal count/detail flags', () => {
-  type Plain = ReturnIGetUserRolesType<{ user: string }>;
-  type Counted = ReturnIGetUserRolesType<{ user: string; includeTotalCount: true }>;
-  type Detailed = ReturnIGetUserRolesType<{ user: string; detailed: true }>;
-  type Both = ReturnIGetUserRolesType<{ user: string; detailed: true; includeTotalCount: true }>;
-  type RuntimeCount = ReturnIGetUserRolesType<{ user: string; includeTotalCount: boolean }>;
-  type RuntimeDetail = ReturnIGetUserRolesType<{ user: string; detailed: boolean }>;
-  type Optional = ReturnIGetUserRolesType<{ user: string; includeTotalCount?: boolean }>;
+  type Plain = ReturnListRoleAssignments<{ user: string }>;
+  type Counted = ReturnListRoleAssignments<{ user: string; includeTotalCount: true }>;
+  type Detailed = ReturnListRoleAssignments<{ user: string; detailed: true }>;
+  type Both = ReturnListRoleAssignments<{ user: string; detailed: true; includeTotalCount: true }>;
+  type RuntimeCount = ReturnListRoleAssignments<{ user: string; includeTotalCount: boolean }>;
+  type RuntimeDetail = ReturnListRoleAssignments<{ user: string; detailed: boolean }>;
+  type Optional = ReturnListRoleAssignments<{ user: string; includeTotalCount?: boolean }>;
   expectTypeOf<Plain>().toEqualTypeOf<RoleAssignmentRead[]>();
   expectTypeOf<Counted>().toEqualTypeOf<PaginatedResultRoleAssignmentRead>();
   expectTypeOf<Detailed>().toEqualTypeOf<RoleAssignmentDetailedRead[]>();
@@ -44,12 +41,12 @@ it('types getAssignedRoles from runtime and literal count/detail flags', () => {
 });
 
 it('types getAssignedRoles for two runtime flags and for detailed with a runtime count', () => {
-  type BothRuntime = ReturnIGetUserRolesType<{
+  type BothRuntime = ReturnListRoleAssignments<{
     user: string;
     detailed: boolean;
     includeTotalCount: boolean;
   }>;
-  type DetailedRuntimeCount = ReturnIGetUserRolesType<{
+  type DetailedRuntimeCount = ReturnListRoleAssignments<{
     user: string;
     detailed: true;
     includeTotalCount: boolean;
@@ -60,13 +57,11 @@ it('types getAssignedRoles for two runtime flags and for detailed with a runtime
   >();
 });
 
-it('types getAssignedRoles called with IGetUserRoles or IBaseGetUserRoles arguments', () => {
+it('types getAssignedRoles called with IBaseGetUserRoles arguments', () => {
   const { permit } = createMockPermit();
-  // These parameter types leave both flags open, so every result shape is possible.
-  const withParams = (params: IGetUserRoles) => permit.api.users.getAssignedRoles(params);
-  const withBaseParams = (params: IBaseGetUserRoles) => permit.api.users.getAssignedRoles(params);
+  // This parameter type leaves both flags open, so every result shape is possible.
+  const withParams = (params: IBaseGetUserRoles) => permit.api.users.getAssignedRoles(params);
   expectTypeOf(withParams).returns.resolves.toEqualTypeOf<AnyAssignedRoles>();
-  expectTypeOf(withBaseParams).returns.resolves.toEqualTypeOf<AnyAssignedRoles>();
 });
 
 it('returns the counted page for a runtime includeTotalCount of true', async () => {

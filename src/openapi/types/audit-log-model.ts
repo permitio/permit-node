@@ -10,14 +10,9 @@
  * Do not edit the class manually.
  */
 
-// May contain unused imports in some cases
-import type { RawData } from './raw-data';
-
 export interface AuditLogModel {
   id: string;
-  raw_data?: RawData;
   timestamp: string;
-  created_at?: string;
   query?: string | null;
   user_key?: string | null;
   user_email?: string | null;

@@ -16,8 +16,9 @@ import { BASE_PATH } from '#src/openapi/base';
 
 import {
   BaseFactsPermitAPI,
-  type IBasePaginationExtended,
+  type IPaginationExtended,
   type IWaitForSync,
+  type ReturnPaginationType,
   sdkConfiguration,
 } from '#src/api/base';
 import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
@@ -36,7 +37,7 @@ export {
 /**
  * Represents the parameters for listing role assignments.
  */
-export interface IBaseListRoleAssignments extends IBasePaginationExtended {
+export interface IBaseListRoleAssignments extends IPaginationExtended {
   /**
    * optional user filter, will only return role assignments granted to this user.
    */
@@ -75,19 +76,21 @@ export type IListRoleAssignmentsDetailed = Omit<
   resource?: string;
 };
 
-export type RoleAssignmentListResult<Details, Counts> = Details extends true
-  ? Counts extends true
-    ? PaginatedResultRoleAssignmentDetailedRead
-    : RoleAssignmentDetailedRead[]
-  : Counts extends true
-    ? PaginatedResultRoleAssignmentRead
-    : RoleAssignmentRead[];
-
+/**
+ * The roleAssignments.list() and users.getAssignedRoles() result for the detail and count flags.
+ * A literal `true` selects the detailed rows or the counted page; a runtime or optional boolean
+ * gives the union of both shapes.
+ */
 export type ReturnListRoleAssignments<T extends IListRoleAssignments> = T extends unknown
-  ? RoleAssignmentListResult<
-      'detailed' extends keyof T ? T['detailed'] : false,
-      'includeTotalCount' extends keyof T ? T['includeTotalCount'] : false
-    >
+  ? ('detailed' extends keyof T ? T['detailed'] : false) extends infer Detailed
+    ? Detailed extends true
+      ? ReturnPaginationType<
+          T,
+          PaginatedResultRoleAssignmentDetailedRead,
+          RoleAssignmentDetailedRead[]
+        >
+      : ReturnPaginationType<T, PaginatedResultRoleAssignmentRead, RoleAssignmentRead[]>
+    : never
   : never;
 
 /**

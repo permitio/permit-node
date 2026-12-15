@@ -9,6 +9,11 @@
   "intentionallyNotExported": [
     "src/config.ts:OptionalFields",
     "src/openapi/types/audience.ts:Audience",
-    "src/openapi/types/issuer.ts:Issuer"
+    "src/openapi/types/audit-log-objects-model.ts:AuditLogObjectsModel",
+    "src/openapi/types/identity-read.ts:IdentityRead",
+    "src/openapi/types/invite-read.ts:InviteRead",
+    "src/openapi/types/issuer.ts:Issuer",
+    "src/openapi/types/onboarding-step.ts:OnboardingStep",
+    "src/openapi/types/opalabels.ts:OPALabels"
   ]
 }

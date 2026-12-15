@@ -95,7 +95,7 @@
       "src/api/tenants.ts:TenantsApi": "530f1898a0773eaf0b4cb8d7f05e71ac824e21db893c807102d65d91b50b6c92",
       "src/api/user-attributes.ts:UserAttributesApi": "5e0081bc92454c12785e3ab3b97882b2547d257da6d078c507bd2a22511c96e8",
       "src/api/user-invites.ts:UserInvitesApi": "7d4996c7312060a27416eba7707ed4a34323f3603eab9251955b9e77bb5a1bf6",
-      "src/api/users.ts:UsersApi": "2bedf1f7f3601869d61360c2d368c5316f5c87722b7f866b1a721b47965380e6",
+      "src/api/users.ts:UsersApi": "c9b9835b2698bb7de56e64ca5af330cb22ca0a1cdef379b97f28b0da8b9bb07d",
       "src/config.ts:ConfigFactory": "a2ef762b15a28469d482186bd404982f4c3a225c306505e0527173199a082aa5",
       "src/enforcement/enforcer.ts:Enforcer": "989963eea5d001abf7c1f2f523f51f3d5e43d310af49f1445631d429f0258210",
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
@@ -188,36 +188,24 @@
           "status?: number | undefined;"
         ]
       },
-      "src/api/base.ts:IBasePaginationExtended": {
-        "extends": [],
-        "kind": "interface",
-        "members": ["includeTotalCount?: boolean;", "page?: number;", "perPage?: number;"]
-      },
       "src/api/base.ts:IPagination": {
         "extends": [],
         "kind": "interface",
         "members": ["page?: number;", "perPage?: number;"]
       },
       "src/api/base.ts:IPaginationExtended": {
-        "kind": "type",
-        "type": "IBasePaginationExtended | IPaginationForceIncludeTotal"
-      },
-      "src/api/base.ts:IPaginationForceIncludeTotal": {
-        "kind": "type",
-        "type": "IBasePaginationExtended & {\n    includeTotalCount: true;\n}"
+        "extends": [],
+        "kind": "interface",
+        "members": ["includeTotalCount?: boolean;", "page?: number;", "perPage?: number;"]
       },
       "src/api/base.ts:IWaitForSync": {
         "extends": [],
         "kind": "interface",
         "members": ["waitForSync(timeout: number | null, policy?: FactsSyncTimeoutPolicy): this;"]
       },
-      "src/api/base.ts:PaginationResult": {
-        "kind": "type",
-        "type": "Counts extends true ? Page : Rows"
-      },
       "src/api/base.ts:ReturnPaginationType": {
         "kind": "type",
-        "type": "T extends unknown ? PaginationResult<'includeTotalCount' extends keyof T ? T['includeTotalCount'] : false, Y, Z> : never"
+        "type": "T extends unknown ? ('includeTotalCount' extends keyof T ? T['includeTotalCount'] : false) extends infer Counts ? Counts extends true ? Y : Z : never : never"
       },
       "src/api/condition-set-rules.ts:IConditionSetRulesApi": {
         "extends": [],
@@ -356,8 +344,9 @@
         "members": ["resource?: string;", "search?: string;", "tenant?: string;"]
       },
       "src/api/pdps.ts:IEnvironmentPdpDataRefreshRequest": {
-        "kind": "type",
-        "type": "Pick<PDPDataRefreshRequest, 'reason'>"
+        "extends": [],
+        "kind": "interface",
+        "members": ["reason?: string;"]
       },
       "src/api/pdps.ts:IPdpsApi": {
         "extends": [],
@@ -563,7 +552,7 @@
         ]
       },
       "src/api/role-assignments.ts:IBaseListRoleAssignments": {
-        "extends": [" extends IBasePaginationExtended"],
+        "extends": [" extends IPaginationExtended"],
         "kind": "interface",
         "members": [
           "detailed?: boolean;",
@@ -595,11 +584,7 @@
       },
       "src/api/role-assignments.ts:ReturnListRoleAssignments": {
         "kind": "type",
-        "type": "T extends unknown ? RoleAssignmentListResult<'detailed' extends keyof T ? T['detailed'] : false, 'includeTotalCount' extends keyof T ? T['includeTotalCount'] : false> : never"
-      },
-      "src/api/role-assignments.ts:RoleAssignmentListResult": {
-        "kind": "type",
-        "type": "Details extends true ? Counts extends true ? PaginatedResultRoleAssignmentDetailedRead : RoleAssignmentDetailedRead[] : Counts extends true ? PaginatedResultRoleAssignmentRead : RoleAssignmentRead[]"
+        "type": "T extends unknown ? ('detailed' extends keyof T ? T['detailed'] : false) extends infer Detailed ? Detailed extends true ? ReturnPaginationType<T, PaginatedResultRoleAssignmentDetailedRead, RoleAssignmentDetailedRead[]> : ReturnPaginationType<T, PaginatedResultRoleAssignmentRead, RoleAssignmentRead[]> : never : never"
       },
       "src/api/roles.ts:IRolesApi": {
         "extends": [],
@@ -705,10 +690,6 @@
         "kind": "interface",
         "members": ["created: boolean;", "user: UserRead<Attributes>;"]
       },
-      "src/api/users.ts:IGetUserRoles": {
-        "kind": "type",
-        "type": "IBaseGetUserRoles"
-      },
       "src/api/users.ts:IUsersApi": {
         "extends": [" extends IWaitForSync"],
         "kind": "interface",
@@ -720,7 +701,7 @@
           "create<Attributes extends object = object>(userData: UserCreate): Promise<UserRead<Attributes>>;",
           "delete(userKey: string): Promise<void>;",
           "get<Attributes extends object = object>(userKey: string): Promise<UserRead<Attributes>>;",
-          "getAssignedRoles<T extends IGetUserRoles>(params: T): Promise<ReturnIGetUserRolesType<T>>;",
+          "getAssignedRoles<T extends IBaseGetUserRoles>(params: T): Promise<ReturnListRoleAssignments<T>>;",
           "getById<Attributes extends object = object>(userId: string): Promise<UserRead<Attributes>>;",
           "getByKey<Attributes extends object = object>(userKey: string): Promise<UserRead<Attributes>>;",
           "list<Attributes extends object = object>(params?: IUsersListParams): Promise<PaginatedResultUserRead<Attributes>>;",
@@ -743,10 +724,6 @@
         "extends": [" extends GeneratedPaginatedResultUserRead"],
         "kind": "interface",
         "members": ["data: UserRead<Attributes>[];"]
-      },
-      "src/api/users.ts:ReturnIGetUserRolesType": {
-        "kind": "type",
-        "type": "ReturnListRoleAssignments<T>"
       },
       "src/api/users.ts:UserRead": {
         "extends": [" extends GeneratedUserRead"],
@@ -921,13 +898,18 @@
       "src/enforcement/interfaces.ts:IResource": {
         "extends": [],
         "kind": "interface",
-        "members": ["attributes?: Dict;", "key?: string;", "tenant?: string;", "type: string;"]
+        "members": [
+          "attributes?: Record<string, any>;",
+          "key?: string;",
+          "tenant?: string;",
+          "type: string;"
+        ]
       },
       "src/enforcement/interfaces.ts:IUser": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "attributes?: Dict | null;",
+          "attributes?: Record<string, any> | null;",
           "email?: string | null;",
           "firstName?: string;",
           "key: string;",
@@ -1009,10 +991,6 @@
         "kind": "type",
         "type": "'credential' | 'request' | 'response'"
       },
-      "src/utils/dict.ts:Dict": {
-        "kind": "type",
-        "type": "Record<string, any>"
-      },
       "src/utils/http-transport.ts:TransportOptions": {
         "extends": [],
         "kind": "interface",
@@ -1065,20 +1043,16 @@
       "AVPEngineDecisionLog": "AVPEngineDecisionLog",
       "ActionBlockEditable": "ActionBlockEditable",
       "ActionBlockRead": "ActionBlockRead",
-      "ActionObj": "ActionObj",
       "ApiClient": "src/api/api-client.ts:ApiClient",
       "ApiContext": "src/api/context.ts:ApiContext",
       "ApiContextLevel": "src/api/context.ts:ApiContextLevel",
       "ApiKeyLevel": "src/api/context.ts:ApiKeyLevel",
-      "ApiKeysApi": "src/api/api-keys.ts:ApiKeysApi",
       "AttributeBlockEditable": "AttributeBlockEditable",
       "AttributeBlockRead": "AttributeBlockRead",
       "AttributeType": "AttributeType",
       "AuditLogModel": "AuditLogModel",
-      "AuditLogObjectsModel": "AuditLogObjectsModel",
       "AuditLogQueryType": "AuditLogQueryType",
       "AuditLogSortKey": "AuditLogSortKey",
-      "AuditLogsApi": "src/api/audit-logs.ts:AuditLogsApi",
       "AuthMechanism": "AuthMechanism",
       "BulkRoleAssignmentReport": "BulkRoleAssignmentReport",
       "BulkRoleUnAssignmentReport": "BulkRoleUnAssignmentReport",
@@ -1100,7 +1074,6 @@
       "DerivedRoleRuleDelete": "DerivedRoleRuleDelete",
       "DerivedRoleRuleRead": "DerivedRoleRuleRead",
       "DetailedAuditLogModel": "DetailedAuditLogModel",
-      "Dict": "src/utils/dict.ts:Dict",
       "DummyEngineModel": "DummyEngineModel",
       "ElementsApiErrors": "src/api/elements.ts:ElementsApiErrors",
       "ElementsClient": "src/api/elements.ts:ElementsClient",
@@ -1116,8 +1089,6 @@
       "EnvironmentCopyScopeFilters": "EnvironmentCopyScopeFilters",
       "EnvironmentCopyTarget": "EnvironmentCopyTarget",
       "EnvironmentCreate": "EnvironmentCreate",
-      "EnvironmentObj": "EnvironmentObj",
-      "EnvironmentObject": "EnvironmentObject",
       "EnvironmentRead": "EnvironmentRead",
       "EnvironmentStatistics": "EnvironmentStatistics",
       "EnvironmentStats": "EnvironmentStats",
@@ -1134,7 +1105,6 @@
       "GroupCreate": "GroupCreate",
       "GroupRead": "GroupRead",
       "GroupReadSchema": "GroupReadSchema",
-      "GroupsApi": "src/api/groups.ts:GroupsApi",
       "IAction": "src/enforcement/interfaces.ts:IAction",
       "IApiKeysApi": "src/api/api-keys.ts:IApiKeysApi",
       "IAuditLogsApi": "src/api/audit-logs.ts:IAuditLogsApi",
@@ -1142,7 +1112,6 @@
       "IAuthorizedUsersResult": "src/enforcement/interfaces.ts:IAuthorizedUsersResult",
       "IBaseGetUserRoles": "src/api/users.ts:IBaseGetUserRoles",
       "IBaseListRoleAssignments": "src/api/role-assignments.ts:IBaseListRoleAssignments",
-      "IBasePaginationExtended": "src/api/base.ts:IBasePaginationExtended",
       "ICheckQuery": "src/enforcement/interfaces.ts:ICheckQuery",
       "IConditionSetRulesApi": "src/api/condition-set-rules.ts:IConditionSetRulesApi",
       "IConditionSetsApi": "src/api/condition-sets.ts:IConditionSetsApi",
@@ -1150,7 +1119,6 @@
       "IEnvironmentPdpDataRefreshRequest": "src/api/pdps.ts:IEnvironmentPdpDataRefreshRequest",
       "IEnvironmentsApi": "src/api/environments.ts:IEnvironmentsApi",
       "IFilterObject": "src/enforcement/interfaces.ts:IFilterObject",
-      "IGetUserRoles": "src/api/users.ts:IGetUserRoles",
       "IGroupsApi": "src/api/groups.ts:IGroupsApi",
       "IListActionGroups": "src/api/resource-action-groups.ts:IListActionGroups",
       "IListActions": "src/api/resource-actions.ts:IListActions",
@@ -1177,7 +1145,6 @@
       "IMultiTenancyConfig": "src/config.ts:IMultiTenancyConfig",
       "IPagination": "src/api/base.ts:IPagination",
       "IPaginationExtended": "src/api/base.ts:IPaginationExtended",
-      "IPaginationForceIncludeTotal": "src/api/base.ts:IPaginationForceIncludeTotal",
       "IPdpsApi": "src/api/pdps.ts:IPdpsApi",
       "IPermitApi": "src/api/api-client.ts:IPermitApi",
       "IPermitClient": "src/index.ts:IPermitClient",
@@ -1205,29 +1172,20 @@
       "IUserPermissions": "src/enforcement/interfaces.ts:IUserPermissions",
       "IUsersApi": "src/api/users.ts:IUsersApi",
       "IUsersListParams": "src/api/users.ts:IUsersListParams",
-      "IdentityRead": "IdentityRead",
-      "InviteRead": "InviteRead",
-      "InviteStatus": "InviteStatus",
       "JwksConfig": "JwksConfig",
       "JwksObj": "JwksObj",
       "LimitedPaginatedResultAuditLogModel": "LimitedPaginatedResultAuditLogModel",
       "MappingRule": "MappingRule",
       "MappingRuleUpdate": "MappingRuleUpdate",
-      "MappingRuleUpdateUrlTypeEnum": "MappingRuleUpdateUrlTypeEnum",
       "MappingRuleUrlTypeEnum": "MappingRuleUrlTypeEnum",
       "MemberAccessLevel": "MemberAccessLevel",
       "MemberAccessObj": "MemberAccessObj",
       "Methods": "Methods",
       "OPAEngineDecisionLog": "OPAEngineDecisionLog",
-      "OPALabels": "OPALabels",
       "OPAMetrics": "OPAMetrics",
-      "OnboardingStep": "OnboardingStep",
       "OrgMemberRead": "OrgMemberRead",
       "OrgMemberReadWithGrants": "OrgMemberReadWithGrants",
-      "OrganizationObj": "OrganizationObj",
-      "OrganizationObject": "OrganizationObject",
       "PDPConfigRead": "PDPConfigRead",
-      "PDPDataRefreshRequest": "PDPDataRefreshRequest",
       "PDPDataRefreshResponse": "PDPDataRefreshResponse",
       "PaginatedResultAPIKeyRead": "PaginatedResultAPIKeyRead",
       "PaginatedResultElementsUserInviteRead": "PaginatedResultElementsUserInviteRead",
@@ -1240,11 +1198,7 @@
       "PaginatedResultRoleRead": "PaginatedResultRoleRead",
       "PaginatedResultTenantRead": "src/api/tenants.ts:PaginatedResultTenantRead",
       "PaginatedResultUserRead": "src/api/users.ts:PaginatedResultUserRead",
-      "PaginationResult": "src/api/base.ts:PaginationResult",
       "ParentId": "ParentId",
-      "PdpConfigObj": "PdpConfigObj",
-      "PdpConfigObject": "PdpConfigObject",
-      "PdpsApi": "src/api/pdps.ts:PdpsApi",
       "Permission": "Permission",
       "Permit": "src/index.ts:Permit",
       "PermitApiError": "src/api/base.ts:PermitApiError",
@@ -1255,30 +1209,22 @@
       "PermitError": "src/enforcement/enforcer.ts:PermitError",
       "PermitPDPStatusError": "src/enforcement/enforcer.ts:PermitPDPStatusError",
       "ProjectCreate": "ProjectCreate",
-      "ProjectObj": "ProjectObj",
-      "ProjectObject": "ProjectObject",
       "ProjectRead": "ProjectRead",
       "ProjectUpdate": "ProjectUpdate",
       "ProjectsApi": "src/api/projects.ts:ProjectsApi",
       "ProxyConfigCreate": "ProxyConfigCreate",
       "ProxyConfigRead": "ProxyConfigRead",
       "ProxyConfigUpdate": "ProxyConfigUpdate",
-      "ProxyConfigsApi": "src/api/proxy-configs.ts:ProxyConfigsApi",
       "RETRYABLE_STATUS_CODES": "src/utils/retry.ts:RETRYABLE_STATUS_CODES",
       "RawData": "RawData",
-      "RawData1": "RawData1",
       "RelationBlockRead": "RelationBlockRead",
       "RelationCreate": "RelationCreate",
       "RelationRead": "RelationRead",
       "RelationshipTupleBlockRead": "RelationshipTupleBlockRead",
       "RelationshipTupleCreate": "RelationshipTupleCreate",
-      "RelationshipTupleCreateBulkOperation": "RelationshipTupleCreateBulkOperation",
       "RelationshipTupleDelete": "RelationshipTupleDelete",
-      "RelationshipTupleDeleteBulkOperation": "RelationshipTupleDeleteBulkOperation",
       "RelationshipTupleDetailedRead": "RelationshipTupleDetailedRead",
-      "RelationshipTupleObj": "RelationshipTupleObj",
       "RelationshipTupleRead": "RelationshipTupleRead",
-      "RelationshipTuplesApi": "src/api/relationship-tuples.ts:RelationshipTuplesApi",
       "ResourceActionCreate": "ResourceActionCreate",
       "ResourceActionGroupCreate": "ResourceActionGroupCreate",
       "ResourceActionGroupRead": "ResourceActionGroupRead",
@@ -1290,7 +1236,6 @@
       "ResourceAttributeCreate": "ResourceAttributeCreate",
       "ResourceAttributeRead": "ResourceAttributeRead",
       "ResourceAttributeUpdate": "ResourceAttributeUpdate",
-      "ResourceAttributes": "ResourceAttributes",
       "ResourceAttributesApi": "src/api/resource-attributes.ts:ResourceAttributesApi",
       "ResourceCreate": "ResourceCreate",
       "ResourceId": "ResourceId",
@@ -1299,25 +1244,19 @@
       "ResourceInstanceDetailedRead": "src/api/resource-instances.ts:ResourceInstanceDetailedRead",
       "ResourceInstanceRead": "src/api/resource-instances.ts:ResourceInstanceRead",
       "ResourceInstanceUpdate": "ResourceInstanceUpdate",
-      "ResourceInstancesApi": "src/api/resource-instances.ts:ResourceInstancesApi",
       "ResourcePermissions": "src/enforcement/interfaces.ts:ResourcePermissions",
       "ResourceRead": "ResourceRead",
-      "ResourceRelationsApi": "src/api/resource-relations.ts:ResourceRelationsApi",
       "ResourceReplace": "ResourceReplace",
       "ResourceRoleCreate": "ResourceRoleCreate",
       "ResourceRoleRead": "ResourceRoleRead",
       "ResourceRoleUpdate": "ResourceRoleUpdate",
-      "ResourceRolesApi": "src/api/resource-roles.ts:ResourceRolesApi",
-      "ResourceTypeObj": "ResourceTypeObj",
       "ResourceUpdate": "ResourceUpdate",
       "ResourcesApi": "src/api/resources.ts:ResourcesApi",
       "RetryConditionFn": "src/utils/retry.ts:RetryConditionFn",
-      "ReturnIGetUserRolesType": "src/api/users.ts:ReturnIGetUserRolesType",
       "ReturnListRoleAssignments": "src/api/role-assignments.ts:ReturnListRoleAssignments",
       "ReturnPaginationType": "src/api/base.ts:ReturnPaginationType",
       "RoleAssignmentCreate": "RoleAssignmentCreate",
       "RoleAssignmentDetailedRead": "RoleAssignmentDetailedRead",
-      "RoleAssignmentListResult": "src/api/role-assignments.ts:RoleAssignmentListResult",
       "RoleAssignmentRead": "RoleAssignmentRead",
       "RoleAssignmentRemove": "RoleAssignmentRemove",
       "RoleAssignmentResourceInstance": "RoleAssignmentResourceInstance",
@@ -1340,18 +1279,14 @@
       "TenantBlockRead": "TenantBlockRead",
       "TenantCreate": "TenantCreate",
       "TenantDetails": "src/enforcement/interfaces.ts:TenantDetails",
-      "TenantObj": "TenantObj",
       "TenantPermissions": "src/enforcement/interfaces.ts:TenantPermissions",
       "TenantRead": "src/api/tenants.ts:TenantRead",
       "TenantUpdate": "TenantUpdate",
       "TenantsApi": "src/api/tenants.ts:TenantsApi",
-      "UserAttributesApi": "src/api/user-attributes.ts:UserAttributesApi",
       "UserCreate": "UserCreate",
       "UserInTenant": "UserInTenant",
       "UserInviteApprovalRead": "src/api/user-invites.ts:UserInviteApprovalRead",
       "UserInviteStatus": "UserInviteStatus",
-      "UserInvitesApi": "src/api/user-invites.ts:UserInvitesApi",
-      "UserObj": "UserObj",
       "UserRead": "src/api/users.ts:UserRead",
       "UserResourceInstanceRole": "UserResourceInstanceRole",
       "UserRole": "UserRole",
@@ -21887,7 +21822,7 @@
       "src/api/users.ts:UsersApi.create": "cf38087aec68b84261b9ac946b4f6b8ca56500f3b991b87b5f6a630003aa19a1",
       "src/api/users.ts:UsersApi.delete": "c22fbda0d611e1be785fb8e2febeb21002f042464e65796b34ba84b3dea2423b",
       "src/api/users.ts:UsersApi.get": "23add46b198325257d1dcd7ede788f4a045f7a1115114bcd9b56d637afcebfb5",
-      "src/api/users.ts:UsersApi.getAssignedRoles": "187438aa7778392f767f54e884d19d2c7774a9351c321837f784547d839fa4a6",
+      "src/api/users.ts:UsersApi.getAssignedRoles": "1e28fc3284b85a3f6d86b4607c12b7aa508b3106f560b810938dd116569e7698",
       "src/api/users.ts:UsersApi.getById": "89fea1104904f87ff35cf56726963288de0d4ea47b425454026140e0bca9dde6",
       "src/api/users.ts:UsersApi.getByKey": "3a7c29764360f841ccea9f9845b8813b259404180f704615184cfc9daa22b3e2",
       "src/api/users.ts:UsersApi.list": "20c46818ea7e00f45df94532151c388e99d6b0077e911061908b7871b17d07e3",
@@ -27637,7 +27572,7 @@
         "deprecated": false,
         "factsProxy": true,
         "publicSignatures": [
-          "<T extends IGetUserRoles>(params: T): Promise<ReturnListRoleAssignments<T>>"
+          "<T extends IBaseGetUserRoles>(params: T): Promise<ReturnListRoleAssignments<T>>"
         ],
         "routes": [
           {
@@ -27660,7 +27595,7 @@
               "initializer": null,
               "name": "{ user, tenant, page = 1, perPage = 100, detailed = false, includeTotalCount = false, }",
               "optional": false,
-              "type": "IGetUserRoles"
+              "type": "IBaseGetUserRoles"
             }
           ],
           "returns": "Promise<RoleAssignmentRead[] | RoleAssignmentDetailedRead[] | PaginatedResultRoleAssignmentRead | PaginatedResultRoleAssignmentDetailedRead>"
@@ -28742,7 +28677,6 @@
         "members": [
           "action?: string | null;",
           "context?: any;",
-          "created_at?: string;",
           "decision?: boolean | null;",
           "env_id: string;",
           "id: string;",
@@ -28751,7 +28685,6 @@
           "pdp_config_id?: string | null;",
           "project_id: string;",
           "query?: string | null;",
-          "raw_data?: RawData;",
           "reason?: string | null;",
           "resource_type?: string | null;",
           "result?: any;",
@@ -29050,7 +28983,6 @@
         "members": [
           "action?: string | null;",
           "context?: any;",
-          "created_at?: string;",
           "decision?: boolean | null;",
           "env_id: string;",
           "id: string;",
@@ -29060,7 +28992,7 @@
           "pdp_config_id?: string | null;",
           "project_id: string;",
           "query?: string | null;",
-          "raw_data: RawData1;",
+          "raw_data: RawData;",
           "reason?: string | null;",
           "resource_type?: string | null;",
           "result?: any;",
@@ -30173,7 +30105,6 @@
           "min_pdp_version?: string | null;",
           "name?: string | null;",
           "num_shards?: number | null;",
-          "opal_server_access_token?: string | null;",
           "organization_id: string;",
           "project_id: string;"
         ]
@@ -30684,19 +30615,10 @@
         "kind": "type",
         "type": "AVPEngineDecisionLog | DummyEngineModel | GenericEngineDecisionLog | OPAEngineDecisionLog"
       },
-      "RawData1": {
-        "kind": "type",
-        "type": "AVPEngineDecisionLog | DummyEngineModel | GenericEngineDecisionLog | OPAEngineDecisionLog"
-      },
       "RelationBlockRead": {
         "extends": [],
         "kind": "interface",
-        "members": [
-          "description?: string | null;",
-          "relation_name?: string | null;",
-          "resource: string;",
-          "resource_id: string;"
-        ]
+        "members": ["description?: string | null;", "resource: string;", "resource_id: string;"]
       },
       "RelationCreate": {
         "extends": [],

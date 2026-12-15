@@ -8,6 +8,8 @@ import {
   type OPALHttpFetcherConfig,
   type PaginatedResultRoleRead,
   type PolicyDecisionPointsApi,
+  type RelationshipTupleCreateBulkOperation,
+  type RelationshipTupleDeleteBulkOperation,
   type ResourceInstanceCreate,
   type RoleAssignmentRemove,
   type RoleRead,
@@ -19,10 +21,6 @@ import {
   UsersApi,
 } from '#src/openapi/index';
 import { RequiredError } from '#src/openapi/base';
-import {
-  type RelationshipTupleCreateBulkOperation,
-  type RelationshipTupleDeleteBulkOperation,
-} from '#src/api/relationship-tuples';
 import { Permit } from '#src/index';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
 import { rejectionOf } from '#src/tests/helpers/rejection';

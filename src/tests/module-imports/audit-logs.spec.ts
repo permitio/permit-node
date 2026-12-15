@@ -22,7 +22,6 @@ import * as esm from 'permitio';
 const cjs = createRequire(import.meta.url)('permitio');
 for (const sdk of [esm, cjs]) {
   const permit = new sdk.Permit({ token: 'fixture', log: { level: 'silent' } });
-  assert.ok(permit.api.auditLogs instanceof sdk.AuditLogsApi);
   for (const method of ['list', 'get']) {
     assert.equal(typeof permit.api.auditLogs[method], 'function');
   }
@@ -42,27 +41,26 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends
 type Assert<T extends true> = T;
 declare const permit: sdk.Permit;
 declare const client: sdk.IPermitClient;
-declare const concrete: sdk.AuditLogsApi;
+type AuditLogObjects = NonNullable<sdk.DetailedAuditLogModel['objects']>;
 const api:sdk.IAuditLogsApi=permit.api.auditLogs;
 const clientApi:sdk.IAuditLogsApi=client.api.auditLogs;
 const filters:sdk.IListAuditLogs={page:1,perPage:100,pdpId:'uuid',users:['alice'] as const,
   decision:false,resources:['document'] as const,tenant:'east',action:'read',timestampFrom:0,
   timestampTo:1,sortBy:sdk.AuditLogSortKey.None,query:sdk.AuditLogQueryType.None};
-const listed=api.list(filters),defaults=concrete.list(),got=api.get('log-uuid');
+const listed=api.list(filters),defaults=api.list(),got=api.get('log-uuid');
 type Results=[Assert<Equal<Awaited<typeof listed>,sdk.LimitedPaginatedResultAuditLogModel>>,
   Assert<Equal<Awaited<typeof defaults>,sdk.LimitedPaginatedResultAuditLogModel>>,
   Assert<Equal<Awaited<typeof got>,sdk.DetailedAuditLogModel>>,
-  Assert<Equal<sdk.DetailedAuditLogModel['raw_data'],sdk.RawData1>>,
-  Assert<Equal<sdk.RawData1,sdk.RawData>>];
+  Assert<Equal<sdk.DetailedAuditLogModel['raw_data'],sdk.RawData>>];
 declare const page:sdk.LimitedPaginatedResultAuditLogModel;
 const rows:sdk.AuditLogModel[]=page.data;
 const counts:number[]=[page.total_count,page.pagination_count];
 const pages:number|undefined=page.page_count;
 declare const detail:sdk.DetailedAuditLogModel;
 const raw:sdk.RawData=detail.raw_data;
-const numbered:sdk.RawData1=detail.raw_data;
-const listRaw:sdk.RawData|undefined=rows[0]?.raw_data;
-const objects:sdk.AuditLogObjectsModel|undefined=detail.objects;
+// @ts-expect-error The list never returns raw_data; get() does.
+void rows[0]?.raw_data;
+const objects:AuditLogObjects|undefined=detail.objects;
 const opa:sdk.OPAEngineDecisionLog={decision_id:'id',labels:{id:'opa',version:'1'},
   timestamp:'date',path:'permit/allow',metrics:{}};
 const avp:sdk.AVPEngineDecisionLog={timestamp:'date',tenant:'east',input:{},result:{}};
@@ -80,7 +78,7 @@ if (raw.engine==='OPA') {
 // @ts-expect-error Optional rows cannot be indexed without checking presence.
 const first:sdk.AuditLogModel=page.data[0];
 // @ts-expect-error Optional detail objects are not guaranteed.
-const guaranteed:sdk.AuditLogObjectsModel=detail.objects;
+const guaranteed:AuditLogObjects=detail.objects;
 // @ts-expect-error List returns a full envelope, not a bare array.
 const array:Promise<sdk.AuditLogModel[]>=api.list();
 // @ts-expect-error Detail requires received raw_data.
@@ -121,10 +119,10 @@ const nullRow: sdk.AuditLogModel = {id:'id',timestamp:'date',org_id:'org',
   project_id:'project',env_id:'environment',query:null,
   user_key:null,user_email:null,user_name:null,resource_type:null,tenant:null,action:null,
   decision:null,reason:null,pdp_config_id:null};
-const nullObjects: sdk.AuditLogObjectsModel = {organization_object:null,
+const nullObjects: AuditLogObjects = {organization_object:null,
   project_object:null,environment_object:null,pdp_config_object:null,user_object:null,
   action_object:null,resource_type_object:null,tenant_object:null};
-const nestedObjects: sdk.AuditLogObjectsModel = {
+const nestedObjects: AuditLogObjects = {
   organization_object:{id:'id',key:'key',name:null},
   project_object:{id:'id',key:'key',name:null},
   environment_object:{id:'id',key:'key',name:null},
@@ -167,7 +165,7 @@ const nullAvpInput: sdk.AVPEngineDecisionLog = {...avp,input:null};
 const nullAvpTenant: sdk.AVPEngineDecisionLog = {...avp,tenant:null};
 // @ts-expect-error Required generic decision remains non-nullable.
 const nullGenericDecision: sdk.GenericEngineDecisionLog = {...generic,decision:null};
-const nullUser: NonNullable<sdk.AuditLogObjectsModel['user_object']> = {
+const nullUser: NonNullable<AuditLogObjects['user_object']> = {
   // @ts-expect-error Nested required user identity remains non-nullable.
   id:null,key:'key',created_at:'date',updated_at:'date'};
 // @ts-expect-error Request decisions remain non-nullable.
@@ -180,15 +178,13 @@ api.list({resources:[null]});
 api.list({timestampFrom:null});
 // @ts-expect-error Request sort remains non-nullable.
 api.list({sortBy:null});
-// @ts-expect-error Optional list raw data requires a presence check.
-const guaranteedListRaw: sdk.RawData = nullRow.raw_data;
 // @ts-expect-error Optional metric values require a null guard.
 const guaranteedMetric: number = opa.metrics.timer_rego_query_eval_ns;
 void [nullRow,nullObjects,nestedObjects,nullDetail,nestedNullDetail,nullAvp,nullGeneric,nullDummy,
   nullPage,nullRaw,nullId,nullTimestamp,nullCount,nullData,nullMetrics,nullDecisionId,
-  nullAvpInput,nullAvpTenant,nullGenericDecision,nullUser,guaranteedListRaw,guaranteedMetric];
+  nullAvpInput,nullAvpTenant,nullGenericDecision,nullUser,guaranteedMetric];
 
-void [clientApi,rows,counts,pages,raw,numbered,listRaw,objects,branches,first,guaranteed,array,
+void [clientApi,rows,counts,pages,raw,objects,branches,first,guaranteed,array,
   incomplete];
 declare const results:Results;
 void results;

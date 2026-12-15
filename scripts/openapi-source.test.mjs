@@ -148,6 +148,7 @@ const reviewedDescriptions = [
     'List of Detailed Relationship Tuples',
   ],
   ['PaginatedResult_ResourceInstanceDetailedRead_', 'data', 'List of Detailed Resource Instances'],
+  ['RelationBlockRead', 'resource_id', 'Unique id of the related resource'],
   [
     'TenantBlockRead',
     'attributes',
@@ -156,7 +157,29 @@ const reviewedDescriptions = [
   ],
 ];
 
-test('preserves unique UUID arrays while correcting exactly eight descriptions', () => {
+const excludedFields = [
+  ['AuditLogModel', 'raw_data'],
+  ['AuditLogModel', 'created_at'],
+  ['DetailedAuditLogModel', 'created_at'],
+  ['PDPConfigRead', 'opal_server_access_token'],
+  ['RelationBlockRead', 'relation_name'],
+];
+
+test.each(excludedFields)('removes %s.%s, which the API never sends', (model, property) => {
+  expect(source.components.schemas[model].properties).toHaveProperty(property);
+  const { schemas } = prepareOpenApi(source, supplement).components;
+  expect(schemas[model].properties).not.toHaveProperty(property);
+});
+
+test.each(excludedFields)('rejects %s.%s once the API may send it', (model, property) => {
+  const changed = structuredClone(source);
+  delete changed.components.schemas[model].properties[property].hidden_from_schema;
+  expect(() => prepareOpenApi(changed, supplement)).toThrow(
+    `/components/schemas/${model}/${property}/hidden_from_schema is stale`,
+  );
+});
+
+test('preserves unique UUID arrays while correcting exactly nine descriptions', () => {
   const original = structuredClone(source);
   const prepared = prepareOpenApi(source, supplement);
   expect(source).toEqual(original);
@@ -170,10 +193,11 @@ test('preserves unique UUID arrays while correcting exactly eight descriptions',
   });
   for (const [model, property, expected] of reviewedDescriptions) {
     expect(prepared.components.schemas[model].properties[property].description).toBe(expected);
-    const unchanged = structuredClone(prepared.components.schemas[model]);
-    unchanged.properties[property].description =
-      source.components.schemas[model].properties[property].description;
-    expect(unchanged).toEqual(source.components.schemas[model]);
+    const { description } = source.components.schemas[model].properties[property];
+    const field = prepared.components.schemas[model].properties[property];
+    expect({ ...field, description }).toEqual(
+      source.components.schemas[model].properties[property],
+    );
   }
 });
 
@@ -261,6 +285,7 @@ test('changes nothing in the source beyond the documented corrections and adapta
       ...reviewedDescriptions.map(
         ([model, property]) => `${schemas}/${model}/properties/${property}/description`,
       ),
+      ...excludedFields.map(([model, property]) => `${schemas}/${model}/properties/${property}`),
       '/paths//v2/orgs/get/parameters',
       `${schemas}/JSONPatchAction/properties/value/anyOf`,
       `${schemas}/ResourceRead/properties/roles/additionalProperties`,

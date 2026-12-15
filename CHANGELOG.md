@@ -78,8 +78,7 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
 - Add `permit.api.userInvites` create/list/get/update/delete/approve for facts invites. `approve()`
   reports every HTTP 400 with a fixed message and omits the server's text.
 - Add `permit.api.auditLogs` list/get for the selected environment's authorization audit logs.
-  `DetailedAuditLogModel.raw_data` is typed `RawData1`, which the package root exports; it is the
-  same union as `RawData`, so a value of either type is assignable to the other.
+  `DetailedAuditLogModel.raw_data` is typed `RawData`, the union of the engine log types.
 - Add `permit.api.environments.copyAsync` and `getCopyResult` for background environment copies;
   the SDK returns each task response once and does not poll.
 - `users.list()` accepts `searchOperator` and `includeResourceInstanceRoles`.
@@ -102,15 +101,15 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   remain managed through `permit.api.users`. Known issue: the API currently answers
   `userAttributes.update()` with HTTP 500, so the call rejects with `PermitApiError` (`status` 500).
   The correction is on the server; the SDK needs no change.
-- Export existing resource-relation/resource-role clients and their public contracts, plus missing
-  method input/result types. `ApiContextLevel` and `PermitContextChangeError` are also named root
-  exports. Generate linked group reference pages and validate local reference targets; building
-  documentation does not publish the candidate.
+- Export the `IResourceRelationsApi` and `IResourceRolesApi` interfaces and their public contracts,
+  plus missing method input/result types. `ApiContextLevel` and `PermitContextChangeError` are also
+  named root exports. Generate linked group reference pages and validate local reference targets;
+  building documentation does not publish the candidate.
 - Export the types that exported types reference, so each has a reference page: `ILoggerConfig`,
-  `IMultiTenancyConfig`, `TenantPermissions`, `ResourcePermissions`, `Dict`, the pagination and
-  role-assignment list helpers, and 45 generated models, including the `Engine`, `ErrorCode`,
-  `InviteStatus`, `OnboardingStep`, `SearchOperator` and `UserStatus` values. Documentation
-  generation now fails when an exported type references one that is not exported.
+  `IMultiTenancyConfig`, `TenantPermissions`, `ResourcePermissions`, the pagination and
+  role-assignment list helpers, and 25 generated models, including the `Engine`, `ErrorCode`,
+  `SearchOperator` and `UserStatus` values. Documentation generation now fails when an exported
+  type references one that is neither exported nor listed as an exception in `typedoc.json`.
 - `new Permit()` works without an options object, reading every setting from the environment, and
   a nested `log` or `multiTenancy` field left `undefined` keeps its default, as in 2.x. The
   `IPermitOptions` type accepts that `undefined` under `exactOptionalPropertyTypes`.

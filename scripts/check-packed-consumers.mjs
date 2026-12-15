@@ -192,8 +192,8 @@ for (const [from, to] of [[esm, cjs], [cjs, esm]]) {
   const permit = new to.Permit({ token: 'fixture', apiContext: context, log: { level: 'silent' } });
   assert.equal(permit.config.apiContext.environment, 'env');
   assert.equal(typeof permit.check, 'function');
-  assert.ok(permit.api.resourceRelations instanceof to.ResourceRelationsApi);
-  assert.ok(permit.api.resourceRoles instanceof to.ResourceRolesApi);
+  assert.equal(typeof permit.api.resourceRelations.list, 'function');
+  assert.equal(typeof permit.api.resourceRoles.list, 'function');
   assert.equal(to.ApiContextLevel.ENVIRONMENT, 3);
   assert.throws(() => new to.ApiContext().setEnvironmentLevelContext('org', 'project', 'env'),
     to.PermitContextChangeError);

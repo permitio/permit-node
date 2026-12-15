@@ -24,8 +24,6 @@ export {
   type RelationshipTupleRead,
   type RelationshipTupleDetailedRead,
   type PaginatedResultRelationshipTupleDetailedRead,
-  type RelationshipTupleCreateBulkOperation,
-  type RelationshipTupleDeleteBulkOperation,
 } from '#src/openapi/index';
 
 /**
