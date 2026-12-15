@@ -21,6 +21,14 @@ const keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
 const diagnosticLimit = 500;
 const secretPattern = /^[\x21-\x7e]+$/u;
 const uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
+// Without dashes, only 32 hex digits on their own are an ID: hashes and image digests are longer.
+const uuidsInText =
+  /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
+
+/** Puts `<uuid>` in place of every UUID in a text for the run log, which is public. */
+export function withoutUuids(text) {
+  return text.replaceAll(uuidsInText, '<uuid>');
+}
 
 function requireEnv(env, names) {
   for (const name of names) {
@@ -45,12 +53,15 @@ async function requestWithRetries(send, retryDelayMs) {
   }
 }
 
-// The reply body can hold anything, so it is printed only inside a stop-commands block.
+/*
+ * The reply body can hold anything, so it is printed only inside a stop-commands block. Its IDs are
+ * replaced before the cut, which could leave part of one that GitHub's mask does not match.
+ */
 function reportHttpFailure(operation, status, body) {
   const token = randomBytes(16).toString('hex');
   console.error(`::error::${operation} failed with HTTP ${status}.`);
   console.error(`::stop-commands::${token}`);
-  console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
+  console.error(withoutUuids(JSON.stringify(body ?? null)).slice(0, diagnosticLimit));
   console.error(`::${token}::`);
 }
 

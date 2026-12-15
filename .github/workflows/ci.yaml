@@ -225,6 +225,11 @@ jobs:
           var keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
           var diagnosticLimit = 500;
           var uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
+          var uuidsInText =
+            /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
+          function withoutUuids(text) {
+            return text.replaceAll(uuidsInText, '<uuid>');
+          }
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -237,7 +242,7 @@ jobs:
             const token = randomBytes2(16).toString('hex');
             console.error(`::error::${operation} failed with HTTP ${status}.`);
             console.error(`::stop-commands::${token}`);
-            console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
+            console.error(withoutUuids(JSON.stringify(body ?? null)).slice(0, diagnosticLimit));
             console.error(`::${token}::`);
           }
           function retryAfterMs(value) {
@@ -478,6 +483,11 @@ jobs:
           var diagnosticLimit = 500;
           var secretPattern = /^[\x21-\x7e]+$/u;
           var uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
+          var uuidsInText =
+            /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
+          function withoutUuids(text) {
+            return text.replaceAll(uuidsInText, '<uuid>');
+          }
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -502,7 +512,7 @@ jobs:
             const token = randomBytes2(16).toString('hex');
             console.error(`::error::${operation} failed with HTTP ${status}.`);
             console.error(`::stop-commands::${token}`);
-            console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
+            console.error(withoutUuids(JSON.stringify(body ?? null)).slice(0, diagnosticLimit));
             console.error(`::${token}::`);
           }
           function retryAfterMs(value) {

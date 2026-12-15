@@ -262,6 +262,14 @@ test('provision fails with status only and keeps the error body inside stop-comm
   expect(existsSync(env.GITHUB_OUTPUT)).toBe(false);
 });
 
+test('an error body is printed without its IDs, even one that crosses the limit', async () => {
+  const output = captureConsole();
+  const detail = `${projectId} ${'x'.repeat(440)}`;
+  const { fetch } = fakeFetch(() => json({ detail: `${detail}${organizationId}` }, 404));
+  expect(await provisionEnvironment({ env: environment(), fetch })).toBe(1);
+  expect(output.errors()[2]).toBe(`{"detail":"<uuid> ${'x'.repeat(440)}<uuid>"}`);
+});
+
 test('provision refuses a 2xx reply without an id', async () => {
   const output = captureConsole();
   const { fetch } = fakeFetch(() => json({ name: 'no id' }, 201));
