@@ -44,6 +44,21 @@
       "sourceSha256": "8a5f22fd7e1e65f576716d73db9e58eb6801208c1d9f0ede89b581c7b892c5e8",
       "basis": "The pinned image mounts the same facts router at both prefixes; the compatibility mount is intentionally omitted from OpenAPI."
     },
+    "factsSyncHeaders": {
+      "url": "https://github.com/permitio/PDP/blob/987ce67fa2ea758fc8c444cd2e87189e8fb81043/horizon/facts/dependencies.py",
+      "pdpRelease": "0.9.17",
+      "reviewedAt": "2026-12-15",
+      "basis": "The PDP reads both headers in code. Its OpenAPI document defines neither, so the drift check cannot see them.",
+      "headers": {
+        "X-Wait-Timeout": {
+          "accepts": "A number of seconds. 0 does not wait; an empty or negative value waits without a limit; anything else is HTTP 400."
+        },
+        "X-Timeout-Policy": {
+          "accepts": "One of values, in any letter case; anything else is HTTP 400.",
+          "values": ["ignore", "fail"]
+        }
+      }
+    },
     "unmeasuredCapabilities": {
       "latestContainer": {
         "status": "NOT_MEASURED",

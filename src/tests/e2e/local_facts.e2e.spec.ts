@@ -1,6 +1,7 @@
-import { type IPermitClient, type IResource } from '#src/index';
+import { type IPermitClient, type IResource, PermitApiError } from '#src/index';
 import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
 import { type PdpDataPath, withPdpData } from '#src/tests/helpers/pdp-data';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 import { waitForCheck } from '#src/tests/helpers/wait-for';
 
 let permit: IPermitClient;
@@ -129,6 +130,18 @@ async function waitForSchema(client: IPermitClient): Promise<void> {
     }),
   );
 }
+
+// The PDP cannot apply a write within a millisecond. If it stopped reading either header, it would
+// wait its own default time or ignore the timeout, and the call would succeed.
+it('a write the PDP does not apply in time fails with 424', async () => {
+  const key = unique('late_user');
+  createdUserKeys.push(key);
+
+  const error = await rejectionOf(permit.api.users.waitForSync(0.001, 'fail').create({ key }));
+
+  expect(error).toBeInstanceOf(PermitApiError);
+  expect(error).toMatchObject({ status: 424 });
+});
 
 it('Check assign role', async () => {
   const adminUserId = unique('user');
