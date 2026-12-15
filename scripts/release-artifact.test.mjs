@@ -188,7 +188,7 @@ test.each([
 test('rejects a non-exact runtime dependency range even when packed and reviewed agree', () => {
   const f = fixture();
   const ranged = structuredClone(f.manifest);
-  ranged.dependencies.pino = '^8.21.0';
+  ranged.dependencies.pino = '^10.4.0';
   writeFileSync(join(f.packed, 'package.json'), JSON.stringify(ranged));
   f.pack();
   expect(() => validatePackageSurface(inspectReleaseArchive(f.artifact), ranged)).toThrow(
