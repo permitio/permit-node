@@ -208,8 +208,13 @@ follow-redirects. Invalid effective options throw `TypeError` before HTTP, witho
 credentials.
 Use complete instances from `axios.create()` of axios 1.0.0 or later and a genuine
 current-version `ApiContext`, rather than partial mock objects. The instance check requires the
-form helpers and interceptor `clear()` methods, which earlier axios releases lack. Explicit
-`undefined` is permitted for constructor options.
+form helpers and interceptor `clear()` methods, which axios 0.27 and earlier do not all have.
+Explicit `undefined` is permitted for constructor options.
+
+TypeScript accepts an instance from any axios 1.x version, not only from the 1.22.0 that the SDK
+pins. `permit.config.axiosInstance` and `permit.config.opaAxiosInstance` always have axios 1.22.0
+types, so TypeScript rejects them where the `AxiosInstance` of another version is expected. Use your
+own reference to the instance there.
 
 Unset `PERMIT_LOG_JSON` now selects JSON lines. Explicit `log.json: false` produced JSON in 2.x
 and now selects pretty output. Environment value `false` also selects pretty output; case and

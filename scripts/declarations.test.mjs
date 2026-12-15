@@ -160,23 +160,10 @@ void create; void remove; void createUsers; void deleteUsers; void replaceUsers;
   expect(result.status, result.stdout + result.stderr).toBe(0);
 });
 
-test.each([
-  ['the SDK compiler', 'node_modules/typescript'],
-  ['the lowest supported TypeScript', 'tools/compiler/node_modules/typescript-5.3'],
-])('ES module and CommonJS callers pass and read their own Axios instances: %s', (_, compiler) => {
-  const root = fixture();
-  mkdirSync(join(root, 'node_modules'));
+/** Compiles one SDK caller as an ES module and as CommonJS, in every supported resolution. */
+function compileCallers(root, compiler, consumer) {
   symlinkSync(process.cwd(), join(root, 'node_modules/permitio'), 'junction');
-  const axios = realpathSync(join(process.cwd(), 'node_modules/axios'));
-  symlinkSync(axios, join(root, 'node_modules/axios'), 'junction');
   writeFileSync(join(root, 'package.json'), JSON.stringify({ type: 'commonjs' }));
-  const consumer = `import axios, { type AxiosInstance } from 'axios';
-import { Permit } from 'permitio';
-const permit = new Permit({ token: 'typecheck-only', axiosInstance: axios.create(),
-  opaAxiosInstance: axios.create() });
-const rest: AxiosInstance = permit.config.axiosInstance;
-const opa: AxiosInstance | undefined = permit.config.opaAxiosInstance;
-void [rest, opa];`;
   writeFileSync(join(root, 'consumer.mts'), consumer);
   writeFileSync(join(root, 'consumer.cts'), consumer);
   for (const [module, moduleResolution, files] of [
@@ -206,7 +193,105 @@ void [rest, opa];`;
     );
     expect(result.status, `${moduleResolution}: ${result.stdout}${result.stderr}`).toBe(0);
   }
-});
+}
+
+const callerCompilers = [
+  ['the SDK compiler', 'node_modules/typescript'],
+  ['the lowest supported TypeScript', 'tools/compiler/node_modules/typescript-5.3'],
+];
+
+test.each(callerCompilers)(
+  'ES module and CommonJS callers pass and read their own Axios instances: %s',
+  (_, compiler) => {
+    const root = fixture();
+    mkdirSync(join(root, 'node_modules'));
+    const axios = realpathSync(join(process.cwd(), 'node_modules/axios'));
+    symlinkSync(axios, join(root, 'node_modules/axios'), 'junction');
+    const consumer = `import axios, { type AxiosInstance } from 'axios';
+import { Permit } from 'permitio';
+const permit = new Permit({ token: 'typecheck-only', axiosInstance: axios.create(),
+  opaAxiosInstance: axios.create() });
+const rest: AxiosInstance = permit.config.axiosInstance;
+const opa: AxiosInstance | undefined = permit.config.opaAxiosInstance;
+new Permit({ ...permit.config, pdp: 'http://localhost:7000' });
+void [rest, opa];`;
+    compileCallers(root, compiler, consumer);
+  },
+);
+
+/*
+ * An abridged copy of axios 1.0.0's declarations. Its `AxiosHeaders` class is not the pinned one,
+ * and its instance has no `create()`, `query()` or interceptor `clear()`. axios 1.0.0 has security
+ * advisories, so it must not become a dependency.
+ */
+const axios100 = `export class AxiosHeaders {
+  [key: string]: any;
+  set(headerName?: string, value?: string, rewrite?: boolean): AxiosHeaders;
+}
+export interface AxiosRequestConfig<D = any> { url?: string; data?: D; headers?: AxiosHeaders; }
+export interface AxiosResponse<T = any> { data: T; status: number; headers: AxiosHeaders; }
+export interface AxiosInterceptorManager<V> {
+  use(onFulfilled?: (value: V) => V | Promise<V>, onRejected?: (error: any) => any): number;
+  eject(id: number): void;
+}
+type Send = <T = any, R = AxiosResponse<T>, D = any>(
+  url: string, config?: AxiosRequestConfig<D>) => Promise<R>;
+type SendData = <T = any, R = AxiosResponse<T>, D = any>(
+  url: string, data?: D, config?: AxiosRequestConfig<D>) => Promise<R>;
+export class Axios {
+  defaults: AxiosRequestConfig;
+  interceptors: {
+    request: AxiosInterceptorManager<AxiosRequestConfig>;
+    response: AxiosInterceptorManager<AxiosResponse>;
+  };
+  getUri(config?: AxiosRequestConfig): string;
+  request<T = any, R = AxiosResponse<T>, D = any>(config: AxiosRequestConfig<D>): Promise<R>;
+  get: Send; delete: Send; head: Send; options: Send;
+  post: SendData; put: SendData; patch: SendData;
+  postForm: SendData; putForm: SendData; patchForm: SendData;
+}
+export interface AxiosInstance extends Axios {
+  <T = any, R = AxiosResponse<T>, D = any>(config: AxiosRequestConfig<D>): Promise<R>;
+  <T = any, R = AxiosResponse<T>, D = any>(
+    url: string, config?: AxiosRequestConfig<D>): Promise<R>;
+}
+export function create(config?: AxiosRequestConfig): AxiosInstance;`;
+
+test.each(callerCompilers)(
+  'callers pass an instance from another axios release, and nothing else: %s',
+  (_, compiler) => {
+    const root = fixture();
+    mkdirSync(join(root, 'node_modules/axios'), { recursive: true });
+    writeFileSync(
+      join(root, 'node_modules/axios/package.json'),
+      JSON.stringify({ name: 'axios', version: '1.0.0', types: 'index.d.ts' }),
+    );
+    writeFileSync(join(root, 'node_modules/axios/index.d.ts'), axios100);
+    const rejected = [
+      '{}',
+      "'axios'",
+      '() => Promise.resolve()',
+      'fetch',
+      'new Axios()',
+      '{ ...create() }',
+    ].flatMap((value) =>
+      ['axiosInstance', 'opaAxiosInstance'].map(
+        (option) =>
+          `// @ts-expect-error Not an instance from axios.create().
+new Permit({ token: 'typecheck-only', ${option}: ${value} });`,
+      ),
+    );
+    compileCallers(
+      root,
+      compiler,
+      `import { Axios, create, type AxiosInstance } from 'axios';
+import { Permit } from 'permitio';
+const own: AxiosInstance = create();
+new Permit({ token: 'typecheck-only', axiosInstance: own, opaAxiosInstance: own });
+${rejected.join('\n')}`,
+    );
+  },
+);
 
 for (const [name, axiosImport, owner, message] of [
   [

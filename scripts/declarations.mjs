@@ -70,18 +70,43 @@ const widenedAxiosImport = [
     "with { 'resolution-mode': 'import' };",
   "import type { AxiosInstance as RequireAxiosInstance } from 'axios' " +
     "with { 'resolution-mode': 'require' };",
-  "/** A caller's Axios instance, from either loader's axios declarations. */",
-  'type AxiosInstance = RequireAxiosInstance | ImportAxiosInstance;',
-  "/** The configured Axios instance, assignable to either loader's axios declarations. */",
-  'type ResolvedAxiosInstance = RequireAxiosInstance & ImportAxiosInstance;',
+  `/**
+ * A caller's Axios instance, from any axios release that the constructor accepts. It lists the
+ * members that the constructor checks, except \`clear()\` on the interceptors, which axios 1.0.0
+ * has but does not declare.
+ */
+interface SuppliedAxiosInstance
+    extends Record<
+        | 'request' | 'get' | 'delete' | 'head' | 'options' | 'post' | 'put' | 'patch'
+        | 'postForm' | 'putForm' | 'patchForm',
+        (...args: never) => Promise<unknown>
+    > {
+    (...args: never): Promise<unknown>;
+    getUri: (...args: never) => string;
+    defaults: object;
+    interceptors: Record<
+        'request' | 'response',
+        { use: (...args: never) => number; eject: (...args: never) => void }
+    >;
+}
+/** The configured Axios instance, assignable to either loader's axios declarations. */
+type ResolvedAxiosInstance = RequireAxiosInstance & ImportAxiosInstance;`,
 ].join('\n');
 
+/** The published type of each interface's Axios instances. */
+const publishedAxiosTypes = new Map([
+  ['IPermitOptions', 'SuppliedAxiosInstance'],
+  ['IPermitConfig', 'ResolvedAxiosInstance'],
+]);
+
 /**
- * Lets ES module and CommonJS callers pass and read their own Axios instances. `index.d.mts`
- * re-exports the CommonJS declarations, whose `axios` import resolves to axios's `require` types,
- * while an ES module caller's `axios.create()` has its `import` types. TypeScript cannot relate
- * the two `AxiosInstance` declarations, so `IPermitOptions` accepts either one and
- * `IPermitConfig`, which holds that same instance, is assignable to both.
+ * Lets callers pass Axios instances from their own axios release, and lets ES module and CommonJS
+ * callers on the SDK's axios release read them back. TypeScript does not accept one `AxiosInstance`
+ * declaration for another when the releases differ: 1.22.0, for example, added `AxiosHeaders`
+ * methods that 1.21.1 lacks. Nor does it relate one release's `import` and `require` declarations,
+ * and `index.d.mts` re-exports the CommonJS ones. So `IPermitOptions` describes an instance without
+ * naming an axios type, and `IPermitConfig`, which holds that same instance, is assignable to both
+ * declarations of the SDK's release.
  *
  * @param directory - Declaration output directory containing the emitted `config.d.ts`.
  * @throws If `config.d.ts` no longer imports `AxiosInstance` as emitted, or uses it outside
@@ -113,19 +138,19 @@ export function widenAxiosInstanceTypes(directory) {
       node.typeName.text === 'AxiosInstance'
     ) {
       const owner = ts.findAncestor(node, ts.isInterfaceDeclaration)?.name.text;
-      if (owner === 'IPermitConfig') {
-        edits.push({
-          start: node.typeName.getStart(source),
-          end: node.typeName.end,
-          text: 'ResolvedAxiosInstance',
-        });
-      } else if (owner !== 'IPermitOptions') {
+      const published = publishedAxiosTypes.get(owner);
+      if (published === undefined) {
         throw new Error(
           `Cannot publish ${file}: AxiosInstance in ${owner ?? 'a non-interface declaration'} ` +
             'is neither a constructor option nor resolved configuration. Classify it in ' +
             'widenAxiosInstanceTypes in scripts/declarations.mjs.',
         );
       }
+      edits.push({
+        start: node.typeName.getStart(source),
+        end: node.typeName.end,
+        text: published,
+      });
     }
     ts.forEachChild(node, visit);
   };
