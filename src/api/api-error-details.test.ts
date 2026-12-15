@@ -1,0 +1,397 @@
+import { createServer } from 'node:http';
+
+import { AxiosError, AxiosHeaders } from 'axios';
+import pino from 'pino';
+
+import {
+  ApiContext,
+  ApiErrorCode,
+  type ApiValidationIssue,
+  type FormattedAxiosError,
+  Permit,
+  PermitApiError,
+} from '#src/index';
+import { LoggerFactory } from '#src/logger';
+import { expectRenderingsExclude, pinoLine } from '#src/tests/helpers/error-renderings';
+import { rejectionOf } from '#src/tests/helpers/rejection';
+
+const TOKEN = 'permit_key_error_details_canary';
+const ERROR_ID = '5f0c1b7e9a3d4c62b8e1f7a2d3c4b5a6';
+const SUPPORT_LINK = 'https://support.example/help';
+const PERSON = 'another-person@example.com';
+const DUPLICATE = {
+  id: ERROR_ID,
+  title: 'This object already exists',
+  support_link: SUPPORT_LINK,
+  error_code: 'DUPLICATE_ENTITY',
+  message: 'An object with the same unique fields exists.',
+  additional_info: { duplicate_fields: ['tenant', 'email'], owner: { email: PERSON }, count: 2 },
+};
+
+/** Runs a call against an API that answers it with the status and body, and returns its error. */
+async function failureOf(
+  run: (permit: Permit) => Promise<unknown>,
+  body: unknown,
+  status = 409,
+): Promise<{ error: PermitApiError; logs: string }> {
+  const server = createServer((request, response) => {
+    request.resume();
+    response.writeHead(status, { 'Content-Type': 'application/json', 'X-Request-ID': ERROR_ID });
+    response.end(typeof body === 'string' ? body : JSON.stringify(body));
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const lines: string[] = [];
+  const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
+  vi.spyOn(LoggerFactory, 'createLogger').mockReturnValue(logger);
+  onTestFinished(async () => {
+    vi.restoreAllMocks();
+    server.closeAllConnections();
+    await new Promise((resolve) => {
+      server.close(resolve);
+    });
+  });
+  const address = server.address();
+  assert(address !== null && typeof address !== 'string');
+  const apiContext = new ApiContext();
+  apiContext._saveApiKeyAccessibleScope('org', 'proj', 'env');
+  apiContext.setEnvironmentLevelContext('org', 'proj', 'env');
+  const permit = new Permit({
+    token: TOKEN,
+    apiUrl: `http://127.0.0.1:${address.port}`,
+    apiContext,
+    retry: false,
+  });
+  const error = await rejectionOf(run(permit));
+  assert(error instanceof PermitApiError);
+  return { error, logs: lines.join('') };
+}
+
+const getUser = (permit: Permit) => permit.api.users.get('alice');
+const createUser = (permit: Permit) =>
+  permit.api.users.create({ key: 'alice', email: 'alice-private@example.com' });
+
+/** The fields that only an API error body fills. */
+function detailsOf(error: PermitApiError) {
+  const { errorCode, errorId, title, supportLink, additionalInfo, validationErrors } = error;
+  return { errorCode, errorId, title, supportLink, additionalInfo, validationErrors };
+}
+const NO_DETAILS = {
+  errorCode: undefined,
+  errorId: undefined,
+  title: undefined,
+  supportLink: undefined,
+  additionalInfo: undefined,
+  validationErrors: undefined,
+};
+
+/** What JSON.stringify() shows of an error. */
+function jsonForm(error: PermitApiError): unknown {
+  const text = JSON.stringify(error);
+  return JSON.parse(text);
+}
+
+/** A failed request that was sent with `data` and answered with `body`. */
+function rawFailure(body: unknown, data?: unknown, status = 409): AxiosError<unknown> {
+  const config = {
+    headers: new AxiosHeaders({ Authorization: `Bearer ${TOKEN}` }),
+    url: 'https://api.example.com/v2/facts/proj/env/users',
+    ...(data !== undefined && { data: JSON.stringify(data) }),
+  };
+  return new AxiosError<unknown>('Request failed', 'ERR_BAD_REQUEST', config, undefined, {
+    data: body,
+    status,
+    statusText: '',
+    headers: new AxiosHeaders(),
+    config,
+  });
+}
+
+describe('the error details of a PermitApiError', () => {
+  it('are the fields of the API error body, next to the same code and status', async () => {
+    const { error } = await failureOf(getUser, DUPLICATE);
+    expect(detailsOf(error)).toEqual({
+      errorCode: ApiErrorCode.DuplicateEntity,
+      errorId: ERROR_ID,
+      title: 'This object already exists',
+      supportLink: SUPPORT_LINK,
+      additionalInfo: DUPLICATE.additional_info,
+      validationErrors: undefined,
+    });
+    expect(error).toMatchObject({
+      name: 'PermitApiError',
+      message: DUPLICATE.message,
+      status: 409,
+      code: 'ERR_BAD_REQUEST',
+    });
+    // The bounded response body is what 3.0 kept.
+    const body = { message: DUPLICATE.message, error_code: 'DUPLICATE_ENTITY' };
+    expect(error.response?.data).toEqual(body);
+    expect(error.formattedAxiosError).toEqual<FormattedAxiosError>({
+      code: 'ERR_BAD_REQUEST',
+      message: DUPLICATE.message,
+      error: body,
+      status: 409,
+    });
+  });
+
+  it('are undefined when the body does not have them', async () => {
+    const codeOnly = await failureOf(getUser, { message: 'Missing', error_code: 'NOT_FOUND' }, 404);
+    expect(detailsOf(codeOnly.error)).toEqual({ ...NO_DETAILS, errorCode: 'NOT_FOUND' });
+
+    const nulls = await failureOf(getUser, {
+      ...DUPLICATE,
+      support_link: null,
+      additional_info: null,
+    });
+    expect(nulls.error.supportLink).toBeUndefined();
+    expect(nulls.error.additionalInfo).toBeUndefined();
+    expect(nulls.error.title).toBe(DUPLICATE.title);
+  });
+
+  it.each([
+    ['a plain detail', { detail: 'Not Found' }],
+    ['an object without an error code', { id: 'user-identity-1', title: 'Doctor', detail: 'No' }],
+    ['fields of other types', { error_code: 409, id: 7, title: ['x'], detail: [{ loc: 'body' }] }],
+    ['an HTML page', '<html>bad gateway</html>'],
+    ['null', null],
+  ])('are undefined for a body that is %s', async (_name, body) => {
+    const { error } = await failureOf(getUser, body, 502);
+    expect(detailsOf(error)).toEqual(NO_DETAILS);
+  });
+
+  it('are undefined without an answer', () => {
+    const error = new PermitApiError('', new AxiosError('offline', 'ENOTFOUND'));
+    expect(error.status).toBeUndefined();
+    expect(detailsOf(error)).toEqual(NO_DETAILS);
+    // A debugger reads the accessors of the prototype, which has no failure.
+    expect(detailsOf(PermitApiError.prototype)).toEqual(NO_DETAILS);
+  });
+
+  it('leave an application free to set properties of the same names', () => {
+    class AppError extends PermitApiError {
+      public override name = 'AppError';
+      public override readonly title = 'Application title';
+    }
+    const own = { title: 'Mine', additionalInfo: { mine: 1 }, errorCode: 'MINE' };
+    const error = Object.assign(new PermitApiError('', rawFailure(DUPLICATE)), own);
+
+    expect(error).toMatchObject(own);
+    expect(jsonForm(error)).toMatchObject(own);
+    expect(new AppError('', rawFailure(DUPLICATE)).title).toBe('Application title');
+    expect(new PermitApiError('', rawFailure(DUPLICATE)).title).toBe(DUPLICATE.title);
+  });
+
+  it('are read by the exported constructor too', () => {
+    const error = new PermitApiError('My message', rawFailure(DUPLICATE));
+    expect(error).toMatchObject({ message: 'My message', errorId: ERROR_ID });
+    expect(error.additionalInfo).toEqual(DUPLICATE.additional_info);
+  });
+
+  it('show the code, ID and link in JSON and logs, but no title or additional info', async () => {
+    const title = 'A user named named-person@example.com already exists';
+    const { error, logs } = await failureOf(getUser, { ...DUPLICATE, title });
+    const shown = {
+      errorCode: 'DUPLICATE_ENTITY',
+      errorId: ERROR_ID,
+      supportLink: SUPPORT_LINK,
+    };
+    expect(error.title).toBe(title);
+    expect(jsonForm(error)).not.toHaveProperty('title');
+    expect(jsonForm(error)).toMatchObject(shown);
+    expect(JSON.parse(pinoLine(error)).err).toMatchObject(shown);
+    const [record] = logs
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+      .filter((line) => line.level === 50);
+    expect(record.err).toMatchObject(shown);
+    expect(error.additionalInfo).toMatchObject({ owner: { email: PERSON } });
+    expect(jsonForm(error)).not.toHaveProperty('additionalInfo');
+    expectRenderingsExclude(error, [PERSON, 'named-person@example.com', 'duplicate_fields']);
+    expect(logs).not.toContain(PERSON);
+    expect(logs).not.toContain('named-person@example.com');
+    expect(logs).not.toContain('duplicate_fields');
+  });
+});
+
+describe('the redaction of error details', () => {
+  it('removes credentials and request values from every field', async () => {
+    const email = 'alice-private@example.com';
+    const { error, logs } = await failureOf(createUser, {
+      id: `id-${TOKEN}`,
+      title: `User alice with ${email} exists, says ${PERSON}`,
+      support_link: `https://user:secret@support.example/${email}?token=${TOKEN}#part`,
+      error_code: `CODE_${TOKEN}`,
+      message: 'Refused',
+      additional_info: {
+        [email]: 'a request value as a key',
+        email,
+        key: 'alice',
+        token: `Bearer ${TOKEN}`,
+        other: PERSON,
+        malice: 'stays',
+      },
+    });
+    expect(detailsOf(error)).toEqual({
+      errorCode: 'CODE_[REDACTED]',
+      errorId: 'id-[REDACTED]',
+      title: 'User [REDACTED] with [REDACTED] exists, says [REDACTED]',
+      supportLink: expect.stringMatching(/^https:\/\/support\.example\//u),
+      additionalInfo: {
+        '[REDACTED]': 'a request value as a key',
+        email: '[REDACTED]',
+        key: '[REDACTED]',
+        token: expect.stringContaining('[REDACTED]'),
+        other: PERSON,
+        malice: 'stays',
+      },
+      validationErrors: undefined,
+    });
+    const everything = JSON.stringify(detailsOf(error)) + logs;
+    for (const secret of [TOKEN, email, 'secret@', '?token']) {
+      expect(everything).not.toContain(secret);
+    }
+    expect(logs).not.toContain(PERSON);
+  });
+
+  it('keeps a known error code when the request is too large to redact', () => {
+    const users = Array.from({ length: 600 }, (_, index) => ({ key: `distinct-user-${index}` }));
+    const error = new PermitApiError('', rawFailure(DUPLICATE, users));
+    expect(detailsOf(error)).toEqual({
+      errorCode: 'DUPLICATE_ENTITY',
+      errorId: '[REDACTED]',
+      title: '[REDACTED]',
+      supportLink: '[REDACTED]',
+      additionalInfo: expect.not.stringContaining(PERSON),
+      validationErrors: undefined,
+    });
+    expect(JSON.stringify(error.additionalInfo)).not.toContain(PERSON);
+    const unknown = { ...DUPLICATE, error_code: 'NEWER_CODE' };
+    expect(new PermitApiError('', rawFailure(unknown)).errorCode).toBe('NEWER_CODE');
+    expect(new PermitApiError('', rawFailure(unknown, users)).errorCode).toBe('[REDACTED]');
+  });
+
+  it('bounds long texts and large additional info', () => {
+    const info = {
+      text: 'x'.repeat(5000),
+      rows: Array.from({ length: 100 }, (_, index) => ({ row: index })),
+      deep: { one: { two: { three: { four: { five: 'deep' } } } } },
+    };
+    const error = new PermitApiError(
+      '',
+      rawFailure({ ...DUPLICATE, title: 'y'.repeat(5000), additional_info: info }),
+    );
+    expect(error.title?.length).toBeLessThan(1100);
+    expect(error.additionalInfo).toMatchObject({
+      text: expect.stringMatching(/^x+ \[truncated\]$/u),
+    });
+    expect(JSON.stringify(error.additionalInfo).length).toBeLessThan(3000);
+  });
+
+  it('copies additional info as plain data, without running accessors', () => {
+    const info = JSON.parse('{"__proto__": {"polluted": true}, "list": [1, null, false]}');
+    const getter = vi.fn(() => PERSON);
+    Object.defineProperty(info, 'computed', { enumerable: true, get: getter });
+    const error = new PermitApiError('', rawFailure({ ...DUPLICATE, additional_info: info }));
+    const copy = error.additionalInfo as Record<string, unknown>;
+    expect(Object.keys(copy)).toEqual(['__proto__', 'list']);
+    expect(copy['list']).toEqual([1, null, false]);
+    expect(copy).not.toHaveProperty('polluted');
+    expect(getter).not.toHaveBeenCalled();
+  });
+
+  it('removes request values from the details of an error thrown for two requests', () => {
+    const raw = rawFailure({ ...DUPLICATE, title: 'User bob-the-second exists' }, { key: 'alice' });
+    expect(new PermitApiError('', raw).title).toBe('User bob-the-second exists');
+    raw.config = { headers: new AxiosHeaders(), data: JSON.stringify({ key: 'bob-the-second' }) };
+    expect(new PermitApiError('', raw).title).not.toContain('bob-the-second');
+  });
+});
+
+describe('the validation errors of a PermitApiError', () => {
+  const input = 'refused-private-input';
+  const detail = [
+    {
+      loc: ['body', 'operations', 1, 'email'],
+      msg: 'value is not a valid email address',
+      type: 'value_error.email',
+      input,
+      ctx: { reason: `${input} has no @-sign` },
+    },
+    { loc: ['query', 'page'], msg: 'Field required', type: 'missing', input: { secret: input } },
+  ];
+
+  it('say where each invalid field is, without the refused input', async () => {
+    const { error, logs } = await failureOf(
+      (permit) => permit.api.users.create({ key: 'alice', attributes: { rank: 1 } }),
+      { detail },
+      422,
+    );
+    expect(error.validationErrors).toEqual<ApiValidationIssue[]>([
+      {
+        loc: ['body', 'operations', 1, 'email'],
+        msg: 'value is not a valid email address',
+        type: 'value_error.email',
+      },
+      { loc: ['query', 'page'], msg: 'Field required', type: 'missing' },
+    ]);
+    expect(detailsOf(error)).toEqual({ ...NO_DETAILS, validationErrors: error.validationErrors });
+    expect(error).toMatchObject({
+      status: 422,
+      code: 'ERR_BAD_REQUEST',
+      message: 'value is not a valid email address; Field required',
+    });
+    expect(JSON.stringify(error.validationErrors)).not.toContain(input);
+    expect(jsonForm(error)).not.toHaveProperty('validationErrors');
+    expectRenderingsExclude(error, [input, 'operations']);
+    expect(logs).not.toContain(input);
+    expect(logs).not.toContain('operations');
+  });
+
+  it('do not repeat the refused input, a request value or a credential in any part', () => {
+    const body = {
+      detail: [
+        {
+          loc: ['body', input, 'alice', TOKEN, 12_345_678, { odd: input }],
+          msg: `${input} of alice is refused for ${TOKEN}`,
+          type: `refused.${input}`,
+          input,
+        },
+      ],
+    };
+    const error = new PermitApiError('', rawFailure(body, { key: 'alice', id: 12_345_678 }, 422));
+    expect(error.validationErrors).toEqual([
+      {
+        loc: ['body', '[REDACTED]', '[REDACTED]', '[REDACTED]', '[REDACTED]', '[REDACTED]'],
+        msg: '[REDACTED] of [REDACTED] is refused for [REDACTED]',
+        type: 'refused.[REDACTED]',
+      },
+    ]);
+  });
+
+  it('are the first 8 of a longer list, still readable', () => {
+    const long = Array.from({ length: 20 }, (_, index) => ({
+      loc: ['body', 'operations', index, 'key'],
+      msg: 'Field required',
+      type: 'missing',
+      input: { email: `person-${index}@example.com` },
+    }));
+    const error = new PermitApiError('', rawFailure({ detail: long }, undefined, 422));
+    expect(error.validationErrors).toEqual(
+      long.slice(0, 8).map(({ loc, msg, type }) => ({ loc, msg, type })),
+    );
+  });
+
+  it('leave out an entry without a location, message or type', () => {
+    const entries = [null, 'text', { loc: ['body'], msg: 'No type' }, { msg: 'x', type: 'y' }];
+    const mixed = new PermitApiError('', rawFailure({ detail: [...entries, detail[1]] }));
+    expect(mixed.validationErrors).toEqual([
+      { loc: ['query', 'page'], msg: 'Field required', type: 'missing' },
+    ]);
+    expect(
+      new PermitApiError('', rawFailure({ detail: entries })).validationErrors,
+    ).toBeUndefined();
+  });
+});

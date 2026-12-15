@@ -6,6 +6,8 @@ import axios, {
 } from 'axios';
 import { constants } from 'node:os';
 
+import { ApiErrorCode } from '#src/openapi/types/api-error-code';
+
 const REDACTED = '[REDACTED]';
 const MAX_TEXT = 1024;
 const MAX_ITEMS = 8;
@@ -22,6 +24,11 @@ const MIN_PRIVATE_VALUE_LENGTH = 8;
 // Letters, digits and underscores join a token; anything else separates tokens.
 const WORD_CHARACTER = /[\p{L}\p{N}_]/u;
 const BODY_FIELDS = new Set(['message', 'detail', 'error_code', 'code', 'msg', 'errors']);
+// The codes the API contract lists. They are fixed constants, so they are kept even when request
+// privacy could not be collected completely.
+const API_ERROR_CODES = new Set<string>(Object.values(ApiErrorCode));
+// How many parts of a validation issue's location are kept.
+const MAX_LOCATION = 32;
 const REQUEST_HEADERS = new Set([
   'accept',
   'accept-encoding',
@@ -108,6 +115,32 @@ type SecretContext = readonly string[] | CollectedSecrets;
  * only one of 8 or more characters is collected.
  */
 type SecretSource = 'credential' | 'request' | 'response';
+
+/** One field that the API refused in a request. */
+export interface ApiValidationIssue {
+  /**
+   * Where the field is: the request part, such as `body` or `query`, then each object key or array
+   * index on the way to the field.
+   */
+  readonly loc: readonly (string | number)[];
+  /** What is wrong with the field. */
+  readonly msg: string;
+  /** The kind of failure, such as `missing` or `string_too_short`. */
+  readonly type: string;
+}
+
+/** What the API's error body says about a failure besides its message, sanitized and bounded. */
+interface ApiErrorDetails {
+  errorCode?: string;
+  errorId?: string;
+  title?: string;
+  supportLink?: string;
+  additionalInfo?: unknown;
+  validationErrors?: readonly ApiValidationIssue[];
+}
+
+/** The details read from the raw error body, kept for the snapshot that no longer has them. */
+const errorDetails = new WeakMap<object, ApiErrorDetails>();
 
 const failurePrivacyKey = Symbol.for('permitio.diagnostics.failurePrivacy.v1');
 
@@ -438,7 +471,19 @@ function parsedJson(value: string): unknown {
   }
 }
 
-function omittedResponseSecrets(value: unknown, secrets: SecretContext): CollectedSecrets {
+/**
+ * Collects the response values a shown text must not repeat: every field except the descriptions.
+ *
+ * @param value - Response body.
+ * @param secrets - Private values known already.
+ * @param published - More top-level fields that are shown, so their values are not private.
+ * @returns All private values, and whether the body could be read within the bounds.
+ */
+function omittedResponseSecrets(
+  value: unknown,
+  secrets: SecretContext,
+  published: readonly string[] = [],
+): CollectedSecrets {
   const privacy: CollectedSecrets = { values: [], tokens: [], complete: true };
   let fields = 64;
   function collectOmitted(item: unknown, depth: number): void {
@@ -480,6 +525,7 @@ function omittedResponseSecrets(value: unknown, secrets: SecretContext): Collect
       return;
     }
     for (const key of Object.keys(item)) {
+      if (depth === 0 && published.includes(key)) continue;
       if (fields-- <= 0) {
         privacy.complete = false;
         return;
@@ -509,7 +555,22 @@ function omittedResponseSecrets(value: unknown, secrets: SecretContext): Collect
  * @returns A bounded diagnostic body. The shape differs from the raw response and is unknown.
  */
 export function diagnosticBody(value: unknown, secrets: SecretContext = []): unknown {
-  const privacy = omittedResponseSecrets(value, secrets);
+  return boundedCopy(value, omittedResponseSecrets(value, secrets), BODY_FIELDS);
+}
+
+/**
+ * Copies a JSON value within fixed bounds, without its private values.
+ *
+ * @param value - Untrusted JSON value.
+ * @param privacy - Private values to remove from its text, numbers and field names.
+ * @param fields - The only object fields to keep; without it, the first ones of each object.
+ * @returns The copy, with a redaction marker for each part that is withheld.
+ */
+function boundedCopy(
+  value: unknown,
+  privacy: CollectedSecrets,
+  fields?: ReadonlySet<string>,
+): unknown {
   let remaining = 16;
   let characters = 2048;
   function visit(item: unknown, depth: number): unknown {
@@ -535,14 +596,121 @@ export function diagnosticBody(value: unknown, secrets: SecretContext = []): unk
       }
       return array;
     }
-    const body: Record<string, unknown> = {};
-    for (const key of BODY_FIELDS) {
+    const copy = new Map<string, unknown>();
+    for (const key of fields ?? Object.keys(item).slice(0, MAX_ITEMS)) {
       const field = Object.getOwnPropertyDescriptor(item, key);
-      if (field && 'value' in field) body[key] = visit(field.value, depth + 1);
+      if (field && 'value' in field) {
+        copy.set(fields ? key : diagnosticText(key, privacy), visit(field.value, depth + 1));
+      }
     }
-    return body;
+    return Object.fromEntries(copy);
   }
   return visit(value, 0);
+}
+
+/** Reads a field of a JSON object, without running an accessor. */
+function ownValue(item: unknown, key: string): unknown {
+  if (item === null || typeof item !== 'object') return undefined;
+  const field = Object.getOwnPropertyDescriptor(item, key);
+  return field && 'value' in field ? field.value : undefined;
+}
+
+/**
+ * Reads what the API says about a failure besides its message, when the body has the shape of the
+ * contract's `ErrorDetails` or `HTTPValidationError`. Call it before
+ * {@link diagnosticRequestSecrets}, which records every value of the body as private.
+ *
+ * @param error - Original failure, with its raw body.
+ * @param secrets - Additional known credentials, including the SDK token.
+ * @returns Sanitized details; a field the body does not have is absent.
+ */
+function readErrorDetails(error: AxiosError<unknown>, secrets: SecretContext): ApiErrorDetails {
+  const body = error.response?.data;
+  const code = ownValue(body, 'error_code');
+  const issues = validationIssues(ownValue(body, 'detail'));
+  if (typeof code !== 'string' && issues.length === 0) return {};
+  const id = ownValue(body, 'id');
+  const recorded = mergeDiagnosticSecrets(secrets, failurePrivacy.get(error) ?? []);
+  // The API repeats the error's ID in a response header.
+  const known = headerSecrets(error.response?.headers, requestSecrets(error.config, recorded), id);
+  const details: ApiErrorDetails = {};
+  if (issues.length > 0) {
+    details.validationErrors = sanitizedIssues(
+      issues,
+      omittedResponseSecrets(body, known, ['detail']),
+    );
+  }
+  if (typeof code !== 'string') return details;
+  const privacy = omittedResponseSecrets(body, known, ['id', 'title', 'support_link']);
+  const title = ownValue(body, 'title');
+  const link = ownValue(body, 'support_link');
+  const info = ownValue(body, 'additional_info');
+  details.errorCode = API_ERROR_CODES.has(code) ? code : diagnosticText(code, privacy);
+  if (typeof id === 'string') details.errorId = diagnosticText(id, privacy);
+  if (typeof title === 'string') details.title = diagnosticText(title, privacy);
+  if (typeof link === 'string') details.supportLink = diagnosticText(link, privacy);
+  if (info !== undefined && info !== null) {
+    const others = ['id', 'title', 'support_link', 'additional_info'];
+    details.additionalInfo = boundedCopy(info, omittedResponseSecrets(body, known, others));
+  }
+  return details;
+}
+
+/** An entry of an `HTTPValidationError` body, with every field the contract requires. */
+interface RawValidationIssue {
+  loc: readonly unknown[];
+  msg: string;
+  type: string;
+  /** What the entry repeats from the request: the refused input and the failure's context. */
+  echoed: readonly unknown[];
+}
+
+function validationIssues(detail: unknown): RawValidationIssue[] {
+  if (!Array.isArray(detail)) return [];
+  return Array.from({ length: detail.length }, (_, index) => {
+    const entry = ownValue(detail, String(index));
+    const loc = ownValue(entry, 'loc');
+    const msg = ownValue(entry, 'msg');
+    const type = ownValue(entry, 'type');
+    if (!Array.isArray(loc) || typeof msg !== 'string' || typeof type !== 'string') return [];
+    return [{ loc, msg, type, echoed: [ownValue(entry, 'input'), ownValue(entry, 'ctx')] }];
+  }).flat();
+}
+
+/**
+ * Keeps the contract's location, message and type of the first entries. The refused input and the
+ * context are left out, and the kept texts do not repeat them.
+ */
+function sanitizedIssues(
+  issues: readonly RawValidationIssue[],
+  secrets: CollectedSecrets,
+): ApiValidationIssue[] {
+  const echoed = issues.map((issue) => issue.echoed);
+  const privacy = mergeDiagnosticSecrets(secrets, diagnosticSecrets(echoed, 'response'));
+  return issues.slice(0, MAX_ITEMS).map(({ loc, msg, type }) => ({
+    loc: loc.slice(0, MAX_LOCATION).map((part) => locationPart(part, privacy)),
+    msg: diagnosticText(msg, privacy),
+    type: diagnosticText(type, privacy),
+  }));
+}
+
+function locationPart(part: unknown, privacy: CollectedSecrets): string | number {
+  if (typeof part === 'string') return diagnosticText(part, privacy);
+  // An array index is not request data, so a short request value equal to it is not removed.
+  const isShown =
+    typeof part === 'number' &&
+    diagnosticText(String(part), withoutShortValues(privacy)) === String(part);
+  return isShown ? part : REDACTED;
+}
+
+/**
+ * Returns the API's error details that a snapshot's body no longer has.
+ *
+ * @param snapshot - What {@link diagnosticAxiosError} returned.
+ * @returns Sanitized details; empty when the failure had none.
+ */
+export function diagnosticErrorDetails(snapshot: AxiosError<unknown>): Readonly<ApiErrorDetails> {
+  return errorDetails.get(snapshot) ?? {};
 }
 
 /**
@@ -781,8 +949,33 @@ export function diagnosticRequestSecrets(
   error: Pick<AxiosError<unknown>, 'config' | 'response'>,
   secrets: SecretContext = [],
 ): CollectedSecrets {
-  const { config } = error;
-  let result = mergeDiagnosticSecrets(secrets, failurePrivacy.get(error) ?? []);
+  const recorded = mergeDiagnosticSecrets(secrets, failurePrivacy.get(error) ?? []);
+  const known = headerSecrets(error.response?.headers, requestSecrets(error.config, recorded));
+  const privacy = omittedResponseSecrets(error.response?.data, known);
+  failurePrivacy.set(error, privacy);
+  return privacy;
+}
+
+/** Adds the values of the response headers that diagnostics omit, except a published one. */
+function headerSecrets(
+  headers: unknown,
+  secrets: CollectedSecrets,
+  published?: unknown,
+): CollectedSecrets {
+  let result = secrets;
+  for (const [name, value] of Object.entries(headers ?? {})) {
+    if (RESPONSE_HEADERS.has(name.toLowerCase()) || value === published) continue;
+    result = mergeDiagnosticSecrets(result, diagnosticSecrets(value, 'response'));
+  }
+  return result;
+}
+
+/** Adds the values a request holds: its body, parameters, credentials and URLs. */
+function requestSecrets(
+  config: InternalAxiosRequestConfig | undefined,
+  secrets: CollectedSecrets,
+): CollectedSecrets {
+  let result = secrets;
   function collect(value: unknown, source: SecretSource = 'request'): void {
     result = mergeDiagnosticSecrets(result, diagnosticSecrets(value, source));
   }
@@ -791,9 +984,6 @@ export function diagnosticRequestSecrets(
   collect(typeof config?.data === 'string' ? parsedJson(config.data) : config?.data);
   collect(queryValues(config?.params));
   result = mergeDiagnosticSecrets(result, diagnosticCredentialSecrets(config));
-  for (const [name, value] of Object.entries(error.response?.headers ?? {})) {
-    if (!RESPONSE_HEADERS.has(name.toLowerCase())) collect(value, 'response');
-  }
   for (const address of [config?.url, config?.baseURL]) {
     if (!address) continue;
     let url: URL;
@@ -817,9 +1007,7 @@ export function diagnosticRequestSecrets(
     for (const value of url.searchParams.values()) collect(value);
     collect(url.hash.slice(1));
   }
-  const privacy = omittedResponseSecrets(error.response?.data, result);
-  failurePrivacy.set(error, privacy);
-  return privacy;
+  return result;
 }
 
 /**
@@ -834,6 +1022,7 @@ export function diagnosticAxiosError(
   secrets: SecretContext = [],
 ): AxiosError<unknown> {
   const { config } = error;
+  const details = errorDetails.get(error) ?? readErrorDetails(error, secrets);
   const privateValues = diagnosticRequestSecrets(error, secrets);
   const headers = new AxiosHeaders();
   for (const [name, value] of Object.entries(config?.headers ?? {}).slice(0, 32)) {
@@ -884,5 +1073,6 @@ export function diagnosticAxiosError(
     };
   }
   if (metadata.status !== undefined) snapshot.status = metadata.status;
+  errorDetails.set(snapshot, details);
   return snapshot;
 }

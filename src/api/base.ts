@@ -12,8 +12,10 @@ import { BASE_PATH, RequiredError } from '#src/openapi/base';
 import { SDK_VERSION } from '#src/version';
 
 import {
+  type ApiValidationIssue,
   diagnosticAxiosError,
   diagnosticCause,
+  diagnosticErrorDetails,
   diagnosticErrorSecrets,
   diagnosticMessage,
   diagnosticMetadata,
@@ -48,10 +50,55 @@ export interface FormattedAxiosError {
   error?: unknown;
   status?: number | undefined;
 }
+
+/**
+ * A REST or Elements call that failed: the API refused it, no answer arrived, or the answer was not
+ * valid JSON. Match it with `instanceof`, or by its `name` across module formats.
+ *
+ * `errorCode`, `errorId`, `title`, `supportLink`, `additionalInfo` and `validationErrors` are what
+ * the API's error body says; each is undefined when the body does not have it. Known credentials and
+ * request values are removed from them, as from the message, and read `[REDACTED]`.
+ */
 export class PermitApiError extends Error {
+  /** Detached, bounded copy of the failed Axios request. */
   public readonly originalError: AxiosError<unknown>;
+  /**
+   * HTTP status of the answer. `undefined` means that no answer arrived: the request was not sent,
+   * could not connect, timed out or was cancelled, so a write may or may not have been done. It is
+   * also undefined when an interceptor or a transform of your own `axiosInstance` throws an error
+   * that has no HTTP response.
+   */
   public readonly status: number | undefined;
+  /**
+   * Axios or transport code, such as `ERR_BAD_REQUEST` for every 4xx answer or `ECONNREFUSED`. The
+   * API's own code is {@link errorCode}.
+   */
   public readonly code: string | undefined;
+  /**
+   * The API's code for the failure, such as `NOT_FOUND`. Compare it with {@link ApiErrorCode}; the
+   * API may also send a code that is newer than this SDK.
+   */
+  public readonly errorCode: string | undefined;
+  /** The API's ID of this failure, to quote to Permit support. */
+  public readonly errorId: string | undefined;
+  /** Where the API says to get help with the failure, without a query string or fragment. */
+  public readonly supportLink: string | undefined;
+  /**
+   * The API's short summary of the failure. It can name an object of your environment, so the
+   * error's JSON form and logs leave it out.
+   */
+  declare public readonly title: string | undefined;
+  /**
+   * More about the failure, in a shape that depends on {@link errorCode}. It is bounded, and can
+   * name objects and fields of your environment, so the error's JSON form and logs leave it out.
+   */
+  declare public readonly additionalInfo: unknown;
+  /**
+   * The first fields that the API refused in a request it could not validate, at most 8. The
+   * refused values are not included. A location can hold an object key of the request, such as an
+   * attribute name, so the error's JSON form and logs leave this out.
+   */
+  declare public readonly validationErrors: readonly ApiValidationIssue[] | undefined;
 
   /**
    * Creates a named REST failure from a detached, bounded request-error snapshot.
@@ -69,6 +116,10 @@ export class PermitApiError extends Error {
     this.originalError = snapshot;
     this.status = snapshot.status;
     this.code = snapshot.code;
+    const details = diagnosticErrorDetails(snapshot);
+    this.errorCode = details.errorCode;
+    this.errorId = details.errorId;
+    this.supportLink = details.supportLink;
   }
 
   public get formattedAxiosError(): FormattedAxiosError {
@@ -91,6 +142,25 @@ export class PermitApiError extends Error {
   public get response(): AxiosResponse<unknown> | undefined {
     return this.originalError.response;
   }
+}
+
+// Accessors on the prototype, so JSON, loggers and lists of own properties do not show the values.
+// The setter lets an application set a property of the same name on the error, as before 3.1.
+for (const name of ['title', 'additionalInfo', 'validationErrors'] as const) {
+  Object.defineProperty(PermitApiError.prototype, name, {
+    configurable: true,
+    get(this: PermitApiError) {
+      return diagnosticErrorDetails(this.originalError)[name];
+    },
+    set(this: PermitApiError, value: unknown) {
+      Object.defineProperty(this, name, {
+        configurable: true,
+        enumerable: true,
+        value,
+        writable: true,
+      });
+    },
+  });
 }
 
 export interface IPagination {
@@ -271,11 +341,14 @@ export abstract class BasePermitApi {
    */
   protected handleApiError(err: unknown): never {
     if (err instanceof PermitContextError || err instanceof RequiredError) throw err;
+    // First, because diagnosticErrorSecrets() records the whole error body as private.
+    const answered = axios.isAxiosError<unknown>(err)
+      ? diagnosticAxiosError(err, [this.config.token])
+      : undefined;
     const privacy = diagnosticErrorSecrets(err, [this.config.token]);
     const metadata = diagnosticMetadata(err, privacy);
-    const snapshot = axios.isAxiosError<unknown>(err)
-      ? diagnosticAxiosError(err, [this.config.token])
-      : new axios.AxiosError(diagnosticMessage(err, privacy), metadata.code);
+    const snapshot =
+      answered ?? new axios.AxiosError(diagnosticMessage(err, privacy), metadata.code);
     if (metadata.status !== undefined) snapshot.status = metadata.status;
     const failure = new PermitApiError(
       isFactsRouteUnavailable(err, this.config) ? FACTS_UNAVAILABLE : snapshot.message,

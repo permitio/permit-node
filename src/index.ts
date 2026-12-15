@@ -74,6 +74,7 @@ export {
   ApiKeyLevel,
 } from '#src/api/context';
 export { PermitApiError, type FormattedAxiosError } from '#src/api/base';
+export { type ApiValidationIssue } from '#src/utils/diagnostics';
 export {
   type IRetryConditionError,
   type IRetryConfig,
