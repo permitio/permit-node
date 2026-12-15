@@ -70,7 +70,7 @@ test('counts complete source denominators while leaving parity and backend gaps 
   });
   expect(report.realBackend.status).toBe('NOT_MEASURED');
   expect(report.operations).toHaveLength(309);
-  expect(report.counts.publicHttpMethods).toBe(175);
+  expect(report.counts.publicHttpMethods).toBe(182);
   expect(report.counts.generatedMethods).toBe(267);
   expect(report.counts.generatedModels).toBe(416);
   expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(264);
@@ -330,39 +330,42 @@ test('bypassing enforcement serialization remains a measured implementation chan
   );
 }, 20_000);
 
-test('exposes eight GA core Groups operations and keeps deferred and deprecated rows', () => {
+test('exposes ten GA Groups operations and keeps deferred and deprecated rows', () => {
   const report = coverageReport(evidence());
   const groups = report.operations.filter(
     (operation) => operation.source === 'control-plane' && operation.tags.includes('Groups'),
   );
   expect(groups).toHaveLength(16);
   const exposed = groups.filter((operation) => operation.coverage === 'exposed');
-  expect(exposed).toHaveLength(8);
+  expect(exposed).toHaveLength(10);
   expect(exposed.every((operation) => operation.lifecycle === 'GA')).toBe(true);
   expect(
     exposed.flatMap((operation) => operation.methods.map((method) => method.name)).toSorted(),
   ).toEqual([
+    'permit.api.groups.assignGroup',
     'permit.api.groups.assignRole',
     'permit.api.groups.assignUser',
     'permit.api.groups.create',
     'permit.api.groups.delete',
     'permit.api.groups.get',
     'permit.api.groups.list',
+    'permit.api.groups.removeGroup',
     'permit.api.groups.removeRole',
     'permit.api.groups.removeUser',
   ]);
   const groupMembership = groups.filter((operation) => operation.path.endsWith('/assign_group'));
-  expect(groupMembership).toHaveLength(2);
-  for (const operation of groupMembership) {
-    expect(operation.decision.action).toBe('defer');
-    expect(operation.methods).toEqual([]);
-  }
+  expect(
+    groupMembership.map((operation) => [operation.method, operation.methods[0].name]).toSorted(),
+  ).toEqual([
+    ['DELETE', 'permit.api.groups.removeGroup'],
+    ['PUT', 'permit.api.groups.assignGroup'],
+  ]);
   expect(groups.filter((operation) => operation.lifecycle === 'EAP')).toHaveLength(4);
   expect(groups.filter((operation) => operation.lifecycle === 'deprecated')).toHaveLength(2);
-  expect(groups.filter((operation) => operation.coverage !== 'exposed')).toHaveLength(8);
+  expect(groups.filter((operation) => operation.coverage !== 'exposed')).toHaveLength(6);
 });
 
-test('exposes five P1 operations and defers individual PDP refresh', () => {
+test('exposes five P1 operations and the refresh of one PDP', () => {
   const report = coverageReport(evidence());
   const planned = report.operations.filter(
     (operation) => operation.decision?.owner === 'PER-16567',
@@ -384,9 +387,30 @@ test('exposes five P1 operations and defers individual PDP refresh', () => {
     (operation) => operation.path === '/v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/refresh',
   );
   expect(individual.lifecycle).toBe('GA');
-  expect(individual.decision.action).toBe('defer');
-  expect(individual.decision.reason).toContain('P2');
-  expect(individual.methods).toEqual([]);
+  expect(individual.decision.action).toBe('add');
+  expect(individual.methods.map((method) => method.name)).toEqual(['permit.api.pdps.refreshPdp']);
+});
+
+test('exposes the bulk tenant and resource instance operations as proxied facts calls', () => {
+  const report = coverageReport(evidence());
+  const exposed = report.operations
+    .filter(
+      (operation) =>
+        operation.source === 'control-plane' &&
+        /\/bulk\/(?:tenants|resource_instances)$/u.test(operation.path),
+    )
+    .flatMap((operation) =>
+      operation.methods.map((method) => [method.name, operation.method, operation.decision.action]),
+    );
+  expect(exposed.toSorted()).toEqual([
+    ['permit.api.resourceInstances.bulkDelete', 'DELETE', 'add'],
+    ['permit.api.resourceInstances.bulkReplace', 'PUT', 'add'],
+    ['permit.api.tenants.bulkCreate', 'POST', 'add'],
+    ['permit.api.tenants.bulkDelete', 'DELETE', 'add'],
+  ]);
+  for (const [name] of exposed) {
+    expect(sdk.methods.find((method) => method.name === name).factsProxy, name).toBe(true);
+  }
 });
 
 test('extracts explicit control-plane calls while preserving older facts proxy routes', () => {

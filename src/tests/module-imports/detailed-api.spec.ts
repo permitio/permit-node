@@ -9,7 +9,7 @@ import {
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
-test('both published entries expose the five approved operations', async () => {
+test('both published entries expose membership, detailed, bulk, refresh methods', async () => {
   const { stdout } = await promisify(execFile)(
     process.execPath,
     [
@@ -28,9 +28,16 @@ for (const sdk of [esm, cjs]) {
   }
   assert.deepEqual(
     Object.getOwnPropertyNames(Object.getPrototypeOf(permit.api.pdps)).sort(),
-    ['constructor', 'refresh'],
+    ['constructor', 'refresh', 'refreshPdp'],
   );
-  assert.equal(permit.api.pdps.refreshPdp, undefined);
+  for (const [name, method] of [
+    ['tenants', 'bulkCreate'],
+    ['tenants', 'bulkDelete'],
+    ['resourceInstances', 'bulkReplace'],
+    ['resourceInstances', 'bulkDelete'],
+  ]) {
+    assert.equal(typeof permit.api[name][method], 'function');
+  }
 }
 console.log('DETAILED_API_EXPORTS_OK');
 `,
@@ -80,6 +87,19 @@ const roleFiltered: Promise<sdk.PaginatedResultRoleAssignmentDetailedRead> =
 const request: sdk.IEnvironmentPdpDataRefreshRequest = { reason: 'fixture' };
 const refreshed: Promise<sdk.PDPDataRefreshResponse> = permit.api.pdps.refresh(request);
 const refreshDefault: Promise<sdk.PDPDataRefreshResponse> = permit.api.pdps.refresh();
+const pdpOptions: sdk.IPdpDataRefreshOptions = { reason: 'fixture', shardId: 2 };
+const refreshedPdp: Promise<sdk.PDPDataRefreshResponse> =
+  permit.api.pdps.refreshPdp('pdp-id', pdpOptions);
+const refreshedPdpDefault: Promise<sdk.PDPDataRefreshResponse> =
+  permit.api.pdps.refreshPdp('pdp-id');
+const newTenants: sdk.TenantCreate[] = [{ key: 'east', name: 'East' }];
+const newInstances: sdk.ResourceInstanceCreate[] = [
+  { resource: 'doc', key: 'report', tenant: 'east' },
+];
+const tenantsCreated: Promise<object> = permit.api.tenants.bulkCreate(newTenants);
+const tenantsDeleted: Promise<object> = permit.api.tenants.bulkDelete(['east']);
+const instancesReplaced: Promise<object> = permit.api.resourceInstances.bulkReplace(newInstances);
+const instancesDeleted: Promise<object> = permit.api.resourceInstances.bulkDelete(['doc:report']);
 // @ts-expect-error Tenant membership requires new UserCreate data, not an existing user key.
 permit.api.tenants.addUser('east', 'alice');
 // @ts-expect-error UserCreate requires a key but no role.
@@ -105,8 +125,18 @@ permit.api.relationshipTuples.listDetailed({ page: '2' });
 permit.api.resourceInstances.listDetailed({ tenant: undefined });
 // @ts-expect-error An environment-wide refresh cannot select a PDP shard.
 permit.api.pdps.refresh({ shard_id: 2 });
-// @ts-expect-error Individual-PDP refresh is deferred to P2.
-permit.api.pdps.refreshPdp('pdp-id');
+// @ts-expect-error The SDK option is shardId; the API field name would be dropped.
+permit.api.pdps.refreshPdp('pdp-id', { shard_id: 2 });
+// @ts-expect-error Refreshing one PDP requires its ID.
+permit.api.pdps.refreshPdp();
+// @ts-expect-error A tenant requires a name.
+permit.api.tenants.bulkCreate([{ key: 'east' }]);
+// @ts-expect-error The SDK builds the operations envelope.
+permit.api.tenants.bulkCreate({ operations: newTenants });
+// @ts-expect-error An instance requires its resource type and tenant.
+permit.api.resourceInstances.bulkReplace([{ key: 'report' }]);
+// @ts-expect-error Instances to delete are named by string, not by object.
+permit.api.resourceInstances.bulkDelete(newInstances);
 // @ts-expect-error Acknowledgement is neither a boolean completion nor a void response.
 const completed: Promise<void> = permit.api.pdps.refresh();
 
@@ -196,6 +226,12 @@ void [
   roleFiltered,
   refreshed,
   refreshDefault,
+  refreshedPdp,
+  refreshedPdpDefault,
+  tenantsCreated,
+  tenantsDeleted,
+  instancesReplaced,
+  instancesDeleted,
   defaults,
   bothFalse,
   details,
@@ -215,7 +251,7 @@ void [
 `;
 
 test(
-  'strict ESM/CJS consumers keep membership, detailed-list, refresh, paging types',
+  'strict ESM/CJS consumers keep membership, detailed, bulk, refresh, paging types',
   () => compileStrictConsumer('Detailed API', consumer),
   STRICT_CONSUMER_TIMEOUT,
 );

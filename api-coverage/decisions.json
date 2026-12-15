@@ -31,16 +31,16 @@
       "lifecycle": "GA"
     },
     "control-plane DELETE /v2/facts/{proj_id}/{env_id}/bulk/resource_instances": {
-      "action": "undecided",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "Expose the generated bulk operation for deleting resource instances, through the PDP when proxyFactsViaPdp is on. The result stays an untyped object because the API schema gives it no fields.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
     "control-plane DELETE /v2/facts/{proj_id}/{env_id}/bulk/tenants": {
-      "action": "undecided",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "Expose the generated bulk operation for deleting tenants, through the PDP when proxyFactsViaPdp is on. The result stays an untyped object because the API schema gives it no fields.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -227,9 +227,9 @@
       "lifecycle": "GA"
     },
     "control-plane DELETE /v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/assign_group": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16566",
-      "reason": "Group-to-group membership is P2 for a later 3.x release in PER-16337 and is explicitly outside the eight GA core operations approved for PER-16566.",
+      "reason": "Expose the GA operation that ends the membership of one group in another.",
       "source": "https://linear.app/permit/issue/PER-16566",
       "lifecycle": "GA"
     },
@@ -1347,9 +1347,9 @@
       "lifecycle": "EAP"
     },
     "control-plane POST /v2/facts/{proj_id}/{env_id}/bulk/tenants": {
-      "action": "undecided",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "Expose the generated bulk operation for creating tenants, through the PDP when proxyFactsViaPdp is on. The result stays an untyped object because the API schema gives it no fields.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -1508,9 +1508,9 @@
       "lifecycle": "GA"
     },
     "control-plane POST /v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/refresh": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16337",
-      "reason": "Individual-PDP data refresh is P2 for a later 3.x release; only environment-wide refresh is approved for PER-16567.",
+      "reason": "Expose the GA refresh of one PDP configuration, with its optional reason and shard.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -1760,9 +1760,9 @@
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/facts/{proj_id}/{env_id}/bulk/resource_instances": {
-      "action": "undecided",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "Expose the generated bulk operation for creating or replacing resource instances, through the PDP when proxyFactsViaPdp is on. The result stays an untyped object because the API schema gives it no fields.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -1823,9 +1823,9 @@
       "lifecycle": "GA"
     },
     "control-plane PUT /v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/assign_group": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16566",
-      "reason": "Group-to-group membership is P2 for a later 3.x release in PER-16337 and is explicitly outside the eight GA core operations approved for PER-16566.",
+      "reason": "Expose the GA operation that makes the members of one group members of another.",
       "source": "https://linear.app/permit/issue/PER-16566",
       "lifecycle": "GA"
     },
@@ -2265,6 +2265,26 @@
       "source": "https://linear.app/permit/issue/PER-16568"
     },
     "pdp-forwarding PUT /v2/facts/{proj_id}/{env_id}/bulk/users": {
+      "reason": "SDK proxy routing forwards this control-plane path to the PDP; no matching operation is published by the pinned PDP. No local-handler or backend support is claimed.",
+      "owner": "PER-16568",
+      "source": "https://linear.app/permit/issue/PER-16568"
+    },
+    "pdp-forwarding POST /v2/facts/{proj_id}/{env_id}/bulk/tenants": {
+      "reason": "SDK proxy routing forwards this control-plane path to the PDP; no matching operation is published by the pinned PDP. No local-handler or backend support is claimed.",
+      "owner": "PER-16568",
+      "source": "https://linear.app/permit/issue/PER-16568"
+    },
+    "pdp-forwarding DELETE /v2/facts/{proj_id}/{env_id}/bulk/tenants": {
+      "reason": "SDK proxy routing forwards this control-plane path to the PDP; no matching operation is published by the pinned PDP. No local-handler or backend support is claimed.",
+      "owner": "PER-16568",
+      "source": "https://linear.app/permit/issue/PER-16568"
+    },
+    "pdp-forwarding PUT /v2/facts/{proj_id}/{env_id}/bulk/resource_instances": {
+      "reason": "SDK proxy routing forwards this control-plane path to the PDP; no matching operation is published by the pinned PDP. No local-handler or backend support is claimed.",
+      "owner": "PER-16568",
+      "source": "https://linear.app/permit/issue/PER-16568"
+    },
+    "pdp-forwarding DELETE /v2/facts/{proj_id}/{env_id}/bulk/resource_instances": {
       "reason": "SDK proxy routing forwards this control-plane path to the PDP; no matching operation is published by the pinned PDP. No local-handler or backend support is claimed.",
       "owner": "PER-16568",
       "source": "https://linear.app/permit/issue/PER-16568"

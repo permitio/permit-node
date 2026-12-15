@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 import type { IPermitConfig } from '#src/config';
 import {
   ResourceInstancesApi as AutogenResourceInstancesApi,
+  BulkOperationsApi,
   type PaginatedResultResourceInstanceDetailedRead as GeneratedDetailedPage,
   type ResourceInstanceDetailedRead as GeneratedResourceInstanceDetailedRead,
   type ResourceInstanceRead as GeneratedResourceInstanceRead,
@@ -163,6 +164,37 @@ export interface IResourceInstancesApi extends IWaitForSync {
    *   required endpoint context.
    */
   delete(instanceKey: string): Promise<void>;
+
+  /**
+   * Creates or replaces resource instances in bulk.
+   *
+   * An instance with the same `resource` and `key` as an existing one replaces it: attributes that
+   * you leave out are removed, and without `attributes` all of them are.
+   *
+   * With `proxyFactsViaPdp` on, the request goes through the PDP, which forwards it without waiting
+   * for the change, so `waitForSync()` has no effect on it.
+   *
+   * @param instances The resource instances to create or replace.
+   * @returns The response object. Its fields are unspecified by the current API schema.
+   * @throws {@link PermitApiError} If the API rejects the request, such as one with an empty array.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
+   */
+  bulkReplace(instances: ResourceInstanceCreate[]): Promise<object>;
+
+  /**
+   * Deletes resource instances in bulk.
+   *
+   * With `proxyFactsViaPdp` on, the request goes through the PDP, which forwards it without waiting
+   * for the change, so `waitForSync()` has no effect on it.
+   *
+   * @param instances The instances to delete, each as `type:key`, such as `document:readme`.
+   * @returns The response object. Its fields are unspecified by the current API schema.
+   * @throws {@link PermitApiError} If the API rejects the request, such as one with an empty array.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
+   */
+  bulkDelete(instances: string[]): Promise<object>;
 }
 
 /**
@@ -171,6 +203,7 @@ export interface IResourceInstancesApi extends IWaitForSync {
 export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourceInstancesApi {
   private instances: AutogenResourceInstancesApi;
   private detailedInstances: AutogenResourceInstancesApi;
+  private readonly bulkOperationsApi: BulkOperationsApi;
 
   /**
    * Creates an instance of the ResourceInstancesApi.
@@ -194,6 +227,11 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
       this.config.axiosInstance,
     );
     this.instances = new AutogenResourceInstancesApi(
+      this.openapiClientConfig,
+      BASE_PATH,
+      this.config.axiosInstance,
+    );
+    this.bulkOperationsApi = new BulkOperationsApi(
       this.openapiClientConfig,
       BASE_PATH,
       this.config.axiosInstance,
@@ -390,6 +428,38 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
         ...this.config.apiContext.environmentContext,
         instanceId: instanceKey,
       });
+    } catch (error) {
+      this.handleApiError(error);
+    }
+  }
+
+  /** {@inheritDoc IResourceInstancesApi.bulkReplace} */
+  public async bulkReplace(instances: ResourceInstanceCreate[]): Promise<object> {
+    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
+    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
+    try {
+      return (
+        await this.bulkOperationsApi.bulkReplaceResourceInstances({
+          ...this.config.apiContext.environmentContext,
+          resourceInstanceCreateBulkOperation: { operations: instances },
+        })
+      ).data;
+    } catch (error) {
+      this.handleApiError(error);
+    }
+  }
+
+  /** {@inheritDoc IResourceInstancesApi.bulkDelete} */
+  public async bulkDelete(instances: string[]): Promise<object> {
+    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
+    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
+    try {
+      return (
+        await this.bulkOperationsApi.bulkDeleteResourceInstances({
+          ...this.config.apiContext.environmentContext,
+          resourceInstanceDeleteBulkOperation: { idents: instances },
+        })
+      ).data;
     } catch (error) {
       this.handleApiError(error);
     }

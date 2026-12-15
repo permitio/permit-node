@@ -747,6 +747,34 @@ definitions through `roles.get` or `resourceRoles.get` to verify persisted outco
 writes have no `waitForSync()` method. Context failures use `PermitContextError`; HTTP failures use
 `PermitApiError`.
 
+## Bulk tenants and resource instances
+
+Create or delete many tenants, and create, replace or delete many resource instances, in one
+request:
+
+```typescript
+await permit.api.tenants.bulkCreate([
+  { key: 'east', name: 'East' },
+  { key: 'west', name: 'West' },
+]);
+await permit.api.resourceInstances.bulkReplace([
+  { resource: 'document', key: 'budget', tenant: 'east', attributes: { private: true } },
+  { resource: 'document', key: 'readme', tenant: 'west' },
+]);
+
+await permit.api.resourceInstances.bulkDelete(['document:budget', 'document:readme']);
+await permit.api.tenants.bulkDelete(['east', 'west']);
+```
+
+`bulkReplace` creates the instances that do not exist and replaces those that do, so attributes
+that you leave out are removed. `resourceInstances.bulkDelete` names each instance as `type:key`;
+`tenants.bulkDelete` takes tenant keys or IDs. The API rejects an empty array. The response object
+has no specified fields.
+
+With `proxyFactsViaPdp` on, these requests go through the PDP, which forwards them without waiting
+for the change: `waitForSync()` has no effect on them, and a check sent right after one can still
+see the old data.
+
 ## User attribute definitions
 
 `permit.api.userAttributes` manages the selected environment's user attribute schema through
@@ -954,10 +982,10 @@ attribute-data type parameter. Role assignment and other nested partial models a
 
 ## Groups
 
-`permit.api.groups` supports the eight GA core operations: `create`, `delete`, `list`, `get`,
-`assignUser`, `removeUser`, `assignRole`, and `removeRole`. `list` and `get` use the direct Groups
-endpoints. Pass a qualified resource:instance key (such as `team:support`) or an internal group
-instance ID to identify a group.
+`permit.api.groups` supports ten GA operations: `create`, `delete`, `list`, `get`, `assignUser`,
+`removeUser`, `assignRole`, `removeRole`, `assignGroup`, and `removeGroup`. `list` and `get` use
+the direct Groups endpoints. Pass a qualified resource:instance key (such as `team:support`) or an
+internal group instance ID to identify a group.
 
 Create and assignment calls return `GroupRead`, which contains the group and membership fields.
 Direct reads return `GroupReadSchema`, which also contains `id`. `list` always returns the full
@@ -994,6 +1022,18 @@ Group role grants apply through ReBAC relationships and role derivation. Members
 granted resource role; revoking the grant or removing membership removes that inheritance after
 policy and facts synchronization. Both adding and removing a user require the tenant JSON body.
 Role assignment and removal require `role`, `resource`, `resource_instance`, and `tenant`.
+
+`assignGroup` makes the members of one group members of another, and `removeGroup` undoes it:
+
+```typescript
+// The members of team:leads also get the roles granted to team:support.
+await permit.api.groups.assignGroup('team:leads', { group_instance_key: 'support' });
+await permit.api.groups.removeGroup('team:leads', { group_instance_key: 'support' });
+```
+
+It works in that direction only: the members of `support` get nothing from `leads`. Both groups
+must have the same resource type. The second argument names its group by instance key alone or by
+instance ID, not by the qualified `team:support` form.
 
 ## Tenant membership, detailed lists, and PDP refresh
 
@@ -1033,9 +1073,20 @@ array/envelope and base/detailed type unions.
 `permit.api.pdps.refresh` requests a data refresh for all PDP configurations in the selected
 environment through the control plane. It requires an API key with update access to those
 configurations and accepts an optional `reason`. The returned update ID and PDP IDs acknowledge
-the request; they do not signal completion. Environment refresh does not accept `shard_id`.
-Individual-PDP refresh remains deferred. All five methods require a selected environment and
-an environment-level API key or broader access.
+the request; they do not signal completion. Environment refresh does not accept a shard.
+
+`permit.api.pdps.refreshPdp` requests the same refresh for one PDP configuration, by its ID.
+`permit.api.environments.getStats` returns the PDP configurations of an environment:
+
+```typescript
+const { pdp_configs: pdps } = await permit.api.environments.getStats('my-project', 'production');
+for (const { id } of pdps) {
+  await permit.api.pdps.refreshPdp(id, { reason: 'Reload external data' });
+}
+```
+
+It accepts an optional `reason`, and a `shardId` to refresh one shard of a sharded PDP. All six
+methods require a selected environment and an environment-level API key or broader access.
 
 ## Documentation
 

@@ -47,10 +47,10 @@ export interface IPermitApi {
   /** Direct API for stored user invites and their approval; no mail delivery or PDP sync. */
   userInvites: IUserInvitesApi;
 
-  /** API for managing groups, user membership, and resource role grants. */
+  /** API for managing groups, their user and group membership, and resource role grants. */
   groups: IGroupsApi;
 
-  /** API for requesting environment-wide PDP data refreshes. */
+  /** API for requesting data refreshes of one PDP or of every PDP in an environment. */
   pdps: IPdpsApi;
 
   /**
@@ -183,10 +183,10 @@ export class ApiClient extends BasePermitApi implements IPermitApi {
   /** Direct API for stored user invites and their approval; no mail delivery or PDP sync. */
   public readonly userInvites: IUserInvitesApi;
 
-  /** API for managing groups, user membership, and resource role grants. */
+  /** API for managing groups, their user and group membership, and resource role grants. */
   public readonly groups: IGroupsApi;
 
-  /** API for requesting environment-wide PDP data refreshes. */
+  /** API for requesting data refreshes of one PDP or of every PDP in an environment. */
   public readonly pdps: IPdpsApi;
 
   /**

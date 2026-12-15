@@ -29,6 +29,7 @@ export {
 } from '#src/api/api-keys';
 export {
   type GroupAddRole,
+  type GroupAssignment,
   type GroupAssignUser,
   type GroupCreate,
   type GroupRead,
@@ -39,6 +40,7 @@ export {
 } from '#src/api/groups';
 export {
   type IEnvironmentPdpDataRefreshRequest,
+  type IPdpDataRefreshOptions,
   type IPdpsApi,
   type PDPDataRefreshResponse,
 } from '#src/api/pdps';

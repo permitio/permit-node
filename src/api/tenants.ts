@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 import type { IPermitConfig } from '#src/config';
 import {
   TenantsApi as AutogenTenantsApi,
+  BulkOperationsApi,
   type PaginatedResultTenantRead as GeneratedPaginatedResultTenantRead,
   type TenantRead as GeneratedTenantRead,
   type TenantCreate,
@@ -189,6 +190,34 @@ export interface ITenantsApi extends IWaitForSync {
    *   required endpoint context.
    */
   deleteTenantUser(tenantKey: string, userKey: string): Promise<void>;
+
+  /**
+   * Creates tenants in bulk.
+   *
+   * With `proxyFactsViaPdp` on, the request goes through the PDP, which forwards it without waiting
+   * for the change, so `waitForSync()` has no effect on it.
+   *
+   * @param tenants The tenants to create.
+   * @returns The response object. Its fields are unspecified by the current API schema.
+   * @throws {@link PermitApiError} If the API rejects the request, such as one with an empty array.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
+   */
+  bulkCreate(tenants: TenantCreate[]): Promise<object>;
+
+  /**
+   * Deletes tenants in bulk.
+   *
+   * With `proxyFactsViaPdp` on, the request goes through the PDP, which forwards it without waiting
+   * for the change, so `waitForSync()` has no effect on it.
+   *
+   * @param tenantKeys The keys or IDs of the tenants to delete.
+   * @returns The response object. Its fields are unspecified by the current API schema.
+   * @throws {@link PermitApiError} If the API rejects the request, such as one with an empty array.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
+   */
+  bulkDelete(tenantKeys: string[]): Promise<object>;
 }
 
 /**
@@ -197,6 +226,7 @@ export interface ITenantsApi extends IWaitForSync {
 export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
   private tenants: AutogenTenantsApi;
   private membership: AutogenTenantsApi;
+  private readonly bulkOperationsApi: BulkOperationsApi;
 
   /**
    * Creates an instance of the TenantsApi.
@@ -220,6 +250,11 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
       this.config.axiosInstance,
     );
     this.tenants = new AutogenTenantsApi(
+      this.openapiClientConfig,
+      BASE_PATH,
+      this.config.axiosInstance,
+    );
+    this.bulkOperationsApi = new BulkOperationsApi(
       this.openapiClientConfig,
       BASE_PATH,
       this.config.axiosInstance,
@@ -488,6 +523,38 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
         tenantId: tenantKey,
         userId: userKey,
       });
+    } catch (error) {
+      this.handleApiError(error);
+    }
+  }
+
+  /** {@inheritDoc ITenantsApi.bulkCreate} */
+  public async bulkCreate(tenants: TenantCreate[]): Promise<object> {
+    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
+    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
+    try {
+      return (
+        await this.bulkOperationsApi.bulkCreateTenants({
+          ...this.config.apiContext.environmentContext,
+          tenantCreateBulkOperation: { operations: tenants },
+        })
+      ).data;
+    } catch (error) {
+      this.handleApiError(error);
+    }
+  }
+
+  /** {@inheritDoc ITenantsApi.bulkDelete} */
+  public async bulkDelete(tenantKeys: string[]): Promise<object> {
+    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
+    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
+    try {
+      return (
+        await this.bulkOperationsApi.bulkDeleteTenants({
+          ...this.config.apiContext.environmentContext,
+          tenantDeleteBulkOperation: { idents: tenantKeys },
+        })
+      ).data;
     } catch (error) {
       this.handleApiError(error);
     }

@@ -93,21 +93,21 @@
       "src/api/context.ts:PermitContextError": "bd676798f4c3b1eae37b00bd62c9116792f7db977899800e9d8dda4c0568b6ee",
       "src/api/elements.ts:ElementsClient": "597e3d94b8cff786ee9382a7e53fdfd3a36d2cf3232b6dae72c13dc94ea0ec8b",
       "src/api/environments.ts:EnvironmentsApi": "8d9bc88fa6570e6736d41a688f06396a450fca426506b538d74cd3f98fb9d245",
-      "src/api/groups.ts:GroupsApi": "a9e08316f2218521e60d90aaa6a0e6b958b5292ad555177386ae65631a04842a",
-      "src/api/pdps.ts:PdpsApi": "059ec49444a7aa8811518affbfa51515824894fc662efad886d46d3b1bea0b0c",
+      "src/api/groups.ts:GroupsApi": "e8b36709545b7e1d44dd0fd278276519412b177a1b38f7f91f31f19133237da9",
+      "src/api/pdps.ts:PdpsApi": "af029c4396f80746e9897a29d3a820e7ce994c342385fb1d2e35c79893a60fc8",
       "src/api/projects.ts:ProjectsApi": "b25deff344f0173ddaba8d4ba14f8152049243c9a2f9dc694c225a9e2c452268",
       "src/api/proxy-configs.ts:ProxyConfigsApi": "ec444ae8e78c97716b5faa8e8a53abf68cf20b87d3dfd17afe44caf8e9ed670b",
       "src/api/relationship-tuples.ts:RelationshipTuplesApi": "92c5f6c6a01e1954c9e023ddc5e176ff4bb0b28f166a6cc06ad8aa145a37c286",
       "src/api/resource-action-groups.ts:ResourceActionGroupsApi": "16d59b23cc26db9d097b63ffd36d58fe16365c5224c35b187e67e8cddd2086fe",
       "src/api/resource-actions.ts:ResourceActionsApi": "13a8afee846bae50d687f04b8aaca65c76f1e0ea0eaa7a15028bc8d7a0b9a4b3",
       "src/api/resource-attributes.ts:ResourceAttributesApi": "1862415a48cdb3c6ca38ff879bd3ac9c3b5ff4d85b6fa8b8f0266cb405f93a7c",
-      "src/api/resource-instances.ts:ResourceInstancesApi": "81f94c3d51626c29fc4b4bc1f0acd75bbc5cfa4438af2cbc6e54dc9550a40c06",
+      "src/api/resource-instances.ts:ResourceInstancesApi": "051e0708917b8e4d4775572ac81fe073096fd0f494768e379df3d5f91997f0c0",
       "src/api/resource-relations.ts:ResourceRelationsApi": "abe8d6dbc202821bde402cfe034c7d27e5172265cedbef6ffd4176d0f74124e3",
       "src/api/resource-roles.ts:ResourceRolesApi": "5deac32bd5073b82f9910ffb2f0387e248bd08da838a31f2f8a86d8440eb25b9",
       "src/api/resources.ts:ResourcesApi": "683783d409e4c34e928afa3131a26715f0a854e195e53f9e2a41ff905b434124",
       "src/api/role-assignments.ts:RoleAssignmentsApi": "e1ebafbc8d501800d2dabfbb85ec9ac3e4eda361429019fddd48f6d5a97b8943",
       "src/api/roles.ts:RolesApi": "8c8b03f8e25f77eb20989e169af05d6b3c7faf69bdd05aeefe41eacb9055eb6c",
-      "src/api/tenants.ts:TenantsApi": "b46fef271ba93506c48375f8cd48e9d2095860bca2479911aa8a62827fdb8104",
+      "src/api/tenants.ts:TenantsApi": "ea702a675a27237d4f961aeaee131fe3c85c9d15da314d4ff3bd924b949f8443",
       "src/api/user-attributes.ts:UserAttributesApi": "447bd33b45683bcfbb0f5a4530212ba7903f1f36300830811ecbda51e39a8851",
       "src/api/user-invites.ts:UserInvitesApi": "3e6c51bc779b96f6dc4979900877e483d51d483abdb9731de17cc323cafe4267",
       "src/api/users.ts:UsersApi": "55812917272ced8b7b11be9d89636f290635a297d06292f263247067acb48108",
@@ -341,12 +341,14 @@
         "extends": [],
         "kind": "interface",
         "members": [
+          "assignGroup(groupKeyOrId: string, assignment: GroupAssignment): Promise<GroupRead>;",
           "assignRole(groupKeyOrId: string, assignment: GroupAddRole): Promise<GroupRead>;",
           "assignUser(groupKeyOrId: string, userKeyOrId: string, assignment: GroupAssignUser): Promise<GroupRead>;",
           "create(group: GroupCreate): Promise<GroupRead>;",
           "delete(groupKeyOrId: string): Promise<void>;",
           "get(groupKeyOrId: string): Promise<GroupReadSchema>;",
           "list(params?: IListGroups): Promise<PaginatedResultGroupReadSchema>;",
+          "removeGroup(groupKeyOrId: string, assignment: GroupAssignment): Promise<void>;",
           "removeRole(groupKeyOrId: string, assignment: GroupAddRole): Promise<void>;",
           "removeUser(groupKeyOrId: string, userKeyOrId: string, assignment: GroupAssignUser): Promise<void>;"
         ]
@@ -361,11 +363,17 @@
         "kind": "interface",
         "members": ["reason?: string;"]
       },
+      "src/api/pdps.ts:IPdpDataRefreshOptions": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["reason?: string;", "shardId?: number;"]
+      },
       "src/api/pdps.ts:IPdpsApi": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "refresh(request?: IEnvironmentPdpDataRefreshRequest): Promise<PDPDataRefreshResponse>;"
+          "refresh(request?: IEnvironmentPdpDataRefreshRequest): Promise<PDPDataRefreshResponse>;",
+          "refreshPdp(pdpId: string, options?: IPdpDataRefreshOptions): Promise<PDPDataRefreshResponse>;"
         ]
       },
       "src/api/projects.ts:IProjectsApi": {
@@ -484,6 +492,8 @@
         "extends": [" extends IWaitForSync"],
         "kind": "interface",
         "members": [
+          "bulkDelete(instances: string[]): Promise<object>;",
+          "bulkReplace(instances: ResourceInstanceCreate[]): Promise<object>;",
           "create<Attributes extends object = object>(instanceData: ResourceInstanceCreate): Promise<ResourceInstanceRead<Attributes>>;",
           "delete(instanceKey: string): Promise<void>;",
           "get<Attributes extends object = object>(instanceKey: string): Promise<ResourceInstanceRead<Attributes>>;",
@@ -631,6 +641,8 @@
         "kind": "interface",
         "members": [
           "addUser<Attributes extends object = object>(tenantKey: string, userData: UserCreate): Promise<UserRead<Attributes>>;",
+          "bulkCreate(tenants: TenantCreate[]): Promise<object>;",
+          "bulkDelete(tenantKeys: string[]): Promise<object>;",
           "create<Attributes extends object = object>(tenantData: TenantCreate): Promise<TenantRead<Attributes>>;",
           "delete(tenantKey: string): Promise<void>;",
           "deleteTenantUser(tenantKey: string, userKey: string): Promise<void>;",
@@ -1126,6 +1138,7 @@
       "GetUserPermissionsConfig": "src/utils/context.ts:GetUserPermissionsConfig",
       "GroupAddRole": "GroupAddRole",
       "GroupAssignUser": "GroupAssignUser",
+      "GroupAssignment": "GroupAssignment",
       "GroupCreate": "GroupCreate",
       "GroupRead": "GroupRead",
       "GroupReadSchema": "GroupReadSchema",
@@ -1169,6 +1182,7 @@
       "IMultiTenancyConfig": "src/config.ts:IMultiTenancyConfig",
       "IPagination": "src/api/base.ts:IPagination",
       "IPaginationExtended": "src/api/base.ts:IPaginationExtended",
+      "IPdpDataRefreshOptions": "src/api/pdps.ts:IPdpDataRefreshOptions",
       "IPdpsApi": "src/api/pdps.ts:IPdpsApi",
       "IPermitApi": "src/api/api-client.ts:IPermitApi",
       "IPermitClient": "src/index.ts:IPermitClient",
@@ -22012,15 +22026,18 @@
       "src/api/environments.ts:EnvironmentsApi.list": "2b6644779890b6b0ee7cc7e23dfd8e5913b461f82f049356fecc5af8ba380c8d",
       "src/api/environments.ts:EnvironmentsApi.update": "de914e06b296c59ba5efe514ea1788db42db4de9bbe4d88e1a6e8d6210b06de6",
       "src/api/environments.ts:EnvironmentsApi.validateCopyWait": "2b95057e953b8031502c2fef1d2dd2c5e47c382a1f1c9744cac69eafa318afe4",
+      "src/api/groups.ts:GroupsApi.assignGroup": "6ea7951549b264a7bb0331f61104cb9b29439a927cf9e01a98cdfeb8ce21c3d5",
       "src/api/groups.ts:GroupsApi.assignRole": "3dbdbfa372b8adc7c9c947243e0d27a36424512a06015821b6dab3436a8308cf",
       "src/api/groups.ts:GroupsApi.assignUser": "0010e469cb31ab852f9ab8a68230c1b8f08559db610f2284d967088a0b323773",
       "src/api/groups.ts:GroupsApi.create": "b5dee047aa57f2776d2dc2843f79073acbf8fd16670eaae71b4dd968efbc4d11",
       "src/api/groups.ts:GroupsApi.delete": "fb96c6eeab566e0c8dbe0c722ba2f108db1d41419dc300fcb6f9e58a065f7018",
       "src/api/groups.ts:GroupsApi.get": "e174008193f427ba905a436898e7c2005c5f731b2e3756d3f4f3cd0398adc3a5",
       "src/api/groups.ts:GroupsApi.list": "f34fa405f3e0dcad51dc9e3fc901a4f3638b39b2e1c527722a1509699b2d9e81",
+      "src/api/groups.ts:GroupsApi.removeGroup": "30bac34d2422affbcc0d57e068fe83079d72d70648b5109cc2fcc7b8416f0e11",
       "src/api/groups.ts:GroupsApi.removeRole": "f4de00c83a4d02f3853330c5e7087c8c9f7e81e6995a22de236ed577bc00cb7c",
       "src/api/groups.ts:GroupsApi.removeUser": "6f86263b76d77c3916e643a9f38f2b4caae23f912512322e5d4a0c3dd8934f81",
       "src/api/pdps.ts:PdpsApi.refresh": "5ebb6d12d64aa0969c228292678e74d8a19d01c07110360790c05e9277655902",
+      "src/api/pdps.ts:PdpsApi.refreshPdp": "775f20d1cf801466ff17d591bf2ce501cc91aef2ef1dfdf19aca6219ec8228e0",
       "src/api/projects.ts:ProjectsApi.create": "291d4b863e0582d81b5bcabace3e4e43b9881d8d5bdfd7d28029b1b784fa2b1d",
       "src/api/projects.ts:ProjectsApi.delete": "99adffbb7db3024ea464fc071181853bd97d672e26092bb3adf558e4c50eafd6",
       "src/api/projects.ts:ProjectsApi.get": "a8c98a7d9d1be4886ed988086cdf4b140145e17b411a744a4b085787bc95a426",
@@ -22060,6 +22077,8 @@
       "src/api/resource-attributes.ts:ResourceAttributesApi.getByKey": "27909f16d6162aadad8a39e0d58e1131b254f0bf75fde089cf0af0306f9036a1",
       "src/api/resource-attributes.ts:ResourceAttributesApi.list": "d5f6335915b4ace7d036657a037009d41877cb14ecbebabdf852ec2b0860716b",
       "src/api/resource-attributes.ts:ResourceAttributesApi.update": "093923a58926dda9eeddc82f9ed00bb74d9c29dfce5e2b8165bfdd3073675ff5",
+      "src/api/resource-instances.ts:ResourceInstancesApi.bulkDelete": "2564177df85707b325bc6b117d673af34982aa51a9f3ccc840b4c63bb171c1bb",
+      "src/api/resource-instances.ts:ResourceInstancesApi.bulkReplace": "4a95249391dd838e9fe77c91ff606b1790897e4f29018a4bfaaed1a15222c0c1",
       "src/api/resource-instances.ts:ResourceInstancesApi.create": "f7462533661a78aa65ff6f2a46f1aadc80c105cf426fbfa9e1566aafa7adc805",
       "src/api/resource-instances.ts:ResourceInstancesApi.delete": "58390193c1f7268c8fcd31c021017fcda19621fc459eb15fe1f263c4abc8f1e8",
       "src/api/resource-instances.ts:ResourceInstancesApi.get": "ff1f4e65bd2cae504191358680e13a1a219ecd7c14b5510bba28f6d24c2e1bd5",
@@ -22111,6 +22130,8 @@
       "src/api/roles.ts:RolesApi.removePermissions": "ec1274c8597325d2874671522086b486f638b4c4c7501dff3eb7318c9da68e56",
       "src/api/roles.ts:RolesApi.update": "5d32c5ebcbfe116fb4c693713a827666b709e48ad35a0dee54ab2ff13e6d84a0",
       "src/api/tenants.ts:TenantsApi.addUser": "a52920ad70dba484c2ba37697afc5decbdccdb9e7fb82c9a172b1e288541f7e0",
+      "src/api/tenants.ts:TenantsApi.bulkCreate": "3dc85b90b7718383c53b8bb76460fa5d42538eb7be340e9d18c528aafbfa506c",
+      "src/api/tenants.ts:TenantsApi.bulkDelete": "1014325241aee3e7de86bea603d11d64654bd4bb06e3072d3eaa3e898eeb2ca6",
       "src/api/tenants.ts:TenantsApi.create": "e15f0d59aba99c731b75cfb59cb3e47f150f2d18e97c1ab417f4e8cf93ea63a9",
       "src/api/tenants.ts:TenantsApi.delete": "39fb501571da7a30529e6f578faa15a4da647c0e468b0bb74e1dbebf1c907514",
       "src/api/tenants.ts:TenantsApi.deleteTenantUser": "23a502e60f4fd3d31b63b83d391ddbfc744102ba2dfe8967412f2f9f7bbd0861",
@@ -22254,13 +22275,13 @@
       "src/api/resource-action-groups.ts:ResourceActionGroupsApi.constructor": "46e8644f311c6f9951ffe60cf6336ea948fc6bdd4b0773befa0a46045cb1b3b2",
       "src/api/resource-actions.ts:ResourceActionsApi.constructor": "dc9f80ab3f4d3e9b740860f404e2c2ffe61fe0875455a77b0fc7336e4be797e8",
       "src/api/resource-attributes.ts:ResourceAttributesApi.constructor": "5f36c88616959e0babf9e813eea37f0a9b501b894c5cdd0c7de54fdff41ddf42",
-      "src/api/resource-instances.ts:ResourceInstancesApi.constructor": "c6b07915e7f992add6575b32f7c4a37f9ccd5fa30b4693ef5c90f8b4f6147b8d",
+      "src/api/resource-instances.ts:ResourceInstancesApi.constructor": "6e02a6e462455f208df7f72ea6d0ef997562e14b3269976708c28df971972578",
       "src/api/resource-relations.ts:ResourceRelationsApi.constructor": "5ec452fbc267f2d375279e914488587a5cb69c767913e269e3e97c1b4d13f4ba",
       "src/api/resource-roles.ts:ResourceRolesApi.constructor": "4e3e46b06c9871c197e01c4043d092cecde8a7f2768c54c1af2d29ba83a127bb",
       "src/api/resources.ts:ResourcesApi.constructor": "e8cbda0ccfb439c4b1229f93250e5c5d3001b21089f65249d7d93239dd19448d",
       "src/api/role-assignments.ts:RoleAssignmentsApi.constructor": "499379468ae4267f8ea35366c95273f2626a0117e7de46dbe56ea02d8a63fc32",
       "src/api/roles.ts:RolesApi.constructor": "82dccad0baded1f1f9807e4941c2afc1dbdd2bf61ad3f036360cb2e50d0ad30f",
-      "src/api/tenants.ts:TenantsApi.constructor": "3b4987aee008a2f3c0968880eed71b457d719416e0bab91960815ee4894cd200",
+      "src/api/tenants.ts:TenantsApi.constructor": "b95dbb93b5660cbf8662a44a311c3a89e577ccfd1a1efeaf20cf0669f096f363",
       "src/api/user-attributes.ts:UserAttributesApi.constructor": "9df99cd50dfd82a45b3f497d9888e06f489097b81de4a68018270e3845eefa73",
       "src/api/user-invites.ts:UserInvitesApi.constructor": "b7d9171211725879e89c774ff6da0010d46415896fde5e569ce82ba4a15d4861",
       "src/api/users.ts:UsersApi.constructor": "c3f53ff93453caac14ceb493c097cdf551654434a54b8c4ebea2ed01db1d620f",
@@ -23646,6 +23667,45 @@
           "returns": "Promise<EnvironmentRead>"
         }
       },
+      "permit.api.groups.assignGroup": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(groupKeyOrId: string, assignment: GroupAssignment): Promise<GroupRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "GroupsApi.assignGroupToGroup",
+            "method": "PUT",
+            "path": "/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/assign_group",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "groupKeyOrId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "assignment",
+              "optional": false,
+              "type": "GroupAssignment"
+            }
+          ],
+          "returns": "Promise<GroupRead>"
+        }
+      },
       "permit.api.groups.assignRole": {
         "deprecated": false,
         "factsProxy": false,
@@ -23856,6 +23916,43 @@
           "returns": "Promise<PaginatedResultGroupReadSchema>"
         }
       },
+      "permit.api.groups.removeGroup": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": ["(groupKeyOrId: string, assignment: GroupAssignment): Promise<void>"],
+        "routes": [
+          {
+            "generatedMethod": "GroupsApi.removeGroupFromGroup",
+            "method": "DELETE",
+            "path": "/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/assign_group",
+            "supporting": false
+          },
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "groupKeyOrId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "assignment",
+              "optional": false,
+              "type": "GroupAssignment"
+            }
+          ],
+          "returns": "Promise<void>"
+        }
+      },
       "permit.api.groups.removeRole": {
         "deprecated": false,
         "factsProxy": false,
@@ -23966,6 +24063,45 @@
               "name": "request",
               "optional": true,
               "type": "IEnvironmentPdpDataRefreshRequest"
+            }
+          ],
+          "returns": "Promise<PDPDataRefreshResponse>"
+        }
+      },
+      "permit.api.pdps.refreshPdp": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(pdpId: string, options?: IPdpDataRefreshOptions | undefined): Promise<PDPDataRefreshResponse>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "PolicyDecisionPointsApi.refreshPdpData",
+            "method": "POST",
+            "path": "/v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/refresh",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "pdpId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "options",
+              "optional": true,
+              "type": "IPdpDataRefreshOptions"
             }
           ],
           "returns": "Promise<PDPDataRefreshResponse>"
@@ -25107,6 +25243,68 @@
             }
           ],
           "returns": "Promise<ResourceAttributeRead>"
+        }
+      },
+      "permit.api.resourceInstances.bulkDelete": {
+        "deprecated": false,
+        "factsProxy": true,
+        "publicSignatures": ["(instances: string[]): Promise<object>"],
+        "routes": [
+          {
+            "generatedMethod": "BulkOperationsApi.bulkDeleteResourceInstances",
+            "method": "DELETE",
+            "path": "/v2/facts/{proj_id}/{env_id}/bulk/resource_instances",
+            "supporting": false
+          },
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "instances",
+              "optional": false,
+              "type": "string[]"
+            }
+          ],
+          "returns": "Promise<object>"
+        }
+      },
+      "permit.api.resourceInstances.bulkReplace": {
+        "deprecated": false,
+        "factsProxy": true,
+        "publicSignatures": ["(instances: ResourceInstanceCreate[]): Promise<object>"],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "BulkOperationsApi.bulkReplaceResourceInstances",
+            "method": "PUT",
+            "path": "/v2/facts/{proj_id}/{env_id}/bulk/resource_instances",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "instances",
+              "optional": false,
+              "type": "ResourceInstanceCreate[]"
+            }
+          ],
+          "returns": "Promise<object>"
         }
       },
       "permit.api.resourceInstances.create": {
@@ -26964,6 +27162,68 @@
             }
           ],
           "returns": "Promise<UserRead<Attributes>>"
+        }
+      },
+      "permit.api.tenants.bulkCreate": {
+        "deprecated": false,
+        "factsProxy": true,
+        "publicSignatures": ["(tenants: TenantCreate[]): Promise<object>"],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "BulkOperationsApi.bulkCreateTenants",
+            "method": "POST",
+            "path": "/v2/facts/{proj_id}/{env_id}/bulk/tenants",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "tenants",
+              "optional": false,
+              "type": "TenantCreate[]"
+            }
+          ],
+          "returns": "Promise<object>"
+        }
+      },
+      "permit.api.tenants.bulkDelete": {
+        "deprecated": false,
+        "factsProxy": true,
+        "publicSignatures": ["(tenantKeys: string[]): Promise<object>"],
+        "routes": [
+          {
+            "generatedMethod": "BulkOperationsApi.bulkDeleteTenants",
+            "method": "DELETE",
+            "path": "/v2/facts/{proj_id}/{env_id}/bulk/tenants",
+            "supporting": false
+          },
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "tenantKeys",
+              "optional": false,
+              "type": "string[]"
+            }
+          ],
+          "returns": "Promise<object>"
         }
       },
       "permit.api.tenants.create": {

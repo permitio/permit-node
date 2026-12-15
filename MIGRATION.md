@@ -709,6 +709,8 @@ the flat methods (A1) and gains `apiKeys`, `auditLogs`, `proxyConfigs`, `userAtt
 `ITenantsApi.addUser`, `IRolesApi.bulkCreateOrReplace`, `IEnvironmentsApi.copyAsync` and
 `getCopyResult`, and `listDetailed` on `IRoleAssignmentsApi`, `IResourceInstancesApi` and
 `IRelationshipTuplesApi` (in 2.x the last two were reachable only as `IPermitApi` property types).
+Version 3.1.0 adds `bulkCreate` and `bulkDelete` to `ITenantsApi`, and `bulkReplace` and
+`bulkDelete` to `IResourceInstancesApi`.
 A typed test double such as `const tenants: ITenantsApi = { ... }` needs the new members as well.
 Prefer wrapping a real `Permit` instance to reimplementing these interfaces.
 
@@ -726,16 +728,18 @@ parameter defaults to `object`.
 
 ### N1 — Groups
 
-Eight GA Groups wrappers preserve full envelopes and typed key/ID behavior. Group-to-group routes
-remain deferred. Adopt these operations only when needed; they are not replacements for every role.
+Ten GA Groups wrappers preserve full envelopes and typed key/ID behavior. `assignGroup()` and
+`removeGroup()`, which put one group's members in another group, need 3.1.0 or later. Adopt these
+operations only when needed; they are not replacements for every role.
 
 ### N2 — Membership, detailed reads and refresh
 
 `tenants.addUser()` creates a new user; an existing user is a duplicate error, not a generic
 membership association. Three `listDetailed()` methods preserve their full detailed envelopes.
 These operations always use the control plane even with facts proxying or waitForSync enabled.
-`pdps.refresh({ reason })` is an environment refresh acknowledgement, not reload completion or an
-individual-PDP refresh API. Do not treat acknowledgements as synchronization guarantees.
+`pdps.refresh({ reason })` refreshes every PDP of the environment, and from 3.1.0
+`pdps.refreshPdp(pdpId)` refreshes one. Both return an acknowledgement, not reload completion. Do
+not treat acknowledgements as synchronization guarantees.
 
 ### N3 — Permission context, discovery and filtering
 

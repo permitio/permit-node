@@ -10,7 +10,7 @@ import { Permit } from '#src/index';
 
 const group = {
   group_resource_type_key: 'team',
-  group_instance_key: 'team:support / east',
+  group_instance_key: 'team:support | east',
   group_tenant: 'tenant-east',
 };
 const membership = { tenant: 'tenant-east' };
@@ -20,10 +20,11 @@ const role = {
   resource_instance: 'report:quarter / 1',
   tenant: 'tenant-east',
 };
+const joined = { group_instance_key: 'sales' };
 const read = { ...group, assigned_roles: ['reader'], users: ['alice'] };
 const direct = { ...group, id: '7605610c-7c96-4798-b3ec-17bd2a8d2f91' };
-const prefix = '/v2/schema/project%2Fone/environment%20east/groups';
-const encodedGroup = 'team%3Asupport%20%2F%20east';
+const prefix = '/v2/schema/project%7Cone/environment%20east/groups';
+const encodedGroup = 'team%3Asupport%20%7C%20east';
 
 interface WireRequest {
   method: string | undefined;
@@ -69,11 +70,11 @@ async function wire() {
     log: { level: 'silent' },
   });
   permit.config.apiContext._saveApiKeyAccessibleScope('org');
-  permit.config.apiContext.setEnvironmentLevelContext('org', 'project/one', 'environment east');
+  permit.config.apiContext.setEnvironmentLevelContext('org', 'project|one', 'environment east');
   return { permit, calls, reply };
 }
 
-test('all eight operations send selected schema context, encoded keys, exact JSON', async () => {
+test('all ten operations send selected schema context, encoded keys, exact JSON', async () => {
   const { permit, calls, reply } = await wire();
   const api = permit.api.groups;
   expect(await api.create(group)).toEqual(read);
@@ -83,11 +84,13 @@ test('all eight operations send selected schema context, encoded keys, exact JSO
   reply.data = { data: [direct], total_count: 8, page_count: 4 };
   expect(await api.list()).toEqual(reply.data);
   reply.data = read;
-  expect(await api.assignUser(group.group_instance_key, 'alice / east', membership)).toEqual(read);
+  expect(await api.assignUser(group.group_instance_key, 'alice | east', membership)).toEqual(read);
   expect(await api.assignRole(direct.id, role)).toEqual(read);
+  expect(await api.assignGroup(group.group_instance_key, joined)).toEqual(read);
   reply.status = 204;
-  expect(await api.removeUser(direct.id, 'alice / east', membership)).toBeUndefined();
+  expect(await api.removeUser(direct.id, 'alice | east', membership)).toBeUndefined();
   expect(await api.removeRole(group.group_instance_key, role)).toBeUndefined();
+  expect(await api.removeGroup(direct.id, joined)).toBeUndefined();
   expect(await api.delete(group.group_instance_key)).toBeUndefined();
   expect(await api.delete(direct.id)).toBeUndefined();
   expect(calls.map(({ method, path, body }) => [method, path, body])).toEqual([
@@ -95,10 +98,12 @@ test('all eight operations send selected schema context, encoded keys, exact JSO
     ['GET', `${prefix}/direct/${encodedGroup}`, ''],
     ['GET', `${prefix}/direct/${direct.id}`, ''],
     ['GET', `${prefix}/direct?page=1&per_page=100`, ''],
-    ['PUT', `${prefix}/${encodedGroup}/users/alice%20%2F%20east`, JSON.stringify(membership)],
+    ['PUT', `${prefix}/${encodedGroup}/users/alice%20%7C%20east`, JSON.stringify(membership)],
     ['POST', `${prefix}/${direct.id}/roles`, JSON.stringify(role)],
-    ['DELETE', `${prefix}/${direct.id}/users/alice%20%2F%20east`, JSON.stringify(membership)],
+    ['PUT', `${prefix}/${encodedGroup}/assign_group`, JSON.stringify(joined)],
+    ['DELETE', `${prefix}/${direct.id}/users/alice%20%7C%20east`, JSON.stringify(membership)],
     ['DELETE', `${prefix}/${encodedGroup}/roles`, JSON.stringify(role)],
+    ['DELETE', `${prefix}/${direct.id}/assign_group`, JSON.stringify(joined)],
     ['DELETE', `${prefix}/${encodedGroup}`, ''],
     ['DELETE', `${prefix}/${direct.id}`, ''],
   ]);
@@ -155,6 +160,8 @@ const operations: [string, (api: IGroupsApi) => Promise<unknown>][] = [
   ['removeUser', (api) => api.removeUser(group.group_instance_key, 'alice', membership)],
   ['assignRole', (api) => api.assignRole(group.group_instance_key, role)],
   ['removeRole', (api) => api.removeRole(group.group_instance_key, role)],
+  ['assignGroup', (api) => api.assignGroup(group.group_instance_key, joined)],
+  ['removeGroup', (api) => api.removeGroup(group.group_instance_key, joined)],
 ];
 
 test.each(operations)(
@@ -187,7 +194,9 @@ test.each(operations)('%s rejects a missing environment before transport', async
   });
   permit.config.apiContext._saveApiKeyAccessibleScope('org', 'project');
   permit.config.apiContext.setProjectLevelContext('org', 'project');
-  await expect(call(permit.api.groups)).rejects.toBeInstanceOf(PermitContextError);
+  const rejected = call(permit.api.groups);
+  await expect(rejected).rejects.toBeInstanceOf(PermitContextError);
+  await expect(rejected).rejects.toThrow('requires an API context of ENVIRONMENT');
   expect(calls).toBe(0);
 });
 

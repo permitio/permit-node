@@ -4,6 +4,7 @@ import type { IPermitConfig } from '#src/config';
 import {
   GroupsApi as AutogenGroupsApi,
   type GroupAddRole,
+  type GroupAssignment,
   type GroupAssignUser,
   type GroupCreate,
   type GroupRead,
@@ -17,6 +18,7 @@ import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 
 export {
   type GroupAddRole,
+  type GroupAssignment,
   type GroupAssignUser,
   type GroupCreate,
   type GroupRead,
@@ -34,7 +36,7 @@ export interface IListGroups extends IPagination {
   search?: string;
 }
 
-/** Manages groups, their user membership, and resource role grants. */
+/** Manages groups, their user and group membership, and resource role grants. */
 export interface IGroupsApi {
   /**
    * Creates a group resource instance.
@@ -117,9 +119,39 @@ export interface IGroupsApi {
    * @throws {@link PermitContextError} If the API key or selected context is insufficient.
    */
   removeRole(groupKeyOrId: string, assignment: GroupAddRole): Promise<void>;
+
+  /**
+   * Makes the members of one group members of another, so they also get the roles granted to it.
+   * It works in that direction only. After
+   * `assignGroup('team:leads', { group_instance_key: 'support' })` the members of `leads` have the
+   * roles granted to `support`; the members of `support` get nothing from `leads`. Both groups must
+   * have the same resource type.
+   * @param groupKeyOrId - The group whose members join the other group: the qualified
+   *   resource:instance key or internal instance ID.
+   * @param assignment - The group they join. Its `group_instance_key` is that group's instance key
+   *   alone, such as `support`, or its instance ID, not the qualified resource:instance key.
+   * @returns The group that `groupKeyOrId` names.
+   * @throws {@link PermitApiError} If the API rejects the request, including a missing group and
+   *   groups that are already joined this way.
+   * @throws {@link PermitContextError} If the API key or selected context is insufficient.
+   */
+  assignGroup(groupKeyOrId: string, assignment: GroupAssignment): Promise<GroupRead>;
+
+  /**
+   * Undoes {@link assignGroup}: the members of one group stop being members of another, and lose
+   * the roles that came with it unless they have them some other way.
+   * @param groupKeyOrId - The group whose members leave the other group: the qualified
+   *   resource:instance key or internal instance ID.
+   * @param assignment - The group they leave, named as in {@link assignGroup}. It is also sent for
+   *   this DELETE request.
+   * @returns A promise that resolves when the membership is removed.
+   * @throws {@link PermitApiError} If the API rejects the request, including a missing group.
+   * @throws {@link PermitContextError} If the API key or selected context is insufficient.
+   */
+  removeGroup(groupKeyOrId: string, assignment: GroupAssignment): Promise<void>;
 }
 
-/** API client for the GA core Groups operations. */
+/** API client for the GA Groups operations. */
 export class GroupsApi extends BasePermitApi implements IGroupsApi {
   private readonly groupsApi: AutogenGroupsApi;
 
@@ -272,6 +304,38 @@ export class GroupsApi extends BasePermitApi implements IGroupsApi {
         ...this.config.apiContext.environmentContext,
         groupInstanceKey: groupKeyOrId,
         groupAddRole: assignment,
+      });
+    } catch (error) {
+      this.handleApiError(error);
+    }
+  }
+
+  /** {@inheritDoc IGroupsApi.assignGroup} */
+  public async assignGroup(groupKeyOrId: string, assignment: GroupAssignment): Promise<GroupRead> {
+    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
+    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
+    try {
+      return (
+        await this.groupsApi.assignGroupToGroup({
+          ...this.config.apiContext.environmentContext,
+          groupInstanceKey: groupKeyOrId,
+          groupAssignment: assignment,
+        })
+      ).data;
+    } catch (error) {
+      this.handleApiError(error);
+    }
+  }
+
+  /** {@inheritDoc IGroupsApi.removeGroup} */
+  public async removeGroup(groupKeyOrId: string, assignment: GroupAssignment): Promise<void> {
+    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
+    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
+    try {
+      await this.groupsApi.removeGroupFromGroup({
+        ...this.config.apiContext.environmentContext,
+        groupInstanceKey: groupKeyOrId,
+        groupAssignment: assignment,
       });
     } catch (error) {
       this.handleApiError(error);
