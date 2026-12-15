@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   ConditionSetRulesApi as AutogenConditionSetRulesApi,
   type ConditionSetRuleCreate,
@@ -114,8 +114,8 @@ export class ConditionSetRulesApi extends BasePermitApi implements IConditionSet
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -144,8 +144,8 @@ export class ConditionSetRulesApi extends BasePermitApi implements IConditionSet
         );
       }
       return created;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -166,8 +166,8 @@ export class ConditionSetRulesApi extends BasePermitApi implements IConditionSet
         ...this.config.apiContext.environmentContext,
         conditionSetRuleRemove: rule,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

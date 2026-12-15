@@ -11,7 +11,7 @@ import { Permit, PermitApiError } from '#src/index';
 import { rejectionOf } from '#src/tests/helpers/rejection';
 import * as diagnostics from '#src/utils/diagnostics';
 import { createOwnedTransport } from '#src/utils/http-transport';
-import { resolveRetryConfig, type IRetryConfig } from '#src/utils/retry';
+import { type IRetryConfig, resolveRetryConfig } from '#src/utils/retry';
 
 const logger = pino({ level: 'silent' });
 const policy = { maxRetries: 1, retryDelay: 0, maxDelay: 0 };
@@ -330,8 +330,9 @@ test('ignores malformed Retry-After values and keeps the original exhausted erro
   caller.defaults.adapter = async (config) => {
     calls += 1;
     last = failed(config, 'ERR_BAD_RESPONSE', 429);
-    if (last.response)
+    if (last.response) {
       last.response.headers = new AxiosHeaders({ 'Retry-After': ['bad', 'header'] });
+    }
     throw last;
   };
   const promise = owned(caller).get('/error');
@@ -363,8 +364,9 @@ test('uses the first backoff delay and honors Retry-After at the transport bound
       const request = vi.spyOn(caller, 'request');
       caller.defaults.adapter = async (config) => {
         const error = failed(config, 'ERR_BAD_RESPONSE', 429);
-        if (error.response && retryAfter !== undefined)
+        if (error.response && retryAfter !== undefined) {
           error.response.headers['retry-after'] = retryAfter;
+        }
         throw error;
       };
       const promise = owned(caller, {
@@ -415,7 +417,7 @@ for (const status of [429, 503]) {
 test('isolates SDK logging without intercepting the caller direct request', async () => {
   const caller = axios.create({ adapter: async (config) => success(config) });
   // Debug level: the transport skips building debug lines a logger would drop.
-  const discard = { write: () => undefined };
+  const discard = { write: () => {} };
   const firstLogger = pino({ level: 'debug' }, discard);
   const secondLogger = pino({ level: 'debug' }, discard);
   const firstLog = vi.spyOn(firstLogger, 'debug');

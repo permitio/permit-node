@@ -1,7 +1,7 @@
-import { type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
-import { type ICheckQuery } from '#src/enforcement/interfaces';
-import { Permit } from '#src/index';
+import type { ICheckQuery } from '#src/enforcement/interfaces';
+import type { Permit } from '#src/index';
 import { createMockPermit, MOCK_PDP_ORIGIN, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // The enforcer talks to two dedicated axios instances: the PDP client (captured
@@ -75,7 +75,7 @@ describe('Enforcer (unit)', () => {
     });
 
     it('rejects resource strings with >2 colon parts, no input echo or dispatch', async () => {
-      const error = await permit.check('alice', 'read', 'a:b:c').catch((err) => err);
+      const error = await permit.check('alice', 'read', 'a:b:c').catch((caught) => caught);
 
       expect(error).toBeInstanceOf(Error);
       expect(error.message).toBe('Invalid resource string: expected a resource type or type:key.');

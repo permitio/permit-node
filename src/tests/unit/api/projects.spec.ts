@@ -1,7 +1,7 @@
 import { PermitApiError } from '#src/api/base';
 import { PermitContextError } from '#src/api/context';
-import { type ProjectCreate, type ProjectUpdate } from '#src/api/projects';
-import { Permit } from '#src/index';
+import type { ProjectCreate, ProjectUpdate } from '#src/api/projects';
+import type { Permit } from '#src/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // Projects are an organization-scoped resource: their paths carry no
@@ -160,7 +160,7 @@ describe('ProjectsApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.projects.get('missing').catch((err) => err);
+      const error = await permit.api.projects.get('missing').catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -171,7 +171,7 @@ describe('ProjectsApi (unit)', () => {
 
       const error = await permit.api.projects
         .create({ key: 'proj-a', name: 'Project A' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

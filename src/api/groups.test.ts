@@ -5,7 +5,7 @@ import { expect, onTestFinished, test } from 'vitest';
 
 import { PermitApiError } from '#src/api/base';
 import { PermitContextError } from '#src/api/context';
-import { type IGroupsApi } from '#src/api/groups';
+import type { IGroupsApi } from '#src/api/groups';
 import { Permit } from '#src/index';
 
 const group = {
@@ -146,7 +146,7 @@ test('direct pagination preserves counts, extra response fields and empty pages'
   expect(calls[2]?.path).toBe(`${prefix}/direct?tenant=&resource=&page=1&per_page=100&search=`);
 });
 
-const operations: Array<[string, (api: IGroupsApi) => Promise<unknown>]> = [
+const operations: [string, (api: IGroupsApi) => Promise<unknown>][] = [
   ['create', (api) => api.create(group)],
   ['delete', (api) => api.delete(group.group_instance_key)],
   ['list', (api) => api.list()],

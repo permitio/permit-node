@@ -1,7 +1,7 @@
 import pino from 'pino';
 import pretty from 'pino-pretty';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import { diagnosticText } from '#src/utils/diagnostics';
 
 export class LoggerFactory {

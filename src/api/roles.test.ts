@@ -64,7 +64,7 @@ function wire() {
           headers: new AxiosHeaders(config.headers),
         });
         const result = response(config, reply.data, reply.status);
-        if (reply.status >= 400)
+        if (reply.status >= 400) {
           throw new AxiosError(
             'Bulk role request rejected',
             'ERR_BAD_RESPONSE',
@@ -72,6 +72,7 @@ function wire() {
             undefined,
             result,
           );
+        }
         return result;
       },
     }),

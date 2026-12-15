@@ -1,10 +1,10 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 
 import { ConditionSetRulesApi, type IConditionSetRulesApi } from '#src/api/condition-set-rules';
 import { ConditionSetsApi, type IConditionSetsApi } from '#src/api/condition-sets';
-import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
+import type { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 import { BasePermitApi } from '#src/api/base';
 import { ApiKeysApi, type IApiKeysApi } from '#src/api/api-keys';
 import { EnvironmentsApi, type IEnvironmentsApi } from '#src/api/environments';

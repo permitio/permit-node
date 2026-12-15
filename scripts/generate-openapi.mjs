@@ -27,7 +27,7 @@ export function assertSameOutput(expected, actual, context) {
       ...readdirSync(actual, { recursive: true }),
     ].filter((file) => file.endsWith('.ts')),
   );
-  for (const file of [...files].sort()) {
+  for (const file of [...files].toSorted()) {
     let left;
     let right;
     try {
@@ -112,16 +112,13 @@ export async function regenerateOpenApi(root, check = false) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   try {
     const args = process.argv.slice(2);
     if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {
       throw new Error('Usage: node scripts/generate-openapi.mjs [--check]');
     }
-    await regenerateOpenApi(
-      resolve(dirname(fileURLToPath(import.meta.url)), '..'),
-      args[0] === '--check',
-    );
+    await regenerateOpenApi(resolve(import.meta.dirname, '..'), args[0] === '--check');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

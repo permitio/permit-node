@@ -37,7 +37,7 @@ function entry(ecosystem, directory) {
  * @returns {boolean} Whether the whole name matches.
  */
 function matchesPattern(pattern, name) {
-  const escaped = pattern.replaceAll(/[.+?^${}()|[\]\\/]/g, String.raw`\$&`);
+  const escaped = pattern.replaceAll(/[.+?^${}()|[\]\\/]/gu, String.raw`\$&`);
   return new RegExp(`^${escaped.replaceAll('*', '.*')}$`).test(name);
 }
 
@@ -62,7 +62,7 @@ function groupFor(update, { name, update: level, type = 'production', security =
     if ((rule['exclude-patterns'] ?? []).some((pattern) => matchesPattern(pattern, name))) continue;
     return group;
   }
-  return undefined;
+  return;
 }
 
 /**
@@ -184,7 +184,7 @@ test('only the majors that cannot be taken are ignored', () => {
     expect(ignored(update, name, 'patch'), `${directory} ${name}`).toBe(false);
   }
   const { engines } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  expect(engines.node).toMatch(/^>=\d+\.\d+\.\d+$/);
+  expect(engines.node).toMatch(/^>=\d+\.\d+\.\d+$/u);
   const [floor] = engines.node.replace('>=', '').split('.');
   expect(pinnedMajor('package.json', '@types/node')).toBe(floor);
 });
@@ -227,7 +227,7 @@ test('security updates of every level and type share one group per entry', () =>
 test('group names are identifiers Dependabot accepts', () => {
   for (const update of config.updates) {
     for (const group of Object.keys(update.groups)) {
-      expect(group).toMatch(/^[A-Za-z](?:[A-Za-z|_-]*[A-Za-z])?$/);
+      expect(group).toMatch(/^[A-Za-z](?:[A-Za-z|_-]*[A-Za-z])?$/u);
     }
   }
 });

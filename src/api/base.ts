@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type AxiosResponse } from 'axios';
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
 import {
   type FactsSyncTimeoutPolicy,
@@ -320,11 +320,10 @@ export abstract class BaseFactsPermitAPI extends BasePermitApi implements IWaitF
       }
 
       return clone;
-    } else {
-      this.logger.warn(
-        "Attempted to wait for sync, but 'proxyFactsViaPdp' is not enabled. Ignoring.",
-      );
-      return this;
     }
+    this.logger.warn(
+      "Attempted to wait for sync, but 'proxyFactsViaPdp' is not enabled. Ignoring.",
+    );
+    return this;
   }
 }

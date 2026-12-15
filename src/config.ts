@@ -304,8 +304,9 @@ export class ConfigFactory {
     if (settings.timeout !== undefined && !isWholeMilliseconds(settings.timeout)) {
       throw new TypeError('Invalid timeout: expected whole milliseconds from 0 to 2147483647.');
     }
-    if (settings.factsSyncTimeout !== null)
+    if (settings.factsSyncTimeout !== null) {
       nonnegativeOption(settings.factsSyncTimeout, 'factsSyncTimeout');
+    }
     if (
       settings.factsSyncTimeoutPolicy !== null &&
       !['ignore', 'fail'].includes(settings.factsSyncTimeoutPolicy)
@@ -313,8 +314,9 @@ export class ConfigFactory {
       throw new TypeError('Invalid factsSyncTimeoutPolicy: use ignore, fail or null.');
     }
     if (options.axiosInstance !== undefined) axiosOption(options.axiosInstance, 'axiosInstance');
-    if (options.opaAxiosInstance !== undefined)
+    if (options.opaAxiosInstance !== undefined) {
       axiosOption(options.opaAxiosInstance, 'opaAxiosInstance');
+    }
     const retry = snapshotRetry(options.retry);
     const pdpRetry = snapshotRetry(options.pdpRetry);
     const apiContext =
@@ -354,7 +356,7 @@ export class ConfigFactory {
  * @returns The same object.
  */
 export function withRedactedField<T extends object>(target: T, field: keyof T & string): T {
-  const redacted = function (this: T): Record<string, unknown> {
+  const redacted = function redacted(this: T): Record<string, unknown> {
     return { ...this, [field]: REDACTED };
   };
   return Object.defineProperties(target, {
@@ -426,10 +428,10 @@ function urlOption(value: string, name: string): void {
   // to send (`missing "//" after protocol`), and reads any backslash as `/`. Require a literal
   // `//` after the scheme and no backslash, so the URL sent is the one configured.
   if (
-    /^https?:\/\//i.test(value) &&
+    /^https?:\/\//iu.test(value) &&
     URL.canParse(value) &&
     !/[\s\p{Cc}]/u.test(value) &&
-    !/[\\?#]/.test(value)
+    !/[\\?#]/u.test(value)
   ) {
     return;
   }
@@ -473,8 +475,9 @@ function axiosOption(value: unknown, name: string): void {
           )
         );
       })
-    )
+    ) {
       return;
+    }
   }
   throw new TypeError(
     `Invalid ${name}: expected a complete Axios instance created with axios.create().`,

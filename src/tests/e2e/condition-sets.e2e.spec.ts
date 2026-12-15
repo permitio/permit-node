@@ -1,6 +1,6 @@
-import pino from 'pino';
+import type pino from 'pino';
 
-import { type IPermitClient } from '#src/index';
+import type { IPermitClient } from '#src/index';
 import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
 import { waitForCheck } from '#src/tests/helpers/wait-for';
 

@@ -2,10 +2,10 @@ import type { Logger } from 'pino';
 
 import type { IPermitConfig } from '#src/config';
 import {
-  AuditLogsApi as AutogenAuditLogsApi,
   type AuditLogQueryType,
-  type AuditLogSortKey,
   type AuditLogsApiListAuditLogsRequest,
+  type AuditLogSortKey,
+  AuditLogsApi as AutogenAuditLogsApi,
   type DetailedAuditLogModel,
   type LimitedPaginatedResultAuditLogModel,
 } from '#src/openapi/index';
@@ -138,8 +138,8 @@ export class AuditLogsApi extends BasePermitApi implements IAuditLogsApi {
           ...this.config.apiContext.environmentContext,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -154,8 +154,8 @@ export class AuditLogsApi extends BasePermitApi implements IAuditLogsApi {
           logId,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

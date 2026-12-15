@@ -142,14 +142,14 @@ for (const fixed of [undefined, '', [], 0]) {
     const data = cleanPnpm();
     data.advisories['123'] = { ...advisory(), patched_versions: fixed };
     data.metadata.vulnerabilities.high = 1;
-    expect(() => parsePnpmAudit(response(data, 1))).toThrow(/incomplete advisory/);
+    expect(() => parsePnpmAudit(response(data, 1))).toThrow(/incomplete advisory/u);
   });
 }
 
 test('pnpm advisory/count disagreement cannot erase a finding', () => {
   const data = cleanPnpm();
   data.advisories['123'] = advisory();
-  expect(() => parsePnpmAudit(response(data))).toThrow(/disagree/);
+  expect(() => parsePnpmAudit(response(data))).toThrow(/disagree/u);
 });
 
 for (const [name, mutate] of [
@@ -213,7 +213,7 @@ for (const edges of [undefined, []]) {
   test(`Trivy omitted runtime edges ${JSON.stringify(edges)} cannot hide a package`, () => {
     const data = cleanTrivy();
     data.Results[0].Packages[0].DependsOn = edges;
-    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/independent pnpm lock/);
+    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/independent pnpm lock/u);
   });
 }
 
@@ -221,7 +221,7 @@ for (const fixed of [[], {}, null]) {
   test(`Trivy malformed fix ${JSON.stringify(fixed)} cannot turn HIGH into unfixable`, () => {
     const data = cleanTrivy();
     data.Results[0].Vulnerabilities.push(trivyAdvisory('HIGH', fixed));
-    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/required evidence/);
+    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/required evidence/u);
   });
 }
 
@@ -229,18 +229,20 @@ for (const mismatch of [{ PkgName: 'other' }, { InstalledVersion: '2.0.0' }]) {
   test(`Trivy advisory identity mismatch ${JSON.stringify(mismatch)} is invalid`, () => {
     const data = cleanTrivy();
     data.Results[0].Vulnerabilities.push({ ...trivyAdvisory(), ...mismatch });
-    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/required evidence/);
+    expect(() => parseTrivy(response(data), roots, inventory)).toThrow(/required evidence/u);
   });
 }
 
 for (const expected of [[], ['fixture@1.0.0'], [...inventory, 'extra@1.0.0']]) {
   test(`Trivy requires matching independent inventory ${JSON.stringify(expected)}`, () => {
-    expect(() => parseTrivy(response(cleanTrivy()), roots, expected)).toThrow(/inventory/);
+    expect(() => parseTrivy(response(cleanTrivy()), roots, expected)).toThrow(/inventory/u);
   });
 }
 
 test('Trivy process failure cannot become clean from valid stdout', () => {
-  expect(() => parseTrivy(response(cleanTrivy(), 1), roots, inventory)).toThrow(/did not complete/);
+  expect(() => parseTrivy(response(cleanTrivy(), 1), roots, inventory)).toThrow(
+    /did not complete/u,
+  );
 });
 
 test('runtime excludes disconnected tooling; the tooling lane retains its findings', () => {
@@ -313,10 +315,10 @@ test('the lowest tree takes the lowest version each transitive range allows', as
 });
 
 for (const [range, message] of [
-  ['npm:other@1.0.0', /not a registry semver range/],
-  ['github:owner/repo', /not a registry semver range/],
-  ['latest', /not a registry semver range/],
-  ['^9.0.0', /No published a satisfies \^9\.0\.0 \(root@1\.0\.0\)/],
+  ['npm:other@1.0.0', /not a registry semver range/u],
+  ['github:owner/repo', /not a registry semver range/u],
+  ['latest', /not a registry semver range/u],
+  ['^9.0.0', /No published a satisfies \^9\.0\.0 \(root@1\.0\.0\)/u],
 ]) {
   test(`the lowest tree rejects ${range} instead of guessing a floor`, async () => {
     const data = {
@@ -332,11 +334,11 @@ for (const [range, message] of [
 test('the lowest tree rejects metadata without the pin or with invalid fields', async () => {
   const missing = { root: { versions: { '1.0.0': {} } } };
   await expect(resolveLowestTree({ root: '9.9.9' }, lookup(missing), semver)).rejects.toThrow(
-    /omits root@9\.9\.9/,
+    /omits root@9\.9\.9/u,
   );
   const invalid = { root: { versions: { '1.0.0': { dependencies: 'a' } } } };
   await expect(resolveLowestTree({ root: '1.0.0' }, lookup(invalid), semver)).rejects.toThrow(
-    /invalid dependencies/,
+    /invalid dependencies/u,
   );
 });
 
@@ -363,9 +365,9 @@ test('registry metadata is fetched once per package and failures are explicit', 
   await packument('@scope/pkg');
   await packument('@scope/pkg');
   expect(requests).toEqual(['/@scope%2fpkg']);
-  await expect(packument('absent')).rejects.toThrow(/absent returned HTTP 404/);
-  await expect(packument('empty')).rejects.toThrow(/empty lists no versions/);
-  expect(() => registryPackuments('file:///registry')).toThrow(/Unsupported registry/);
+  await expect(packument('absent')).rejects.toThrow(/absent returned HTTP 404/u);
+  await expect(packument('empty')).rejects.toThrow(/empty lists no versions/u);
+  expect(() => registryPackuments('file:///registry')).toThrow(/Unsupported registry/u);
 });
 
 test.each(['@scope/pkg/extra', 'a/b', '..', '../secrets', '@scope/', '%2e%2e', ''])(
@@ -373,7 +375,7 @@ test.each(['@scope/pkg/extra', 'a/b', '..', '../secrets', '@scope/', '%2e%2e', '
   async (name) => {
     const requests = [];
     const packument = registryPackuments(await serveRegistry({}, requests));
-    await expect(packument(name)).rejects.toThrow(/not an npm package name/);
+    await expect(packument(name)).rejects.toThrow(/not an npm package name/u);
     expect(requests).toEqual([]);
   },
 );
@@ -481,7 +483,7 @@ test('pnpm HIGH counts cannot be hidden behind a LOW advisory', () => {
   const data = cleanPnpm();
   data.metadata.vulnerabilities.high = 1;
   data.advisories['123'] = advisory('low');
-  expect(() => parsePnpmAudit(response(data, 1))).toThrow(/findings\/counts disagree/);
+  expect(() => parsePnpmAudit(response(data, 1))).toThrow(/findings\/counts disagree/u);
 });
 
 test('pnpm retains legitimate extra LOW meta-vulnerability counts', () => {
@@ -741,7 +743,7 @@ test('both scanners audit the repository skill lock before installation', async 
 });
 
 for (const args of [[], ['--artifact', 'artifact.tgz']]) {
-  const gateName = args.length ? 'full' : 'locked';
+  const gateName = args.length > 0 ? 'full' : 'locked';
   test(`a vulnerable skill lock pin fails the ${gateName} gate`, async () => {
     const f = await fixture({
       vulnerable: [{ name: 'skill-tool', version: '2.0.0', severity: 'critical', fixed: '2.0.1' }],
@@ -782,7 +784,7 @@ test('a skill manifest bump without a refreshed compiler-lock.yaml is INVALID', 
   expect(result.status, result.stderr + result.stdout).toBe(2);
   const skill = laneNamed(result.report, 'migration-skill');
   expect(skill.status).toBe('INVALID');
-  expect(skill.errors.join(' ')).toMatch(/omitted runtime root skill-tool@2\.0\.1/);
+  expect(skill.errors.join(' ')).toMatch(/omitted runtime root skill-tool@2\.0\.1/u);
 });
 
 test('a missing skill lock is INVALID', async () => {
@@ -791,7 +793,7 @@ test('a missing skill lock is INVALID', async () => {
   const result = await f.run();
   expect(result.status, result.stderr + result.stdout).toBe(2);
   expect(laneNamed(result.report, 'migration-skill').errors.join(' ')).toMatch(
-    /skills\/permit-node-3-migration: .*compiler-lock\.yaml/,
+    /skills\/permit-node-3-migration: .*compiler-lock\.yaml/u,
   );
 });
 
@@ -931,7 +933,7 @@ test('the Slack message reads why a lane of a report is INVALID', async () => {
   expect(read.status).toBe('INVALID');
   const skill = laneNamed(read, 'migration-skill');
   expect(skill.status).toBe('INVALID');
-  expect(skill.errors.join(' ')).toMatch(/compiler-lock\.yaml/);
+  expect(skill.errors.join(' ')).toMatch(/compiler-lock\.yaml/u);
 });
 
 test('a minimum consumer lock that ignores the forced versions is INVALID', async () => {
@@ -954,7 +956,7 @@ test('missing registry metadata is INVALID before the minimum consumer resolves'
   const result = await f.run(['--artifact', 'artifact.tgz']);
   expect(result.status, result.stderr + result.stdout).toBe(2);
   const minimum = laneNamed(result.report, 'minimum-runtime');
-  expect(minimum.errors.join(' ')).toMatch(/Registry metadata for fixture returned HTTP 404/);
+  expect(minimum.errors.join(' ')).toMatch(/Registry metadata for fixture returned HTTP 404/u);
   expect(f.lines('calls').filter((args) => args.includes('--lockfile-only'))).toHaveLength(1);
 });
 
@@ -969,11 +971,12 @@ test('full gate audits both independent consumers before frozen script-free inst
     'minimum-runtime',
     'newest-runtime',
   ]);
-  expect(result.report.artifact.sha256).toMatch(/^[a-f0-9]{64}$/);
+  expect(result.report.artifact.sha256).toMatch(/^[a-f0-9]{64}$/u);
   const installs = f.lines('installed');
   expect(installs).toHaveLength(2);
-  for (const args of installs)
+  for (const args of installs) {
     expect(args).toEqual(['install', '--frozen-lockfile', '--ignore-scripts', '--prod']);
+  }
   const all = f.lines('calls');
   expect(all).toHaveLength(4);
   for (const args of all) expect(args).toContain('--ignore-scripts');
@@ -1016,7 +1019,7 @@ test('a tarball with mismatched version or dependencies is INVALID', async () =>
   writeFileSync(join(f.cwd, 'artifact-manifest.json'), JSON.stringify(packed));
   const result = await f.run(['--artifact', 'artifact.tgz']);
   expect(result.status, result.stdout + result.stderr).toBe(2);
-  expect(result.report.lanes.at(-1).errors.join(' ')).toMatch(/does not match/);
+  expect(result.report.lanes.at(-1).errors.join(' ')).toMatch(/does not match/u);
   expect(existsSync(join(f.cwd, 'installed'))).toBe(false);
 });
 
@@ -1027,7 +1030,7 @@ test('widened direct ranges require supported-range lanes, not silent newest', a
   writeFileSync(join(f.cwd, 'package.json'), JSON.stringify(manifest));
   const result = await f.run();
   expect(result.status).toBe(2);
-  expect(result.report.lanes.at(-1).errors.join(' ')).toMatch(/exact runtime pin/);
+  expect(result.report.lanes.at(-1).errors.join(' ')).toMatch(/exact runtime pin/u);
 });
 
 for (const [status, expected] of [
@@ -1041,7 +1044,7 @@ for (const [status, expected] of [
 }
 
 test('an unknown gate status is rejected rather than passed', () => {
-  expect(() => exitCodeFor({ status: 'WARN' })).toThrow(/WARN/);
+  expect(() => exitCodeFor({ status: 'WARN' })).toThrow(/WARN/u);
 });
 
 /** Writes a scan directory whose report.json has the given gate status. */
@@ -1062,17 +1065,17 @@ test('the gate takes the worst exit code across every scan directory', () => {
 test('the gate fails closed when a scan directory has no report', () => {
   const dir = mkdtempSync(join(tmpdir(), 'gate-missing-'));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-  expect(() => gateExitCode({ dirs: [dir] })).toThrow(/Cannot read the scan report/);
+  expect(() => gateExitCode({ dirs: [dir] })).toThrow(/Cannot read the scan report/u);
 });
 
 test('the gate rejects a report that is not JSON', () => {
   const dir = scanDirectory('PASS');
   writeFileSync(join(dir, 'report.json'), '{truncated');
-  expect(() => gateExitCode({ dirs: [dir] })).toThrow(/Cannot read the scan report/);
+  expect(() => gateExitCode({ dirs: [dir] })).toThrow(/Cannot read the scan report/u);
 });
 
 test('the gate with no directories is INVALID', () => {
-  expect(() => gateExitCode({ dirs: [] })).toThrow(/at least one/);
+  expect(() => gateExitCode({ dirs: [] })).toThrow(/at least one/u);
 });
 
 test('only the runtime lane leaves out the development dependencies of the workspace', async () => {

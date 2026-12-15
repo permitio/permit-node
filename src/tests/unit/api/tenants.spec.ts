@@ -1,6 +1,6 @@
 import { PermitApiError } from '#src/api/base';
-import { type TenantCreate, type TenantUpdate } from '#src/api/tenants';
-import { Permit } from '#src/index';
+import type { TenantCreate, TenantUpdate } from '#src/api/tenants';
+import type { Permit } from '#src/index';
 import {
   createMockPermit,
   MOCK_API_ORIGIN,
@@ -297,7 +297,7 @@ describe('TenantsApi (unit)', () => {
 
   describe('waitForSync', () => {
     it('returns the same instance and dispatches to the REST host when proxy is off', async () => {
-      const tenants = permit.api.tenants;
+      const { tenants } = permit.api;
 
       expect(tenants.waitForSync(10)).toBe(tenants);
 
@@ -309,7 +309,7 @@ describe('TenantsApi (unit)', () => {
 
     it('returns a distinct clone that dispatches to the PDP host when proxy is on', async () => {
       const proxied = createMockPermit({ proxyFactsViaPdp: true });
-      const tenants = proxied.permit.api.tenants;
+      const { tenants } = proxied.permit.api;
 
       const synced = tenants.waitForSync(10);
       expect(synced).not.toBe(tenants);
@@ -340,7 +340,7 @@ describe('TenantsApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.tenants.get('missing').catch((err) => err);
+      const error = await permit.api.tenants.get('missing').catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -351,7 +351,7 @@ describe('TenantsApi (unit)', () => {
 
       const error = await permit.api.tenants
         .create({ key: 't1', name: 'Acme' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

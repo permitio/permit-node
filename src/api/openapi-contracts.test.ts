@@ -4,6 +4,7 @@ import { expect, expectTypeOf, test } from 'vitest';
 import {
   type BulkOperationsApi,
   type CallbacksInner,
+  Configuration,
   type GroupsApi,
   type OPALHttpFetcherConfig,
   type PaginatedResultRoleRead,
@@ -12,12 +13,11 @@ import {
   type RelationshipTupleCreateBulkOperation,
   type RelationshipTupleDeleteBulkOperation,
   type ResourceInstanceCreate,
-  type RoleAssignmentRemove,
-  type RoleRead,
   type ResponseListRolesV2SchemaProjIdEnvIdRolesGet,
-  type TenantsApi,
-  Configuration,
+  type RoleAssignmentRemove,
   RoleAssignmentsApiAxiosParamCreator,
+  type RoleRead,
+  type TenantsApi,
   UsersApi,
 } from '#src/openapi/index';
 import { RequiredError } from '#src/openapi/base';

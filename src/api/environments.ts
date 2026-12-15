@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   type APIKeyRead,
   APIKeysApi as AutogenAPIKeysApi,
@@ -273,8 +273,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -299,8 +299,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           envId: environmentKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -357,8 +357,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           envId: environmentKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -385,8 +385,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           envId: environmentKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -414,8 +414,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           environmentCreate: environmentData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -446,8 +446,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           environmentUpdate: environmentData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -483,8 +483,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           environmentCopy: copyParams,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -518,8 +518,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           ...(wait === undefined ? {} : { wait }),
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -542,8 +542,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
           ...(wait === undefined ? {} : { wait }),
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -576,8 +576,8 @@ export class EnvironmentsApi extends BasePermitApi implements IEnvironmentsApi {
         projId: projectKey,
         envId: environmentKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

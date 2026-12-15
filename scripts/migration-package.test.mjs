@@ -274,7 +274,7 @@ describe('packed customer migration tooling', () => {
 
   it('ships a skill workspace that only installs releases at least 7 days old', async () => {
     const workspace = parse(await readFile(join(skill, 'pnpm-workspace.yaml'), 'utf8'));
-    expect(workspace.minimumReleaseAge).toBe(10080);
+    expect(workspace.minimumReleaseAge).toBe(10_080);
   });
 
   it('fails clearly when the copied compiler prerequisite is absent', async () => {
@@ -362,7 +362,7 @@ describe('packed customer migration tooling', () => {
           body: text ? JSON.parse(text) : undefined,
         });
         let reply;
-        const method = request.method;
+        const { method } = request;
         if (method === 'GET' && path.pathname === '/v2/api-key/scope') {
           reply = { organization_id: 'org', project_id: 'project', environment_id: 'env' };
         } else if (method === 'GET' && path.pathname === '/v2/facts/project/env/users') {

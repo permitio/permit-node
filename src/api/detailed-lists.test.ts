@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 
 import { PermitContextError } from '#src/api/context';
-import { type Permit } from '#src/index';
+import type { Permit } from '#src/index';
 import { createMockPermit, MOCK_API_ORIGIN } from '#src/tests/helpers/mock-api';
 import { SDK_VERSION } from '#src/version';
 

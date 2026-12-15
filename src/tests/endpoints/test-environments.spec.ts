@@ -1,5 +1,5 @@
-import pino from 'pino';
-import { type TestContext } from 'vitest';
+import type pino from 'pino';
+import type { TestContext } from 'vitest';
 
 import {
   ApiKeyLevel,

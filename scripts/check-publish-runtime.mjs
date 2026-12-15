@@ -5,11 +5,12 @@ import { fileURLToPath } from 'node:url';
 function meetsStableFloor(version, floor) {
   if (
     typeof version !== 'string' ||
-    !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(
+    !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u.test(
       version,
     )
-  )
+  ) {
     return false;
+  }
   const parts = version.split('+')[0].split('.').map(Number);
   if (!parts.every(Number.isSafeInteger)) return false;
   for (let index = 0; index < floor.length; index++) {
@@ -28,7 +29,7 @@ export function checkPublishingRuntime({ node, npm }) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const result = spawnSync('npm', ['--version'], { encoding: 'utf8' });
   if (result.error || result.status !== 0) {
     throw new Error('Cannot verify bundled npm for Trusted Publishing.', { cause: result.error });

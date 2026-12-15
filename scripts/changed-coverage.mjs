@@ -95,8 +95,9 @@ export function addedLines(diff) {
         newLeft--;
       }
       if (marker === '-' || marker === ' ') oldLeft--;
-      if (!['+', '-', ' '].includes(marker ?? '') || oldLeft < 0 || newLeft < 0)
+      if (!['+', '-', ' '].includes(marker ?? '') || oldLeft < 0 || newLeft < 0) {
         throw new Error(`Diff hunk does not match its header at: "${line}".`);
+      }
       continue;
     }
     if (line.startsWith('+++ ')) {
@@ -140,19 +141,21 @@ export function uncoveredChanges({ lcov, added }) {
   for (const [file, lines] of added) {
     const record = lcov.get(file);
     if (!record) {
-      if (isAuthoredSource(file) && lines.size)
+      if (isAuthoredSource(file) && lines.size > 0) {
         findings.push(`${file}: no coverage record; the coverage run did not measure this file.`);
+      }
       continue;
     }
-    for (const line of [...lines].sort((a, b) => a - b)) {
+    for (const line of [...lines].toSorted((a, b) => a - b)) {
       const hits = record.lines.get(line);
       const branches = [...(record.branches.get(line)?.values() ?? [])];
-      if (hits === undefined && !branches.length) continue;
+      if (hits === undefined && branches.length === 0) continue;
       checked++;
       const missed = branches.filter((taken) => taken === 0).length;
       if (hits === 0) findings.push(`${file}:${line}: line never runs in a test.`);
-      else if (missed)
+      else if (missed) {
         findings.push(`${file}:${line}: ${missed} of ${branches.length} branches never taken.`);
+      }
     }
   }
   return { findings, checked };
@@ -162,8 +165,9 @@ function parseArgs(args) {
   const options = { lcov: 'coverage/lcov.info' };
   for (let index = 0; index < args.length; index += 2) {
     const [name, value] = [args[index], args[index + 1]];
-    if (!['--base', '--lcov'].includes(name ?? '') || !value || value.startsWith('--'))
+    if (!['--base', '--lcov'].includes(name ?? '') || !value || value.startsWith('--')) {
       throw new Error(`Unknown or incomplete option ${name}. Use --base REV [--lcov FILE].`);
+    }
     options[name.slice(2)] = value;
   }
   if (!options.base) throw new Error('--base REV is required, such as the pull request base.');
@@ -207,7 +211,7 @@ export function main(args = process.argv.slice(2), root = process.cwd()) {
     console.error(`Changed-line coverage: INVALID; ${error.message}`);
     return 2;
   }
-  if (result.findings.length) {
+  if (result.findings.length > 0) {
     console.error(result.findings.join('\n'));
     console.error('Changed-line coverage: FAIL; add tests that run the lines and branches above.');
     return 1;
@@ -216,5 +220,6 @@ export function main(args = process.argv.slice(2), root = process.cwd()) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   process.exitCode = main();
+}

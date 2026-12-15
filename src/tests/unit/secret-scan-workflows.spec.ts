@@ -292,7 +292,7 @@ test('the CI secret scan runs on every event with full history and env-passed co
   const checkout = stepOf(ciScan, 'Checkout full history without credentials');
   expect(checkout.uses).toBe(checkoutAction);
   expect(checkout.with).toStrictEqual({ 'fetch-depth': 0, 'persist-credentials': false });
-  const collapse = (value: unknown) => String(value).replace(/\s+/gu, ' ').trim();
+  const collapse = (value: unknown) => String(value).replaceAll(/\s+/gu, ' ').trim();
   expect(collapse(scanStep.env?.['SCAN_BASE'])).toBe(
     "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || " +
       'github.event.before }}',

@@ -1,16 +1,16 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   TenantsApi as AutogenTenantsApi,
-  type UserCreate,
-  type TenantCreate,
-  type TenantRead as GeneratedTenantRead,
   type PaginatedResultTenantRead as GeneratedPaginatedResultTenantRead,
+  type TenantRead as GeneratedTenantRead,
+  type TenantCreate,
   type TenantUpdate,
+  type UserCreate,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
-import type { UserRead, PaginatedResultUserRead } from '#src/api/users';
+import type { PaginatedResultUserRead, UserRead } from '#src/api/users';
 
 import {
   BaseFactsPermitAPI,
@@ -266,8 +266,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
         return response as PaginatedResultTenantRead<Attributes>;
       }
       return (Array.isArray(response) ? response : response.data) as TenantRead<Attributes>[];
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -296,8 +296,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
           userCreate: userData,
         })
       ).data as UserRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -329,8 +329,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
           perPage,
         })
       ).data as PaginatedResultUserRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -355,8 +355,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
           tenantId: tenantKey,
         })
       ).data as TenantRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -413,8 +413,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
           tenantCreate: tenantData,
         })
       ).data as TenantRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -442,8 +442,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
           tenantUpdate: tenantData,
         })
       ).data as TenantRead<Attributes>;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -464,8 +464,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
         ...this.config.apiContext.environmentContext,
         tenantId: tenantKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -488,8 +488,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
         tenantId: tenantKey,
         userId: userKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

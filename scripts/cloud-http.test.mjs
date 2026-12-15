@@ -29,7 +29,7 @@ test('issues exactly one HTTPS request with redirects forbidden and credentials'
   expect(calls[0].signal).toBeInstanceOf(AbortSignal);
 });
 
-test.each(['', 'space credential', 'line\ncredential', '\tcontrol', 'nonascii\u00a0'])(
+test.each(['', 'space credential', 'line\ncredential', '\tcontrol', 'nonascii\u00A0'])(
   'refuses malformed explicit credential %j',
   (credential) => {
     expect(() => cloudControlRequest({ credential, fetch: async () => {} })).toThrow(
@@ -42,7 +42,7 @@ test.each([
   '/v2/../outside',
   '/v2/%2e%2e/outside',
   '/v2/path/%2foutside',
-  '/v2/\\outside',
+  String.raw`/v2/\outside`,
   '//foreign.invalid/v2/',
   'https://foreign.invalid/v2/',
   '/v2/path#fragment',

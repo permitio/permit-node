@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 
 import { type IUser, Permit, PermitError, type UserRead } from '#src/index';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
-import { type Context } from '#src/utils/context';
+import type { Context } from '#src/utils/context';
 
 const options = { token: TEST_TOKEN, retry: false as const, log: { level: 'silent' as const } };
 const context: Context = JSON.parse('{"__proto__":{"flag":true},"constructor":"legal"}');
@@ -176,7 +176,7 @@ it.each(userOperations)(
 
 for (const operation of operations) {
   it.each(['circular', 'bigint'])(
-    '%s JSON input fails safely before HTTP on ' + operation.method,
+    `%s JSON input fails safely before HTTP on ${operation.method}`,
     async (kind) => {
       const pdp = await startPdp({ status: 200, body: operation.response });
       const privateValue = 'private-invalid-json-do-not-retain';
@@ -222,7 +222,7 @@ it('OPA hooks parse/edit JSON text, keeping live caller defaults and retry owner
   const requestHook = vi.fn((config) => {
     if (config.url === 'root') {
       expect(new URL(config.baseURL).port).toBe('8181');
-      config.baseURL = wire.url + '/v1/data/permit/';
+      config.baseURL = `${wire.url}/v1/data/permit/`;
       expect(typeof config.data).toBe('string');
       const body = JSON.parse(config.data);
       body.input.context.hook = true;
@@ -269,7 +269,7 @@ it('OPA hooks parse/edit JSON text, keeping live caller defaults and retry owner
   await caller.post('/direct', { direct: true });
   expect(bodies[2]).toStrictEqual({ direct: true });
   expect(wire.requests[1]?.headers.authorization).toBe(
-    'Basic ' + Buffer.from('caller:owned').toString('base64'),
+    `Basic ${Buffer.from('caller:owned').toString('base64')}`,
   );
   expect(transform).toHaveBeenCalledTimes(3);
   expect(requestHook).toHaveBeenCalledTimes(3);

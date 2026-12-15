@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
@@ -16,9 +16,13 @@ export function auditPublicExports(root) {
   const config = ts.readConfigFile(resolve(root, 'tsconfig.build.json'), ts.sys.readFile);
   if (config.error) throw new Error('Cannot read public-reference compiler configuration.');
   const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root);
-  if (parsed.errors.length) throw new Error('Public-reference compiler configuration is invalid.');
+  if (parsed.errors.length > 0) {
+    throw new Error('Public-reference compiler configuration is invalid.');
+  }
   const program = ts.createProgram(parsed.fileNames, parsed.options);
-  if (program.getSyntacticDiagnostics().length) throw new Error('Public source has syntax errors.');
+  if (program.getSyntacticDiagnostics().length > 0) {
+    throw new Error('Public source has syntax errors.');
+  }
   const checker = program.getTypeChecker();
   const source = program.getSourceFile(resolve(root, 'src/index.ts'));
   const module = source && checker.getSymbolAtLocation(source);
@@ -61,15 +65,17 @@ export function auditPublicExports(root) {
         member.modifiers?.some((modifier) =>
           [ts.SyntaxKind.PrivateKeyword, ts.SyntaxKind.ProtectedKeyword].includes(modifier.kind),
         )
-      )
+      ) {
         continue;
+      }
       if (
         !ts.isMethodSignature(member) &&
         !ts.isMethodDeclaration(member) &&
         !ts.isConstructorDeclaration(member) &&
         !ts.isGetAccessorDeclaration(member)
-      )
+      ) {
         continue;
+      }
       const site = `${node.name?.text}.${member.name?.getText() ?? 'constructor'}`;
       for (const parameter of member.parameters) {
         if (parameter.type) typeReferences(parameter.type, site);
@@ -78,10 +84,10 @@ export function auditPublicExports(root) {
       for (const parameter of member.typeParameters ?? []) typeReferences(parameter, site);
       for (const tag of ts.getJSDocTags(member)) {
         if (tag.tagName.text !== 'throws') continue;
-        const name = tag.getText().match(/^@throws\s+(?:\{@link\s+|\{)?([\w]+)/)?.[1];
+        const name = tag.getText().match(/^@throws\s+(?:\{@link\s+|\{)?([\w]+)/u)?.[1];
         if (name) {
           const error = checker.resolveName(name, member, ts.SymbolFlags.Type, false);
-          requireSymbol(error ?? exports.find((symbol) => symbol.name === name), site + ' throws');
+          requireSymbol(error ?? exports.find((symbol) => symbol.name === name), `${site} throws`);
         }
       }
     }
@@ -104,22 +110,23 @@ export function auditPublicExports(root) {
   const contracts = [...required].map(([symbol, sites]) => ({
     name: symbol.name,
     exported: symbols.has(symbol),
-    sites: [...sites].sort(),
+    sites: [...sites].toSorted(),
   }));
   const missing = contracts.filter((contract) => !contract.exported);
-  if (missing.length) {
+  if (missing.length > 0) {
     throw new Error(
-      'Public root contracts are missing: ' +
-        missing.map((item) => `${item.name} (${item.sites.join(', ')})`).join('; '),
+      `Public root contracts are missing: ${missing
+        .map((item) => `${item.name} (${item.sites.join(', ')})`)
+        .join('; ')}`,
     );
   }
-  return { exports: exports.map((symbol) => symbol.name).sort(), contracts, groups };
+  return { exports: exports.map((symbol) => symbol.name).toSorted(), contracts, groups };
 }
 
 function attributes(text, name) {
   const expression = new RegExp(`(?:^|\\s)(?:${name})\\s*=\\s*(["'])(.*?)\\1`, 'gi');
   return [...text.matchAll(expression)].map((match) =>
-    match[2].replace(/&(?:amp|quot|#39);/g, (entity) => {
+    match[2].replaceAll(/&(?:amp|quot|#39);/gu, (entity) => {
       if (entity === '&amp;') return '&';
       if (entity === '&quot;') return '"';
       return "'";
@@ -139,7 +146,7 @@ export function checkReferenceLinks(output, groups) {
   const root = resolve(output);
   const read = (file) => readFileSync(resolve(root, file), 'utf8');
   const script = read('assets/navigation.js');
-  const encoded = script.match(/^window\.navigationData\s*=\s*("[^"]+")\s*;?\s*$/)?.[1];
+  const encoded = script.match(/^window\.navigationData\s*=\s*("[^"]+")\s*;?\s*$/u)?.[1];
   if (!encoded) throw new Error('Generated TypeDoc navigation data is unreadable.');
   const navigation = JSON.parse(inflateSync(Buffer.from(JSON.parse(encoded), 'base64')));
   const paths = new Set();
@@ -164,17 +171,17 @@ export function checkReferenceLinks(output, groups) {
     }
   }
   const files = readdirSync(root, { recursive: true }).filter((file) => file.endsWith('.html'));
-  if (!files.length) throw new Error('Generated reference contains no HTML pages.');
+  if (files.length === 0) throw new Error('Generated reference contains no HTML pages.');
   const fragments = new Map();
   let references = 0;
   for (const file of files) {
     const current = resolve(root, file);
     for (const value of attributes(read(file), 'href|src')) {
-      if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(value)) continue;
+      if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/iu.test(value)) continue;
       const url = new URL(value, pathToFileURL(current));
       const target = fileURLToPath(url);
       const path = relative(root, target);
-      if (path === '..' || path.startsWith('..' + sep) || isAbsolute(path)) {
+      if (path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) {
         throw new Error(`${file}: local reference escapes output: ${value}`);
       }
       try {
@@ -223,7 +230,7 @@ export function compareReference(built, tracked) {
   const builtFiles = referenceFiles(built);
   const trackedFiles = referenceFiles(tracked);
   const differences = [];
-  for (const path of [...new Set([...builtFiles, ...trackedFiles])].sort()) {
+  for (const path of [...new Set([...builtFiles, ...trackedFiles])].toSorted()) {
     if (!trackedFiles.has(path)) {
       differences.push({ path, change: 'missing' });
     } else if (!builtFiles.has(path)) {

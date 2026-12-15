@@ -1,4 +1,5 @@
-import { AxiosError, isCancel } from 'axios';
+import type { AxiosError } from 'axios';
+import { isCancel } from 'axios';
 
 /**
  * HTTP status codes that should trigger a retry.
@@ -214,8 +215,8 @@ export function evaluateRetryCondition(
   let decision: unknown;
   try {
     decision = config.retryCondition(received);
-  } catch (error_) {
-    throw error_ === received ? error : error_;
+  } catch (caught) {
+    throw caught === received ? error : caught;
   }
   if (typeof decision !== 'boolean') {
     // An async condition gives a Promise, or another library's thenable. Nothing awaits it, so a
@@ -267,7 +268,7 @@ export const DEFAULT_RETRY_CONFIG: IResolvedRetryConfig = Object.freeze({
   maxRetries: 3,
   retryDelay: 1000,
   backoffMultiplier: 2,
-  maxDelay: 30000,
+  maxDelay: 30_000,
   retryCondition: defaultRetryCondition,
   respectRetryAfter: true,
   // Cast keeps the public IResolvedRetryConfig.retryMethods type as string[];
@@ -288,13 +289,13 @@ export function parseRetryAfter(value: unknown): number | null {
   // Try parsing as delta-seconds. Per the Retry-After spec this must be
   // digits only, so reject values like "5abc" that parseInt would accept.
   const trimmed = value.trim();
-  if (/^\d+$/.test(trimmed)) {
+  if (/^\d+$/u.test(trimmed)) {
     const milliseconds = Number(trimmed) * 1000;
     return Number.isFinite(milliseconds) ? milliseconds : null;
   }
 
   // Try parsing as HTTP-date (e.g., "Wed, 21 Oct 2015 07:28:00 GMT")
-  if (!/^[A-Za-z]{3,9},?\s/.test(trimmed)) return null;
+  if (!/^[A-Za-z]{3,9},?\s/u.test(trimmed)) return null;
   const date = Date.parse(trimmed);
   if (!isNaN(date)) {
     return Math.max(0, date - Date.now());
@@ -331,10 +332,7 @@ export function calculateRetryDelay(
   const exponentialDelay =
     config.retryDelay === 0
       ? 0
-      : Math.min(
-          config.retryDelay * Math.pow(config.backoffMultiplier, attemptNumber),
-          config.maxDelay,
-        );
+      : Math.min(config.retryDelay * config.backoffMultiplier ** attemptNumber, config.maxDelay);
 
   // Add jitter (0-10% of the delay) to prevent thundering herd
   const jitter = Math.random() * 0.1 * exponentialDelay;
@@ -431,7 +429,7 @@ function validateRetryConfig(config: IRetryConfig): void {
   if (
     config.retryMethods !== undefined &&
     (!Array.isArray(config.retryMethods) ||
-      Array.from(config.retryMethods).some(
+      [...config.retryMethods].some(
         (method) => typeof method !== 'string' || !httpMethods.has(method.toUpperCase()),
       ))
   ) {

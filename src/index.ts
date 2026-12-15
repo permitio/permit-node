@@ -1,5 +1,5 @@
 // For Default export
-import pino from 'pino';
+import type pino from 'pino';
 
 import { ApiClient, type IPermitApi } from '#src/api/api-client';
 import { ElementsClient, type IPermitElementsApi } from '#src/api/elements';
@@ -10,23 +10,23 @@ import {
   withRedactedField,
 } from '#src/config';
 import { Enforcer, type IEnforcer } from '#src/enforcement/enforcer';
-import {
-  type ICheckQuery,
-  type IAuthorizedUsersResult,
-  type ILocalRoleAssignment,
-  type ILocalRoleAssignmentsQuery,
-  type IFilterObject,
-  type IResource,
-  type IUser,
-  type IUserPermissions,
-  type TenantDetails,
+import type {
+  IAuthorizedUsersResult,
+  ICheckQuery,
+  IFilterObject,
+  ILocalRoleAssignment,
+  ILocalRoleAssignmentsQuery,
+  IResource,
+  IUser,
+  IUserPermissions,
+  TenantDetails,
 } from '#src/enforcement/interfaces';
 import { LoggerFactory } from '#src/logger';
-import {
-  type CheckConfig,
-  type CheckUrlConfig,
-  type Context,
-  type GetUserPermissionsConfig,
+import type {
+  CheckConfig,
+  CheckUrlConfig,
+  Context,
+  GetUserPermissionsConfig,
 } from '#src/utils/context';
 import { createOwnedTransport } from '#src/utils/http-transport';
 import { resolveRetryConfig } from '#src/utils/retry';
@@ -296,10 +296,10 @@ export class Permit implements IPermitClient {
    *   body.
    */
   public async bulkCheck(
-    checks: Array<ICheckQuery>,
+    checks: ICheckQuery[],
     context?: Context | undefined,
     config?: CheckConfig | undefined,
-  ): Promise<Array<boolean>> {
+  ): Promise<boolean[]> {
     return await this.enforcer.bulkCheck(checks, context, config);
   }
 

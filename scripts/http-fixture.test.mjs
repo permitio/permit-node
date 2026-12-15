@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, onTestFinished, test } from 'vitest';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = dirname(import.meta.dirname);
 // Each test waits for a child Vitest run of up to childTimeout, so it must outlast that run.
 const childTimeout = 30_000;
 const fixtureTimeout = 2 * childTimeout;

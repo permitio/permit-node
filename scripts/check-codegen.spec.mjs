@@ -5,8 +5,8 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, onTestFinished, test } from 'vitest';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(import.meta.dirname, '..');
 const generatorConfig = JSON.parse(readFileSync(join(root, 'openapi/generator.json'), 'utf8'));
 const groupDescription =
   'Either the unique id of the resource instance that the group belongs to, or the ' +
@@ -46,7 +46,7 @@ const correctedComments = Object.fromEntries(
         'access control policies.',
     ],
   ].map(([file, property, type, description]) => [
-    file + '.ts',
+    `${file}.ts`,
     `export interface Model {
     /**
      * ${description}
@@ -188,8 +188,8 @@ test('uses the repository pin from another directory and relative paths with spa
   const dir = setup();
   const result = run(dir, { TMPDIR: dir });
   expect(result.status, result.output).toBe(0);
-  expect(result.output).toMatch(/7\.25\.0/);
-  expect(result.output).toMatch(/12 property shapes and 8 field requiredness checks verified/);
+  expect(result.output).toMatch(/7\.25\.0/u);
+  expect(result.output).toMatch(/12 property shapes and 8 field requiredness checks verified/u);
   const invocation = JSON.parse(readFileSync(join(dir, 'invocation.json'), 'utf8'));
   expect(invocation.pwd).toBe(dir);
   expect(invocation.initCwd).toBe(dir);
@@ -210,7 +210,7 @@ test('uses Java from PATH when JAVA_HOME is unset', () => {
   const dir = setup();
   const result = run(dir, {
     JAVA_HOME: '',
-    PATH: join(dir, 'mock-java/bin') + ':' + process.env.PATH,
+    PATH: `${join(dir, 'mock-java/bin')}:${process.env.PATH}`,
   });
   expect(result.status, result.output).toBe(0);
   expect(existsSync(join(dir, 'invocation.json'))).toBe(true);
@@ -219,14 +219,14 @@ test('uses Java from PATH when JAVA_HOME is unset', () => {
 test('reports a missing Java executable with an actionable fix', () => {
   const dir = setup();
   rmSync(join(dir, 'mock-java/bin/java'));
-  fails(dir, /Cannot execute Java.*ENOENT.*install Java 17.*JAVA_HOME or PATH/);
+  fails(dir, /Cannot execute Java.*ENOENT.*install Java 17.*JAVA_HOME or PATH/u);
   expect(existsSync(join(dir, 'invocation.json'))).toBe(false);
 });
 
 test('a failed Java invocation retains its exit status and diagnostic', () => {
   const dir = setup({ exit: 17, stderr: 'fixture Java failure' });
-  fails(dir, /exit 17/);
-  expect(run(dir).output).toMatch(/fixture Java failure/);
+  fails(dir, /exit 17/u);
+  expect(run(dir).output).toMatch(/fixture Java failure/u);
 });
 
 test('changed artifact provenance prevents Java execution', () => {
@@ -234,30 +234,30 @@ test('changed artifact provenance prevents Java execution', () => {
   const file = join(dir, 'openapi/provenance.json');
   const provenance = JSON.parse(readFileSync(file, 'utf8'));
   writeFileSync(file, JSON.stringify({ ...provenance, generator: '7.26.0' }));
-  fails(dir, /pin and reviewed artifact provenance disagree/);
+  fails(dir, /pin and reviewed artifact provenance disagree/u);
   expect(existsSync(join(dir, 'invocation.json'))).toBe(false);
 });
 
 for (const [label, file, pattern] of [
-  ['fixture', 'src/tests/codegen/fixtures/openapi-3.1.0.json', /fixture.*not found/i],
-  ['pin', 'openapitools.json', /openapitools.json/],
+  ['fixture', 'src/tests/codegen/fixtures/openapi-3.1.0.json', /fixture.*not found/iu],
+  ['pin', 'openapitools.json', /openapitools.json/u],
 ]) {
   test(`reports a missing ${label} without blaming generator compatibility`, () => {
     const dir = setup();
     rmSync(join(dir, file));
     fails(dir, pattern);
-    expect(run(dir).output).not.toMatch(/must pin a 3.1-native/);
+    expect(run(dir).output).not.toMatch(/must pin a 3.1-native/u);
   });
 }
 
 for (const [label, changes, pattern] of [
-  ['nonzero exit', { exit: 17 }, /exit 17/],
-  ['signal termination', { signal: 'SIGTERM' }, /SIGTERM/],
-  ['missing completion version', { noVersion: true }, /VERSION/],
-  ['missing completion manifest', { noManifest: true }, /FILES/],
-  ['empty completion manifest', { emptyManifest: true }, /manifest|FILES/i],
-  ['missing generated file', { missingFile: true }, /missing\.ts/],
-  ['wrong generator version', { version: '6.2.1' }, /6\.2\.1.*7\.25\.0/],
+  ['nonzero exit', { exit: 17 }, /exit 17/u],
+  ['signal termination', { signal: 'SIGTERM' }, /SIGTERM/u],
+  ['missing completion version', { noVersion: true }, /VERSION/u],
+  ['missing completion manifest', { noManifest: true }, /FILES/u],
+  ['empty completion manifest', { emptyManifest: true }, /manifest|FILES/iu],
+  ['missing generated file', { missingFile: true }, /missing\.ts/u],
+  ['wrong generator version', { version: '6.2.1' }, /6\.2\.1.*7\.25\.0/u],
 ]) {
   test(`rejects ${label}`, () => fails(setup(changes), pattern));
 }
@@ -270,20 +270,20 @@ for (const [label, source] of [
 ]) {
   test(`rejects ${label} outside the original canaries`, () => {
     const types = { ...cleanTypes, 'project-obj.ts': source };
-    fails(setup({ types }), /project-obj\.ts/);
+    fails(setup({ types }), /project-obj\.ts/u);
   });
 }
 
 test('names the pinned generator when type shapes regress', () => {
   const types = { ...cleanTypes, 'project-obj.ts': "export interface ProjectObj { 'id': any; }" };
   const dir = setup({ types });
-  fails(dir, /FAILED \(generator 7\.25\.0\)/);
+  fails(dir, /FAILED \(generator 7\.25\.0\)/u);
 });
 
 for (const file of ['role-create.ts', 'resource-role-create.ts']) {
   test(`rejects degraded inheritance in ${file}`, () => {
     const types = { ...cleanTypes, [file]: cleanTypes[file].replace('Array<string>', 'any') };
-    fails(setup({ types }), /extends/);
+    fails(setup({ types }), /extends/u);
   });
 }
 
@@ -295,7 +295,7 @@ for (const [label, value] of [
 ]) {
   test(`rejects a ${label} canary`, () => {
     const types = { ...cleanTypes, 'tenant-obj.ts': value };
-    fails(setup({ types }), /tenant-obj\.ts/);
+    fails(setup({ types }), /tenant-obj\.ts/u);
   });
 }
 
@@ -304,12 +304,12 @@ test('rejects lost OpenAPI 3.1 nullability', () => {
     ...cleanTypes,
     'codegen-probe.ts': cleanTypes['codegen-probe.ts'].replace('string | null', 'string'),
   };
-  fails(setup({ types }), /nullable_string/);
+  fails(setup({ types }), /nullable_string/u);
 });
 
 test('rejects a Data union other than the one the historical document describes', () => {
   const types = { ...cleanTypes, 'data.ts': 'export type Data = Array<any> | object;' };
-  fails(setup({ types }), /data\.ts: unexpected any in type alias Data/);
+  fails(setup({ types }), /data\.ts: unexpected any in type alias Data/u);
 });
 
 test('rejects Set output for the monthly tenants JSON array', () => {
@@ -317,7 +317,7 @@ test('rejects Set output for the monthly tenants JSON array', () => {
     ...cleanTypes,
     'monthly-usage.ts': "export interface MonthlyUsage { 'monthly_tenants'?: Set<string>; }",
   };
-  fails(setup({ types }), /monthly-usage\.ts:monthly_tenants: expected Array<string>/);
+  fails(setup({ types }), /monthly-usage\.ts:monthly_tenants: expected Array<string>/u);
 });
 
 test('allows nested free-form dictionaries and comments mentioning index signatures', () => {
@@ -329,7 +329,7 @@ test('allows nested free-form dictionaries and comments mentioning index signatu
   };
   const result = run(setup({ types }));
   expect(result.status, result.output).toBe(0);
-  expect(result.output).not.toMatch(/fully typed/);
+  expect(result.output).not.toMatch(/fully typed/u);
 });
 
 test('reads the shared generator configuration with validation enabled', () => {
@@ -347,18 +347,18 @@ test('reads the shared generator configuration with validation enabled', () => {
 });
 
 for (const [label, changes, pattern] of [
-  ['generator', { generatorName: 'java' }, /typescript-axios/],
-  ['additional properties', { additionalProperties: undefined }, /apiPackage/],
-  ['unknown option', { unknown: true }, /unsupported/i],
+  ['generator', { generatorName: 'java' }, /typescript-axios/u],
+  ['additional properties', { additionalProperties: undefined }, /apiPackage/u],
+  ['unknown option', { unknown: true }, /unsupported/iu],
   [
     'unsafe model directory',
     { additionalProperties: { apiPackage: 'api', modelPackage: '$HOME' } },
-    /modelPackage/,
+    /modelPackage/u,
   ],
   [
     'nested model directory',
     { additionalProperties: { apiPackage: 'api', modelPackage: '..' } },
-    /modelPackage/,
+    /modelPackage/u,
   ],
 ]) {
   test(`rejects unsupported generator configuration: ${label}`, () => {
@@ -374,19 +374,19 @@ for (const [label, changes, pattern] of [
 test('rejects a downgraded fixture header', () => {
   const dir = setup();
   writeFileSync(join(dir, 'src/tests/codegen/fixtures/openapi-3.1.0.json'), '{"openapi":"3.0.3"}');
-  fails(dir, /3\.1\.0/);
+  fails(dir, /3\.1\.0/u);
 });
 
 for (const [label, file, content, pattern] of [
-  ['invalid JSON', 'openapitools.json', '{', /JSON/],
-  ['missing version', 'openapitools.json', '{}', /explicit stable generator version/],
+  ['invalid JSON', 'openapitools.json', '{', /JSON/u],
+  ['missing version', 'openapitools.json', '{}', /explicit stable generator version/u],
   [
     'non-numeric version',
     'openapitools.json',
     '{"generator-cli":{"version":"latest"}}',
-    /explicit stable generator version/,
+    /explicit stable generator version/u,
   ],
-  ['missing generator', 'openapi/generator.json', '{}', /typescript-axios/],
+  ['missing generator', 'openapi/generator.json', '{}', /typescript-axios/u],
 ]) {
   test(`rejects ${label} before generation`, () => {
     const dir = setup();
@@ -396,10 +396,10 @@ for (const [label, file, content, pattern] of [
 }
 
 for (const [label, source, pattern] of [
-  ['empty interface', 'export interface Example {}', /empty interface/],
-  ['type alias collapse', 'export type Example = any;', /type alias Example/],
-  ['untyped property', 'export interface Example { key; }', /example.ts:key/],
-  ['invalid TypeScript', 'export interface Example {', /Invalid generated TypeScript/],
+  ['empty interface', 'export interface Example {}', /empty interface/u],
+  ['type alias collapse', 'export type Example = any;', /type alias Example/u],
+  ['untyped property', 'export interface Example { key; }', /example.ts:key/u],
+  ['invalid TypeScript', 'export interface Example {', /Invalid generated TypeScript/u],
 ]) {
   test(`rejects ${label}`, () => {
     const types = { ...cleanTypes, 'example.ts': source };
@@ -410,15 +410,15 @@ for (const [label, source, pattern] of [
 test('rejects model files missing from the completion manifest', () => {
   const dir = setup();
   const path = join(dir, 'mock-java/bin/java');
-  writeFileSync(path, javaFixture + "\nfs.writeFileSync(path.join(types, 'unlisted.ts'), '');");
-  fails(dir, /differ from the completion manifest/);
+  writeFileSync(path, `${javaFixture}\nfs.writeFileSync(path.join(types, 'unlisted.ts'), '');`);
+  fails(dir, /differ from the completion manifest/u);
 });
 
 test('rejects a missing model directory after reported completion', () => {
   const dir = setup();
   const path = join(dir, 'mock-java/bin/java');
-  writeFileSync(path, javaFixture + '\nfs.rmSync(types, {recursive: true});');
-  fails(dir, /Incomplete generation/);
+  writeFileSync(path, `${javaFixture}\nfs.rmSync(types, {recursive: true});`);
+  fails(dir, /Incomplete generation/u);
 });
 
 test('reports pnpm install when all node dependencies are missing', () => {
@@ -426,14 +426,14 @@ test('reports pnpm install when all node dependencies are missing', () => {
   rmSync(join(dir, 'node_modules'), { recursive: true });
   const result = run(dir);
   expect(result.status).toBe(1);
-  expect(result.output).toMatch(/pnpm install/);
-  expect(result.output).not.toMatch(/ERR_MODULE_NOT_FOUND/);
+  expect(result.output).toMatch(/pnpm install/u);
+  expect(result.output).not.toMatch(/ERR_MODULE_NOT_FOUND/u);
 });
 
 test('rejects an unexpected successful generator warning', () => {
   fails(
     setup({ warning: '[main] WARN unsupported schema keyword' }),
-    /Unexpected generator diagnostic/,
+    /Unexpected generator diagnostic/u,
   );
 });
 
@@ -449,13 +449,13 @@ test('accepts each reviewed generator warning in its logged form', () => {
     .join('\n');
   const result = run(setup({ warning }));
   expect(result.status, result.output).toBe(0);
-  expect(result.output).toMatch(/codegen guard OK/);
+  expect(result.output).toMatch(/codegen guard OK/u);
 });
 
 test('does not accept a known diagnostic promoted to an error', () => {
   fails(
     setup({ warning: '[main] ERROR Failed to get the schema name: null' }),
-    /Unexpected generator diagnostic/,
+    /Unexpected generator diagnostic/u,
   );
 });
 
@@ -464,7 +464,7 @@ test('rejects changed tuple output instead of applying a stale repair', () => {
     setup({
       types: { ...cleanTypes, 'callbacks-inner.ts': 'export type CallbacksInner = string;' },
     }),
-    /tuple generator behavior changed/,
+    /tuple generator behavior changed/u,
   );
 });
 
@@ -473,16 +473,17 @@ test('rejects changed routing output instead of applying a stale compatibility c
   const path = join(dir, 'mock-java/bin/java');
   writeFileSync(
     path,
-    javaFixture +
-      "\nfs.writeFileSync(require('path').join(out, 'common.ts'), 'export const changed = true;');",
+    `${
+      javaFixture
+    }\nfs.writeFileSync(require('path').join(out, 'common.ts'), 'export const changed = true;');`,
   );
-  fails(dir, /Generated request routing changed/);
+  fails(dir, /Generated request routing changed/u);
 });
 
 test('a mismatched cached JAR never executes the generator', () => {
   const dir = setup();
   writeFileSync(join(dir, 'node_modules/.cache/openapi-generator/7.25.0.jar'), 'wrong archive');
-  fails(dir, /Generator JAR hash differs/);
+  fails(dir, /Generator JAR hash differs/u);
   expect(existsSync(join(dir, 'invocation.json'))).toBe(false);
 });
 
@@ -491,9 +492,8 @@ test('rejects changed generic return code instead of concealing its type', () =>
   const path = join(dir, 'mock-java/bin/java');
   writeFileSync(
     path,
-    javaFixture +
-      "\nconst file = require('path').join(out, 'common.ts'); " +
-      "fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('as Promise<R>', 'as any'));",
+    `${javaFixture}\nconst file = require('path').join(out, 'common.ts'); ` +
+      `fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('as Promise<R>', 'as any'));`,
   );
-  fails(dir, /Generated Axios return type changed/);
+  fails(dir, /Generated Axios return type changed/u);
 });

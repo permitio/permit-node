@@ -63,11 +63,12 @@ test('rejects a missing navigation entry even while its interface page exists', 
   expect(filtered.length).toBeLessThan(navigation.length);
   writeFileSync(
     file,
-    'window.navigationData = ' +
-      JSON.stringify(deflateSync(JSON.stringify(filtered)).toString('base64')),
+    `window.navigationData = ${JSON.stringify(
+      deflateSync(JSON.stringify(filtered)).toString('base64'),
+    )}`,
   );
   expect(() => checkReferenceLinks(directory, contracts.groups)).toThrow(
-    /navigation.*IResourceRolesApi/,
+    /navigation.*IResourceRolesApi/u,
   );
 });
 
@@ -86,7 +87,7 @@ test('rejects an unlinked API member even when the summary still links its inter
   expect(changed).toContain('href="IResourceRelationsApi.html"');
   writeFileSync(file, changed);
   expect(() => checkReferenceLinks(directory, contracts.groups)).toThrow(
-    /resourceRelations.*page link/,
+    /resourceRelations.*page link/u,
   );
 });
 
@@ -94,9 +95,9 @@ test.each(['interfaces/IResourceRelationsApi.html', 'assets/style.css', 'media/N
   'rejects a missing generated page or media asset: %s',
   (file) => {
     const directory = fixture();
-    renameSync(join(directory, file), join(directory, file + '.removed'));
+    renameSync(join(directory, file), join(directory, `${file}.removed`));
     expect(() => checkReferenceLinks(directory, contracts.groups)).toThrow(
-      /missing local reference/,
+      /missing local reference/u,
     );
   },
 );
@@ -106,9 +107,9 @@ test.each(['classes/Permit.html#missing-member', 'assets/icons.svg#missing-icon'
   (link) => {
     const directory = fixture();
     const file = join(directory, 'index.html');
-    writeFileSync(file, readFileSync(file, 'utf8') + `<a href="${link}">Broken</a>`);
+    writeFileSync(file, `${readFileSync(file, 'utf8')}<a href="${link}">Broken</a>`);
     expect(() => checkReferenceLinks(directory, contracts.groups)).toThrow(
-      /missing local fragment/,
+      /missing local fragment/u,
     );
   },
 );
@@ -118,9 +119,8 @@ test('checks a same-page encoded anchor and leaves remote links offline', () => 
   const file = join(directory, 'index.html');
   writeFileSync(
     file,
-    readFileSync(file, 'utf8') +
-      '<a id="review anchor" href="#review%20anchor">Local</a>' +
-      '<a href="https://unavailable.example.invalid/missing">External</a>',
+    `${readFileSync(file, 'utf8')}<a id="review anchor" href="#review%20anchor">Local</a>` +
+      `<a href="https://unavailable.example.invalid/missing">External</a>`,
   );
   expect(() => checkReferenceLinks(directory, contracts.groups)).not.toThrow();
 });
@@ -134,7 +134,7 @@ test.each([
   const directory = fixture();
   const file = join(directory, 'index.html');
   writeFileSync(join(directory, filename), 'Public fixture');
-  writeFileSync(file, readFileSync(file, 'utf8') + `<a href="${encoded}">Asset</a>`);
+  writeFileSync(file, `${readFileSync(file, 'utf8')}<a href="${encoded}">Asset</a>`);
   expect(() => checkReferenceLinks(directory, contracts.groups)).not.toThrow();
 });
 
@@ -144,16 +144,18 @@ test('does not accept a target reachable only after decoding a second time', () 
   writeFileSync(join(directory, 'asset".txt'), 'Wrong public fixture');
   writeFileSync(
     file,
-    readFileSync(file, 'utf8') + '<a href="asset&amp;quot;.txt">Missing asset</a>',
+    `${readFileSync(file, 'utf8')}<a href="asset&amp;quot;.txt">Missing asset</a>`,
   );
-  expect(() => checkReferenceLinks(directory, contracts.groups)).toThrow(/missing local reference/);
+  expect(() => checkReferenceLinks(directory, contracts.groups)).toThrow(
+    /missing local reference/u,
+  );
 });
 
 test('rejects links outside the standalone output directory', () => {
   const directory = fixture();
   const file = join(directory, 'index.html');
-  writeFileSync(file, readFileSync(file, 'utf8') + '<a href="../private.html">Outside</a>');
-  expect(() => checkReferenceLinks(directory, contracts.groups)).toThrow(/escapes output/);
+  writeFileSync(file, `${readFileSync(file, 'utf8')}<a href="../private.html">Outside</a>`);
+  expect(() => checkReferenceLinks(directory, contracts.groups)).toThrow(/escapes output/u);
 });
 
 test.each(['contract', 'group', 'error'])(
@@ -197,7 +199,7 @@ test('compares a built reference with its tracked copy file by file', () => {
   const tracked = fixture();
   expect(compareReference(output, tracked)).toEqual([]);
   const index = join(tracked, 'index.html');
-  writeFileSync(index, readFileSync(index, 'utf8') + '\n');
+  writeFileSync(index, `${readFileSync(index, 'utf8')}\n`);
   rmSync(join(tracked, 'interfaces/IRetryConfig.html'));
   writeFileSync(join(tracked, 'interfaces/IRemovedApi.html'), 'Removed public page');
   expect(compareReference(output, tracked)).toEqual([
@@ -258,7 +260,7 @@ test('check:docs:fresh accepts docs/ built anywhere and rejects a TSDoc edit wit
   const file = join(checkout, 'src/utils/retry.ts');
   const source = readFileSync(file, 'utf8');
   const edited = source.replace(
-    /\/\*\*(?:(?!\*\/)[\s\S])*\*\/\n(?<declaration>export interface IRetryConfig )/,
+    /\/\*\*(?:(?!\*\/)[\s\S])*\*\/\n(?<declaration>export interface IRetryConfig )/u,
     '/** Retry settings edited without regenerating docs/. */\n$<declaration>',
   );
   expect(edited).not.toBe(source);
@@ -286,14 +288,13 @@ test('docs generation fails when a documented type references a type missing fro
   const index = join(checkout, 'src/index.ts');
   writeFileSync(
     index,
-    readFileSync(index, 'utf8') +
-      '\ninterface UnlistedShape {\n  value: string;\n}\n' +
-      'export interface IListedShape {\n  shape: UnlistedShape;\n}\n',
+    `${readFileSync(index, 'utf8')}\ninterface UnlistedShape {\n  value: string;\n}\n` +
+      `export interface IListedShape {\n  shape: UnlistedShape;\n}\n`,
   );
   const result = generateDocs(checkout, '--out', join(checkout, '.test-results/reference'));
   expect(result.status).toBe(1);
   expect(result.stdout + result.stderr).toMatch(
-    /UnlistedShape, defined in \S+, is referenced by IListedShape\.shape but not included/,
+    /UnlistedShape, defined in \S+, is referenced by IListedShape\.shape but not included/u,
   );
 }, 60_000);
 

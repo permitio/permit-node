@@ -3,7 +3,7 @@ import { inspect } from 'node:util';
 import axios from 'axios';
 import { expect, test } from 'vitest';
 
-import { type UserCreate } from '#src/api/users';
+import type { UserCreate } from '#src/api/users';
 import { Permit, PermitApiError } from '#src/index';
 import { startApi } from '#src/tests/helpers/api-test-server';
 
@@ -34,8 +34,8 @@ const received = {
   future: { enabled: false, values: [null, 0, ''] },
 };
 
-for (const proxy of [false, true])
-  for (const kind of ['inline', 'empty', 'omitted'] as const)
+for (const proxy of [false, true]) {
+  for (const kind of ['inline', 'empty', 'omitted'] as const) {
     test(`user create forwards ${kind} roles via ${proxy ? 'PDP' : 'API'}`, async () => {
       const api = await startApi();
       const facts = proxy ? await startApi() : api;
@@ -68,8 +68,10 @@ for (const proxy of [false, true])
       expect(calls[1]?.body).toStrictEqual(before);
       expect(calls.every((call) => !call.path.includes('role_assignments'))).toBe(true);
     });
+  }
+}
 
-for (const status of [409, 500])
+for (const status of [409, 500]) {
   test(`user create preserves HTTP ${status}, input and error privacy`, async () => {
     const api = await startApi();
     const payload = structuredClone(inline);
@@ -107,3 +109,4 @@ for (const status of [409, 500])
       expect(value).not.toContain(token);
     }
   });
+}

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { discoverTestFiles, evaluateTestReport } from '#scripts/test-report.mjs';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = dirname(import.meta.dirname);
 const selections = {
   offline: ['unit', 'module-imports'],
   verify: ['unit', 'module-imports', 'codegen'],

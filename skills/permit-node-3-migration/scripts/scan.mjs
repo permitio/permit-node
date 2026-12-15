@@ -27,7 +27,7 @@ async function packageVersion(entry, name, own) {
     }
     if (manifest?.name === name) return manifest.version;
   }
-  return undefined;
+  return;
 }
 
 /**
@@ -39,9 +39,10 @@ async function packageVersion(entry, name, own) {
  */
 export function loadPrerequisites() {
   prerequisites ??= (async () => {
-    const skill = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+    const skill = resolve(import.meta.dirname, '..');
     const manifestPath = join(skill, 'package.json');
-    let own, pins;
+    let own;
+    let pins;
     try {
       own = join(await realpath(skill), 'node_modules') + sep;
       pins = JSON.parse(await readFile(manifestPath, 'utf8')).dependencies;
@@ -50,10 +51,11 @@ export function loadPrerequisites() {
     }
     if (
       !pins ||
-      Object.keys(pins).sort().join() !== 'semver,typescript' ||
+      Object.keys(pins).toSorted().join(',') !== 'semver,typescript' ||
       !Object.values(pins).every((version) => /^\d+\.\d+\.\d+$/u.test(version))
-    )
+    ) {
       throw new PrerequisiteError('The scanner manifest must pin exact typescript and semver.');
+    }
     const require = createRequire(manifestPath);
     const loaded = {};
     for (const name of ['typescript', 'semver']) {
@@ -64,24 +66,27 @@ export function loadPrerequisites() {
       } catch {
         throw new PrerequisiteError(`${name} ${pins[name]} is not installed; ${install}.`);
       }
-      if (!entry.startsWith(own))
+      if (!entry.startsWith(own)) {
         throw new PrerequisiteError(
           `${name} resolved outside the skill's own node_modules (${entry}); ${install}.`,
         );
+      }
       const version = await packageVersion(entry, name, own);
-      if (version !== pins[name])
+      if (version !== pins[name]) {
         throw new PrerequisiteError(
           `${name} ${version ?? 'of unknown version'} is installed, but the skill pins ` +
             `${pins[name]}; ${install}.`,
         );
+      }
       try {
         loaded[name] = (await import(pathToFileURL(entry).href)).default;
       } catch (error) {
         throw new PrerequisiteError(`Cannot load ${name} ${pins[name]}: ${error.message}`);
       }
     }
-    if (loaded.typescript?.version !== pins.typescript)
+    if (loaded.typescript?.version !== pins.typescript) {
       throw new PrerequisiteError('The loaded TypeScript compiler does not match its pin.');
+    }
     ts = loaded.typescript;
     semver = loaded.semver;
   })();
@@ -242,7 +247,7 @@ function pinnedVersion(specifier) {
     const version = /^(?:npm:)?permitio@([^&]+)/u.exec(decoded(segment))?.[1];
     if (version) return version;
   }
-  return undefined;
+  return;
 }
 
 /**
@@ -269,7 +274,7 @@ const NODE_MODULE = new Set(['module', 'node:module']);
  * @returns {string | undefined} `.js` or `.ts`, or undefined when it is not a script source.
  */
 function shebangExtension(text) {
-  if (!text.startsWith('#!')) return undefined;
+  if (!text.startsWith('#!')) return;
   const words = text.slice(2).split('\n', 1)[0].trim().split(/\s+/u);
   const command = (index) => words[index]?.split('/').at(-1);
   let index = 0;
@@ -295,7 +300,7 @@ function literal(node) {
 function member(node) {
   if (ts.isPropertyAccessExpression(node)) return node.name.text;
   if (ts.isElementAccessExpression(node)) return literal(node.argumentExpression);
-  return undefined;
+  return;
 }
 
 function imported(name) {
@@ -308,7 +313,7 @@ function imported(name) {
   if (['PermitApiError', 'PermitContextError'].includes(name)) return 'error-type';
   if (name === 'PermitConnectionError') return 'connection-error-type';
   if (name === 'PermitPDPStatusError') return 'status-error-type';
-  return undefined;
+  return;
 }
 
 /** The origin of an instance of an imported SDK type: every error class yields an error. */
@@ -318,7 +323,7 @@ function instance(origin) {
 
 function packageName(specifier) {
   const name = moduleName(specifier);
-  if (typeof name !== 'string' || /^(?:[./]|node:|[a-z]+:)/u.test(name)) return undefined;
+  if (typeof name !== 'string' || /^(?:[./]|node:|[a-z]+:)/u.test(name)) return;
   const parts = name.split('/');
   return name.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
 }
@@ -331,7 +336,7 @@ function typeOnly(node) {
 }
 
 function property(origin, key) {
-  if (!origin) return undefined;
+  if (!origin) return;
   if (origin === 'module') return imported(key);
   if (origin === 'client') {
     if (key === 'api') return 'api';
@@ -348,9 +353,10 @@ function property(origin, key) {
   if (
     origin === 'error' &&
     ['response', 'originalError', 'request', 'formattedAxiosError'].includes(key)
-  )
+  ) {
     return 'error';
-  return undefined;
+  }
+  return;
 }
 
 function sdkHandle(origin) {
@@ -369,8 +375,9 @@ function unwrap(node) {
       ts.isNonNullExpression(node) ||
       ts.isAwaitExpression(node) ||
       ts.isSatisfiesExpression(node))
-  )
+  ) {
     node = node.expression;
+  }
   return node;
 }
 
@@ -392,7 +399,7 @@ function setsPerPage(argument) {
 /** The outermost `&&` or `||` expression a node is an operand of, through `(...)` and `!`. */
 function logicalRoot(node) {
   let root;
-  for (let parent = node.parent; parent; parent = parent.parent) {
+  for (let { parent } = node; parent; parent = parent.parent) {
     if (
       ts.isBinaryExpression(parent) &&
       [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken].includes(
@@ -452,7 +459,7 @@ function startTag(text, at) {
       while (HTML_SPACE.has(text[at])) at++;
       if (text[at] === '"' || text[at] === "'") {
         const quoteEnd = text.indexOf(text[at], at + 1);
-        if (quoteEnd === -1) return undefined;
+        if (quoteEnd === -1) return;
         value = text.slice(at + 1, quoteEnd);
         at = quoteEnd + 1;
       } else {
@@ -581,7 +588,7 @@ export async function scan(directory, options = {}) {
       return;
     }
     const packageRoot = entries.some((entry) => entry.name === 'package.json' && entry.isFile());
-    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const entry of entries.toSorted((a, b) => a.name.localeCompare(b.name))) {
       checkDeadline();
       const full = join(path, entry.name);
       const name = relative(root, full).split(sep).join('/');
@@ -746,15 +753,17 @@ function finding(report, data) {
         item.column === data.column &&
         item.action === data.action,
     )
-  )
+  ) {
     report.findings.push(data);
+  }
 }
 
 async function metadata(full, name, report, declared, aliases) {
   try {
     const data = JSON.parse(await readFile(full, 'utf8'));
-    if (!data || typeof data !== 'object' || Array.isArray(data))
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
       throw new Error('Expected object');
+    }
     report.scanned.push(name);
     // Each declared package, and whether a production install (which omits devDependencies) has it.
     const names = new Map();
@@ -768,8 +777,9 @@ async function metadata(full, name, report, declared, aliases) {
       if (
         data[section] !== undefined &&
         (!data[section] || typeof data[section] !== 'object' || Array.isArray(data[section]))
-      )
+      ) {
         throw new Error(`Expected ${section} to be an object.`);
+      }
       for (const [dependency, value] of Object.entries(data[section] ?? {})) {
         if (section !== 'devDependencies') names.set(dependency, 'runtime');
         else if (!names.has(dependency)) names.set(dependency, 'development');
@@ -799,8 +809,9 @@ async function metadata(full, name, report, declared, aliases) {
     if (
       data.engines !== undefined &&
       (!data.engines || typeof data.engines !== 'object' || Array.isArray(data.engines))
-    )
+    ) {
       throw new Error('Expected engines to be an object.');
+    }
     const nodeRange = data.engines?.node;
     if (
       nodeRange !== undefined &&
@@ -868,7 +879,7 @@ async function runtimePin(full, name, report) {
           : match[2] === '' && match[3] === undefined);
       const allowed =
         allowedSuffix && semver.valid(match[1]) !== null && semver.satisfies(match[1], '>=22.13.0');
-      if (!allowed)
+      if (!allowed) {
         finding(report, {
           id: 'C1',
           path: name,
@@ -878,8 +889,9 @@ async function runtimePin(full, name, report) {
           action: 'Verify this literal Node runtime pin.',
           observed: pin,
         });
+      }
     }
-    if (pins.length === 0)
+    if (pins.length === 0) {
       finding(report, {
         id: 'C1',
         path: name,
@@ -888,6 +900,7 @@ async function runtimePin(full, name, report) {
         classification: 'REVIEW_REQUIRED',
         action: 'No literal Node pin recognized; inspect configuration.',
       });
+    }
   } catch (error) {
     report.failures.push({ path: name, reason: `Cannot read runtime metadata: ${error.code}` });
   }
@@ -905,7 +918,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
   host.writeFile = () => {
     throw new Error('Read-only scanner cannot emit files.');
   };
-  host.resolveModuleNames = (names) => names.map(() => undefined);
+  host.resolveModuleNames = (names) => names.map(() => {});
   const program = ts.createProgram(
     [...files.keys()],
     {
@@ -952,7 +965,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
    * @returns {string | undefined} The SDK module, or undefined for any other module.
    */
   function sdkModule(specifier) {
-    if (typeof specifier !== 'string') return undefined;
+    if (typeof specifier !== 'string') return;
     if (/^https?:\/\//u.test(specifier)) {
       const segments = URL.parse(specifier)?.pathname.split('/') ?? [];
       return segments.some((segment) => /^(?:npm:)?permitio(?:@.*)?$/u.test(segment))
@@ -1000,7 +1013,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         ? declaration.parent
         : undefined;
     if (!tag || !ts.isJSDocImportTag(tag) || !sdkPath(literal(tag.moduleSpecifier))) {
-      return undefined;
+      return;
     }
     return ts.isNamespaceImport(declaration) ? 'module' : 'client-type';
   }
@@ -1136,8 +1149,9 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         ts.isCallExpression(node) &&
         sdkPath(literal(node.arguments[0])) &&
         (requireFunction(node.expression) || node.expression.kind === ts.SyntaxKind.ImportKeyword)
-      )
+      ) {
         sdkFiles.add(source.fileName);
+      }
       if (
         ts.isImportEqualsDeclaration(node) &&
         ts.isExternalModuleReference(node.moduleReference) &&
@@ -1150,8 +1164,12 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         }
       }
       // `import P = SDK.Permit` names whatever the entity names.
-      if (ts.isImportEqualsDeclaration(node) && !ts.isExternalModuleReference(node.moduleReference))
+      if (
+        ts.isImportEqualsDeclaration(node) &&
+        !ts.isExternalModuleReference(node.moduleReference)
+      ) {
         bind(node.name, undefined, node.moduleReference);
+      }
       if (ts.isImportDeclaration(node) && sdkPath(literal(node.moduleSpecifier))) {
         if (sdkModule(literal(node.moduleSpecifier)) !== 'permitio') {
           add(node, 'C2', 'Replace internal/deep imports with public root exports.');
@@ -1160,7 +1178,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         if (clause?.name) bind(clause.name, 'client-type');
         if (clause?.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
           bind(clause.namedBindings.name, 'module');
-        } else
+        } else {
           for (const item of clause?.namedBindings?.elements ?? []) {
             const name = item.propertyName?.text ?? item.name.text;
             bind(item.name, imported(name));
@@ -1169,6 +1187,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
               add(item, 'T1', `Review removed/renamed generated symbol ${name}.`);
             }
           }
+        }
       }
       if (ts.isVariableDeclaration(node)) bind(node.name, undefined, node.initializer);
       if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
@@ -1179,8 +1198,9 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         ts.isBinaryExpression(node) &&
         node.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword
       ) {
-        if (ERROR_TYPES.has(symbols.get(symbol(node.right))))
+        if (ERROR_TYPES.has(symbols.get(symbol(node.right)))) {
           guards.set(symbol(node.left), 'error');
+        }
       }
     });
   }
@@ -1200,7 +1220,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
     }
   }
   function typeOrigin(type, seen) {
-    if (!type) return undefined;
+    if (!type) return;
     if (ts.isParenthesizedTypeNode(type)) return typeOrigin(type.type, seen);
     if (ts.isImportTypeNode(type) && sdkPath(literal(type.argument?.literal))) {
       return instance(imported(type.qualifier?.getText()));
@@ -1217,7 +1237,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       if (known && origins.some((origin) => origin !== known)) return 'ambiguous';
       return known;
     }
-    if (!ts.isTypeReferenceNode(type)) return undefined;
+    if (!ts.isTypeReferenceNode(type)) return;
     return instance(expression(type.typeName, seen));
   }
   function bindingOwnerOrigin(node, seen = new Set()) {
@@ -1235,10 +1255,10 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
   const origins = new Map();
   let cycleCuts = 0;
   function declarationOrigin(key, seen) {
-    if (!key) return undefined;
+    if (!key) return;
     if (seen.has(key)) {
       cycleCuts++;
-      return undefined;
+      return;
     }
     if (origins.has(key)) return origins.get(key);
     const cutsBefore = cycleCuts;
@@ -1279,16 +1299,18 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         ts.isNonNullExpression(input) ||
         ts.isAwaitExpression(input) ||
         ts.isSatisfiesExpression(input))
-    )
+    ) {
       return expression(input.expression, seen);
+    }
     if (
       input &&
       (ts.isAsExpression(input) || ts.isTypeAssertionExpression(input)) &&
       typeOrigin(input.type, seen)
-    )
+    ) {
       return typeOrigin(input.type, seen);
+    }
     const node = unwrap(input);
-    if (!node) return undefined;
+    if (!node) return;
     if (ts.isIdentifier(node)) return declarationOrigin(symbol(node), seen);
     if (ts.isQualifiedName(node)) return property(expression(node.left, seen), node.right.text);
     if (ts.isConditionalExpression(node)) {
@@ -1296,7 +1318,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       const right = expression(node.whenFalse, seen);
       if (left === right) return left;
       if (left || right) return 'ambiguous';
-      return undefined;
+      return;
     }
     if (
       ts.isBinaryExpression(node) &&
@@ -1310,7 +1332,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       const right = expression(node.right, seen);
       if (left === right) return left;
       if (left || right) return 'ambiguous';
-      return undefined;
+      return;
     }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
       const origin = expression(node.expression, seen);
@@ -1330,7 +1352,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       if (kind === 'flat:getMethods') return 'api';
       if (kind?.startsWith('method:')) return `result:${RESULTS[kind.slice(7)] ?? 'record'}`;
     }
-    return undefined;
+    return;
   }
   function inspectMember(node, origin, key) {
     if (origin === 'ambiguous' || (origin && key === undefined)) {
@@ -1413,7 +1435,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
   }
   // instanceof checks against the PDP error classes, in source order.
   const errorChecks = [];
-  for (const source of sources)
+  for (const source of sources) {
     visit(source, (node) => {
       if (
         ts.isBinaryExpression(node) &&
@@ -1457,7 +1479,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
       }
       if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
         inspectMember(node, expression(node.expression), member(node));
-        const parent = node.parent;
+        const { parent } = node;
         if (
           (['config', 'settings'].includes(expression(node.expression)) ||
             (expression(node.expression) === 'client' && member(node) === 'config')) &&
@@ -1497,7 +1519,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
           node.expression.kind === ts.SyntaxKind.ImportKeyword &&
           sdkPath(literal(node.arguments[0]))
         ) {
-          let parent = node.parent;
+          let { parent } = node;
           while (parent && ts.isParenthesizedExpression(parent)) parent = parent.parent;
           if (!parent || !ts.isAwaitExpression(parent)) {
             add(node, 'A1', 'SDK import promise escapes local bindings; review its consumers.');
@@ -1547,7 +1569,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         const options = node.arguments?.[0];
         if (options && !ts.isObjectLiteralExpression(options)) {
           add(options, 'F1', 'Review effective constructor options and environment values.');
-        } else
+        } else {
           for (const item of options?.properties ?? []) {
             if (ts.isSpreadAssignment(item)) {
               add(item, 'F1', 'Review spread constructor options and effective validation.');
@@ -1565,6 +1587,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
               } else if (key === 'log') inspectLogOption(initializer);
             }
           }
+        }
       }
       // Any throwOnError value but a literal true, a shorthand property included, may be false.
       if (
@@ -1576,11 +1599,12 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         add(
           node,
           'E1',
-          (node.initializer?.kind === ts.SyntaxKind.FalseKeyword
-            ? 'throwOnError: false returns'
-            : 'Review the effective throwOnError value: false returns') +
-            ' denial fallbacks (false, one false per bulk input, {} or []); do not read them as ' +
-            'policy denials of a healthy request.',
+          `${
+            node.initializer?.kind === ts.SyntaxKind.FalseKeyword
+              ? 'throwOnError: false returns'
+              : 'Review the effective throwOnError value: false returns'
+          } denial fallbacks (false, one false per bulk input, {} or []); do not read them as ` +
+            `policy denials of a healthy request.`,
         );
       }
       if (
@@ -1636,6 +1660,7 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
         add(node, 'A1', 'Permit-derived export crosses local analysis; review importers.');
       }
     });
+  }
   // PermitPDPStatusError now extends PermitConnectionError, so a connection check that runs
   // before any status check on the same value also catches status failures.
   for (const check of errorChecks) {
@@ -1676,10 +1701,8 @@ function analyze(files, root, report, { display, declared, aliases, checkDeadlin
 }
 
 // Both sides are real paths: --preserve-symlinks-main keeps a symlinked main module's own URL.
-const executable = process.argv[1]
-  ? await realpath(process.argv[1]).catch(() => undefined)
-  : undefined;
-const self = await realpath(fileURLToPath(import.meta.url));
+const executable = process.argv[1] ? await realpath(process.argv[1]).catch(() => {}) : undefined;
+const self = await realpath(import.meta.filename);
 const USAGE =
   'Usage: node scripts/scan.mjs [--max-file-bytes <n>] [--deadline-ms <n>] ' +
   '<customer-project-directory>\n';

@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   ResourceRelationsApi as AutogenResourceRelationsApi,
   type PaginatedResultRelationRead,
@@ -148,8 +148,8 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
         );
       }
       return relations;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -174,8 +174,8 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
           relationId: relationKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -230,8 +230,8 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
           relationCreate: RelationData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -253,8 +253,8 @@ export class ResourceRelationsApi extends BasePermitApi implements IResourceRela
         resourceId: resourceKey,
         relationId: relationKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

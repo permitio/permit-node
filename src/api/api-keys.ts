@@ -2,10 +2,10 @@ import type { Logger } from 'pino';
 
 import type { IPermitConfig } from '#src/config';
 import {
-  APIKeysApi as AutogenAPIKeysApi,
   type APIKeyCreate,
   type APIKeyRead,
   type APIKeyScopeRead,
+  APIKeysApi as AutogenAPIKeysApi,
   type MemberAccessObj,
   type PaginatedResultAPIKeyRead,
 } from '#src/openapi/index';
@@ -108,8 +108,8 @@ export class ApiKeysApi extends BasePermitApi implements IApiKeysApi {
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -117,8 +117,8 @@ export class ApiKeysApi extends BasePermitApi implements IApiKeysApi {
   public async get(apiKeyId: string): Promise<APIKeyRead> {
     try {
       return (await this.keys.getApiKey({ apiKeyId })).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -127,8 +127,8 @@ export class ApiKeysApi extends BasePermitApi implements IApiKeysApi {
     try {
       const body = structuredClone(apiKey);
       return (await this.keys.createApiKey({ aPIKeyCreate: body })).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -136,8 +136,8 @@ export class ApiKeysApi extends BasePermitApi implements IApiKeysApi {
   public async delete(apiKeyId: string): Promise<void> {
     try {
       await this.keys.deleteApiKey({ apiKeyId });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -145,8 +145,8 @@ export class ApiKeysApi extends BasePermitApi implements IApiKeysApi {
   public async rotate(apiKeyId: string): Promise<APIKeyRead> {
     try {
       return (await this.keys.rotateApiKey({ apiKeyId })).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -154,8 +154,8 @@ export class ApiKeysApi extends BasePermitApi implements IApiKeysApi {
   public async getScope(): Promise<APIKeyScopeRead> {
     try {
       return (await this.keys.getApiKeyScope()).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

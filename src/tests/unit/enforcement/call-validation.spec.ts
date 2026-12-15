@@ -1,10 +1,10 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 
 import { Permit, PermitConnectionError, PermitError } from '#src/index';
-import { type ICheckQuery } from '#src/enforcement/interfaces';
+import type { ICheckQuery } from '#src/enforcement/interfaces';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 import { rejectionOf } from '#src/tests/helpers/rejection';
-import { type CheckConfig } from '#src/utils/context';
+import type { CheckConfig } from '#src/utils/context';
 
 const operations: [string, (permit: Permit, config: CheckConfig) => Promise<unknown>][] = [
   ['check', (permit, config) => permit.check('user-1', 'read', 'document:one', {}, config)],

@@ -25,7 +25,7 @@ export function rewriteDeclarationAliases(directory) {
       const edits = [];
       const visit = (node) => {
         if (ts.isStringLiteral(node) && node.text.startsWith('#src/')) {
-          const parent = node.parent;
+          const { parent } = node;
           const isModule =
             ((ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent)) &&
               parent.moduleSpecifier === node) ||
@@ -46,7 +46,7 @@ export function rewriteDeclarationAliases(directory) {
         ts.forEachChild(node, visit);
       };
       visit(source);
-      for (const edit of edits.reverse()) {
+      for (const edit of edits.toReversed()) {
         text = text.slice(0, edit.start) + edit.text + text.slice(edit.end);
       }
       writeFileSync(file, text);
@@ -161,7 +161,7 @@ export function widenAxiosInstanceTypes(directory) {
   writeFileSync(file, text);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   rewriteDeclarationAliases('build');
   widenAxiosInstanceTypes('build');
 }

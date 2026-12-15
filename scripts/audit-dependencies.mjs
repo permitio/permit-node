@@ -131,7 +131,7 @@ export function parseTrivy(result, roots, expectedPackages) {
     }
     requireValid(pending.length > 0, 'Runtime dependencies are empty.');
   } else pending.push(...inventory.keys());
-  while (pending.length) {
+  while (pending.length > 0) {
     const id = pending.pop();
     if (reachable.has(id)) continue;
     reachable.add(id);
@@ -148,9 +148,9 @@ export function parseTrivy(result, roots, expectedPackages) {
         return `${pkg.Name}@${pkg.Version}`;
       }),
     ),
-  ].sort();
+  ].toSorted();
   requireValid(
-    isDeepStrictEqual(observed, [...expectedPackages].sort()),
+    isDeepStrictEqual(observed, [...expectedPackages].toSorted()),
     'Trivy graph differs from the independent pnpm lock inventory.',
   );
   requireValid(
@@ -232,7 +232,7 @@ function exactDependencies(manifest) {
   requireValid(Object.keys(dependencies).length > 0, 'Published runtime dependencies are empty.');
   for (const [name, version] of Object.entries(dependencies)) {
     requireValid(
-      typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version),
+      typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u.test(version),
       `${name} needs an exact runtime pin; add supported-range lanes before widening it.`,
     );
   }
@@ -261,9 +261,9 @@ export function parseInventory(result) {
           object(pkg) && nonempty(pkg.version),
           'Lock inventory package has no version.',
         );
-        if (!/^(?:link:|file:|workspace:)/.test(pkg.version)) {
+        if (!/^(?:link:|file:|workspace:)/u.test(pkg.version)) {
           requireValid(
-            /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(pkg.version),
+            /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u.test(pkg.version),
             `Unsupported lock inventory version ${name}@${pkg.version}.`,
           );
           packages.add(`${pkg.from ?? name}@${pkg.version}`);
@@ -274,7 +274,7 @@ export function parseInventory(result) {
   }
   projects.forEach(visit);
   requireValid(packages.size > 0, 'pnpm lock inventory scanned no registry packages.');
-  return [...packages].sort();
+  return [...packages].toSorted();
 }
 
 const npmPackageName = /^(?:@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/iu;
@@ -302,7 +302,9 @@ export function registryPackuments(registry) {
         signal: AbortSignal.timeout(60_000),
       });
     } catch (error) {
-      throw new Error(`Registry metadata for ${name} failed: ${error.cause?.message ?? error}`);
+      throw new Error(`Registry metadata for ${name} failed: ${error.cause?.message ?? error}`, {
+        cause: error,
+      });
     }
     requireValid(response.ok, `Registry metadata for ${name} returned HTTP ${response.status}.`);
     const data = await response.json();
@@ -382,7 +384,7 @@ export async function resolveLowestTree(roots, packument, semver) {
       level.push([edge.name, edge.version]);
     }
   }
-  return { roots, packages: [...packages].sort(), overrides, edges, metadata };
+  return { roots, packages: [...packages].toSorted(), overrides, edges, metadata };
 }
 
 function patchedBy(version, fixedVersions, semver) {
@@ -400,7 +402,7 @@ function patchedBy(version, fixedVersions, semver) {
 function raisedFloor(edge, finding, tree, semver) {
   const at = edge.parent.lastIndexOf('@');
   const [name, version] = [edge.parent.slice(0, at), edge.parent.slice(at + 1)];
-  if (tree.roots[name] !== version) return undefined;
+  if (tree.roots[name] !== version) return;
   const published = Object.keys(tree.metadata.get(edge.name).versions);
   const releases = tree.metadata.get(name).versions;
   const newer = Object.keys(releases)
@@ -410,16 +412,17 @@ function raisedFloor(edge, finding, tree, semver) {
         semver.gt(candidate, version) &&
         semver.satisfies(candidate, `^${version}`),
     )
-    .sort(semver.compare);
+    .toSorted(semver.compare);
   for (const candidate of newer) {
     const range = declaredDependencies(releases[candidate], `${name}@${candidate}`)[edge.name];
     if (range === undefined) return `${name}@${candidate}`;
     const lowest =
       semver.validRange(range) === null ? null : semver.minSatisfying(published, range);
-    if (lowest !== null && patchedBy(lowest, finding.fixedVersions, semver))
+    if (lowest !== null && patchedBy(lowest, finding.fixedVersions, semver)) {
       return `${name}@${candidate}`;
+    }
   }
-  return undefined;
+  return;
 }
 
 /**
@@ -438,10 +441,11 @@ export function classifyLowestFindings(findings, tree, semver) {
     if (edges.length === 0) continue;
     const raise = edges.map((edge) => raisedFloor(edge, finding, tree, semver)).find(Boolean);
     if (raise) finding.raiseFloor = raise;
-    else
+    else {
       finding.consumerRisk = edges.map(
         (edge) => `${edge.parent} allows ${edge.name}@${edge.range}`,
       );
+    }
   }
 }
 
@@ -528,7 +532,7 @@ function scanLane({ name, cwd, roots, prod, filter, out, scratch, classify }) {
       lane.errors.push(`${scanner}: ${error.message}`);
     }
   }
-  if (lane.errors.length) lane.status = 'INVALID';
+  if (lane.errors.length > 0) lane.status = 'INVALID';
   return lane;
 }
 
@@ -564,8 +568,9 @@ function markdown(report) {
     'floor; otherwise it is UNRESOLVED CONSUMER RISK that an existing application lock may keep.',
     '',
   ];
-  if (report.consumerRisk > 0)
+  if (report.consumerRisk > 0) {
     lines.push(`Unresolved consumer risk: ${report.consumerRisk} findings in the lowest tree.`, '');
+  }
   if (report.artifact) lines.push(`Artifact SHA256: ${report.artifact.sha256}`, '');
   for (const lane of report.lanes) {
     lines.push(`## ${lane.name}: ${lane.status}`, '');
@@ -574,11 +579,13 @@ function markdown(report) {
       lines.push(
         `- ${scan.scanner}: ${scan.packageCount} packages, ${scan.findings.length} findings.`,
       );
-      if (scan.severityCounts)
+      if (scan.severityCounts) {
         lines.push(
-          `  - Registry totals (including meta-vulnerabilities): ` +
-            JSON.stringify(scan.severityCounts),
+          `  - Registry totals (including meta-vulnerabilities): ${JSON.stringify(
+            scan.severityCounts,
+          )}`,
         );
+      }
       for (const finding of scan.findings) {
         const floor = finding.consumerRisk
           ? `; UNRESOLVED CONSUMER RISK: ${finding.consumerRisk.join(', ')}`
@@ -586,10 +593,8 @@ function markdown(report) {
             ? `; raise the floor with ${finding.raiseFloor}`
             : '';
         lines.push(
-          `  - ${finding.severity.toUpperCase()} ${finding.package}@` +
-            `${finding.versions.join(', ')}: ` +
-            `${finding.id}; fix: ${finding.fixedVersions || 'not available'}; ${finding.url}` +
-            floor,
+          `  - ${finding.severity.toUpperCase()} ${finding.package}@${finding.versions.join(', ')}: ` +
+            `${finding.id}; fix: ${finding.fixedVersions || 'not available'}; ${finding.url}${floor}`,
         );
       }
     }
@@ -653,7 +658,7 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
       artifact = resolve(artifact);
       const bytes = readFileSync(artifact);
       report.artifact = {
-        name: artifact.split(/[\\/]/).pop(),
+        name: artifact.split(/[\\/]/u).pop(),
         sha256: createHash('sha256').update(bytes).digest('hex'),
       };
       const packed = JSON.parse(checked('tar', ['-xOf', artifact, 'package/package.json'], root));
@@ -706,8 +711,9 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
             const forced = Object.entries(tree.overrides);
             if (forced.length > 0) {
               settings += 'overrides:\n';
-              for (const [selector, version] of forced)
+              for (const [selector, version] of forced) {
                 settings += `  ${JSON.stringify(selector)}: ${JSON.stringify(version)}\n`;
+              }
             }
           }
           writeFileSync(join(cwd, 'pnpm-workspace.yaml'), settings);
@@ -734,8 +740,9 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
             lane.status = 'INVALID';
             lane.errors.push('The minimum consumer lock differs from the computed lowest tree.');
           }
-          if (lane.status === 'PASS')
+          if (lane.status === 'PASS') {
             checked('pnpm', ['install', '--frozen-lockfile', '--ignore-scripts', '--prod'], cwd);
+          }
         } catch (error) {
           const lane = report.lanes.find((entry) => entry.name === name);
           if (lane) {
@@ -753,11 +760,12 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
   } catch (error) {
     report.lanes.push({ name: 'setup', status: 'INVALID', scans: [], errors: [error.message] });
   }
-  writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  writeFileSync(join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   const summary = markdown(report);
   writeFileSync(join(out, 'report.md'), summary);
-  if (process.env['GITHUB_STEP_SUMMARY'])
+  if (process.env['GITHUB_STEP_SUMMARY']) {
     appendFileSync(process.env['GITHUB_STEP_SUMMARY'], summary);
+  }
   console.log(summary);
   rmSync(scratch, { recursive: true, force: true });
   return report;
@@ -796,14 +804,16 @@ export function gateExitCode({ dirs }) {
     try {
       report = JSON.parse(readFileSync(reportPath, 'utf8'));
     } catch (error) {
-      throw new Error(`Cannot read the scan report ${reportPath}: ${error.message}`);
+      throw new Error(`Cannot read the scan report ${reportPath}: ${error.message}`, {
+        cause: error,
+      });
     }
     code = Math.max(code, exitCodeFor({ status: report.status }));
   }
   return code;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   try {
     const { values, positionals } = parseArgs({
       allowPositionals: true,

@@ -75,7 +75,7 @@ describe('cleanUp', () => {
   it('resolves when every step succeeds or finds nothing to delete', async () => {
     await expect(
       cleanUp({
-        'user u1': async () => undefined,
+        'user u1': async () => {},
         'tenant t1': () => Promise.reject(apiError(404)),
       }),
     ).resolves.toBeUndefined();

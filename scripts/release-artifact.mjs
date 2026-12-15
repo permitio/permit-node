@@ -62,7 +62,7 @@ export function inspectReleaseArchive(path) {
   for (let index = 0; index < names.length; index++) {
     const name = names[index];
     requireValid(
-      (['package', 'package/'].includes(name) || /^package\/[A-Za-z0-9_.@+/-]+$/.test(name)) &&
+      (['package', 'package/'].includes(name) || /^package\/[A-Za-z0-9_.@+/-]+$/u.test(name)) &&
         !name.split('/').some((part) => ['..', '.'].includes(part)),
       'Archive has an unsafe member name.',
     );
@@ -168,7 +168,7 @@ export function validatePackageSurface(archive, manifest) {
   );
   requireValid(
     Object.values(manifest.dependencies).every(
-      (version) => typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version),
+      (version) => typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u.test(version),
     ),
     'Runtime dependencies must use exact versions.',
   );
@@ -179,14 +179,15 @@ export function validatePackageSurface(archive, manifest) {
   for (const path of files) {
     requireValid(
       requiredFiles.includes(path) ||
-        (/^build\/[\w./-]+\.d\.ts$/.test(path) && !path.startsWith('build/tests/')),
+        (/^build\/[\w./-]+\.d\.ts$/u.test(path) && !path.startsWith('build/tests/')),
       'Packed package contains an unapproved file.',
     );
   }
   requireValid(
     archive.packedBytes <= packedByteLimit,
-    `Packed package is ${archive.packedBytes} bytes, over its ${packedByteLimit}-byte limit. ` +
-      raiseHint,
+    `Packed package is ${archive.packedBytes} bytes, over its ${packedByteLimit}-byte limit. ${
+      raiseHint
+    }`,
   );
   const unpackedBytes = checked(
     'tar',
@@ -198,8 +199,9 @@ export function validatePackageSurface(archive, manifest) {
   ).length;
   requireValid(
     unpackedBytes <= unpackedByteLimit,
-    `Unpacked package is ${unpackedBytes} bytes, over its ${unpackedByteLimit}-byte limit. ` +
-      raiseHint,
+    `Unpacked package is ${unpackedBytes} bytes, over its ${unpackedByteLimit}-byte limit. ${
+      raiseHint
+    }`,
   );
   return archive;
 }
@@ -244,7 +246,7 @@ export function verifyReleaseIdentity({
   );
   if (expectedSha256 !== undefined) {
     requireValid(
-      /^[a-f0-9]{64}$/.test(expectedSha256) && actual.sha256 === expectedSha256,
+      /^[a-f0-9]{64}$/u.test(expectedSha256) && actual.sha256 === expectedSha256,
       'Archive hash differs from the successful candidate build output.',
     );
   }
@@ -286,5 +288,6 @@ export function main(args = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   process.exitCode = main();
+}

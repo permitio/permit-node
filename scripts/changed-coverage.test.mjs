@@ -127,9 +127,9 @@ test('lcov records for one file are summed and absolute paths become repository-
 });
 
 test.each([
-  ['a line record outside a file record', 'DA:1,1\n', /line 1 is outside a file record/],
-  ['a non-numeric hit count', 'SF:src/a.ts\nDA:1,x\n', /hit count is not a whole number/],
-  ['a negative branch count', 'SF:src/a.ts\nBRDA:1,0,0,-1\n', /branch count is not a whole/],
+  ['a line record outside a file record', 'DA:1,1\n', /line 1 is outside a file record/u],
+  ['a non-numeric hit count', 'SF:src/a.ts\nDA:1,x\n', /hit count is not a whole number/u],
+  ['a negative branch count', 'SF:src/a.ts\nBRDA:1,0,0,-1\n', /branch count is not a whole/u],
 ])('lcov with %s is rejected', (_name, lcov, message) => {
   expect(() => parseLcov(lcov, '/repo')).toThrow(message);
 });
@@ -145,7 +145,7 @@ test('added lines follow hunk counts, so a removed line like a header stays in i
     '++++ added line that starts with three pluses',
     ' const b = 2;',
     ' const c = 3;',
-    '\\ No newline at end of file',
+    String.raw`\ No newline at end of file`,
     'diff --git a/src/gone.ts b/src/gone.ts',
     '--- a/src/gone.ts',
     '+++ /dev/null',
@@ -180,11 +180,15 @@ test.each([
   [
     'a quoted path',
     '--- a/x\n+++ "b/src/a\\"b.ts"\n',
-    /Cannot read the diff target in "\+\+\+ "b\/src\/a\\"b\.ts"": expected b\/<path>/,
+    /Cannot read the diff target in "\+\+\+ "b\/src\/a\\"b\.ts"": expected b\/<path>/u,
   ],
-  ['an unreadable hunk header', '+++ b/src/a.ts\n@@ bad @@\n', /Unreadable diff hunk header/],
-  ['a hunk shorter than its header', '+++ b/src/a.ts\n@@ -1 +1,2 @@\n+one\n', /ends inside a hunk/],
-  ['a stray line inside a hunk', '+++ b/src/a.ts\n@@ -1 +1 @@\nx\n', /does not match its header/],
+  ['an unreadable hunk header', '+++ b/src/a.ts\n@@ bad @@\n', /Unreadable diff hunk header/u],
+  [
+    'a hunk shorter than its header',
+    '+++ b/src/a.ts\n@@ -1 +1,2 @@\n+one\n',
+    /ends inside a hunk/u,
+  ],
+  ['a stray line inside a hunk', '+++ b/src/a.ts\n@@ -1 +1 @@\nx\n', /does not match its header/u],
 ])('a diff with %s is rejected', (_name, diff, message) => {
   expect(() => addedLines(diff)).toThrow(message);
 });
@@ -282,10 +286,10 @@ test('the command reads diff paths when git config sets diff.noprefix', () => {
 });
 
 test.each([
-  ['no base', [], /--base REV is required/],
-  ['an unknown option', ['--base', 'HEAD^1', '--head', 'HEAD'], /Unknown or incomplete option/],
-  ['a missing lcov report', ['--base', 'HEAD^1', '--lcov', 'missing.info'], /ENOENT/],
-  ['an unknown base', ['--base', 'no-such-ref'], /no-such-ref/],
+  ['no base', [], /--base REV is required/u],
+  ['an unknown option', ['--base', 'HEAD^1', '--head', 'HEAD'], /Unknown or incomplete option/u],
+  ['a missing lcov report', ['--base', 'HEAD^1', '--lcov', 'missing.info'], /ENOENT/u],
+  ['an unknown base', ['--base', 'no-such-ref'], /no-such-ref/u],
 ])('the command reports %s as INVALID with exit code 2', (_name, args, message) => {
   const checkout = pullRequestCheckout();
   writeFileSync(join(checkout, 'coverage/lcov.info'), signLcov(1));
@@ -299,7 +303,7 @@ test('the candidate unit job runs the gate on pull requests with the base as HEA
   const workflow = parse(
     readFileSync(join(root, '.github/workflows/release-candidate.yaml'), 'utf8'),
   );
-  const unit = workflow.jobs.unit;
+  const { unit } = workflow.jobs;
   expect(unit.strategy.matrix.node).toContain('22.13.0');
   const checkout = unit.steps.find((step) => step.name === 'Checkout code');
   expect(checkout.with).toEqual({ 'persist-credentials': false, 'fetch-depth': 2 });
@@ -310,7 +314,7 @@ test('the candidate unit job runs the gate on pull requests with the base as HEA
     'timeout-minutes': 10,
     run: 'pnpm coverage\npnpm check:changed-coverage --base HEAD^1\n',
   });
-  const scripts = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts;
+  const { scripts } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   expect(scripts['check:changed-coverage']).toBe('node scripts/changed-coverage.mjs');
   expect(scripts['coverage']).toBe('node scripts/run-tests.mjs coverage');
 });

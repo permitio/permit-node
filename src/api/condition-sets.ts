@@ -1,12 +1,12 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   ConditionSetsApi as AutogenConditionSetsApi,
   type ConditionSetCreate,
   type ConditionSetRead,
-  type ConditionSetUpdate,
   type ConditionSetType,
+  type ConditionSetUpdate,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
 
@@ -151,8 +151,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
         })
       ).data;
       return Array.isArray(response) ? response : response.data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -175,8 +175,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
           conditionSetId: conditionSetKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -227,8 +227,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
           conditionSetCreate: conditionSetData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -256,8 +256,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
           conditionSetUpdate: conditionSetData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -278,8 +278,8 @@ export class ConditionSetsApi extends BasePermitApi implements IConditionSetsApi
         ...this.config.apiContext.environmentContext,
         conditionSetId: conditionSetKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

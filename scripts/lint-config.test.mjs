@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import ts from '@permitio/compiler-tools';
 import { expect, onTestFinished, test } from 'vitest';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -128,8 +127,7 @@ test('still reports correctness errors in generated source', () => {
   expect(status, output).not.toBe(0);
 });
 
-const burnDownTicket = 'PER-20915';
-const burnDownCategories = new Set(['suspicious', 'pedantic', 'style']);
+const warnedCategories = new Set(['suspicious', 'pedantic', 'style']);
 
 /**
  * Runs oxlint with the given arguments and returns its standard output.
@@ -167,130 +165,63 @@ function ruleCategories() {
 }
 
 /**
- * Collects the comments written before or inside each entry of a JSONC `overrides` array.
- *
- * An entry's comments run from the comma (or `[`) that precedes it to its closing brace, so a
- * comment on the line above an override belongs to that override.
- *
- * @param {string} text Source of an `.oxlintrc.json`.
- * @returns {string[]} The joined comments of each override, in order.
- * @throws {Error} When the source is not a JSON object or its `overrides` is not an array.
- */
-function overrideComments(text) {
-  const file = ts.parseJsonText('.oxlintrc.json', text);
-  const config = file.statements[0]?.expression;
-  if (!config || !ts.isObjectLiteralExpression(config)) {
-    throw new Error('.oxlintrc.json does not hold a JSON object');
-  }
-  const overrides = config.properties.find(
-    (property) =>
-      ts.isPropertyAssignment(property) &&
-      ts.isStringLiteral(property.name) &&
-      property.name.text === 'overrides',
-  );
-  if (!overrides) return [];
-  if (!ts.isArrayLiteralExpression(overrides.initializer)) {
-    throw new Error('.oxlintrc.json overrides is not an array');
-  }
-  return overrides.initializer.elements.map(({ pos, end }) => {
-    const scanner = ts.createScanner(
-      ts.ScriptTarget.Latest,
-      false,
-      ts.LanguageVariant.Standard,
-      text,
-      undefined,
-      pos,
-      end - pos,
-    );
-    const { EndOfFileToken, MultiLineCommentTrivia, SingleLineCommentTrivia } = ts.SyntaxKind;
-    const comments = [];
-    for (let token = scanner.scan(); token !== EndOfFileToken; token = scanner.scan()) {
-      if (token === SingleLineCommentTrivia || token === MultiLineCommentTrivia) {
-        comments.push(scanner.getTokenText());
-      }
-    }
-    return comments.join('\n');
-  });
-}
-
-/**
- * Lists the overrides that switch off a suspicious, pedantic or style rule without a comment
- * citing the burn-down ticket.
+ * Lists the overrides that switch off a suspicious, pedantic or style rule.
  *
  * Oxlint resolves rule names and severities through `--print-config`, so aliases such as
  * `@typescript-eslint/`, `eslint/`, `0` and `["off", options]` count like the canonical form.
  *
  * @param {string} text Source of an `.oxlintrc.json`; comments are allowed.
- * @returns {Array<{ files: string[], rules: string[] }>} The globs of each uncited override and
- *   the category rules it switches off.
- * @throws {Error} When oxlint rejects the config, prints a rule it does not list, or prints a
- *   different number of overrides than the source holds.
+ * @returns {Array<{ files: string[], rules: string[] }>} The globs of each override and the
+ *   category rules it switches off.
+ * @throws {Error} When oxlint rejects the config or prints a rule it does not list.
  */
-function uncitedExemptions(text) {
+function exemptions(text) {
   const directory = mkdtempSync(join(tmpdir(), 'permit-lint-exemptions-'));
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
   writeFileSync(join(directory, '.oxlintrc.json'), text);
-  const overrides =
-    JSON.parse(runOxlint(['-c', '.oxlintrc.json', '--print-config'], directory)).overrides ?? [];
-  const comments = overrideComments(text);
-  if (comments.length !== overrides.length) {
-    throw new Error(
-      `oxlint printed ${overrides.length} overrides; the source has ${comments.length}`,
-    );
-  }
+  const { overrides = [] } = JSON.parse(
+    runOxlint(['-c', '.oxlintrc.json', '--print-config'], directory),
+  );
   const categories = ruleCategories();
-  return overrides.flatMap(({ files, rules }, index) => {
+  return overrides.flatMap(({ files, rules }) => {
     const exempted = Object.entries(rules ?? {})
       .filter(([, setting]) => [setting].flat()[0] === 'allow')
       .map(([rule]) => rule)
       .filter((rule) => {
         const category = categories.get(rule);
         if (category === undefined) throw new Error(`oxlint --rules does not list ${rule}`);
-        return burnDownCategories.has(category);
+        return warnedCategories.has(category);
       })
       .toSorted();
-    if (exempted.length === 0 || comments[index].includes(burnDownTicket)) {
-      return [];
-    }
-    return [{ files, rules: exempted }];
+    return exempted.length === 0 ? [] : [{ files, rules: exempted }];
   });
 }
 
-test(`cites ${burnDownTicket} on every override that switches off a category rule`, () => {
+test('switches category rules off by file only for generated code', () => {
   const text = readFileSync(join(root, '.oxlintrc.json'), 'utf8');
 
-  expect(uncitedExemptions(text)).toEqual([]);
+  expect(exemptions(text).map(({ files }) => files)).toEqual([['src/openapi/**/*.ts']]);
 });
 
-test(`reports category exemptions whose comments do not cite ${burnDownTicket}`, () => {
+test('finds category exemptions under every spelling of a rule and severity', () => {
   const text = `{
   "plugins": ["typescript", "import", "unicorn"],
   "overrides": [
-    // ${burnDownTicket}: cited on the line above.
-    { "files": ["src/above.ts"], "rules": { "no-else-return": "off" } },
-    {
-      "files": ["src/inside.ts"],
-      /* ${burnDownTicket}: cited inside. */
-      "rules": { "unicorn/prefer-ternary": "off" }
-    },
     { "files": ["src/restriction.ts"], "rules": { "no-restricted-imports": "off" } },
     { "files": ["src/enabled.ts"], "rules": { "no-else-return": "error" } },
-    // PER-1: another ticket.
     {
-      "files": ["src/other-ticket.ts"],
+      "files": ["src/exempt.ts"],
       "rules": {
         "@typescript-eslint/array-type": 0,
         "eslint/func-style": ["off", "expression"],
         "no-debugger": "off"
       }
-    },
-    { "files": ["src/${burnDownTicket}/*.ts"], "rules": { "max-lines": "off" } }
+    }
   ]
 }
 `;
 
-  expect(uncitedExemptions(text)).toEqual([
-    { files: ['src/other-ticket.ts'], rules: ['func-style', 'typescript/array-type'] },
-    { files: [`src/${burnDownTicket}/*.ts`], rules: ['max-lines'] },
+  expect(exemptions(text)).toEqual([
+    { files: ['src/exempt.ts'], rules: ['func-style', 'typescript/array-type'] },
   ]);
 });

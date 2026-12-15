@@ -3,8 +3,8 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -79,7 +79,7 @@ function fixture(sharedPath) {
     const file = join(directory, 'pre-commit');
     const text = '#!/bin/sh\nprintf shared > shared-hook-ran\n';
     writeFileSync(file, text, { mode: 0o755 });
-    hooks.set(file, { text, names: readdirSync(directory).sort() });
+    hooks.set(file, { text, names: readdirSync(directory).toSorted() });
   }
   return { primary, sibling, hooks };
 }
@@ -129,7 +129,7 @@ function expectInstalledHookRuns(cwd, message) {
 function runInstaller(cwd) {
   const result = spawnSync(
     process.execPath,
-    [fileURLToPath(new URL('./hooks.mjs', import.meta.url))],
+    [fileURLToPath(new URL('hooks.mjs', import.meta.url))],
     { cwd, encoding: 'utf8' },
   );
   expect(result.error).toBeUndefined();
@@ -157,7 +157,7 @@ for (const target of ['primary', 'sibling']) {
         expect(hooksPath(other)).toBe(otherHooks);
         for (const [file, original] of state.hooks) {
           expect(readFileSync(file, 'utf8')).toBe(original.text);
-          expect(readdirSync(dirname(file)).sort()).toEqual(original.names);
+          expect(readdirSync(dirname(file)).toSorted()).toEqual(original.names);
         }
         expectInstalledHookRuns(cwd, `Run hook ${iteration}`);
         expect(existsSync(join(cwd, 'shared-hook-ran'))).toBe(false);
@@ -183,7 +183,7 @@ test(
     expect(existsSync(join(primaryGitDir, 'config.worktree'))).toBe(false);
     for (const [file, original] of state.hooks) {
       expect(readFileSync(file, 'utf8')).toBe(original.text);
-      expect(readdirSync(dirname(file)).sort()).toEqual(original.names);
+      expect(readdirSync(dirname(file)).toSorted()).toEqual(original.names);
     }
   },
 );

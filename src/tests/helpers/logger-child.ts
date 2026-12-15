@@ -62,23 +62,28 @@ async function main(): Promise<void> {
   let result: unknown;
   try {
     switch (operation) {
-      case 'check':
+      case 'check': {
         result = await permit.check('user-1', 'read', 'document:one');
         break;
-      case 'bulkCheck':
+      }
+      case 'bulkCheck': {
         result = await permit.bulkCheck([
           { user: 'user-1', action: 'read', resource: 'document:one' },
           { user: 'user-1', action: 'write', resource: 'document:two' },
         ]);
         break;
-      case 'getUserPermissions':
+      }
+      case 'getUserPermissions': {
         result = await permit.getUserPermissions('user-1');
         break;
-      case 'checkAllTenants':
+      }
+      case 'checkAllTenants': {
         result = await permit.checkAllTenants('user-1', 'read', 'document:one');
         break;
-      default:
+      }
+      default: {
         throw new Error(`Unknown test operation: ${operation}`);
+      }
     }
   } catch (error: unknown) {
     if (expected === 'allow' || !throwOnError || !(error instanceof PermitConnectionError)) {
@@ -93,7 +98,9 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (expected !== 'allow') {
+  if (expected === 'allow') {
+    strictEqual(result, true, 'Expected the local PDP to allow the logger test request');
+  } else {
     strictEqual(throwOnError, false, 'Expected the PDP error to be thrown');
     const denied: Record<string, unknown> = {
       check: false,
@@ -102,8 +109,6 @@ async function main(): Promise<void> {
       checkAllTenants: [],
     };
     deepStrictEqual(result, denied[operation]);
-  } else {
-    strictEqual(result, true, 'Expected the local PDP to allow the logger test request');
   }
 }
 

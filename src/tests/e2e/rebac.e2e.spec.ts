@@ -1,7 +1,7 @@
-import pino from 'pino';
+import type pino from 'pino';
 
-import { type IPermitClient, type IResource } from '#src/index';
-import { type RoleAssignmentCreate } from '#src/openapi/index';
+import type { IPermitClient, IResource } from '#src/index';
+import type { RoleAssignmentCreate } from '#src/openapi/index';
 import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
 import { waitFor } from '#src/tests/helpers/wait-for';
 
@@ -221,7 +221,7 @@ interface CheckAssertion {
 
 interface TestStep {
   name: string;
-  assignments: Array<RoleAssignmentCreate & { tenant: string }>;
+  assignments: (RoleAssignmentCreate & { tenant: string })[];
   assertions: CheckAssertion[];
 }
 
@@ -482,9 +482,10 @@ const assignmentsAndAssertions: TestStep[] = [
 function describeMismatches(assertions: CheckAssertion[], results: boolean[]): string {
   return assertions
     .filter((assertion, index) => results[index] !== assertion.result)
-    .map(({ user, action, resource_instance: { type, key, tenant }, result }) => {
-      return `${user} ${action} ${type}:${key} in ${tenant} returned ${!result}`;
-    })
+    .map(
+      ({ user, action, resource_instance: { type, key, tenant }, result }) =>
+        `${user} ${action} ${type}:${key} in ${tenant} returned ${!result}`,
+    )
     .join('; ');
 }
 
@@ -532,7 +533,7 @@ beforeAll(async () => {
   await Promise.all(
     [viewerRoleKey, commenterRoleKey, editorRoleKey].map((role) =>
       permit.api.resourceRoles.createRoleDerivation(document.key, role, {
-        role: role,
+        role,
         on_resource: folder.key,
         linked_by_relation: 'parent',
       }),

@@ -31,6 +31,6 @@ for (const value of [
   { retryMethods: Array(1) },
 ]) {
   test(`rejects invalid JavaScript retry configuration ${JSON.stringify(value)}`, () => {
-    expect(() => Reflect.apply(resolveRetryConfig, undefined, [value])).toThrow(/Invalid retry/);
+    expect(() => Reflect.apply(resolveRetryConfig, undefined, [value])).toThrow(/Invalid retry/u);
   });
 }

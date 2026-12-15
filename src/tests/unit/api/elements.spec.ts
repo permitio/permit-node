@@ -1,5 +1,5 @@
 import { PermitApiError } from '#src/api/base';
-import { Permit } from '#src/index';
+import type { Permit } from '#src/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // elementsLoginAs has no scope segment: it posts to a fixed auth endpoint and
@@ -47,7 +47,7 @@ describe('ElementsClient (unit)', () => {
 
       const error = await permit.elements
         .loginAs({ userId: 'user-1', tenantId: 'tenant-1' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(403);
@@ -58,7 +58,7 @@ describe('ElementsClient (unit)', () => {
 
       const error = await permit.elements
         .loginAs({ userId: 'missing', tenantId: 'tenant-1' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);

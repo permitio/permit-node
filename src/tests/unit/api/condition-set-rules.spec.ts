@@ -1,9 +1,6 @@
 import { PermitApiError } from '#src/api/base';
-import {
-  type ConditionSetRuleCreate,
-  type ConditionSetRuleRemove,
-} from '#src/api/condition-set-rules';
-import { Permit } from '#src/index';
+import type { ConditionSetRuleCreate, ConditionSetRuleRemove } from '#src/api/condition-set-rules';
+import type { Permit } from '#src/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // The mock seeds an environment-level context with these defaults, so every
@@ -124,7 +121,7 @@ describe('ConditionSetRulesApi (unit)', () => {
           permissionKey: 'document:read',
           resourceSetKey: 'confidential-docs',
         })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -139,7 +136,7 @@ describe('ConditionSetRulesApi (unit)', () => {
           permission: 'document:read',
           resource_set: 'confidential-docs',
         })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

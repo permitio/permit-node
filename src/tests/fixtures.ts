@@ -1,4 +1,4 @@
-import pino from 'pino';
+import type pino from 'pino';
 
 import { type IPermitClient, Permit, PermitApiError } from '#src/index';
 import { LoggerFactory } from '#src/logger';

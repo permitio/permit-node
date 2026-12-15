@@ -80,13 +80,15 @@ test('precedence matches the semver package across prerelease and numeric edge c
     '2.0.0',
     '10.0.0',
   ];
-  for (const left of versions)
-    for (const right of versions)
+  for (const left of versions) {
+    for (const right of versions) {
       expect([left, right, compareVersions(left, right)]).toEqual([
         left,
         right,
         semver.compare(left, right),
       ]);
+    }
+  }
   // Beyond Number.MAX_SAFE_INTEGER, where the semver package refuses to parse.
   expect(compareVersions('9007199254740993.0.0', '9007199254740992.0.0')).toBe(1);
 });
@@ -153,7 +155,7 @@ function outputValue(contents, key) {
   const index = lines.findIndex(
     (line) => line.startsWith(`${key}=`) || line.startsWith(`${key}<<`),
   );
-  if (index === -1) return undefined;
+  if (index === -1) return;
   const line = lines[index];
   if (line.startsWith(`${key}=`)) return line.slice(key.length + 1);
   const delimiter = line.slice(`${key}<<`.length);

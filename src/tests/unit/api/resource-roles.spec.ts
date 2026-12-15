@@ -1,10 +1,10 @@
 import { PermitApiError } from '#src/api/base';
-import { type ResourceRoleCreate, type ResourceRoleUpdate } from '#src/api/resource-roles';
-import { Permit } from '#src/index';
-import {
-  type DerivedRoleRuleCreate,
-  type DerivedRoleRuleDelete,
-  type RoleDerivationSettings,
+import type { ResourceRoleCreate, ResourceRoleUpdate } from '#src/api/resource-roles';
+import type { Permit } from '#src/index';
+import type {
+  DerivedRoleRuleCreate,
+  DerivedRoleRuleDelete,
+  RoleDerivationSettings,
 } from '#src/openapi/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
@@ -201,7 +201,7 @@ describe('ResourceRolesApi (unit)', () => {
 
         const error = await permit.api.resourceRoles
           .createRoleDerivation(RESOURCE, 'editor', rule)
-          .catch((err) => err);
+          .catch((caught) => caught);
 
         expect(error).toBeInstanceOf(PermitApiError);
         expect(error.response?.status).toBe(404);
@@ -212,7 +212,7 @@ describe('ResourceRolesApi (unit)', () => {
 
         const error = await permit.api.resourceRoles
           .createRoleDerivation(RESOURCE, 'editor', rule)
-          .catch((err) => err);
+          .catch((caught) => caught);
 
         expect(error).toBeInstanceOf(PermitApiError);
         expect(error.response?.status).toBe(409);
@@ -246,7 +246,7 @@ describe('ResourceRolesApi (unit)', () => {
 
         const error = await permit.api.resourceRoles
           .deleteRoleDerivation(RESOURCE, 'editor', rule)
-          .catch((err) => err);
+          .catch((caught) => caught);
 
         expect(error).toBeInstanceOf(PermitApiError);
         expect(error.response?.status).toBe(404);
@@ -279,7 +279,7 @@ describe('ResourceRolesApi (unit)', () => {
 
         const error = await permit.api.resourceRoles
           .updateRoleDerivationConditions(RESOURCE, 'editor', conditions)
-          .catch((err) => err);
+          .catch((caught) => caught);
 
         expect(error).toBeInstanceOf(PermitApiError);
         expect(error.response?.status).toBe(404);
@@ -291,7 +291,9 @@ describe('ResourceRolesApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.resourceRoles.get(RESOURCE, 'missing').catch((err) => err);
+      const error = await permit.api.resourceRoles
+        .get(RESOURCE, 'missing')
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -302,7 +304,7 @@ describe('ResourceRolesApi (unit)', () => {
 
       const error = await permit.api.resourceRoles
         .create(RESOURCE, { key: 'editor', name: 'Editor' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

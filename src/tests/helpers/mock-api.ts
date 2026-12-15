@@ -1,9 +1,4 @@
-import {
-  AxiosError,
-  type AxiosInstance,
-  type AxiosResponse,
-  type InternalAxiosRequestConfig,
-} from 'axios';
+import type { AxiosError, AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { onTestFinished } from 'vitest';
 
 import { Permit } from '#src/index';
@@ -144,7 +139,7 @@ class MockTransportImpl implements MockTransport {
   private readonly queue: QueuedResponse[] = [];
 
   public get last(): CapturedRequest | undefined {
-    return this.requests[this.requests.length - 1];
+    return this.requests.at(-1);
   }
 
   public resolveWith(data: unknown = {}, status = 200): void {
@@ -308,11 +303,9 @@ export function createMockPermit(opts: MockPermitOptions = {}): MockPermit {
     log: { level: 'silent' },
   });
 
-  const enforcer = (
-    permit as unknown as {
-      enforcer: { client: AxiosInstance; opaClient: AxiosInstance };
-    }
-  ).enforcer;
+  const { enforcer } = permit as unknown as {
+    enforcer: { client: AxiosInstance; opaClient: AxiosInstance };
+  };
 
   const rest = installAdapter(permit.config.axiosInstance);
   const pdp = installAdapter(enforcer.client);

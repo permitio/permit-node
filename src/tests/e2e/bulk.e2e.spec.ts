@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
-import pino from 'pino';
+import type pino from 'pino';
 
-import { type IPermitClient } from '#src/index';
+import type { IPermitClient } from '#src/index';
 import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
 import { waitFor } from '#src/tests/helpers/wait-for';
 
@@ -86,7 +86,7 @@ it('Bulk relationship tuples test', async () => {
   ] as const) {
     await permit.api.resourceInstances.create({ resource, key, tenant: 'default' });
   }
-  logger.info('Tuples: ' + JSON.stringify(tuples));
+  logger.info(`Tuples: ${JSON.stringify(tuples)}`);
   await permit.api.relationshipTuples.bulkRelationshipTuples(tuples);
   for (const tuple of tuples) {
     const persisted = await waitFor(
@@ -102,7 +102,7 @@ it('Bulk relationship tuples test', async () => {
 
 it('Bulk users test', async () => {
   const users = [{ key: BULK_USER_1 }, { key: BULK_USER_2 }];
-  logger.info('users: ' + JSON.stringify(users));
+  logger.info(`users: ${JSON.stringify(users)}`);
   await permit.api.users.bulkUserCreate(users);
   for (const user of users) {
     const persisted = await waitFor(
@@ -119,7 +119,7 @@ it('Bulk users replace test', async () => {
     { key: BULK_USER_1, first_name: '1' },
     { key: BULK_USER_2, first_name: '2' },
   ];
-  logger.info('users: ' + JSON.stringify(users));
+  logger.info(`users: ${JSON.stringify(users)}`);
   await permit.api.users.bulkUserReplace(users);
   for (const user of users) {
     const persisted = await waitFor(
@@ -135,7 +135,7 @@ it('Bulk users replace test', async () => {
 it('Bulk users delete test', async () => {
   const listDeletedUsers = () => permit.api.users.list({ search: DELETED_PREFIX });
   const users = [{ key: DELETED_USER_1 }, { key: DELETED_USER_2 }];
-  logger.info('users: ' + JSON.stringify(users));
+  logger.info(`users: ${JSON.stringify(users)}`);
   await permit.api.users.bulkUserCreate(users);
   // Bulk create is eventually consistent; wait until both users are listable, so the delete
   // below acts on users that exist.
@@ -145,7 +145,7 @@ it('Bulk users delete test', async () => {
     describe: (list) => `total_count=${list.total_count}`,
   });
   const users_key = [DELETED_USER_1, DELETED_USER_2];
-  logger.info('users: ' + JSON.stringify(users_key));
+  logger.info(`users: ${JSON.stringify(users_key)}`);
   await permit.api.users.bulkUserDelete(users_key);
   await waitFor(listDeletedUsers, (list) => list.total_count === 0, {
     timeoutMs: 60_000,

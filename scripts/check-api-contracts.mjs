@@ -46,8 +46,9 @@ export async function fetchInventory(record, fetcher = fetch) {
 export async function inspectContracts({ root, live = false, fetcher = fetch }) {
   const { sources: reviewed, provenance } = loadContractSources(root);
   const baseline = JSON.parse(readFileSync(join(root, 'api-coverage/baseline.json'), 'utf8'));
-  if (digest(provenance) !== digest(baseline.provenance))
+  if (digest(provenance) !== digest(baseline.provenance)) {
     throw new Error('Source provenance changed without a reviewed contract baseline update.');
+  }
   baseline.sources = Object.fromEntries(
     Object.entries(reviewed).map(([name, inventory]) => [name, sourceSnapshot(inventory)]),
   );
@@ -79,8 +80,9 @@ function failureLine(failure) {
 
 /** Renders evidence status and per-operation results without an overall parity percentage. */
 export function markdownReport(report) {
-  if (report.integrity === 'INVALID')
+  if (report.integrity === 'INVALID') {
     return `# API contract evidence\n\nIntegrity: INVALID\n\n${report.error}\n`;
+  }
   const lines = [
     '# API contract evidence',
     '',
@@ -108,8 +110,9 @@ export function markdownReport(report) {
     lines.push(`| ${cells.join(' | ')} |`);
   }
   lines.push('', '## Failures', '');
-  if (!report.failures.length)
+  if (report.failures.length === 0) {
     lines.push('No local inventory or reviewed-contract drift detected.');
+  }
   for (const failure of report.failures) lines.push(failureLine(failure));
   lines.push(
     '',
@@ -126,7 +129,7 @@ export function markdownReport(report) {
         `${decision?.action ?? 'UNDECIDED'} / ${decision?.owner ?? 'unassigned'} |`,
     );
   }
-  return lines.join('\n') + '\n';
+  return `${lines.join('\n')}\n`;
 }
 
 /** Returns 0 for consistent local evidence, 1 for drift, and 2 for invalid/incomplete input. */
@@ -142,8 +145,9 @@ export async function main(
       const arg = args[index];
       if (arg === '--live') live = true;
       else if (arg === '--output' && args[index + 1]) output = resolve(args[++index]);
-      else
+      else {
         throw new Error(`Unknown or incomplete option ${arg}. Use --live or --output DIRECTORY.`);
+      }
     }
     report = await inspectContracts({ root, live });
   } catch (error) {
@@ -151,7 +155,7 @@ export async function main(
   }
   try {
     mkdirSync(output, { recursive: true });
-    writeFileSync(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+    writeFileSync(join(output, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
     writeFileSync(join(output, 'report.md'), markdownReport(report));
   } catch (error) {
     console.error(`Cannot save API evidence in ${output}: ${error.message}`);
@@ -163,5 +167,6 @@ export async function main(
   return report.integrity === 'PASS' ? 0 : report.integrity === 'FAIL' ? 1 : 2;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   process.exitCode = await main();
+}

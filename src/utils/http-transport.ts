@@ -1,13 +1,13 @@
 import axios, {
-  CanceledError,
-  isAxiosError,
   type AxiosDefaults,
   type AxiosInstance,
   type AxiosRequestConfig,
   type AxiosResponse,
+  CanceledError,
   type InternalAxiosRequestConfig,
+  isAxiosError,
 } from 'axios';
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
 import {
   diagnosticCallerSecrets,
@@ -21,9 +21,9 @@ import {
 import {
   calculateRetryDelay,
   evaluateRetryCondition,
+  type IResolvedRetryConfig,
   isNonRetryableError,
   readRetryAfter,
-  type IResolvedRetryConfig,
 } from '#src/utils/retry';
 
 interface TransportOptions {
@@ -149,7 +149,7 @@ async function dispatch(
   const started = performance.now();
   // Axios sets the method before it calls an adapter.
   const method = String(forward.method).toUpperCase();
-  const retry = options.retry;
+  const { retry } = options;
   const canRetry = retry.enabled && retry.retryMethods.includes(method);
   let retries = 0;
   let cancellationConfig = forward;
@@ -168,11 +168,12 @@ async function dispatch(
           return data;
         },
       ];
-      if (debug)
+      if (debug) {
         options.logger.debug(
           { transport: options.name, method, url: requestUrl() },
           `Sending HTTP request: ${method} ${requestUrl()}`,
         );
+      }
       try {
         // Plain headers let a caller's other Axios module instance merge its live defaults.
         const response = await options.caller.request({
@@ -202,13 +203,19 @@ async function dispatch(
           !isAxiosError(error) ||
           !retry.retryMethods.includes((error.config?.method ?? method).toUpperCase()) ||
           isNonRetryableError(error)
-        )
+        ) {
           throw error;
+        }
         if (!evaluateRetryCondition(retry, error, method)) throw error;
         const delay = calculateRetryDelay(retries, retry, readRetryAfter(error));
         if (delay === null) throw error;
-        if (timeout !== undefined && timeout > 0 && performance.now() - started + delay >= timeout)
+        if (
+          timeout !== undefined &&
+          timeout > 0 &&
+          performance.now() - started + delay >= timeout
+        ) {
           throw error;
+        }
         retries += 1;
         const status = diagnosticStatus(error.response?.status);
         options.logger.warn(

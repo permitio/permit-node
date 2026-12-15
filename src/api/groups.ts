@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   GroupsApi as AutogenGroupsApi,
   type GroupAddRole,
@@ -148,8 +148,8 @@ export class GroupsApi extends BasePermitApi implements IGroupsApi {
           groupCreate: group,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -162,8 +162,8 @@ export class GroupsApi extends BasePermitApi implements IGroupsApi {
         ...this.config.apiContext.environmentContext,
         groupInstanceKey: groupKeyOrId,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -183,8 +183,8 @@ export class GroupsApi extends BasePermitApi implements IGroupsApi {
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -199,8 +199,8 @@ export class GroupsApi extends BasePermitApi implements IGroupsApi {
           groupInstanceKey: groupKeyOrId,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -221,8 +221,8 @@ export class GroupsApi extends BasePermitApi implements IGroupsApi {
           groupAssignUser: assignment,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -241,8 +241,8 @@ export class GroupsApi extends BasePermitApi implements IGroupsApi {
         userId: userKeyOrId,
         groupAssignUser: assignment,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -258,8 +258,8 @@ export class GroupsApi extends BasePermitApi implements IGroupsApi {
           groupAddRole: assignment,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -273,8 +273,8 @@ export class GroupsApi extends BasePermitApi implements IGroupsApi {
         groupInstanceKey: groupKeyOrId,
         groupAddRole: assignment,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

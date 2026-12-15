@@ -1,13 +1,13 @@
 import { expectTypeOf } from 'vitest';
 
-import {
-  type PaginatedResultRoleAssignmentDetailedRead,
-  type PaginatedResultRoleAssignmentRead,
-  type ReturnListRoleAssignments,
-  type RoleAssignmentDetailedRead,
-  type RoleAssignmentRead,
+import type {
+  PaginatedResultRoleAssignmentDetailedRead,
+  PaginatedResultRoleAssignmentRead,
+  ReturnListRoleAssignments,
+  RoleAssignmentDetailedRead,
+  RoleAssignmentRead,
 } from '#src/api/role-assignments';
-import { type IBaseGetUserRoles } from '#src/api/users';
+import type { IBaseGetUserRoles } from '#src/api/users';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
 
 type AnyAssignedRoles =

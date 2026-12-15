@@ -67,14 +67,15 @@ function replaceBlock({ root, config, workflow, block, contents }) {
     logLevel: 'silent',
   });
   if (
-    bundle.errors.length ||
-    bundle.warnings.length ||
+    bundle.errors.length > 0 ||
+    bundle.warnings.length > 0 ||
     Object.keys(bundle.metafile.inputs).some((input) => !allowedInputs.has(input)) ||
     Object.values(bundle.metafile.outputs).some((output) =>
       output.imports.some((imported) => !imported.path.startsWith('node:')),
     )
-  )
+  ) {
     throw new Error('Trusted bundle includes an unsupported runtime dependency.');
+  }
   const formatted = execFileSync(
     process.execPath,
     [
@@ -88,10 +89,11 @@ function replaceBlock({ root, config, workflow, block, contents }) {
   );
   const start = `          # BEGIN ${block}`;
   const end = `          # END ${block}`;
-  if (workflow.split(start).length !== 2 || workflow.split(end).length !== 2)
+  if (workflow.split(start).length !== 2 || workflow.split(end).length !== 2) {
     throw new Error('Trusted workflow block is missing or repeated.');
-  const begin = workflow.indexOf(start),
-    endIndex = workflow.indexOf(end, begin);
+  }
+  const begin = workflow.indexOf(start);
+  const endIndex = workflow.indexOf(end, begin);
   if (endIndex < begin) throw new Error('Trusted workflow block is missing or repeated.');
   const finish = endIndex + end.length;
   const text = [
@@ -101,7 +103,7 @@ function replaceBlock({ root, config, workflow, block, contents }) {
     ...formatted
       .trimEnd()
       .split('\n')
-      .map((line) => (line ? '          ' + line : '')),
+      .map((line) => (line ? `          ${line}` : '')),
     '          NODE',
     end,
   ].join('\n');
@@ -111,14 +113,16 @@ function replaceBlock({ root, config, workflow, block, contents }) {
 /** Updates or checks generated fixed workflow blocks without executing them. */
 export function main(args = process.argv.slice(2), root = resolve(import.meta.dirname, '..')) {
   try {
-    if (args.length !== 1 || !['--write', '--check'].includes(args[0]))
+    if (args.length !== 1 || !['--write', '--check'].includes(args[0])) {
       throw new Error('Invalid mode.');
+    }
     const result = generateCloudWorkflow({ root, write: args[0] === '--write' });
     if (
       args[0] === '--check' &&
       result !== readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8')
-    )
+    ) {
       throw new Error('Trusted workflow bundles differ from reviewed public CI environment code.');
+    }
     console.log('Trusted workflow bundles match reviewed public CI environment code.');
     return 0;
   } catch {
@@ -126,5 +130,6 @@ export function main(args = process.argv.slice(2), root = resolve(import.meta.di
     return 1;
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   process.exitCode = main();
+}

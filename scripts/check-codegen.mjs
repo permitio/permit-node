@@ -7,15 +7,17 @@ import { generateOpenApi, generatorOptions } from '#scripts/openapi-generator.mj
 import { assertModelShapes } from '#scripts/openapi-shapes.mjs';
 import { prepareOpenApi } from '#scripts/openapi-source.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(import.meta.dirname, '..');
 const fixture = join(root, 'src/tests/codegen/fixtures/openapi-3.1.0.json');
 let output;
 let pin = '';
 try {
-  if (!existsSync(join(root, 'node_modules')))
+  if (!existsSync(join(root, 'node_modules'))) {
     throw new Error('Node dependencies unavailable; run pnpm install first.');
-  if (!existsSync(fixture))
+  }
+  if (!existsSync(fixture)) {
     throw new Error('Fixture spec not found; restore the committed fixture.');
+  }
   pin = JSON.parse(readFileSync(join(root, 'openapitools.json'), 'utf8'))['generator-cli']?.version;
   output = mkdtempSync(join(root, 'node_modules/.codegen-'));
   const input = join(output, 'input.json');

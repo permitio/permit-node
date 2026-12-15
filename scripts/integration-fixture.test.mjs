@@ -9,7 +9,7 @@ import { expect, onTestFinished, test } from 'vitest';
 
 import { discoverTestFiles, evaluateTestReport } from '#scripts/test-report.mjs';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = dirname(import.meta.dirname);
 const sharedProject = { id: 'proj', key: 'provided-project', name: 'Provided Project' };
 // CI's ENV_KEY for one Node leg; the suite derives the keys it creates from it.
 const OWNER = 'node-sdk-ci-1-1-nfixture';
@@ -58,7 +58,7 @@ async function integrationFixture({ lostProjectReply = false, absenceStatus = 40
           throw new Error('Unexpected loopback scope key');
         }
         if (path === '/v2/facts/proj/env/users' && request.method === 'GET') {
-          expect(url.searchParams.get('search')).toMatch(/^absent-/);
+          expect(url.searchParams.get('search')).toMatch(/^absent-/u);
           expect(url.searchParams.get('page')).toBe('1');
           expect(url.searchParams.get('per_page')).toBe('2');
           return reply(200, { data: [], total_count: 0 });

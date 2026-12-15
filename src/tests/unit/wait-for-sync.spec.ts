@@ -1,4 +1,4 @@
-import { type InternalAxiosRequestConfig } from 'axios';
+import type { InternalAxiosRequestConfig } from 'axios';
 import { readFile } from 'node:fs/promises';
 
 import { type FactsSyncTimeoutPolicy, Permit } from '#src/index';

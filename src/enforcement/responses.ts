@@ -1,9 +1,9 @@
-import {
-  type IAuthorizedUserAssignment,
-  type IAuthorizedUsersResult,
-  type ILocalRoleAssignment,
-  type IUserPermissions,
-  type TenantDetails,
+import type {
+  IAuthorizedUserAssignment,
+  IAuthorizedUsersResult,
+  ILocalRoleAssignment,
+  IUserPermissions,
+  TenantDetails,
 } from '#src/enforcement/interfaces';
 
 function isRecord(value: unknown): value is Record<string, unknown> {

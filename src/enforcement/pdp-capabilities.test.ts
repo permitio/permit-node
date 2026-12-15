@@ -5,7 +5,7 @@ import pino from 'pino';
 import { Permit } from '#src/index';
 import { ConfigFactory } from '#src/config';
 import { Enforcer, PermitConnectionError, PermitError } from '#src/enforcement/enforcer';
-import { type IResource } from '#src/enforcement/interfaces';
+import type { IResource } from '#src/enforcement/interfaces';
 import { parseAuthorizedUsersResponse, parseUserTenantsResponse } from '#src/enforcement/responses';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 

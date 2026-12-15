@@ -22,10 +22,11 @@ function parseReplyBody(text, status) {
 export function cloudControlRequest({ credential, fetch: fetchBoundary = globalThis.fetch }) {
   if (
     typeof credential !== 'string' ||
-    !/^[\x21-\x7e]+$/u.test(credential) ||
+    !/^[\u0021-\u007E]+$/u.test(credential) ||
     typeof fetchBoundary !== 'function'
-  )
+  ) {
     throw new Error('Cloud HTTP boundary requires an explicit valid step credential.');
+  }
   return async ({ method, path, body }) => {
     try {
       if (
@@ -42,11 +43,13 @@ export function cloudControlRequest({ credential, fetch: fetchBoundary = globalT
             const decoded = decodeURIComponent(part);
             return ['.', '..'].includes(decoded) || /[/\\]/u.test(decoded);
           })
-      )
+      ) {
         throw new Error('Invalid cloud HTTP inputs.');
+      }
       const target = new URL(path, CLOUD_CONTROL_ORIGIN);
-      if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/'))
+      if (target.origin !== CLOUD_CONTROL_ORIGIN || !target.pathname.startsWith('/v2/')) {
         throw new Error('Invalid cloud HTTP destination.');
+      }
       const response = await fetchBoundary(target, {
         method,
         redirect: 'error',
@@ -54,8 +57,9 @@ export function cloudControlRequest({ credential, fetch: fetchBoundary = globalT
         headers: { authorization: `Bearer ${credential}`, 'content-type': 'application/json' },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
-      if (!Number.isInteger(response.status) || response.status < 100 || response.status > 599)
+      if (!Number.isInteger(response.status) || response.status < 100 || response.status > 599) {
         throw new Error('Invalid cloud HTTP response status.');
+      }
       const chunks = [];
       let size = 0;
       if (response.body) {

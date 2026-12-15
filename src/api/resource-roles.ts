@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   ResourceRolesApi as AutogenResourceRolesApi,
   ImplicitGrantsApi as AutogenRoleDerivationsApi,
@@ -260,8 +260,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
           resourceId: resourceKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -286,8 +286,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
           roleId: roleKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -345,8 +345,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
           resourceRoleCreate: roleData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -377,8 +377,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
           resourceRoleUpdate: roleData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -401,8 +401,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
         resourceId: resourceKey,
         roleId: roleKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -436,8 +436,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
           },
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -471,8 +471,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
           },
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -505,8 +505,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
           derivedRoleRuleCreate: derivationRule,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -534,8 +534,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
         roleId: roleKey,
         derivedRoleRuleDelete: derivationRule,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -566,8 +566,8 @@ export class ResourceRolesApi extends BasePermitApi implements IResourceRolesApi
           roleDerivationSettings: conditions,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

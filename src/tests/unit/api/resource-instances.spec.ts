@@ -1,9 +1,6 @@
 import { PermitApiError } from '#src/api/base';
-import {
-  type ResourceInstanceCreate,
-  type ResourceInstanceUpdate,
-} from '#src/api/resource-instances';
-import { Permit } from '#src/index';
+import type { ResourceInstanceCreate, ResourceInstanceUpdate } from '#src/api/resource-instances';
+import type { Permit } from '#src/index';
 import {
   createMockPermit,
   MOCK_API_ORIGIN,
@@ -189,7 +186,7 @@ describe('ResourceInstancesApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.resourceInstances.get('missing').catch((err) => err);
+      const error = await permit.api.resourceInstances.get('missing').catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -200,7 +197,7 @@ describe('ResourceInstancesApi (unit)', () => {
 
       const error = await permit.api.resourceInstances
         .create({ key: 'inst-1', resource: 'document', tenant: 'default' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

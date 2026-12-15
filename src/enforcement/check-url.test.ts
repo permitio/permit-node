@@ -116,10 +116,10 @@ it('accepts the published maximum URL length, counting Unicode code points', asy
   const pdp = await startPdp({ status: 200, body: { allow: false } });
   const permit = new Permit({ ...options, pdp: pdp.url });
   const prefix = 'https://example.test/';
-  const target = prefix + '🦉'.repeat(65_536 - Array.from(prefix).length);
+  const target = prefix + '🦉'.repeat(65_536 - [...prefix].length);
   expect(await permit.checkUrl('alice', '', target)).toBe(false);
   expect(pdp.requests[0]?.body).toMatchObject({ url: target, http_method: '' });
-  await expect(permit.checkUrl('alice', 'GET', target + 'a')).rejects.toThrow('1..65536');
+  await expect(permit.checkUrl('alice', 'GET', `${target}a`)).rejects.toThrow('1..65536');
   expect(pdp.requests).toHaveLength(1);
 });
 
@@ -232,7 +232,7 @@ it.each([201, 401, 403, 422, 500, 503])(
 
 it('retains typed timeout failure and respects per-call timeout and error policy', async () => {
   const pdp = await startPdp();
-  const permit = new Permit({ ...options, pdp: pdp.url, timeout: 5_000 });
+  const permit = new Permit({ ...options, pdp: pdp.url, timeout: 5000 });
   const failure = await rejectionOf(permit.checkUrl('alice', 'GET', url, { timeout: 10 }));
   expect(failure).toBeInstanceOf(PermitConnectionError);
   expect(failure).not.toBeInstanceOf(PermitPDPStatusError);
@@ -305,7 +305,7 @@ it('retains the serialized URL request across retries and per-call option mutati
   const config = {
     tenant: 'east',
     context: { enabled: false, count: 0 },
-    timeout: 1_000,
+    timeout: 1000,
     throwOnError: true,
   };
   const decision = permit.checkUrl(user, 'GET', url, config);

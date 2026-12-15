@@ -1,6 +1,6 @@
 import { PermitApiError } from '#src/api/base';
-import { type RoleAssignmentCreate, type RoleAssignmentRemove } from '#src/api/role-assignments';
-import { Permit } from '#src/index';
+import type { RoleAssignmentCreate, RoleAssignmentRemove } from '#src/api/role-assignments';
+import type { Permit } from '#src/index';
 import {
   createMockPermit,
   MOCK_API_ORIGIN,
@@ -211,7 +211,7 @@ describe('RoleAssignmentsApi (unit)', () => {
     it('maps a 404 on list to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.roleAssignments.list({}).catch((err) => err);
+      const error = await permit.api.roleAssignments.list({}).catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -222,7 +222,7 @@ describe('RoleAssignmentsApi (unit)', () => {
 
       const error = await permit.api.roleAssignments
         .unassign({ user: 'user-1', role: 'admin', tenant: 'acme' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -233,7 +233,7 @@ describe('RoleAssignmentsApi (unit)', () => {
 
       const error = await permit.api.roleAssignments
         .assign({ user: 'user-1', role: 'admin', tenant: 'acme' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);
@@ -244,7 +244,7 @@ describe('RoleAssignmentsApi (unit)', () => {
 
       const error = await permit.api.roleAssignments
         .bulkAssign([{ user: 'user-1', role: 'admin', tenant: 'acme' }])
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(422);

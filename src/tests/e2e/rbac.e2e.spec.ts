@@ -1,7 +1,7 @@
-import pino from 'pino';
+import type pino from 'pino';
 
-import { type IPermitClient } from '#src/index';
-import { type UserRead } from '#src/openapi/index';
+import type { IPermitClient } from '#src/index';
+import type { UserRead } from '#src/openapi/index';
 import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
 import { waitFor, waitForCheck } from '#src/tests/helpers/wait-for';
 
@@ -85,7 +85,7 @@ it('Permission check e2e test', async () => {
   expect(document.name).toBe('Document');
   expect(document.description).toBe('google drive document');
   expect(document.urn).toBe(`prn:gdrive:${DOCUMENT}`);
-  expect(Object.keys(document.actions ?? {}).sort()).toEqual([
+  expect(Object.keys(document.actions ?? {}).toSorted()).toEqual([
     'create',
     'delete',
     'read',

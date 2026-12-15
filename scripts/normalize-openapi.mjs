@@ -14,10 +14,11 @@ import ts from '@permitio/compiler-tools';
 export function normalizeOpenApi(root = process.cwd()) {
   const configFile = resolve(root, 'tsconfig.build.json');
   const config = ts.readConfigFile(configFile, ts.sys.readFile);
-  if (config.error)
+  if (config.error) {
     throw new Error(`Cannot read ${configFile}; repair the compiler configuration.`);
+  }
   const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root);
-  if (parsed.errors.length) {
+  if (parsed.errors.length > 0) {
     throw new Error(
       ts.formatDiagnostics(parsed.errors, {
         getCanonicalFileName: (file) => file,
@@ -29,8 +30,8 @@ export function normalizeOpenApi(root = process.cwd()) {
   const generated = resolve(root, 'src/openapi') + sep;
   for (const file of parsed.fileNames.filter((name) => name.startsWith(generated))) {
     const text = readFileSync(file, 'utf8')
-      .replace(/^\s*\/\/ @ts-ignore[^\n]*\n/gm, '')
-      .replace(/^\s*\/\/ Some imports not used depending on template conditions\n/gm, '');
+      .replaceAll(/^\s*\/\/ @ts-ignore[^\n]*\n/gmu, '')
+      .replaceAll(/^\s*\/\/ Some imports not used depending on template conditions\n/gmu, '');
     writeFileSync(file, text);
   }
   const host = {
@@ -52,7 +53,7 @@ export function normalizeOpenApi(root = process.cwd()) {
   const syntaxErrors = program
     .getSyntacticDiagnostics()
     .filter((diagnostic) => diagnostic.file?.fileName.startsWith(generated));
-  if (syntaxErrors.length) {
+  if (syntaxErrors.length > 0) {
     service.dispose();
     throw new Error(
       ts.formatDiagnostics(syntaxErrors, {
@@ -84,16 +85,18 @@ export function normalizeOpenApi(root = process.cwd()) {
         if (node) edits.push({ start: node.getStart(source), length: 0, newText: 'type ' });
       } else if (diagnostic.code === 4111) {
         while (node && !ts.isPropertyAccessExpression(node)) node = node.parent;
-        if (node)
+        if (node) {
           edits.push({
             start: node.expression.end,
             length: node.end - node.expression.end,
             newText: `${node.questionDotToken ? '?.' : ''}[${JSON.stringify(node.name.text)}]`,
           });
+        }
       } else if (diagnostic.code === 4114) {
         while (node && !ts.isPropertyDeclaration(node)) node = node.parent;
-        if (node)
+        if (node) {
           edits.push({ start: node.name.getStart(source), length: 0, newText: 'override ' });
+        }
       } else if (diagnostic.code === 2412) {
         while (node && !ts.isPropertyAccessExpression(node)) node = node.parent;
         if (!node || node.expression.kind !== ts.SyntaxKind.ThisKeyword) continue;
@@ -122,19 +125,21 @@ export function normalizeOpenApi(root = process.cwd()) {
         ts.isStringLiteral(node.initializer) &&
         node.type.literal.text === node.initializer.text
       ) {
-        edits.push({ start: node.name.end, length: node.type.end - node.name.end, newText: '' });
-        edits.push({ start: node.initializer.end, length: 0, newText: ' as const' });
+        edits.push(
+          { start: node.name.end, length: node.type.end - node.name.end, newText: '' },
+          { start: node.initializer.end, length: 0, newText: ' as const' },
+        );
       }
       ts.forEachChild(node, annotateLiteral);
     };
     annotateLiteral(source);
     let text = readFileSync(file, 'utf8');
-    for (const edit of edits.sort((a, b) => b.start - a.start)) {
+    for (const edit of edits.toSorted((a, b) => b.start - a.start)) {
       text = text.slice(0, edit.start) + edit.newText + text.slice(edit.start + edit.length);
     }
     text = text.replaceAll('/* tslint:disable */\n', '').replaceAll('/* eslint-disable */\n', '');
-    text = text.replace(/^\s*\* @(?:export|memberof)\b[^\n]*\n/gm, '');
-    text = text.replace(/^(\s*\*.*?)[ \t]+$/gm, '$1');
+    text = text.replaceAll(/^\s*\* @(?:export|memberof)\b[^\n]*\n/gmu, '');
+    text = text.replaceAll(/^(\s*\*.*?)[ \t]+$/gmu, '$1');
     // JSDoc-only RequiredError imports are retained by TypeScript but unused at runtime.
     text = text.replaceAll(
       '@throws {RequiredError}',
@@ -149,7 +154,7 @@ export function normalizeOpenApi(root = process.cwd()) {
     const changes = imports.organizeImports({ type: 'file', fileName: file }, {}, {});
     for (const change of changes) {
       let text = readFileSync(change.fileName, 'utf8');
-      for (const edit of [...change.textChanges].reverse()) {
+      for (const edit of [...change.textChanges].toReversed()) {
         text =
           text.slice(0, edit.span.start) +
           edit.newText +
@@ -176,14 +181,14 @@ export function normalizeOpenApi(root = process.cwd()) {
     );
   } catch (cause) {
     throw new Error(
-      'Generated source failed the TypeScript 7 SDK check; fix the generator output.\n' +
-        String(cause.stdout ?? '') +
-        String(cause.stderr ?? ''),
+      `Generated source failed the TypeScript 7 SDK check; fix the generator output.\n${String(
+        cause.stdout ?? '',
+      )}${String(cause.stderr ?? '')}`,
       { cause },
     );
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   normalizeOpenApi();
 }

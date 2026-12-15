@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import { AuthenticationApi, type EmbeddedLoginRequestOutput } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
 
@@ -93,8 +93,8 @@ export class ElementsClient extends BasePermitApi implements IPermitElementsApi 
         ...response.data,
         content: { url: response.data.redirect_url },
       };
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

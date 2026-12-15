@@ -93,7 +93,7 @@ function dispatch(env = {}) {
       GITHUB_OUTPUT: output,
       ...env,
     },
-    timeout: 5_000,
+    timeout: 5000,
   });
   return { ...result, output: readFileSync(output, 'utf8') };
 }
@@ -203,7 +203,7 @@ test.each([
   ['uppercase commit', { EXPECTED_COMMIT: commit.toUpperCase() }],
   ['another full commit', { EXPECTED_COMMIT: 'f'.repeat(40) }],
   ['shell expansion', { EXPECTED_COMMIT: '$(echo injected)' }],
-  ['multiline commit', { EXPECTED_COMMIT: commit + '\n' }],
+  ['multiline commit', { EXPECTED_COMMIT: `${commit}\n` }],
 ])('actual dispatch guard actively fails %s before checkout', (_name, env) => {
   mkdirSync(join(root, '.test-results'), { recursive: true });
   const result = dispatch(env);
@@ -218,7 +218,7 @@ test('binds real files to actual HEAD/run and excludes the marker from its own d
   const identity = bindReference({ ...options, write: true });
   expect(identity.commit).toBe(commit);
   expect(identity.fileCount).toBe(2);
-  expect(identity.contentSha256).toMatch(/^[a-f0-9]{64}$/);
+  expect(identity.contentSha256).toMatch(/^[a-f0-9]{64}$/u);
   expect(bindReference(options)).toEqual(identity);
   expect(bindReference({ ...options, write: true })).toEqual(identity);
 });
@@ -285,7 +285,7 @@ test.each(['staged', 'unstaged', 'untracked'])(
         writeFileSync(file, original);
         execFileSync('git', ['reset', '--quiet', 'HEAD', '--', 'package.json'], { cwd: cleanRoot });
       });
-      writeFileSync(file, original.toString() + '\n');
+      writeFileSync(file, `${original.toString()}\n`);
       if (kind === 'staged') execFileSync('git', ['add', 'package.json'], { cwd: cleanRoot });
     }
     expect(() => bindReference({ ...options, write: true })).toThrow('checkout is dirty');
@@ -299,7 +299,7 @@ test.each(['file', 'directory', 'output'])('rejects a symbolic %s path', (kind) 
   symlinkSync(target, link, kind === 'file' ? 'file' : 'dir');
   expect(() =>
     bindReference({ ...options, output: kind === 'output' ? link : options.output, write: true }),
-  ).toThrow(/symbolic path|real directory/);
+  ).toThrow(/symbolic path|real directory/u);
 });
 
 test('rejects a hard link before the official uploader dereferences it', () => {

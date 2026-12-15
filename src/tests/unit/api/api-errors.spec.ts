@@ -1,4 +1,5 @@
-import { createServer, IncomingMessage, ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer } from 'node:http';
 import { inspect } from 'node:util';
 
 import axios, {
@@ -153,12 +154,12 @@ describe('REST API errors (unit)', () => {
         error: body,
         status,
       });
-      const config = error.originalError.config;
+      const { config } = error.originalError;
       expect(config?.method).toBe('get');
       expect(pathOf(config?.url)).toBe(USER_PATH);
       expect(config?.headers.Authorization).toBe('[REDACTED]');
       expect(config?.headers['X-Custom-Secret']).toBe('[REDACTED]');
-      expect(String(config?.headers['X-Permit-SDK-Version'])).toMatch(/^node:/);
+      expect(String(config?.headers['X-Permit-SDK-Version'])).toMatch(/^node:/u);
 
       expect(String(error.response?.headers['set-cookie'])).toBe('[REDACTED]');
 
@@ -201,7 +202,7 @@ describe('REST API errors (unit)', () => {
     expect(error.response).toBeUndefined();
     expect(error.message).toContain('ECONNREFUSED');
     expect(error.originalError.code).toBe('ECONNREFUSED');
-    const config = error.originalError.config;
+    const { config } = error.originalError;
     expect(config?.method).toBe('get');
     expect(pathOf(config?.url)).toBe(USER_PATH);
     expect(config?.headers.Authorization).toBe('[REDACTED]');

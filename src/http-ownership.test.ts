@@ -4,7 +4,7 @@ import axios, { type AxiosInstance } from 'axios';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { Permit } from '#src/index';
-import { type IPermitOptions } from '#src/config';
+import type { IPermitOptions } from '#src/config';
 
 interface WireRequest {
   method: string | undefined;
@@ -79,10 +79,10 @@ test('sharing a pristine REST transport keeps defaults/hooks, isolates routes/to
   expect(caller.interceptors.response.handlers).toHaveLength(1);
   await firstClient.api.users.get('alice');
   await secondClient.api.users.get('alice');
-  await caller.get(second.url + '/caller');
+  await caller.get(`${second.url}/caller`);
   expect(first.calls.map((call) => [call.path, call.headers.authorization])).toEqual([
     ['/v2/facts/project/environment/users/alice', 'Bearer first'],
-    ['/' + second.url + '/caller', 'Basic ' + Buffer.from('caller:owned').toString('base64')],
+    [`/${second.url}/caller`, `Basic ${Buffer.from('caller:owned').toString('base64')}`],
   ]);
   expect(second.calls[0]?.headers.authorization).toBe('Bearer second');
   expect(first.calls[0]?.headers['x-caller']).toBe('kept');
@@ -134,7 +134,7 @@ test('one SDK retry policy cannot affect another SDK or direct caller requests',
   expect(server.calls).toHaveLength(1);
   await expect(enabled.api.users.get('alice')).rejects.toThrow();
   expect(server.calls).toHaveLength(3);
-  await expect(caller.get(server.url + '/direct')).rejects.toThrow();
+  await expect(caller.get(`${server.url}/direct`)).rejects.toThrow();
   expect(server.calls).toHaveLength(4);
 });
 

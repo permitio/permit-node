@@ -77,7 +77,7 @@ function fixture() {
       'pnpm-workspace.yaml',
       'references/changes.md',
       'scripts/scan.mjs',
-    ].map((path) => 'skills/permit-node-3-migration/' + path),
+    ].map((path) => `skills/permit-node-3-migration/${path}`),
   ];
   for (const file of files) {
     const path = join(packed, file);
@@ -148,7 +148,7 @@ function tarEntry(name, content) {
   header.write('0000644\0', 100);
   header.write('0000000\0', 108);
   header.write('0000000\0', 116);
-  header.write(content.length.toString(8).padStart(11, '0') + '\0', 124);
+  header.write(`${content.length.toString(8).padStart(11, '0')}\0`, 124);
   header.write('00000000000\0', 136);
   header.fill(' ', 148, 156);
   header.write('0', 156);
@@ -156,7 +156,7 @@ function tarEntry(name, content) {
   header.write('00', 263);
   let sum = 0;
   for (const byte of header) sum += byte;
-  header.write(sum.toString(8).padStart(6, '0') + '\0 ', 148);
+  header.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148);
   const padding = Buffer.alloc((512 - (content.length % 512)) % 512);
   return Buffer.concat([header, content, padding]);
 }
@@ -265,8 +265,9 @@ test('rejects a package one byte over its unpacked size limit, naming both sizes
   const f = fixture();
   padUnpackedTo(f, unpackedLimit + 1);
   expect(() => validatePackageSurface(inspectReleaseArchive(f.artifact), f.manifest)).toThrow(
-    `Unpacked package is ${unpackedLimit + 1} bytes, over its ${unpackedLimit}-byte limit. ` +
-      raiseHint,
+    `Unpacked package is ${unpackedLimit + 1} bytes, over its ${unpackedLimit}-byte limit. ${
+      raiseHint
+    }`,
   );
 });
 

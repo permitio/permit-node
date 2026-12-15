@@ -104,8 +104,8 @@ export class ProxyConfigsApi extends BasePermitApi implements IProxyConfigsApi {
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -120,8 +120,8 @@ export class ProxyConfigsApi extends BasePermitApi implements IProxyConfigsApi {
           proxyConfigId: proxyConfigKeyOrId,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -150,8 +150,8 @@ export class ProxyConfigsApi extends BasePermitApi implements IProxyConfigsApi {
           proxyConfigCreate: body,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -184,8 +184,8 @@ export class ProxyConfigsApi extends BasePermitApi implements IProxyConfigsApi {
           proxyConfigUpdate: body,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -198,8 +198,8 @@ export class ProxyConfigsApi extends BasePermitApi implements IProxyConfigsApi {
         ...this.config.apiContext.environmentContext,
         proxyConfigId: proxyConfigKeyOrId,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

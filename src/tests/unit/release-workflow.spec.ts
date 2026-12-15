@@ -28,7 +28,7 @@ function stepScript(name: string): string {
   if (!script) {
     throw new Error(`Cannot find the run block for release workflow step: ${name}`);
   }
-  return script.replace(/^ {10}/gm, '');
+  return script.replaceAll(/^ {10}/gmu, '');
 }
 
 const publishScript = stepScript('Publish package to NPM');
@@ -53,7 +53,7 @@ function fixture() {
       });
     },
     stub(command: string, script: string) {
-      writeFileSync(join(bin, command), '#!/bin/bash\nset -euo pipefail\n' + script, {
+      writeFileSync(join(bin, command), `#!/bin/bash\nset -euo pipefail\n${script}`, {
         mode: 0o755,
       });
     },
@@ -126,7 +126,7 @@ test('always() stays only on cleanup, aggregate and Slack jobs', () => {
       }
     }
   }
-  expect(found.sort()).toEqual(
+  expect(found.toSorted()).toEqual(
     [
       'api-contract-drift.yaml:alert',
       'backend-e2e.yaml:alert',
@@ -140,7 +140,7 @@ test('always() stays only on cleanup, aggregate and Slack jobs', () => {
       'release-candidate.yaml:candidate-ready',
       'scratch-env-sweep.yaml:notify',
       'security.yaml:notify',
-    ].sort(),
+    ].toSorted(),
   );
 });
 
@@ -179,7 +179,10 @@ test('zizmor, actionlint, gitleaks and typos run as prek hooks pinned to reviewe
   expect(remotes.at(-1).hooks[0].args).toEqual(['--force-exclude']);
 });
 
-type PrekRepo = { repo: string; hooks: { id: string; name: string }[] };
+interface PrekRepo {
+  repo: string;
+  hooks: { id: string; name: string }[];
+}
 
 /**
  * Reports what prek would do with each local hook when a commit changes only the given files.
@@ -299,14 +302,14 @@ test('required aggregates always evaluate missing or failed dependencies', () =>
   expect(workflow).not.toContain('pnpm install');
 });
 
-type WorkflowStep = {
+interface WorkflowStep {
   name?: string;
   id?: string;
   if?: string;
   uses?: string;
   env?: Record<string, string>;
   with?: Record<string, string>;
-};
+}
 type WorkflowJobs = Record<
   string,
   { if?: string; permissions?: Record<string, string>; steps?: WorkflowStep[] }
@@ -396,7 +399,7 @@ test('GITHUB_OUTPUT is written only through appendGithubOutput', () => {
   );
 });
 
-type ReleaseStep = {
+interface ReleaseStep {
   name?: string;
   id?: string;
   'timeout-minutes'?: number;
@@ -405,13 +408,13 @@ type ReleaseStep = {
   run?: string;
   with?: Record<string, unknown>;
   env?: Record<string, string>;
-};
-type ReleaseJob = {
+}
+interface ReleaseJob {
   'timeout-minutes'?: number;
   outputs?: Record<string, string>;
   permissions?: Record<string, string>;
   steps: ReleaseStep[];
-};
+}
 
 const releaseOnly = "inputs.release-tag != ''";
 const attestAction = pinnedAction('actions/attest');
@@ -631,7 +634,7 @@ test('the candidate SBOM uses the pinned Trivy and is generated only for release
   expect(sbom.run?.trimEnd().split('\n').at(-1)).toBe(
     `node scripts/release-sbom-output.mjs ${sbomPath}`,
   );
-  const steps = build.steps;
+  const { steps } = build;
   expect(steps.indexOf(setup)).toBeLessThan(steps.indexOf(sbom));
   expect(steps.indexOf(sbom)).toBeLessThan(
     steps.indexOf(releaseStep(build, 'Save the exact candidate archive')),

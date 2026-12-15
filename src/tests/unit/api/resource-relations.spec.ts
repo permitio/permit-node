@@ -1,6 +1,6 @@
 import { PermitApiError } from '#src/api/base';
-import { type RelationCreate } from '#src/api/resource-relations';
-import { Permit } from '#src/index';
+import type { RelationCreate } from '#src/api/resource-relations';
+import type { Permit } from '#src/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // The mock seeds an environment-level context with these defaults, so every
@@ -49,7 +49,7 @@ describe('ResourceRelationsApi (unit)', () => {
 
       const error = await permit.api.resourceRelations
         .list({ resourceKey: RESOURCE })
-        .catch((err: unknown) => err);
+        .catch((caught: unknown) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect((error as PermitApiError).message).toContain(
@@ -144,7 +144,9 @@ describe('ResourceRelationsApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.resourceRelations.get(RESOURCE, 'missing').catch((err) => err);
+      const error = await permit.api.resourceRelations
+        .get(RESOURCE, 'missing')
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -155,7 +157,7 @@ describe('ResourceRelationsApi (unit)', () => {
 
       const error = await permit.api.resourceRelations
         .create(RESOURCE, { key: 'parent', name: 'Parent', subject_resource: 'account' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

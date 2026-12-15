@@ -1,8 +1,8 @@
 import { expectTypeOf } from 'vitest';
 
-import { type IPaginationExtended, type ReturnPaginationType } from '#src/api/base';
-import { type PaginatedResultResourceRead, type ResourceRead } from '#src/api/resources';
-import { type PaginatedResultRoleRead, type RoleRead } from '#src/api/roles';
+import type { IPaginationExtended, ReturnPaginationType } from '#src/api/base';
+import type { PaginatedResultResourceRead, ResourceRead } from '#src/api/resources';
+import type { PaginatedResultRoleRead, RoleRead } from '#src/api/roles';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
 
 interface Page {

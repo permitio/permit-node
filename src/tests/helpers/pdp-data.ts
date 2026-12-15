@@ -1,5 +1,5 @@
 import { buildOpaBaseUrl } from '#src/enforcement/enforcer';
-import { type IPermitClient } from '#src/index';
+import type { IPermitClient } from '#src/index';
 
 const READ_TIMEOUT_MS = 10_000;
 

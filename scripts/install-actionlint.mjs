@@ -15,10 +15,11 @@ export const actionlintRelease = {
 /** Throws unless the bytes hash to the expected SHA-256, naming both digests on mismatch. */
 export function verifySha256(bytes, expected) {
   const actual = createHash('sha256').update(bytes).digest('hex');
-  if (actual !== expected)
+  if (actual !== expected) {
     throw new Error(
       `actionlint archive checksum mismatch: expected ${expected}, received ${actual}.`,
     );
+  }
 }
 
 /**
@@ -31,8 +32,9 @@ export async function installActionlint({
   fetchImpl = fetch,
 }) {
   const response = await fetchImpl(release.url, { signal: AbortSignal.timeout(60_000) });
-  if (!response.ok)
+  if (!response.ok) {
     throw new Error(`actionlint download failed with HTTP ${response.status} from ${release.url}.`);
+  }
   const bytes = Buffer.from(await response.arrayBuffer());
   verifySha256(bytes, release.sha256);
   const archive = join(destination, 'actionlint.tar.gz');

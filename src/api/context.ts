@@ -197,12 +197,15 @@ function parseScope(value: unknown): Scope {
 
 function defaultSelection(scope: Scope): Selection {
   switch (scope.level) {
-    case ApiKeyLevel.ORGANIZATION_LEVEL_API_KEY:
+    case ApiKeyLevel.ORGANIZATION_LEVEL_API_KEY: {
       return { ...scope, level: ApiContextLevel.ORGANIZATION };
-    case ApiKeyLevel.PROJECT_LEVEL_API_KEY:
+    }
+    case ApiKeyLevel.PROJECT_LEVEL_API_KEY: {
       return { ...scope, level: ApiContextLevel.PROJECT };
-    case ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY:
+    }
+    case ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY: {
       return { ...scope, level: ApiContextLevel.ENVIRONMENT };
+    }
   }
 }
 
@@ -239,12 +242,13 @@ function parseSelection(value: unknown): Selection {
   const project: unknown = Reflect.get(value, 'project');
   const environment: unknown = Reflect.get(value, 'environment');
   switch (level) {
-    case ApiContextLevel.WAIT_FOR_INIT:
+    case ApiContextLevel.WAIT_FOR_INIT: {
       if (organization === null && project === null && environment === null) {
         return { level, organization, project, environment };
       }
       break;
-    case ApiContextLevel.ORGANIZATION:
+    }
+    case ApiContextLevel.ORGANIZATION: {
       if (project === null && environment === null) {
         return {
           level,
@@ -254,7 +258,8 @@ function parseSelection(value: unknown): Selection {
         };
       }
       break;
-    case ApiContextLevel.PROJECT:
+    }
+    case ApiContextLevel.PROJECT: {
       if (environment === null) {
         return {
           level,
@@ -264,13 +269,15 @@ function parseSelection(value: unknown): Selection {
         };
       }
       break;
-    case ApiContextLevel.ENVIRONMENT:
+    }
+    case ApiContextLevel.ENVIRONMENT: {
       return {
         level,
         organization: identifier(organization, 'organization'),
         project: identifier(project, 'project'),
         environment: identifier(environment, 'environment'),
       };
+    }
   }
   throw new PermitContextError('Invalid API context snapshot selection hierarchy.');
 }
@@ -506,7 +513,7 @@ export function initializeApiContext(
 ): Promise<void> {
   const state = stateOf(context);
   if (state.initialization) return state.initialization;
-  const revision = state.revision;
+  const { revision } = state;
   const pending = Promise.resolve()
     .then(async () => {
       const scope = state.scope ?? parseScope(await load());

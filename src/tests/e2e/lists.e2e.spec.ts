@@ -1,4 +1,4 @@
-import { type IPermitClient } from '#src/index';
+import type { IPermitClient } from '#src/index';
 import { cleanUp, createTestClient } from '#src/tests/fixtures';
 import { waitFor } from '#src/tests/helpers/wait-for';
 
@@ -20,7 +20,7 @@ beforeAll(async () => {
     (users) => users.total_count === 10,
     {
       timeoutMs: 60_000,
-      intervalMs: 1_000,
+      intervalMs: 1000,
       message: 'created users not yet listable',
       describe: (users) => `total_count=${users.total_count}`,
     },

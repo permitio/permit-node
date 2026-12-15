@@ -149,9 +149,9 @@ it('defaultRetryCondition returns false for 200 OK', () => {
 
 it('parseRetryAfter parses integer seconds correctly', () => {
   expect(parseRetryAfter('5')).toBe(5000);
-  expect(parseRetryAfter('60')).toBe(60000);
+  expect(parseRetryAfter('60')).toBe(60_000);
   expect(parseRetryAfter('0')).toBe(0);
-  expect(parseRetryAfter('120')).toBe(120000);
+  expect(parseRetryAfter('120')).toBe(120_000);
 });
 
 for (const header of [
@@ -180,8 +180,8 @@ it('parseRetryAfter parses HTTP-date format', () => {
     Date.now = () => fixedNow;
 
     // 10 seconds in the future relative to the stubbed clock
-    const httpDate = new Date(fixedNow + 10000).toUTCString();
-    expect(parseRetryAfter(httpDate)).toBe(10000);
+    const httpDate = new Date(fixedNow + 10_000).toUTCString();
+    expect(parseRetryAfter(httpDate)).toBe(10_000);
   } finally {
     Date.now = realNow;
   }
@@ -193,7 +193,7 @@ it('parseRetryAfter returns 0 for past HTTP-date', () => {
     const fixedNow = Date.UTC(2015, 9, 21, 7, 28, 0);
     Date.now = () => fixedNow;
 
-    const httpDate = new Date(fixedNow - 10000).toUTCString();
+    const httpDate = new Date(fixedNow - 10_000).toUTCString();
     expect(parseRetryAfter(httpDate)).toBe(0);
   } finally {
     Date.now = realNow;
@@ -239,16 +239,16 @@ it('calculateRetryDelay respects maxDelay limit', () => {
 it('calculateRetryDelay waits exactly a Retry-After up to maxDelay, without jitter', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
   try {
-    const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 30000 };
+    const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 30_000 };
     expect(calculateRetryDelay(0, config, '3')).toBe(3000);
-    expect(calculateRetryDelay(2, config, '30')).toBe(30000);
+    expect(calculateRetryDelay(2, config, '30')).toBe(30_000);
   } finally {
     random.mockRestore();
   }
 });
 
 it('calculateRetryDelay stops retrying when Retry-After exceeds maxDelay', () => {
-  const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 30000 };
+  const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 30_000 };
 
   expect(calculateRetryDelay(0, config, '120')).toBeNull();
 });
@@ -257,11 +257,11 @@ it('calculateRetryDelay stops retrying when a Retry-After date is later than max
   vi.useFakeTimers();
   vi.setSystemTime(Date.UTC(2026, 0, 1));
   try {
-    const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 30000 };
-    const pastMaxDelay = new Date(Date.now() + 31000).toUTCString();
-    const atMaxDelay = new Date(Date.now() + 30000).toUTCString();
+    const config = { ...DEFAULT_RETRY_CONFIG, respectRetryAfter: true, maxDelay: 30_000 };
+    const pastMaxDelay = new Date(Date.now() + 31_000).toUTCString();
+    const atMaxDelay = new Date(Date.now() + 30_000).toUTCString();
     expect(calculateRetryDelay(0, config, pastMaxDelay)).toBeNull();
-    expect(calculateRetryDelay(0, config, atMaxDelay)).toBe(30000);
+    expect(calculateRetryDelay(0, config, atMaxDelay)).toBe(30_000);
   } finally {
     vi.useRealTimers();
   }
@@ -311,7 +311,7 @@ it('resolveRetryConfig returns defaults when config is undefined', () => {
   expect(resolved.maxRetries).toBe(3);
   expect(resolved.retryDelay).toBe(1000);
   expect(resolved.backoffMultiplier).toBe(2);
-  expect(resolved.maxDelay).toBe(30000);
+  expect(resolved.maxDelay).toBe(30_000);
   expect(resolved.respectRetryAfter).toBe(true);
   expect(resolved.retryMethods).toEqual(['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE']);
 });
@@ -363,7 +363,7 @@ it('resolveRetryConfig merges user config with defaults', () => {
   expect(resolved.maxRetries).toBe(5); // User value
   expect(resolved.retryDelay).toBe(500); // User value
   expect(resolved.backoffMultiplier).toBe(2); // Default
-  expect(resolved.maxDelay).toBe(30000); // Default
+  expect(resolved.maxDelay).toBe(30_000); // Default
 });
 
 it('resolveRetryConfig allows custom retry condition', () => {
@@ -408,7 +408,7 @@ it('DEFAULT_RETRY_CONFIG has expected default values', () => {
   expect(DEFAULT_RETRY_CONFIG.maxRetries).toBe(3);
   expect(DEFAULT_RETRY_CONFIG.retryDelay).toBe(1000);
   expect(DEFAULT_RETRY_CONFIG.backoffMultiplier).toBe(2);
-  expect(DEFAULT_RETRY_CONFIG.maxDelay).toBe(30000);
+  expect(DEFAULT_RETRY_CONFIG.maxDelay).toBe(30_000);
   expect(DEFAULT_RETRY_CONFIG.respectRetryAfter).toBe(true);
   expect(DEFAULT_RETRY_CONFIG.retryMethods).toEqual(['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE']);
   expect(typeof DEFAULT_RETRY_CONFIG.retryCondition).toBe('function');

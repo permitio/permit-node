@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   ResourceAttributesApi as AutogenResourceAttributesApi,
   type ResourceAttributeCreate,
@@ -163,8 +163,8 @@ export class ResourceAttributesApi extends BasePermitApi implements IResourceAtt
           perPage,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -189,8 +189,8 @@ export class ResourceAttributesApi extends BasePermitApi implements IResourceAtt
           attributeId: attributeKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -249,8 +249,8 @@ export class ResourceAttributesApi extends BasePermitApi implements IResourceAtt
           resourceAttributeCreate: attributeData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -282,8 +282,8 @@ export class ResourceAttributesApi extends BasePermitApi implements IResourceAtt
           resourceAttributeUpdate: attributeData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -305,8 +305,8 @@ export class ResourceAttributesApi extends BasePermitApi implements IResourceAtt
         resourceId: resourceKey,
         attributeId: attributeKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

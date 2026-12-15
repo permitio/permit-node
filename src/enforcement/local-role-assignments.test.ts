@@ -1,6 +1,6 @@
 import { deepStrictEqual } from 'node:assert';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
-import { type Socket } from 'node:net';
+import type { Socket } from 'node:net';
 import { inspect } from 'node:util';
 
 import pino from 'pino';
@@ -341,7 +341,7 @@ it('snapshots filters and error policy synchronously across calls and retry atte
     retry: { maxRetries: 1, retryDelay: 5, maxDelay: 5 },
   });
   const query = { user: 'alice', resourceInstance: 'document:original', page: 2, perPage: 1 };
-  const config = { timeout: 1_000, throwOnError: true };
+  const config = { timeout: 1000, throwOnError: true };
   const pending = permit.getLocalRoleAssignments(query, config);
   query.user = 'changed';
   query.resourceInstance = 'document:changed';
@@ -350,13 +350,14 @@ it('snapshots filters and error policy synchronously across calls and retry atte
   config.throwOnError = false;
   expect(await pending).toStrictEqual([tenantRow]);
   expect(pdp.requests).toHaveLength(2);
-  for (const request of pdp.requests)
+  for (const request of pdp.requests) {
     expect(requestQuery(request)).toStrictEqual({
       user: 'alice',
       resource_instance: 'document:original',
       page: '2',
       per_page: '1',
     });
+  }
   const failing = await startLocalPdp({ status: 503, body: {}, delayMs: 5 });
   const errorPermit = new Permit({ ...options, pdp: failing.url, throwOnError: false });
   const policy = { throwOnError: true };
@@ -433,7 +434,8 @@ it('keeps tokens, private query values, untrusted body echoes out of errors and 
     error.message,
     logs,
   ].join(' ');
-  for (const secret of [TEST_TOKEN, ...Object.values(query)])
+  for (const secret of [TEST_TOKEN, ...Object.values(query)]) {
     expect(diagnostic).not.toContain(secret);
+  }
   expect(error).toMatchObject({ name: 'PermitPDPStatusError', statusCode: 422 });
 });

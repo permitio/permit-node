@@ -25,8 +25,14 @@ function fixture() {
   mkdirSync(join(directory, 'scripts'));
   mkdirSync(join(directory, '.github/workflows'), { recursive: true });
   symlinkSync(join(root, 'node_modules'), join(directory, 'node_modules'), 'dir');
-  for (const name of ['package.json', 'cloud-http.mjs', 'ci-environment.mjs', 'github-output.mjs'])
+  for (const name of [
+    'package.json',
+    'cloud-http.mjs',
+    'ci-environment.mjs',
+    'github-output.mjs',
+  ]) {
     writeFileSync(join(directory, 'scripts', name), readFileSync(join(root, 'scripts', name)));
+  }
   writeFileSync(
     join(directory, '.github/workflows/ci.yaml'),
     readFileSync(join(root, '.github/workflows/ci.yaml')),
@@ -34,8 +40,8 @@ function fixture() {
   return directory;
 }
 function program(workflow, name) {
-  const start = '# BEGIN ' + name,
-    end = '# END ' + name;
+  const start = `# BEGIN ${name}`;
+  const end = `# END ${name}`;
   const section = workflow.slice(workflow.indexOf(start), workflow.indexOf(end));
   return section
     .slice(section.indexOf("<<'NODE'\n") + 9, section.lastIndexOf('          NODE'))
@@ -66,9 +72,11 @@ test.each(['PROVISION', 'FETCH_KEY'])(
     const workflow = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
     const result = spawnSync(process.execPath, ['--input-type=module'], {
       input:
-        "let calls=0;globalThis.fetch=()=>{calls++;throw new Error('NO_NETWORK');};" +
-        "process.on('exit',()=>console.log('http-count='+calls));\n" +
-        program(workflow, 'CI_ENVIRONMENT_' + name),
+        `let calls=0;globalThis.fetch=()=>{calls++;throw new Error('NO_NETWORK');};` +
+        `process.on('exit',()=>console.log('http-count='+calls));\n${program(
+          workflow,
+          `CI_ENVIRONMENT_${name}`,
+        )}`,
       env: {
         PATH: process.env.PATH,
         ENV_KEY: 'node-sdk-ci-1-1-n22',
@@ -89,14 +97,14 @@ test.each(['PROVISION', 'FETCH_KEY', 'CLEANUP'])(
   'CI_ENVIRONMENT_%s bundle spawns no child process',
   (name) => {
     const workflow = readFileSync(join(root, '.github/workflows/ci.yaml'), 'utf8');
-    expect(program(workflow, 'CI_ENVIRONMENT_' + name)).not.toMatch(/child_process/u);
+    expect(program(workflow, `CI_ENVIRONMENT_${name}`)).not.toMatch(/child_process/u);
   },
 );
 
 test('CI environment bundles are regenerated from the reviewed CI helper source', () => {
   const directory = fixture();
   const path = join(directory, 'scripts/ci-environment.mjs');
-  writeFileSync(path, readFileSync(path, 'utf8') + "\nglobalThis.CI_MARKER = 'reviewed-change';\n");
+  writeFileSync(path, `${readFileSync(path, 'utf8')}\nglobalThis.CI_MARKER = 'reviewed-change';\n`);
   expect(generateCloudWorkflow({ root: directory })).toContain("CI_MARKER = 'reviewed-change'");
 });
 
@@ -107,7 +115,7 @@ test('additional local runtime source cannot be silently embedded into the broad
     "globalThis.FOREIGN_SOURCE='PRIVATE_CANARY';\n",
   );
   const path = join(directory, 'scripts/cloud-http.mjs');
-  writeFileSync(path, "import '#scripts/foreign-helper.mjs';\n" + readFileSync(path, 'utf8'));
+  writeFileSync(path, `import '#scripts/foreign-helper.mjs';\n${readFileSync(path, 'utf8')}`);
   expect(() => generateCloudWorkflow({ root: directory })).toThrow(
     'unsupported runtime dependency',
   );
@@ -116,14 +124,14 @@ test('additional local runtime source cannot be silently embedded into the broad
 test.each(['missing', 'duplicate'])(
   'refuses %s fixed workflow boundaries instead of rewriting an arbitrary step',
   (kind) => {
-    const directory = fixture(),
-      path = join(directory, '.github/workflows/ci.yaml');
+    const directory = fixture();
+    const path = join(directory, '.github/workflows/ci.yaml');
     const marker = '# BEGIN CI_ENVIRONMENT_PROVISION';
     writeFileSync(
       path,
       readFileSync(path, 'utf8').replace(
         marker,
-        kind === 'missing' ? '' : marker + '\n          ' + marker,
+        kind === 'missing' ? '' : `${marker}\n          ${marker}`,
       ),
     );
     expect(() => generateCloudWorkflow({ root: directory })).toThrow('missing or repeated');

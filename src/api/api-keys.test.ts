@@ -8,7 +8,7 @@ import { onTestFinished, test, vi } from 'vitest';
 
 import { PermitApiError } from '#src/api/base';
 import { ApiContextLevel } from '#src/api/context';
-import { ApiKeysApi, type APIKeyCreate, type IApiKeysApi } from '#src/api/api-keys';
+import { type APIKeyCreate, ApiKeysApi, type IApiKeysApi } from '#src/api/api-keys';
 import { Permit } from '#src/index';
 
 const body: APIKeyCreate = Object.freeze({ organization_id: 'explicit-organization' });
@@ -74,7 +74,7 @@ async function wire(proxyFactsViaPdp = true) {
       }),
   );
   const address = server.address();
-  assert(address && typeof address !== 'string');
+  assert.ok(address && typeof address !== 'string');
   const permit = new Permit({
     token: 'manager-credential',
     apiUrl: `http://127.0.0.1:${address.port}`,
@@ -235,7 +235,7 @@ test.each(['cycle', 'bigint', 'function'] as const)(
     const input: Record<string, unknown> = { organization_id: 'explicit-org' };
     if (kind === 'cycle') input['unsupported'] = input;
     if (kind === 'bigint') input['unsupported'] = 1n;
-    if (kind === 'function') input['unsupported'] = () => undefined;
+    if (kind === 'function') input['unsupported'] = () => {};
     await expect(
       permit.api.apiKeys.create(input as unknown as APIKeyCreate),
     ).rejects.toBeInstanceOf(PermitApiError);
@@ -243,7 +243,7 @@ test.each(['cycle', 'bigint', 'function'] as const)(
   },
 );
 
-const operations: Array<[string, (api: IApiKeysApi) => Promise<unknown>]> = [
+const operations: [string, (api: IApiKeysApi) => Promise<unknown>][] = [
   ['list', (api) => api.list()],
   ['get', (api) => api.get('record-id')],
   ['create', (api) => api.create(body)],
@@ -257,8 +257,8 @@ test.each(operations)('%s preserves HTTP refusal without fallback', async (_, ca
   for (const status of [401, 403, 404, 422, 503]) {
     reply.status = status;
     reply.data = { detail: 'API key operation refused', error_code: 'KEY_REFUSED' };
-    const error: unknown = await call(permit.api.apiKeys).catch((e: unknown) => e);
-    assert(error instanceof PermitApiError);
+    const error: unknown = await call(permit.api.apiKeys).catch((caught: unknown) => caught);
+    assert.ok(error instanceof PermitApiError);
     expect(error.status).toBe(status);
     expect(error.response?.status).toBe(status);
     expect(error.message).toContain('API key operation refused');
@@ -281,8 +281,8 @@ test.each(operations)('%s propagates detached transport failures', async (_, cal
     throwOnError: false,
     log: { level: 'silent' },
   });
-  const error: unknown = await call(permit.api.apiKeys).catch((e: unknown) => e);
-  assert(error instanceof PermitApiError);
+  const error: unknown = await call(permit.api.apiKeys).catch((caught: unknown) => caught);
+  assert.ok(error instanceof PermitApiError);
   expect(error.code).toBe('ECONNRESET');
   expect(error.originalError).not.toBe(raw);
   expect(calls).toBe(1);
@@ -324,8 +324,8 @@ test.each(operations)(
       permit.config,
       pino({ level: 'debug' }, { write: (line: string) => lines.push(line) }),
     );
-    const error: unknown = await call(api).catch((e: unknown) => e);
-    assert(error instanceof PermitApiError);
+    const error: unknown = await call(api).catch((caught: unknown) => caught);
+    assert.ok(error instanceof PermitApiError);
     expect(error.status).toBe(422);
     expect(error.code).toBe('ERR_BAD_RESPONSE');
     for (const projection of [
@@ -353,8 +353,9 @@ test.each(operations)(
     for (const arrayProperty of [false, true]) {
       const secret = 'API_KEY_RESPONSE_CREDENTIAL';
       const errors = [{ msg: 'Invalid key operation' }];
-      if (arrayProperty)
+      if (arrayProperty) {
         Object.defineProperty(errors, 'secret', { value: secret, enumerable: true });
+      }
       const data = arrayProperty ? { errors } : { secret, detail: 'Key operation rejected' };
       const descriptor = Object.getOwnPropertyDescriptor(errors, 'secret');
       let raw: AxiosError | undefined;
@@ -381,8 +382,8 @@ test.each(operations)(
         pino({ level: 'error' }, { write: (line: string) => lines.push(line) }),
       );
       const error: unknown = await call(api).catch((caught: unknown) => caught);
-      assert(error instanceof PermitApiError);
-      assert(raw);
+      assert.ok(error instanceof PermitApiError);
+      assert.ok(raw);
       expect(error.status).toBe(422);
       expect(error.code).toBeUndefined();
       expect(raw.code).toBe(secret);
@@ -393,8 +394,9 @@ test.each(operations)(
         JSON.stringify(error),
         inspect(error, { depth: Infinity }),
         ...lines,
-      ])
+      ]) {
         expect(value).not.toContain(secret);
+      }
     }
   },
 );

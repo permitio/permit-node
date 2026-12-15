@@ -1,6 +1,6 @@
-import { type Logger } from 'pino';
+import type { Logger } from 'pino';
 
-import { type IPermitConfig } from '#src/config';
+import type { IPermitConfig } from '#src/config';
 import {
   RolesApi as AutogenRolesApi,
   BulkOperationsApi,
@@ -200,8 +200,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
           ...(includeTotalCount !== undefined && { includeTotalCount }),
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -224,8 +224,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
           roleId: roleKey,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -276,8 +276,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
           roleCreate: roleData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -294,8 +294,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
           roleCreateBulkOperation: { operations: roles },
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -320,8 +320,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
           roleUpdate: roleData,
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -342,8 +342,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
         ...this.config.apiContext.environmentContext,
         roleId: roleKey,
       });
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -370,8 +370,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
           },
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 
@@ -398,8 +398,8 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
           },
         })
       ).data;
-    } catch (err) {
-      this.handleApiError(err);
+    } catch (error) {
+      this.handleApiError(error);
     }
   }
 }

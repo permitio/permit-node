@@ -58,6 +58,6 @@ export function installHooks(cwd = process.cwd()) {
   git('config', '--worktree', 'core.hooksPath', join(installation, 'hooks'));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   installHooks();
 }

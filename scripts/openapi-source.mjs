@@ -29,13 +29,15 @@ function adaptToGenerator(node, pointer) {
   // Without additionalProperties the generator ignores the pattern and emits a plain `object`.
   if (node.patternProperties && node.additionalProperties === undefined) {
     const values = Object.values(node.patternProperties);
-    if (values.length !== 1)
+    if (values.length !== 1) {
       throw new Error(`Dictionary at ${pointer} needs exactly one key pattern; review the source.`);
+    }
     node.additionalProperties = structuredClone(values[0]);
   }
   // An unconstrained branch accepts everything, but next to null the generator emits `null`.
-  if (Array.isArray(node.anyOf) && node.anyOf.some((branch) => Object.keys(branch).length === 0))
+  if (Array.isArray(node.anyOf) && node.anyOf.some((branch) => Object.keys(branch).length === 0)) {
     delete node.anyOf;
+  }
   // For a union of UUID and string, the generator sends the query one character at a time.
   if (
     node.in === 'query' &&
@@ -48,8 +50,9 @@ function adaptToGenerator(node, pointer) {
   for (const [key, child] of Object.entries(node)) {
     if (VALUE_KEYWORDS.has(key)) continue;
     if (NAMED_SCHEMAS.has(key)) {
-      for (const [name, schema] of Object.entries(child))
+      for (const [name, schema] of Object.entries(child)) {
         adaptToGenerator(schema, `${pointer}/${key}/${name}`);
+      }
     } else adaptToGenerator(child, `${pointer}/${key}`);
   }
 }
@@ -132,8 +135,9 @@ export function validateSource(spec) {
     for (const [key, child] of Object.entries(value)) {
       if (VALUE_KEYWORDS.has(key)) continue;
       if (NAMED_SCHEMAS.has(key)) {
-        for (const [name, property] of Object.entries(child))
+        for (const [name, property] of Object.entries(child)) {
           schema(property, `${pointer}/${key}/${name}`);
+        }
       } else if (Array.isArray(child)) {
         child.forEach((entry, index) => schema(entry, `${pointer}/${key}/${index}`));
       } else if (typeof child === 'object') schema(child, `${pointer}/${key}`);
@@ -149,8 +153,9 @@ export function validateSource(spec) {
             .split('/')
             .reduce((node, key) => node?.[key.replaceAll('~1', '/').replaceAll('~0', '~')], spec)
         : undefined;
-      if (target === undefined)
+      if (target === undefined) {
         throw new Error(`Unresolved schema reference ${ref} at ${pointer}.`);
+      }
     }
     for (const [key, child] of Object.entries(value)) {
       if (VALUE_KEYWORDS.has(key)) continue;
@@ -283,8 +288,9 @@ export function prepareOpenApi(source, supplement) {
 
   if (supplement) {
     for (const [path, operation] of Object.entries(supplement.paths)) {
-      if (spec.paths[path])
+      if (spec.paths[path]) {
         throw new Error(`Supplemental route ${path} is now published; remove the stale exception.`);
+      }
       spec.paths[path] = structuredClone(operation);
     }
     for (const [name, model] of Object.entries(supplement.schemas)) {
@@ -303,8 +309,9 @@ export function loadReviewedOpenApi(root) {
   const provenance = JSON.parse(readFileSync(join(root, 'openapi/provenance.json'), 'utf8'));
   const bytes = readFileSync(join(root, 'openapi/permit-api.json'));
   const digest = createHash('sha256').update(bytes).digest('hex');
-  if (digest !== provenance.sha256)
+  if (digest !== provenance.sha256) {
     throw new Error('OpenAPI snapshot hash changed; review and record its provenance.');
+  }
   const source = JSON.parse(bytes);
   const operations = Object.values(source.paths)
     .flatMap((path) => Object.values(path))

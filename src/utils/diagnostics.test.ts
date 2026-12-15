@@ -18,7 +18,7 @@ import {
 // PER-16493: a URL in a log line or an error keeps its scheme, host, port and path, and loses
 // its user info, query and fragment, in every spelling Node's URL parser (which Axios uses)
 // accepts. What the parser rejects is replaced whole.
-const urls: Array<[string, string]> = [
+const urls: [string, string][] = [
   ['http://localhost:7766', 'http://localhost:7766/'],
   ['https://api.example.com/v2/facts?page=2#top', 'https://api.example.com/v2/facts'],
   ['http://user:password@pdp.example.com:7766/path?sig=secret', 'http://pdp.example.com:7766/path'],
@@ -38,7 +38,7 @@ const urls: Array<[string, string]> = [
   ['http:/user:pass@pdp:7766', 'http://pdp:7766/'],
   ['ht\ttp://user:pass@pdp:7766', 'http://pdp:7766/'],
   ['http://pdp:7766/a\nb', 'http://pdp:7766/ab'],
-  ['http:\\\\user:pass@pdp:7766\\path', 'http://pdp:7766/path'],
+  [String.raw`http:\\user:pass@pdp:7766\path`, 'http://pdp:7766/path'],
   // A '#', '?' or '/' in the password leaves a host the parser rejects.
   ['http://user:pa#ss@host:7766', '[REDACTED]'],
   ['http://user:pa?ss@host:7766/path', '[REDACTED]'],

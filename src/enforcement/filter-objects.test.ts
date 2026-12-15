@@ -3,7 +3,7 @@ import pino from 'pino';
 import { Permit } from '#src/index';
 import { ConfigFactory } from '#src/config';
 import { Enforcer, PermitError, PermitPDPStatusError } from '#src/enforcement/enforcer';
-import { type IFilterObject } from '#src/enforcement/interfaces';
+import type { IFilterObject } from '#src/enforcement/interfaces';
 import { assertPdpRequest, startPdp, TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 import { rejectionOf } from '#src/tests/helpers/rejection';
 

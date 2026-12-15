@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { ApiContext, ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 import { ConfigFactory, type IPermitOptions } from '#src/config';
-import { Permit, type IPermitClient, type IRetryConditionError } from '#src/index';
+import { type IPermitClient, type IRetryConditionError, Permit } from '#src/index';
 import { LoggerFactory } from '#src/logger';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
 
@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 const marker = 'private-option-value';
-const invalidOptions: Array<[string, unknown]> = [
+const invalidOptions: [string, unknown][] = [
   ['null options', null],
   ['array options', []],
   ['string options', marker],
@@ -25,7 +25,7 @@ const invalidOptions: Array<[string, unknown]> = [
   ['empty token', { token: '' }],
   ['whitespace token', { token: `${marker} ` }],
   ['embedded token whitespace', { token: `${marker}\nkey` }],
-  ['control token', { token: `${marker}\u007f` }],
+  ['control token', { token: `${marker}\u007F` }],
   ['numeric API URL', { apiUrl: 42 }],
   ['relative API URL', { apiUrl: `/${marker}` }],
   ['credential URL with invalid scheme', { apiUrl: `ftp://user:${marker}@api.invalid` }],
@@ -250,8 +250,9 @@ test('snapshots and freezes owned settings while keeping clients and callbacks l
   options.token = 'changed';
   if (options.log) options.log.level = 'debug';
   if (options.multiTenancy) options.multiTenancy.defaultTenant = 'changed-tenant';
-  if (options.retry && options.retry.retryMethods)
+  if (options.retry && options.retry.retryMethods) {
     Reflect.set(options.retry.retryMethods, 0, 'POST');
+  }
   expect(config.token).toBe('original');
   expect(config.log.level).toBe('silent');
   expect(config.multiTenancy.defaultTenant).toBe('original-tenant');
@@ -274,7 +275,7 @@ test('snapshots and freezes owned settings while keeping clients and callbacks l
 });
 
 test('rejects malformed callable Axios facades', () => {
-  const incomplete = Object.assign(() => undefined, { request: () => undefined, defaults: {} });
+  const incomplete = Object.assign(() => {}, { request: () => {}, defaults: {} });
   expect(() => Reflect.construct(Permit, [{ token: 'test', axiosInstance: incomplete }])).toThrow(
     'Invalid axiosInstance',
   );
@@ -359,8 +360,9 @@ test('the readonly context bridge exposes only detached permission and selection
   if (typeof bridge !== 'function') throw new TypeError('Context fixture has no snapshot bridge.');
   const snapshot: unknown = Reflect.apply(bridge, context, []);
   expect(snapshot).toStrictEqual(validSnapshot);
-  if (snapshot === null || typeof snapshot !== 'object')
+  if (snapshot === null || typeof snapshot !== 'object') {
     throw new Error('Invalid snapshot fixture.');
+  }
   const scope: unknown = Reflect.get(snapshot, 'scope');
   const selection: unknown = Reflect.get(snapshot, 'selection');
   if (
@@ -391,12 +393,12 @@ test('a fake partial context cannot pass as an option via a snapshot-shaped func
 });
 
 const contextMethods = {
-  _saveApiKeyAccessibleScope: () => undefined,
-  setOrganizationLevelContext: () => undefined,
-  setProjectLevelContext: () => undefined,
-  setEnvironmentLevelContext: () => undefined,
+  _saveApiKeyAccessibleScope: () => {},
+  setOrganizationLevelContext: () => {},
+  setProjectLevelContext: () => {},
+  setEnvironmentLevelContext: () => {},
 };
-const incompleteContexts: Array<[string, () => object]> = [
+const incompleteContexts: [string, () => object][] = [
   [
     'the context methods and a valid bridge without the context properties',
     () =>
@@ -420,7 +422,7 @@ test.each(incompleteContexts)('rejects %s', (_name, build) => {
   );
 });
 
-const malformedSnapshots: Array<[string, unknown]> = [
+const malformedSnapshots: [string, unknown][] = [
   ['null', null],
   ['array', []],
   ['missing fields', {}],
@@ -611,7 +613,7 @@ function constructorTypeChecks(): void {
   // @ts-expect-error An incomplete object is not an AxiosInstance.
   new Permit({ token: 'test', axiosInstance: { defaults: {} } });
   // @ts-expect-error OPA also requires an intact AxiosInstance.
-  new Permit({ token: 'test', opaAxiosInstance: { request: () => undefined } });
+  new Permit({ token: 'test', opaAxiosInstance: { request: () => {} } });
   // @ts-expect-error A retry callback must be callable.
   new Permit({ token: 'test', retry: { retryCondition: {} } });
   // @ts-expect-error Retry callbacks return boolean decisions.

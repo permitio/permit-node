@@ -1,7 +1,7 @@
 import { PermitApiError } from '#src/api/base';
-import { type ResourceActionGroupCreate } from '#src/api/resource-action-groups';
-import { Permit } from '#src/index';
-import { type ResourceActionGroupUpdate } from '#src/openapi/index';
+import type { ResourceActionGroupCreate } from '#src/api/resource-action-groups';
+import type { Permit } from '#src/index';
+import type { ResourceActionGroupUpdate } from '#src/openapi/index';
 import { createMockPermit, type MockTransport } from '#src/tests/helpers/mock-api';
 
 // The mock seeds an environment-level context with these defaults, so every
@@ -129,7 +129,9 @@ describe('ResourceActionGroupsApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.actionGroups.get(RESOURCE, 'missing').catch((err) => err);
+      const error = await permit.api.actionGroups
+        .get(RESOURCE, 'missing')
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -140,7 +142,7 @@ describe('ResourceActionGroupsApi (unit)', () => {
 
       const error = await permit.api.actionGroups
         .create(RESOURCE, { key: 'editing', name: 'Editing' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

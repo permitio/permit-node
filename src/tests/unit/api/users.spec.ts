@@ -1,11 +1,11 @@
 import { PermitApiError } from '#src/api/base';
-import {
-  type RoleAssignmentCreate,
-  type RoleAssignmentRemove,
-  type UserCreate,
-  type UserUpdate,
+import type {
+  RoleAssignmentCreate,
+  RoleAssignmentRemove,
+  UserCreate,
+  UserUpdate,
 } from '#src/api/users';
-import { Permit } from '#src/index';
+import type { Permit } from '#src/index';
 import { RequiredError } from '#src/openapi/base';
 import { createMockPermit, MOCK_PDP_ORIGIN, type MockTransport } from '#src/tests/helpers/mock-api';
 import { rejectionOf } from '#src/tests/helpers/rejection';
@@ -433,7 +433,7 @@ describe('UsersApi (unit)', () => {
     it('maps a 404 to PermitApiError carrying the upstream response', async () => {
       rest.rejectWith(404, { message: 'not found' });
 
-      const error = await permit.api.users.get('missing').catch((err) => err);
+      const error = await permit.api.users.get('missing').catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(404);
@@ -444,7 +444,7 @@ describe('UsersApi (unit)', () => {
 
       const error = await permit.api.users
         .create({ key: 'bob', email: 'bob@example.com' })
-        .catch((err) => err);
+        .catch((caught) => caught);
 
       expect(error).toBeInstanceOf(PermitApiError);
       expect(error.response?.status).toBe(409);

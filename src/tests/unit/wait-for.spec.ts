@@ -40,7 +40,7 @@ describe('waitFor', () => {
     await vi.advanceTimersByTimeAsync(200);
 
     await expect(result).resolves.toBe(3);
-    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1000);
     expect(probe).toHaveBeenCalledTimes(3);
   });
 
@@ -50,7 +50,7 @@ describe('waitFor', () => {
       () => ++count,
       () => false,
       {
-        timeoutMs: 1_000,
+        timeoutMs: 1000,
         intervalMs: 100,
         message: 'the counter was never accepted',
         describe: (value) => `count=${value}`,
@@ -62,31 +62,31 @@ describe('waitFor', () => {
         'last value: count=11',
     );
 
-    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1000);
 
-    expect(settled.settledAfterMs).toBe(1_000);
+    expect(settled.settledAfterMs).toBe(1000);
     await assertion;
   });
 
   it('cuts the last pause short so the final attempt starts at the deadline', async () => {
     const probe = vi.fn(() => false);
 
-    const result = waitFor(probe, (value) => value, { timeoutMs: 2_500, intervalMs: 1_000 });
+    const result = waitFor(probe, (value) => value, { timeoutMs: 2500, intervalMs: 1000 });
     const settled = track(result);
     const assertion = expect(result).rejects.toThrow('after 2500ms and 4 attempts');
 
-    await vi.advanceTimersByTimeAsync(2_500);
+    await vi.advanceTimersByTimeAsync(2500);
 
-    expect(settled.settledAfterMs).toBe(2_500);
+    expect(settled.settledAfterMs).toBe(2500);
     expect(probe).toHaveBeenCalledTimes(4);
     await assertion;
   });
 
   it('fails an attempt that never settles and still rejects on time', async () => {
-    const probe = vi.fn(() => new Promise<boolean>(() => undefined));
+    const probe = vi.fn(() => new Promise<boolean>(() => {}));
 
     const result = waitFor(probe, (value) => value, {
-      timeoutMs: 1_000,
+      timeoutMs: 1000,
       intervalMs: 100,
       attemptTimeoutMs: 300,
     });
@@ -95,9 +95,9 @@ describe('waitFor', () => {
       'last error: AttemptTimeoutError: the attempt did not settle within 300ms',
     );
 
-    await vi.advanceTimersByTimeAsync(1_300);
+    await vi.advanceTimersByTimeAsync(1300);
 
-    expect(settled.settledAfterMs).toBeLessThanOrEqual(1_300);
+    expect(settled.settledAfterMs).toBeLessThanOrEqual(1300);
     expect(probe.mock.calls.length).toBeGreaterThan(1);
     await assertion;
   });
@@ -160,7 +160,7 @@ describe('waitFor', () => {
     await vi.advanceTimersByTimeAsync(500);
 
     const error = await failure;
-    expect(String(error)).toMatch(/last value: false$/);
+    expect(String(error)).toMatch(/last value: false$/u);
     expect(String(error)).not.toContain('ECONNREFUSED');
     expect(error).not.toHaveProperty('cause');
   });

@@ -22,10 +22,10 @@ test('records the archive sha256 and version as multi-line step outputs', () => 
   writeFileSync(output, '');
   recordReleaseIdentity({ identityFile, output });
   const pattern = new RegExp(
-    '^sha256<<(ghadelimiter_[0-9a-f]{32})\\n' +
-      'a{64}\\n\\1\\n' +
-      'version<<(ghadelimiter_[0-9a-f]{32})\\n' +
-      '3\\.0\\.0\\n\\2\\n$',
+    String.raw`^sha256<<(ghadelimiter_[0-9a-f]{32})\n` +
+      String.raw`a{64}\n\1\n` +
+      String.raw`version<<(ghadelimiter_[0-9a-f]{32})\n` +
+      String.raw`3\.0\.0\n\2\n$`,
     'u',
   );
   expect(readFileSync(output, 'utf8')).toMatch(pattern);

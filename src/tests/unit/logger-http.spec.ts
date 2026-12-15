@@ -1,4 +1,5 @@
-import { createServer, Socket } from 'node:net';
+import type { Socket } from 'node:net';
+import { createServer } from 'node:net';
 
 import {
   assertLogs,
