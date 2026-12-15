@@ -157,12 +157,20 @@ test.each(['3.0.0', 'v3.0.0', 'v3.0.0+reviewed'])('permits reviewed tag %s', (ta
   expect(validateReviewedVersion({ version: '3.0.0', tag, prerelease: 'false' })).toBe('3.0.0');
 });
 
-test.each(['v2.7.7', 'v3.0.1', 'minor', 'v3.0.0$(touch injected)', 'v3.0.0-rc.1'])(
-  'rejects tag %s before any version mutation',
-  (tag) => {
-    expect(() => validateReviewedVersion({ version: '3.0.0', tag, prerelease: 'false' })).toThrow();
-  },
-);
+test.each([
+  'v2.7.7',
+  'v3.0.1',
+  'v3.0.0-rc.1',
+  'vv3.0.0',
+  'release-3.0.0',
+  '3.0',
+  'minor',
+  'v3.0.0$(touch injected)',
+])('rejects tag %s', (tag) => {
+  expect(() => validateReviewedVersion({ version: '3.0.0', tag, prerelease: 'false' })).toThrow(
+    'Release tag must match the committed package version',
+  );
+});
 
 test('prerelease flag must match the already reviewed version', () => {
   expect(() =>

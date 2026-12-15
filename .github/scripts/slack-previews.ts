@@ -481,9 +481,11 @@ export const MESSAGES: readonly PreviewMessage[] = [
         },
       },
       {
-        case: "older-major",
-        when: "npm has a release of a major version older than the latest.",
-        env: { DIST_TAG: "latest-3" },
+        case: "tag-taken",
+        when:
+          "A rerun finished the checks of a release that npm already had, after a newer release " +
+          "had taken its npm tag.",
+        env: { DIST_TAG: "none" },
       },
       {
         case: "worst-case",

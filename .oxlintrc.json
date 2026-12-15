@@ -478,7 +478,6 @@
     {
       "files": [
         "scripts/api-contract-report.mjs",
-        "scripts/set-release-version.mjs",
         "src/tests/helpers/logger-child.ts",
         "src/utils/diagnostics.ts"
       ],
@@ -1170,7 +1169,6 @@
     {
       "files": [
         "scripts/api-contract-report.mjs",
-        "scripts/set-release-version.mjs",
         "src/tests/helpers/logger-child.ts",
         "src/utils/diagnostics.ts"
       ],

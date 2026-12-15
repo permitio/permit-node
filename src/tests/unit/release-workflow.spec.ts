@@ -8,7 +8,6 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'fs';
 import { tmpdir } from 'os';
@@ -30,198 +29,34 @@ function stepScript(name: string): string {
   return script.replace(/^ {10}/gm, '');
 }
 
-const bumpScript = 'node scripts/set-release-version.mjs';
 const publishScript = stepScript('Publish package to NPM');
 
-function fixture(version = manifest.version) {
+/** A directory with the script the publish job's bash runs, and its own commands first on PATH. */
+function fixture() {
   const cwd = mkdtempSync(join(tmpdir(), 'permit-release-'));
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
   const bin = join(cwd, 'bin');
   mkdirSync(bin);
   mkdirSync(join(cwd, 'scripts'));
-  for (const file of [
-    'set-release-version.mjs',
-    'check-release-tag.mjs',
-    'npm-dist-tag.mjs',
-    'github-output.mjs',
-    'package.json',
-  ]) {
+  for (const file of ['download-published.mjs', 'package.json']) {
     copyFileSync(join(root, 'scripts', file), join(cwd, 'scripts', file));
   }
-  symlinkSync(join(root, 'node_modules'), join(cwd, 'node_modules'), 'dir');
-  writeFileSync(
-    join(cwd, 'scripts/audit-dependencies.mjs'),
-    'process.exitCode = Number(process.env.AUDIT_STATUS ?? 0);',
-  );
-  writeFileSync(
-    join(bin, 'standard-version'),
-    '#!/bin/bash\nset -euo pipefail\ntouch lifecycle-ran\nexit 73\n',
-    { mode: 0o755 },
-  );
-  const pkg = {
-    ...manifest,
-    version,
-    scripts: {
-      ...manifest.scripts,
-      version: 'standard-version',
-      preversion: 'standard-version',
-      postversion: 'standard-version',
-    },
-  };
-  writeFileSync(join(cwd, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
-  const lockfile = readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8');
-  writeFileSync(join(cwd, 'pnpm-lock.yaml'), lockfile);
-  const env = {
-    ...process.env,
-    NODE_PATH: join(root, 'node_modules'),
-    PATH: bin + delimiter + process.env['PATH'],
-    npm_config_offline: 'true',
-    npm_config_update_notifier: 'false',
-  };
-  const git = spawnSync('git', ['init', '--quiet'], { cwd, env, encoding: 'utf8' });
-  expect(git.status, git.stderr).toBe(0);
-  const gitHead = readFileSync(join(cwd, '.git/HEAD'), 'utf8');
   return {
     cwd,
-    pkg,
     run(script: string, variables: NodeJS.ProcessEnv) {
-      return spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
+      return spawnSync('bash', ['--noprofile', '--norc', '-euo', 'pipefail', '-c', script], {
         cwd,
-        env: { ...env, ...variables },
+        env: { ...process.env, PATH: bin + delimiter + process.env['PATH'], ...variables },
         encoding: 'utf8',
       });
     },
-    stubNpm(script: string) {
-      writeFileSync(join(bin, 'npm'), '#!/bin/bash\nset -euo pipefail\n' + script, {
+    stub(command: string, script: string) {
+      writeFileSync(join(bin, command), '#!/bin/bash\nset -euo pipefail\n' + script, {
         mode: 0o755,
       });
     },
-    readPackage() {
-      return JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'));
-    },
-    assertUnchangedState() {
-      expect(existsSync(join(cwd, 'lifecycle-ran'))).toBe(false);
-      expect(existsSync(join(cwd, 'package-lock.json'))).toBe(false);
-      expect(readFileSync(join(cwd, 'pnpm-lock.yaml'), 'utf8')).toBe(lockfile);
-      expect(readFileSync(join(cwd, '.git/HEAD'), 'utf8')).toBe(gitHead);
-      expect(readdirSync(join(cwd, '.git/refs/heads'))).toStrictEqual([]);
-      expect(readdirSync(join(cwd, '.git/refs/tags'))).toStrictEqual([]);
-    },
   };
 }
-
-for (const [tag, version] of [
-  ['v2.7.7', '2.7.7'],
-  ['2.7.7', '2.7.7'],
-  ['v2.7.7-rc', '2.7.7-rc'],
-  ['2.7.7-rc.1', '2.7.7-rc.1'],
-  [manifest.version, manifest.version],
-  [`v${manifest.version}`, manifest.version],
-  ['v2.7.7+build.1', '2.7.7'],
-  ['2.7.7-rc.1+build.1', '2.7.7-rc.1'],
-]) {
-  test(`release bump normalizes ${tag} and permits reruns`, () => {
-    const f = fixture(version);
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const result = f.run(bumpScript, {
-        RELEASE_TAG: tag,
-        IS_PRERELEASE: String(version.includes('-')),
-      });
-      expect(result.status, result.stderr).toBe(0);
-      expect(f.readPackage()).toStrictEqual({ ...f.pkg, version });
-      f.assertUnchangedState();
-    }
-  });
-}
-
-for (const tag of [
-  '',
-  'minor',
-  'patch',
-  'major',
-  'prepatch',
-  'preminor',
-  'premajor',
-  'prerelease',
-  'from-git',
-  'release-2.7.7',
-  'vv2.7.7',
-  '2.7.7-01',
-  '2.7',
-  'v2.7.7$(touch${IFS}injected)',
-  'v2.7.7`touch${IFS}injected`',
-]) {
-  test(`release bump rejects ${JSON.stringify(tag)} before changing the manifest`, () => {
-    const f = fixture();
-    const before = readFileSync(join(f.cwd, 'package.json'), 'utf8');
-    const result = f.run(bumpScript, { RELEASE_TAG: tag });
-    expect(result.status, result.stderr).toBe(1);
-    expect(result.stderr).toMatch(/not a valid semantic version/);
-    expect(readFileSync(join(f.cwd, 'package.json'), 'utf8')).toBe(before);
-    expect(existsSync(join(f.cwd, 'injected'))).toBe(false);
-    f.assertUnchangedState();
-  });
-}
-
-test('the legacy version command cannot replace a reviewed package version', () => {
-  const f = fixture();
-  f.stubNpm('touch npm-ran\n');
-  const before = readFileSync(join(f.cwd, 'package.json'), 'utf8');
-  const result = f.run(bumpScript, { RELEASE_TAG: 'v9.9.9', IS_PRERELEASE: 'false' });
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain('match the committed package version');
-  expect(existsSync(join(f.cwd, 'npm-ran'))).toBe(false);
-  expect(readFileSync(join(f.cwd, 'package.json'), 'utf8')).toBe(before);
-  f.assertUnchangedState();
-});
-
-test('the legacy version command cannot bypass prerelease consistency', () => {
-  const f = fixture();
-  f.stubNpm('touch npm-ran\n');
-  const result = f.run(bumpScript, { RELEASE_TAG: `v${manifest.version}`, IS_PRERELEASE: 'true' });
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain('prerelease setting');
-  expect(existsSync(join(f.cwd, 'npm-ran'))).toBe(false);
-  f.assertUnchangedState();
-});
-
-test('release bump propagates npm failure', () => {
-  const f = fixture();
-  f.stubNpm('exit 42\n');
-  const result = f.run(bumpScript, { RELEASE_TAG: `v${manifest.version}`, IS_PRERELEASE: 'false' });
-  expect(result.status, result.stderr).toBe(42);
-  expect(f.readPackage()).toStrictEqual(f.pkg);
-});
-
-test('release bump catches an npm success that leaves the wrong version', () => {
-  const f = fixture();
-  f.stubNpm(
-    `node <<'NODE'
-const fs = require('fs');
-const p = require('./package.json');
-p.version = '0.0.0';
-fs.writeFileSync('package.json', JSON.stringify(p));
-NODE`,
-  );
-  const result = f.run(bumpScript, { RELEASE_TAG: `v${manifest.version}`, IS_PRERELEASE: 'false' });
-  expect(result.status, result.stderr).toBe(1);
-  expect(result.stderr).toMatch(/Version mismatch/);
-});
-
-test('release bump detects npm corruption of unrelated package metadata', () => {
-  const f = fixture();
-  f.stubNpm(
-    `node <<'NODE'
-const fs = require('fs');
-const p = require('./package.json');
-p.scripts.version = 'corrupted';
-fs.writeFileSync('package.json', JSON.stringify(p));
-NODE`,
-  );
-  const result = f.run(bumpScript, { RELEASE_TAG: `v${manifest.version}`, IS_PRERELEASE: 'false' });
-  expect(result.status, result.stderr).toBe(1);
-  expect(result.stderr).toMatch(/changed package metadata/);
-});
 
 test('the publish job runs only after the candidate succeeded', () => {
   const { jobs } = parse(workflow) as {
@@ -233,11 +68,11 @@ test('the publish job runs only after the candidate succeeded', () => {
   expect(jobs['publish_node_sdk']?.environment).toBe('production');
 });
 
-for (const distTag of ['latest', 'latest-2', 'rc']) {
+for (const distTag of ['latest', 'rc']) {
   for (const status of [0, 42]) {
     test(`publish uses the chosen dist-tag ${distTag} and propagates exit ${status}`, () => {
       const f = fixture();
-      f.stubNpm(`printf '%s\\n' "$@" > publish-args\nexit ${status}\n`);
+      f.stub('npm', `printf '%s\\n' "$@" > publish-args\nexit ${status}\n`);
       const result = f.run(publishScript, { DIST_TAG: distTag });
       expect(result.status, result.stderr).toBe(status);
       expect(readFileSync(join(f.cwd, 'publish-args'), 'utf8').trim().split('\n')).toStrictEqual([
@@ -255,17 +90,17 @@ for (const distTag of ['latest', 'latest-2', 'rc']) {
 
 test('publish without a chosen dist-tag cannot publish', () => {
   const f = fixture();
-  f.stubNpm('touch published\n');
+  f.stub('npm', 'touch published\n');
   const result = f.run(publishScript, { DIST_TAG: '' });
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('No npm dist-tag was chosen');
   expect(existsSync(join(f.cwd, 'published'))).toBe(false);
 });
 
-for (const distTag of ['next', 'latest-x', 'latest-2.1', 'Latest']) {
+for (const distTag of ['next', 'latest-2', 'Latest', 'none']) {
   test(`publish refuses an unknown dist-tag ${distTag} without publishing`, () => {
     const f = fixture();
-    f.stubNpm('touch published\n');
+    f.stub('npm', 'touch published\n');
     const result = f.run(publishScript, { DIST_TAG: distTag });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('unknown npm dist-tag');
@@ -565,18 +400,27 @@ test('GITHUB_OUTPUT is written only through appendGithubOutput', () => {
 
 type ReleaseStep = {
   name?: string;
+  id?: string;
+  'timeout-minutes'?: number;
   uses?: string;
   if?: string;
   run?: string;
   with?: Record<string, unknown>;
   env?: Record<string, string>;
 };
-type ReleaseJob = { permissions?: Record<string, string>; steps: ReleaseStep[] };
+type ReleaseJob = {
+  'timeout-minutes'?: number;
+  outputs?: Record<string, string>;
+  permissions?: Record<string, string>;
+  steps: ReleaseStep[];
+};
 
 const releaseOnly = "inputs.release-tag != ''";
 const attestAction = 'actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6';
 const archivePath = '.test-results/release-candidate/permitio.tgz';
 const sbomPath = '.test-results/release-candidate/sbom.cdx.json';
+const sbomCheckName = "Check the SBOM against the candidate build's";
+const registryStepName = 'Look the version up on npm and choose its dist-tag';
 const verifyStepName = 'Verify the published archive and its attestation';
 const candidateBytes = 'candidate archive bytes';
 const candidateWorkflow = readFileSync(
@@ -638,6 +482,87 @@ test('the packed-consumer job tests the archive files and never a build of its o
   expect(steps.filter((step) => /pnpm (run )?(build|test)/u.test(step.run ?? ''))).toEqual([]);
 });
 
+test('the release passes its tag and prerelease flag to the candidate', () => {
+  const { jobs } = parse(workflow) as { jobs: Record<string, { uses?: string; with?: unknown }> };
+  expect(jobs['candidate']?.uses).toBe('./.github/workflows/release-candidate.yaml');
+  expect(jobs['candidate']?.with).toStrictEqual({
+    'release-tag': '${{ github.event.release.tag_name }}',
+    prerelease: '${{ github.event.release.prerelease }}',
+  });
+});
+
+test('the candidate compares the tag with the reviewed version before it builds', () => {
+  const build = releaseJob(candidateWorkflow, 'build-candidate');
+  const check = releaseStep(build, 'Validate the reviewed release version');
+  expect(check).toStrictEqual({
+    name: 'Validate the reviewed release version',
+    env: {
+      RELEASE_TAG: '${{ inputs.release-tag }}',
+      IS_PRERELEASE: '${{ inputs.prerelease }}',
+    },
+    run: 'node scripts/check-release-tag.mjs',
+  });
+  expect(build.steps.indexOf(check)).toBeLessThan(
+    build.steps.indexOf(releaseStep(build, 'Build and pack the single candidate')),
+  );
+});
+
+test('the candidate hands the archive and SBOM hashes and the version to its caller', () => {
+  const build = releaseJob(candidateWorkflow, 'build-candidate');
+  expect(build.outputs).toStrictEqual({
+    sha256: '${{ steps.identity.outputs.sha256 }}',
+    'sbom-sha256': '${{ steps.sbom.outputs.sha256 }}',
+    version: '${{ steps.identity.outputs.version }}',
+  });
+  const { on } = parse(candidateWorkflow) as { on: { workflow_call: { outputs: unknown } } };
+  expect(on.workflow_call.outputs).toStrictEqual({
+    sha256: { value: '${{ jobs.build-candidate.outputs.sha256 }}' },
+    'sbom-sha256': { value: '${{ jobs.build-candidate.outputs.sbom-sha256 }}' },
+    version: { value: '${{ jobs.build-candidate.outputs.version }}' },
+  });
+});
+
+test('the publish job rechecks the archive against the hash of the candidate build', () => {
+  const job = releaseJob(workflow, 'publish_node_sdk');
+  const name = 'Recheck archive hash, metadata and source identity';
+  expect(releaseStep(job, name)).toStrictEqual({
+    name,
+    env: { EXPECTED_SHA256: '${{ needs.candidate.outputs.sha256 }}' },
+    run:
+      `node scripts/release-artifact.mjs --artifact ${archivePath} ` +
+      '--identity .test-results/release-candidate/identity.json --sha256 "$EXPECTED_SHA256"',
+  });
+});
+
+test('the publish job looks the version up first and publishes only when npm lacks it', () => {
+  const job = releaseJob(workflow, 'publish_node_sdk');
+  const lookup = releaseStep(job, registryStepName);
+  expect(lookup).toStrictEqual({
+    name: registryStepName,
+    id: 'dist-tag',
+    'timeout-minutes': 2,
+    env: {
+      RELEASE_VERSION: '${{ needs.candidate.outputs.version }}',
+      IS_PRERELEASE: '${{ github.event.release.prerelease }}',
+    },
+    run: 'node scripts/npm-dist-tag.mjs',
+  });
+  const publish = releaseStep(job, 'Publish package to NPM');
+  expect(job.steps.indexOf(lookup)).toBeLessThan(job.steps.indexOf(publish));
+  // Without an answer the step is skipped, and the check after it finds no such version.
+  expect(publish.if).toBe("steps.dist-tag.outputs.published == 'false'");
+  // Only the publish step is skipped on a rerun: the published archive is always checked.
+  const conditions = job.steps.filter((step) => step.if !== undefined).map((step) => step.name);
+  expect(conditions).toStrictEqual(['Publish package to NPM']);
+});
+
+test('the publish job leaves time for npm to serve a version ten minutes late', () => {
+  const job = releaseJob(workflow, 'publish_node_sdk');
+  const limits = job.steps.map((step) => step['timeout-minutes'] ?? 0);
+  expect(releaseStep(job, verifyStepName)['timeout-minutes']).toBeGreaterThanOrEqual(12);
+  expect(job['timeout-minutes']).toBeGreaterThan(limits.reduce((sum, limit) => sum + limit, 0));
+});
+
 test('every release run shares one concurrency group so dist-tag reads cannot race', () => {
   expect((parse(workflow) as { concurrency: unknown }).concurrency).toStrictEqual({
     group: '${{ github.workflow }}',
@@ -653,13 +578,33 @@ test('the publish job attests archive provenance and SBOM between recheck and pu
   expect(provenance.with).toStrictEqual({ 'subject-path': archivePath });
   expect(sbom.uses).toBe(attestAction);
   expect(sbom.with).toStrictEqual({ 'subject-path': archivePath, 'sbom-path': sbomPath });
-  const recheck = job.steps.indexOf(
-    releaseStep(job, 'Recheck archive hash, metadata and source identity'),
-  );
+  const checks = ['Recheck archive hash, metadata and source identity', sbomCheckName];
   const publish = job.steps.indexOf(releaseStep(job, 'Publish package to NPM'));
   for (const attest of [provenance, sbom]) {
-    expect(recheck).toBeLessThan(job.steps.indexOf(attest));
+    for (const check of checks) {
+      expect(job.steps.indexOf(releaseStep(job, check))).toBeLessThan(job.steps.indexOf(attest));
+    }
     expect(job.steps.indexOf(attest)).toBeLessThan(publish);
+  }
+});
+
+const sbomBytes = '{"bomFormat":"CycloneDX"}';
+test.each([
+  ['the SBOM of the candidate build', sha256(sbomBytes), 0],
+  ['another SBOM', sha256('{}'), 1],
+  ['an SBOM whose hash the build did not give', '', 1],
+])('the SBOM check of %s exits as it should', (_name, expected, status) => {
+  const job = releaseJob(workflow, 'publish_node_sdk');
+  expect(releaseStep(job, sbomCheckName).env).toStrictEqual({
+    EXPECTED_SHA256: '${{ needs.candidate.outputs.sbom-sha256 }}',
+  });
+  const f = fixture();
+  mkdirSync(join(f.cwd, '.test-results/release-candidate'), { recursive: true });
+  writeFileSync(join(f.cwd, sbomPath), sbomBytes);
+  const result = f.run(stepScript(sbomCheckName), { EXPECTED_SHA256: expected });
+  expect(result.status, result.stderr).toBe(status);
+  if (status !== 0) {
+    expect(result.stderr).toContain('differs from the candidate build');
   }
 });
 
@@ -684,6 +629,10 @@ test('the candidate SBOM uses the pinned Trivy and is generated only for release
   expect(sbom.if).toBe(releaseOnly);
   expect(sbom.run).toContain('--format cyclonedx');
   expect(sbom.run).toContain(`--output ${sbomPath}`);
+  expect(sbom.id).toBe('sbom');
+  expect(sbom.run?.trimEnd().split('\n').at(-1)).toBe(
+    `node scripts/release-sbom-output.mjs ${sbomPath}`,
+  );
   const steps = build.steps;
   expect(steps.indexOf(setup)).toBeLessThan(steps.indexOf(sbom));
   expect(steps.indexOf(sbom)).toBeLessThan(
@@ -699,12 +648,8 @@ function runPublishedVerify(published: string, ghStatus: number) {
   );
   const f = fixture();
   writeFileSync(join(f.cwd, 'published.tgz'), published);
-  f.stubNpm('cp "$PUBLISHED_FIXTURE" "$4/permitio-${RELEASE_VERSION}.tgz"\n');
-  writeFileSync(
-    join(f.cwd, 'bin', 'gh'),
-    `#!/bin/bash\nset -euo pipefail\nprintf '%s\\n' "$@" > gh-args\nexit ${ghStatus}\n`,
-    { mode: 0o755 },
-  );
+  f.stub('npm', 'cp "$PUBLISHED_FIXTURE" "$4/permitio-${RELEASE_VERSION}.tgz"\n');
+  f.stub('gh', `printf '%s\\n' "$@" > gh-args\nexit ${ghStatus}\n`);
   const result = f.run(script, {
     RELEASE_VERSION: manifest.version,
     EXPECTED_SHA256: sha256(candidateBytes),
@@ -734,6 +679,20 @@ test('a matching published archive is verified against this repository attestati
       '',
     ].join('\n'),
   );
+});
+
+test('an npm pack that fails for good stops the checks', () => {
+  const f = fixture();
+  f.stub('npm', 'echo "npm error code EINTEGRITY" >&2\nexit 1\n');
+  f.stub('gh', 'touch gh-ran\n');
+  const result = f.run(stepScript(verifyStepName), {
+    RELEASE_VERSION: manifest.version,
+    EXPECTED_SHA256: sha256(candidateBytes),
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Cannot download the published archive: npm pack failed');
+  expect(result.stderr).toContain('EINTEGRITY');
+  expect(existsSync(join(f.cwd, 'gh-ran'))).toBe(false);
 });
 
 test('a failed attestation verification fails the publish job', () => {

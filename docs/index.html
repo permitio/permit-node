@@ -66,8 +66,8 @@ the archive, scans its dependencies and publishes it to npm with trusted publish
 requires the resulting version to match the reviewed package version.
 Its production job downloads and revalidates the tested/scanned archive, then uses npm Trusted
 Publishing with lifecycle scripts disabled. It does not build, change the version or repack.
-A stable release gets the <code>latest</code> dist-tag, or <code>latest-&lt;major&gt;</code> when it is older than the current
-<code>latest</code>; a prerelease gets its first identifier, which must be <code>alpha</code>, <code>beta</code> or <code>rc</code>.
+A stable release gets the <code>latest</code> dist-tag and must be newer than the current <code>latest</code>; a
+prerelease gets its first identifier, which must be <code>alpha</code>, <code>beta</code> or <code>rc</code>.
 Each release, or failed release, posts to the R&amp;D Slack channel through <code>SLACK_WEBHOOK_URL</code>;
 <a href="media/CONTRIBUTING.md">Contributing</a> describes both Slack secrets.</p>
 <p>Release builds include a CycloneDX SBOM generated from the lockfile. Before npm publication, the

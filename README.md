@@ -78,8 +78,8 @@ The release workflow normalizes semantic-version tags, including an optional `v`
 requires the resulting version to match the reviewed package version.
 Its production job downloads and revalidates the tested/scanned archive, then uses npm Trusted
 Publishing with lifecycle scripts disabled. It does not build, change the version or repack.
-A stable release gets the `latest` dist-tag, or `latest-<major>` when it is older than the current
-`latest`; a prerelease gets its first identifier, which must be `alpha`, `beta` or `rc`.
+A stable release gets the `latest` dist-tag and must be newer than the current `latest`; a
+prerelease gets its first identifier, which must be `alpha`, `beta` or `rc`.
 Each release, or failed release, posts to the R&D Slack channel through `SLACK_WEBHOOK_URL`;
 [Contributing](.github/CONTRIBUTING.md) describes both Slack secrets.
 

@@ -1,16 +1,16 @@
 {
   "message": "release",
-  "case": "older-major",
+  "case": "tag-taken",
   "channel": "rnd",
-  "when": "npm has a release of a major version older than the latest.",
+  "when": "A rerun finished the checks of a release that npm already had, after a newer release had taken its npm tag.",
   "payload": {
-    "text": ":rocket: permitio 3.1.0 is on npm: a 3.x release older than the latest, with the npm tag `latest-3`.",
+    "text": ":rocket: permitio 3.1.0 is on npm: a newer release has taken its npm tag.",
     "blocks": [
       {
         "type": "section",
         "text": {
           "type": "mrkdwn",
-          "text": ":rocket: *permitio 3.1.0 is on npm*: a 3.x release older than the latest, with the npm tag `latest-3`."
+          "text": ":rocket: *permitio 3.1.0 is on npm*: a newer release has taken its npm tag."
         }
       },
       {

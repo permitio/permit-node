@@ -28,5 +28,4 @@ src/openapi/git_push.sh
 
 security-report/
 security-preinstall/
-security-release/
 *.tgz

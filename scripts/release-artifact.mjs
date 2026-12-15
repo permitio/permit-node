@@ -5,8 +5,6 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 
-import { ReleaseInputError } from '#scripts/release-input-error.mjs';
-
 const inspectionLimit = 64 * 1024 * 1024;
 // When these limits were set, the candidate packed to about 355 KiB and unpacked to about
 // 3.7 MiB (2.0 MiB of JS bundles, 1.5 MiB of declarations). Raise them in review, not silently.
@@ -16,7 +14,7 @@ const raiseHint =
   'Shrink the package or raise its limit in scripts/release-artifact.mjs in a reviewed change.';
 
 function requireValid(condition, message) {
-  if (!condition) throw new ReleaseInputError(message);
+  if (!condition) throw new Error(message);
 }
 
 function checked(

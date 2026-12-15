@@ -12,6 +12,9 @@ on:
     outputs:
       sha256:
         value: ${{ jobs.build-candidate.outputs.sha256 }}
+      # Empty unless release-tag is set: only a release gets an SBOM.
+      sbom-sha256:
+        value: ${{ jobs.build-candidate.outputs.sbom-sha256 }}
       version:
         value: ${{ jobs.build-candidate.outputs.version }}
 
@@ -249,6 +252,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       sha256: ${{ steps.identity.outputs.sha256 }}
+      sbom-sha256: ${{ steps.sbom.outputs.sha256 }}
       version: ${{ steps.identity.outputs.version }}
     steps:
       - name: Checkout code
@@ -273,14 +277,6 @@ jobs:
           RELEASE_TAG: ${{ inputs.release-tag }}
           IS_PRERELEASE: ${{ inputs.prerelease }}
         run: node scripts/check-release-tag.mjs
-      - name: Validate npm version rerun without changing reviewed metadata
-        if: inputs.release-tag != ''
-        env:
-          RELEASE_TAG: ${{ inputs.release-tag }}
-          IS_PRERELEASE: ${{ inputs.prerelease }}
-        run: |
-          node scripts/set-release-version.mjs
-          git diff --exit-code -- package.json pnpm-lock.yaml
       - name: Build and pack the single candidate
         run: |
           pnpm build
@@ -294,10 +290,12 @@ jobs:
           cache: false
       # Lockfile SBOM only: skip the vulnerability database download.
       - name: Generate the release SBOM
+        id: sbom
         if: inputs.release-tag != ''
         run: |
           trivy fs --scanners license --format cyclonedx --skip-dirs node_modules \
             --output .test-results/release-candidate/sbom.cdx.json .
+          node scripts/release-sbom-output.mjs .test-results/release-candidate/sbom.cdx.json
       - name: Bind archive and reviewed source identity
         id: identity
         run: |

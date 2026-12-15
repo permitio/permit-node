@@ -19,7 +19,6 @@ import {
   validatePackageSurface,
   verifyReleaseIdentity,
 } from '#scripts/release-artifact.mjs';
-import { ReleaseInputError } from '#scripts/release-input-error.mjs';
 
 const packedLimit = 512 * 1024;
 const unpackedLimit = 6 * 1024 * 1024;
@@ -141,16 +140,6 @@ test.each([
   expect(() => validatePackageSurface(inspectReleaseArchive(f.artifact), f.manifest)).toThrow(
     'unapproved file',
   );
-});
-
-test('an unapproved archive member is a ReleaseInputError with a fixed message', () => {
-  const f = fixture();
-  const path = join(f.packed, '.env');
-  writeFileSync(path, 'private fixture');
-  f.pack();
-  const inspect = () => validatePackageSurface(inspectReleaseArchive(f.artifact), f.manifest);
-  expect(inspect).toThrow(ReleaseInputError);
-  expect(inspect).toThrow('Packed package contains an unapproved file.');
 });
 
 function tarEntry(name, content) {

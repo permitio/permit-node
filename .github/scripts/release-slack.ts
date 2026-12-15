@@ -2,8 +2,9 @@
 // .github/workflows/node_sdk_publish.yaml runs `node .github/scripts/release-slack.ts`
 // once every other job has ended, whatever their results, and posts through slack.ts.
 // - When every job passed, npm has the release, and the announcement gives the version,
-//   the release's name and link, the npm link, and which npm tag it got: `latest`, the tag
-//   of an older major (`latest-2`), or a pre-release's `alpha`, `beta` or `rc`.
+//   the release's name and link, the npm link, and which npm tag it has: `latest`, or a
+//   pre-release's `alpha`, `beta` or `rc`. It has none when the run was finished by a rerun
+//   after a newer release had taken the tag.
 // - Otherwise the release failed, and the alert names the version, links the release and
 //   the run, and marks each job that failed, was cancelled or did not run with :x:. The
 //   publish job checks what npm serves after it publishes, so when that job is the one
@@ -18,7 +19,8 @@
 //   release event.
 // - RELEASE_VERSION: the version the candidate job validated; empty when that job failed,
 //   and then the tag names the release.
-// - DIST_TAG: the npm tag the publish job chose; empty when it did not get that far.
+// - DIST_TAG: the npm tag of the version, or `none`; empty when the publish job did not get
+//   that far.
 // - GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SHA, GITHUB_REF_NAME and
 //   GITHUB_EVENT_NAME come from the runner.
 //
@@ -59,7 +61,7 @@ const NUMBER = "(?:0|[1-9][0-9]*)";
 const VERSION = new RegExp(
   String.raw`^${NUMBER}\.${NUMBER}\.${NUMBER}(?:-(?:alpha|beta|rc)(?:\.[0-9A-Za-z-]+)*)?$`,
 );
-const DIST_TAG = /^(?:latest|latest-[0-9]+|alpha|beta|rc)$/;
+const DIST_TAG = /^(?:latest|alpha|beta|rc|none)$/;
 
 /** What the release event gives, whether or not the run passed. */
 export interface Release {
@@ -82,14 +84,13 @@ export interface JobOutcome {
   readonly result: JobResult;
 }
 
-/** Which release it is, from the npm tag the publish job gave it. */
+/** Which release it is, from its npm tag. */
 function kind(distTag: string): string {
   if (distTag === "latest") {
     return "the latest release";
   }
-  if (distTag.startsWith("latest-")) {
-    const major = distTag.slice("latest-".length);
-    return `a ${major}.x release older than the latest, with the npm tag ${codeSpan(distTag)}`;
+  if (distTag === "none") {
+    return "a newer release has taken its npm tag";
   }
   return `a pre-release, with the npm tag ${codeSpan(distTag)}`;
 }

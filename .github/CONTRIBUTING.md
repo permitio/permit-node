@@ -392,23 +392,42 @@ not pass:
 To release, create a GitHub Release. `node_sdk_publish.yaml` runs the shared candidate, which
 tests, builds and scans the archive, then publishes that archive to npm with trusted publishing.
 The publisher receives the archive from the same workflow run. Its SHA-256, metadata and committed
-source identity must match before npm executes. The tagged commit must also be on `main`, and every
-check run named `CI` on that commit must have completed with success.
+source identity must match before npm executes, and the SBOM it signs must have the SHA-256 that
+the build recorded. The tagged commit must also be on `main`, and every check run named `CI` on
+that commit must have completed with success.
 
-Owner steps for the release path are not applied yet. Each one needs a separate owner approval:
+### When a release does not finish
 
-1. Protect the `production` environment: required reviewers from the R&D team, self-review
-   prevented, admin bypass off, and deployments limited to release tags (`[0-9]*` and `v[0-9]*`).
-   Keep the name `production`, because the npm Trusted Publisher binds it.
-2. Add a tag ruleset, "Release tags", on `refs/tags/[0-9]*` and `refs/tags/v[0-9]*` that restricts
-   creation, update and deletion. Only repository administrators bypass it.
-3. Make the `CI` aggregate a required status check on the default branch. First see a successful
-   `CI` check run from the GitHub Actions app (integration ID 15368) on a fork pull request and on
-   a same-repository pull request. Then add `CI`, bound to that app, to the required-status-check
-   rule of the `main2` ruleset, which has no bypass actors. Never add it to a ruleset with an
-   always bypass, such as `main`. Change only the required-check list; keep every other rule and
-   setting of `main2` (strict checks, no bypass actors, approvals, thread resolution). Then confirm
-   that a pull request whose `CI` check is missing or failing cannot merge.
+npm can serve a new version minutes after it accepted it, so the last step of the publish job tries
+the download for 10 minutes. It then compares the bytes with the candidate's and verifies the
+attestation; if either is wrong, it fails at once.
+
+If the publish job fails, use **Re-run failed jobs** on the same run. The job first asks the
+registry, past its cache, whether it has the version. If it does, the job does not publish again: it
+only does the checks, and the Slack message gives the dist-tag that the version has now. If the
+registry should still not list a version it has, `npm publish` refuses to publish it twice and the
+job fails; nothing is overwritten, so run the failed job again later. **Re-run all jobs** builds a
+new archive, and the check fails if its bytes differ from those on npm.
+
+Releases run one at a time. Publish each one after the one before it has finished: when three are
+in the queue, GitHub cancels the second without a Slack message.
+
+### Settings that protect a release
+
+- The `production` environment needs a review from the R&D team, administrators cannot bypass it,
+  and only release tags (`[0-9]*` and `v[0-9]*`) can deploy to it. Keep the name `production`,
+  because the npm Trusted Publisher binds it.
+- The "Release tags" ruleset lets only administrators create, change or delete those tags.
+
+Two settings are still open. Each one needs an owner's approval:
+
+1. Turn on "Prevent self-review" for `production`. Until then, whoever creates a release can also
+   approve it.
+2. Make `CI` a required status check in the `main` ruleset, the only branch ruleset. Until then, a
+   pull request can merge while `CI` fails. First see a successful `CI` check run from the GitHub
+   Actions app (integration ID 15368) on a fork pull request and on a same-repository pull request.
+   Then add `CI`, bound to that app, and keep every other rule and setting. Then confirm that a pull
+   request whose `CI` check is missing or failing cannot merge.
 
 Before an authorized release, an npm package owner must verify that the active Trusted Publisher
 binds `permitio/permit-node`, `node_sdk_publish.yaml` and `production`, with publication permission
@@ -420,15 +439,19 @@ publication remains separate from npm publication.
 ### npm dist-tags
 
 `scripts/npm-dist-tag.mjs` chooses the dist-tag from the registry's current dist-tags. A stable
-release gets `latest` only when it is newer than the registry's `latest`. Any other stable release
-gets `latest-<major>`. A prerelease gets its first identifier, which must be `alpha`, `beta` or
-`rc`. The release candidate, which CI also runs on pull requests and pushes to `main`, refuses any
-other identifier in the committed version. `rc`, `alpha` and `beta` are shared across major lines,
-so they also refuse any release that is older than the release the tag already points at. The
-publish job fails before `npm publish` when the registry cannot be read, `latest` is missing, the
-prerelease identifier is anything else, or the chosen tag, or a release in the same major line,
-already points at a newer release. Changing that choice is a maintainer decision made in the
-policy code, not a workaround in the workflow.
+release gets `latest`, and it must be newer than the registry's `latest`. A prerelease gets its
+first identifier, which must be `alpha`, `beta` or `rc`. The release candidate, which CI also runs
+on pull requests and pushes to `main`, refuses any other identifier in the committed version. `rc`,
+`alpha` and `beta` are shared across major lines, so they also refuse any release that is older
+than the release the tag already points at. The publish job fails before `npm publish` when:
+
+- the registry cannot be read, or `latest` is missing;
+- the prerelease identifier is anything else;
+- a stable release is not newer than `latest`;
+- the tag of a prerelease, or a release in the same major line, already points at a newer release.
+
+Changing that choice is a maintainer decision made in the policy code, not a workaround in the
+workflow.
 
 [generation]: https://github.com/permitio/permit-node/blob/main/openapi/README.md
 [inventory]: https://github.com/permitio/permit-node/blob/main/api-coverage/README.md

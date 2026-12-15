@@ -60,11 +60,7 @@ describe("buildReleasePayload", () => {
   });
 
   for (const [version, distTag, kind] of [
-    [
-      "2.7.6",
-      "latest-2",
-      "a 2.x release older than the latest, with the npm tag `latest-2`",
-    ],
+    ["3.0.0", "none", "a newer release has taken its npm tag"],
     ["3.2.0-rc.1", "rc", "a pre-release, with the npm tag `rc`"],
     ["4.0.0-alpha.2", "alpha", "a pre-release, with the npm tag `alpha`"],
   ] as const) {
@@ -267,6 +263,7 @@ describe("main", () => {
     ["RELEASE_VERSION", ""],
     ["DIST_TAG", ""],
     ["DIST_TAG", "next"],
+    ["DIST_TAG", "latest-2"],
     ["CANDIDATE_RESULT", "neutral"],
     ["PUBLISH_RESULT", ""],
     ["RELEASE_URL", ""],

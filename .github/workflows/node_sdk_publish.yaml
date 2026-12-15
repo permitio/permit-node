@@ -145,7 +145,9 @@ jobs:
     needs: candidate
     if: github.repository == 'permitio/permit-node'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Longer than the limits of its steps together, so the check after the publish always gets its
+    # time.
+    timeout-minutes: 40
     environment: production
     outputs:
       dist-tag: ${{ steps.dist-tag.outputs.tag }}
@@ -196,6 +198,16 @@ jobs:
         run: >-
           node scripts/release-artifact.mjs --artifact .test-results/release-candidate/permitio.tgz
           --identity .test-results/release-candidate/identity.json --sha256 "$EXPECTED_SHA256"
+      - name: Check the SBOM against the candidate build's
+        env:
+          EXPECTED_SHA256: ${{ needs.candidate.outputs.sbom-sha256 }}
+        run: |
+          actual=$(sha256sum .test-results/release-candidate/sbom.cdx.json | cut -d ' ' -f 1)
+          if [[ "$actual" != "$EXPECTED_SHA256" ]]; then
+            echo "::error::SBOM sha256 $actual differs from the candidate build's" \
+              "'$EXPECTED_SHA256'." >&2
+            exit 1
+          fi
       # actions/attest makes one attestation per step: provenance without sbom-path, SBOM with it.
       - name: Attest the candidate archive provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -206,10 +218,11 @@ jobs:
         with:
           subject-path: .test-results/release-candidate/permitio.tgz
           sbom-path: .test-results/release-candidate/sbom.cdx.json
-      # Stable versions get `latest` only when newer than the registry's current latest,
-      # otherwise `latest-<major>`; prereleases get their identifier (alpha, beta or rc).
-      # See scripts/npm-dist-tag.mjs.
-      - name: Choose the npm dist-tag
+      # npm can have the version already, when an earlier attempt of this run stopped after the
+      # publish. Then `published` is true, the next step is skipped, and the last step finishes the
+      # release. Otherwise a stable version gets `latest`, and must be newer than the registry's;
+      # a prerelease gets its identifier (alpha, beta or rc). See scripts/npm-dist-tag.mjs.
+      - name: Look the version up on npm and choose its dist-tag
         id: dist-tag
         timeout-minutes: 2
         env:
@@ -217,6 +230,7 @@ jobs:
           IS_PRERELEASE: ${{ github.event.release.prerelease }}
         run: node scripts/npm-dist-tag.mjs
       - name: Publish package to NPM
+        if: steps.dist-tag.outputs.published == 'false'
         timeout-minutes: 15
         env:
           DIST_TAG: ${{ steps.dist-tag.outputs.tag }}
@@ -225,7 +239,7 @@ jobs:
             echo '::error::No npm dist-tag was chosen.' >&2
             exit 1
           fi
-          if [[ ! "$DIST_TAG" =~ ^(latest|latest-[0-9]+|alpha|beta|rc)$ ]]; then
+          if [[ ! "$DIST_TAG" =~ ^(latest|alpha|beta|rc)$ ]]; then
             echo "::error::Refusing to publish with unknown npm dist-tag ${DIST_TAG}." >&2
             exit 1
           fi
@@ -233,14 +247,16 @@ jobs:
             --ignore-scripts --access public --tag "$DIST_TAG"
         # npm OIDC trust remains bound to permitio/permit-node,
         # node_sdk_publish.yaml and production. No NPM_TOKEN is used.
+      # npm can serve a new version minutes late, so the download is tried for 10 minutes. Other
+      # bytes or a failed attestation stop the job at once.
       - name: Verify the published archive and its attestation
+        timeout-minutes: 15
         env:
           RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
           EXPECTED_SHA256: ${{ needs.candidate.outputs.sha256 }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p .test-results/published
-          npm pack "permitio@${RELEASE_VERSION}" --pack-destination .test-results/published
+          node scripts/download-published.mjs "$RELEASE_VERSION" .test-results/published
           published=".test-results/published/permitio-${RELEASE_VERSION}.tgz"
           actual=$(sha256sum "$published" | cut -d ' ' -f 1)
           if [[ "$actual" != "$EXPECTED_SHA256" ]]; then

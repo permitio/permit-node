@@ -1,19 +1,23 @@
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import semver from 'semver';
 import { expect, onTestFinished, test } from 'vitest';
 
-import { chooseDistTag, compareVersions, registryDistTags } from '#scripts/npm-dist-tag.mjs';
+import {
+  chooseDistTag,
+  compareVersions,
+  publishedDistTag,
+  readRegistryPackage,
+} from '#scripts/npm-dist-tag.mjs';
 
 test.each([
   ['3.0.0', { latest: '2.7.7' }, 'latest'],
   ['3.0.1', { latest: '3.0.0' }, 'latest'],
   ['3.0.0', { latest: '3.0.0-rc.4' }, 'latest'],
-  ['2.7.8', { latest: '3.0.0' }, 'latest-2'],
-  ['2.7.9', { latest: '3.0.0', 'latest-2': '2.7.8' }, 'latest-2'],
-  ['3.0.0', { latest: '3.0.0' }, 'latest-3'],
   ['3.1.0-beta.2', { latest: '3.0.0' }, 'beta'],
   ['3.1.0-alpha.1', { latest: '3.0.0' }, 'alpha'],
   ['3.1.0-rc.1', { latest: '3.0.0' }, 'rc'],
@@ -24,14 +28,23 @@ test.each([
 });
 
 test.each([
-  ['3.0.1', { latest: '3.1.0' }, /maintainer/u],
-  ['2.7.8', { latest: '3.0.0', 'latest-2': '2.7.9' }, /maintainer/u],
+  ['2.7.8', '3.0.0'],
+  ['3.0.1', '3.1.0'],
+  ['3.0.5', '3.1.0'],
+  ['3.0.0', '3.0.0'],
+])('refuses the stable %s when latest is %s', (version, latest) => {
+  expect(() => chooseDistTag({ version, distTags: { latest } })).toThrow(
+    `Refusing to publish ${version}: a stable release must be newer than the registry's latest, ` +
+      `which is ${latest}.`,
+  );
+});
+
+test.each([
   ['3.1.0-rc.1', { latest: '3.1.0' }, /maintainer/u],
   ['3.1.0-rc.1', { latest: '3.0.0', rc: '3.1.0-rc.2' }, /maintainer/u],
   ['3.1.0-beta.1', { latest: '3.0.0', rc: '3.1.0-rc.2' }, /maintainer/u],
   ['2.7.9-rc.1', { latest: '3.0.0', rc: '3.0.0-rc.1' }, /maintainer/u],
   ['3.2.0-rc.1', { latest: '4.0.0', rc: '4.1.0-rc.1' }, /maintainer/u],
-  ['3.0.5', { latest: '3.1.0' }, /maintainer/u],
 ])('refuses %s with dist-tags %j until a maintainer chooses', (version, distTags, message) => {
   expect(() => chooseDistTag({ version, distTags })).toThrow(message);
 });
@@ -78,29 +91,50 @@ test('precedence matches the semver package across prerelease and numeric edge c
   expect(compareVersions('9007199254740993.0.0', '9007199254740992.0.0')).toBe(1);
 });
 
-test('reads dist-tags with a read-only npm view', () => {
+test.each([
+  ['3.0.0', { latest: '3.0.0' }, 'latest'],
+  ['3.1.0-rc.1', { latest: '3.0.0', rc: '3.1.0-rc.1' }, 'rc'],
+  ['3.0.0', { latest: '3.0.1' }, 'none'],
+  ['3.1.0-rc.1', { latest: '3.0.0', rc: '3.1.0-rc.2' }, 'none'],
+])('the published %s with dist-tags %j has the dist-tag %s', (version, distTags, tag) => {
+  expect(publishedDistTag({ version, distTags })).toBe(tag);
+});
+
+const registry = 'https://registry.example/';
+const published = { versions: { '2.7.7': {} }, 'dist-tags': { latest: '2.7.7' } };
+const answer = (body, init) => () =>
+  new Response(typeof body === 'string' ? body : JSON.stringify(body), init);
+
+test('reads the versions and dist-tags past the registry cache, and writes nothing', async () => {
   const calls = [];
-  const run = (command, args) => {
-    calls.push([command, ...args]);
-    return { status: 0, stdout: '{"latest":"2.7.7","rc":"3.0.0-rc.4"}', stderr: '' };
+  const request = (url, init) => {
+    calls.push([String(url), init.method ?? 'GET']);
+    return Response.json({
+      versions: { '2.7.7': {}, '3.0.0-rc.4': {} },
+      'dist-tags': { latest: '2.7.7', rc: '3.0.0-rc.4' },
+    });
   };
-  expect(registryDistTags({ name: 'permitio', run })).toEqual({
-    latest: '2.7.7',
-    rc: '3.0.0-rc.4',
+  expect(await readRegistryPackage({ name: 'permitio', registry, request })).toEqual({
+    versions: ['2.7.7', '3.0.0-rc.4'],
+    distTags: { latest: '2.7.7', rc: '3.0.0-rc.4' },
   });
-  expect(calls).toEqual([['npm', 'view', 'permitio', 'dist-tags', '--json']]);
+  expect(calls).toEqual([['https://registry.example/permitio?write=true', 'GET']]);
 });
 
 test.each([
-  ['a missing package (E404)', { status: 1, stdout: '', stderr: 'npm error code E404' }],
-  ['a registry failure', { status: 1, stdout: '', stderr: 'npm error code ETIMEDOUT' }],
-  ['a spawn error', { error: new Error('ENOENT') }],
-  ['empty dist-tags', { status: 0, stdout: '{}', stderr: '' }],
-  ['malformed output', { status: 0, stdout: 'not json', stderr: '' }],
-  ['a non-string latest', { status: 0, stdout: '{"latest":3}', stderr: '' }],
-  ['a non-string tag', { status: 0, stdout: '{"latest":"3.0.0","rc":null}', stderr: '' }],
-])('%s never defaults to latest', (_name, result) => {
-  expect(() => registryDistTags({ name: 'permitio', run: () => result })).toThrow();
+  ['a missing package', answer(published, { status: 404 })],
+  ['a registry failure', answer(published, { status: 503 })],
+  ['a network error', () => Promise.reject(new TypeError('fetch failed'))],
+  ['malformed output', answer('not json')],
+  ['a document that is not an object', answer([])],
+  ['no versions', answer({ 'dist-tags': { latest: '2.7.7' } })],
+  ['an empty list of versions', answer({ ...published, versions: {} })],
+  ['no dist-tags', answer({ versions: { '2.7.7': {} } })],
+  ['no latest', answer({ ...published, 'dist-tags': { rc: '3.0.0-rc.4' } })],
+  ['a non-string latest', answer({ ...published, 'dist-tags': { latest: 3 } })],
+  ['a non-string tag', answer({ ...published, 'dist-tags': { latest: '2.7.7', rc: null } })],
+])('%s is an error and never reads as "not published"', async (_name, request) => {
+  await expect(readRegistryPackage({ name: 'permitio', registry, request })).rejects.toThrow();
 });
 
 test('the publish workflow passes the chosen tag to npm publish', () => {
@@ -110,6 +144,7 @@ test('the publish workflow passes the chosen tag to npm publish', () => {
   expect(workflow).toContain('DIST_TAG: ${{ steps.dist-tag.outputs.tag }}');
   expect(workflow).toContain('--tag "$DIST_TAG"');
   expect(workflow).not.toMatch(/--tag rc\b/u);
+  expect(workflow).not.toContain('latest-');
 });
 
 /** Reads one value from a GITHUB_OUTPUT file, accepting `key=value` and heredoc forms. */
@@ -127,64 +162,102 @@ function outputValue(contents, key) {
   return lines.slice(index + 1, end).join('\n');
 }
 
-/**
- * Runs the CLI with a stub `npm` on PATH. The stub logs each call next to itself, so tests can
- * assert that no registry read happened.
- */
-function runCli(env, npmBody) {
+/** Runs the CLI against a registry that gives every request the same answer. */
+async function runCli(env, { status = 200, body = published } = {}) {
+  const requests = [];
+  const server = createServer((request, response) => {
+    requests.push(`${request.method} ${request.url}`);
+    response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
   const directory = mkdtempSync(join(tmpdir(), 'permit-dist-tag-'));
-  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
-  writeFileSync(join(directory, 'npm'), `#!/bin/sh\necho called >> "$0.log"\n${npmBody}\n`, {
-    mode: 0o700,
+  onTestFinished(() => {
+    server.close();
+    rmSync(directory, { recursive: true, force: true });
   });
   const output = join(directory, 'github-output');
-  const result = spawnSync(process.execPath, [resolve('scripts/npm-dist-tag.mjs')], {
-    encoding: 'utf8',
-    env: { PATH: `${directory}:${process.env.PATH}`, GITHUB_OUTPUT: output, ...env },
+  const result = await new Promise((done) => {
+    execFile(
+      process.execPath,
+      [resolve('scripts/npm-dist-tag.mjs')],
+      {
+        env: {
+          PATH: process.env.PATH,
+          GITHUB_OUTPUT: output,
+          NPM_CONFIG_REGISTRY: `http://127.0.0.1:${server.address().port}/`,
+          ...env,
+        },
+      },
+      (error, stdout, stderr) => done({ status: error ? error.code : 0, stdout, stderr }),
+    );
   });
-  return { result, output, npmCalled: existsSync(join(directory, 'npm.log')) };
+  const outputs = existsSync(output) ? readFileSync(output, 'utf8') : '';
+  return {
+    result,
+    requests,
+    written: { published: outputValue(outputs, 'published'), tag: outputValue(outputs, 'tag') },
+  };
 }
 
-test('the CLI writes the tag for a 2.x patch after 3.0.0 as latest-2', () => {
-  const { result, output } = runCli(
-    { RELEASE_VERSION: '2.7.8', IS_PRERELEASE: 'false' },
-    `printf '%s' '{"latest":"3.0.0"}'\nexit 0`,
-  );
+const nothingWritten = { published: undefined, tag: undefined };
+
+test.each([
+  ['3.0.0', 'false', 'latest'],
+  ['3.1.0-rc.1', 'true', 'rc'],
+])('the CLI chooses a dist-tag for %s, which npm does not have', async (version, pre, tag) => {
+  const { result, requests, written } = await runCli({
+    RELEASE_VERSION: version,
+    IS_PRERELEASE: pre,
+  });
   expect(result.status, result.stderr).toBe(0);
-  expect(outputValue(readFileSync(output, 'utf8'), 'tag')).toBe('latest-2');
+  expect(written).toEqual({ published: 'false', tag });
+  expect(requests).toEqual(['GET /permitio?write=true']);
 });
 
 test.each([
-  ['E404', 'echo "npm error code E404" >&2\nexit 1'],
-  ['an empty dist-tags object', `printf '%s' '{}'\nexit 0`],
-])('the CLI writes no tag when the registry answers with %s', (_name, npmBody) => {
-  const { result, output, npmCalled } = runCli(
+  ['is the latest', { latest: '3.0.0' }, 'latest'],
+  ['a newer release replaced', { latest: '3.0.1' }, 'none'],
+])('the CLI reports a version that npm has and that %s', async (_name, distTags, tag) => {
+  const { result, written } = await runCli(
     { RELEASE_VERSION: '3.0.0', IS_PRERELEASE: 'false' },
-    npmBody,
+    { body: { versions: { '2.7.7': {}, '3.0.0': {}, '3.0.1': {} }, 'dist-tags': distTags } },
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('npm already has permitio 3.0.0');
+  expect(written).toEqual({ published: 'true', tag });
+});
+
+test.each([
+  ['404', { status: 404, body: { error: 'Not found' } }],
+  ['503', { status: 503 }],
+  ['an empty document', { body: {} }],
+  ['a newer latest', { body: { versions: { '3.1.0': {} }, 'dist-tags': { latest: '3.1.0' } } }],
+])('the CLI writes no output when the registry answers with %s', async (_name, registryAnswer) => {
+  const { result, requests, written } = await runCli(
+    { RELEASE_VERSION: '3.0.0', IS_PRERELEASE: 'false' },
+    registryAnswer,
   );
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('Cannot choose the npm dist-tag');
-  expect(npmCalled).toBe(true);
-  expect(existsSync(output)).toBe(false);
+  expect(requests).toHaveLength(1);
+  expect(written).toEqual(nothingWritten);
 });
 
 test.each([
   ['unknown', { RELEASE_VERSION: '3.0.0', IS_PRERELEASE: 'unknown' }],
   ['unset', { RELEASE_VERSION: '3.0.0' }],
-])('the CLI refuses an %s IS_PRERELEASE before any npm call', (_name, env) => {
-  const { result, output, npmCalled } = runCli(env, 'exit 0');
+])('the CLI refuses an %s IS_PRERELEASE before it asks the registry', async (_name, env) => {
+  const { result, requests, written } = await runCli(env);
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('RELEASE_VERSION and IS_PRERELEASE must be set');
-  expect(npmCalled).toBe(false);
-  expect(existsSync(output)).toBe(false);
+  expect(requests).toEqual([]);
+  expect(written).toEqual(nothingWritten);
 });
 
-test('the CLI refuses a prerelease flag disagreeing with the version before any npm call', () => {
-  const { result, npmCalled } = runCli(
-    { RELEASE_VERSION: '3.0.0', IS_PRERELEASE: 'true' },
-    'exit 1',
-  );
+test('the CLI refuses a prerelease flag that disagrees with the version', async () => {
+  const { result, requests } = await runCli({ RELEASE_VERSION: '3.0.0', IS_PRERELEASE: 'true' });
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('prerelease setting does not match');
-  expect(npmCalled).toBe(false);
+  expect(requests).toEqual([]);
 });

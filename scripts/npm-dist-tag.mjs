@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -7,17 +6,16 @@ import { appendGithubOutput } from '#scripts/github-output.mjs';
 // The publish job installs no dependencies, so this script uses only Node builtins.
 //
 // npm dist-tag policy:
-// - A stable version is tagged `latest` only when it is greater than the registry's current
-//   `latest`. Any other stable version is a maintenance release of an older line and is tagged
-//   `latest-<major>`, e.g. `latest-2` for a 2.x fix published after 3.0.0, so `npm install
-//   permitio` keeps resolving to the newest line.
+// - A stable version is tagged `latest`. It is refused unless it is greater than the registry's
+//   current `latest`, so `npm install permitio` never goes back to an older release.
 // - A prerelease is tagged with its first prerelease identifier: 3.1.0-beta.2 -> `beta`,
 //   3.1.0-alpha.1 -> `alpha`, 3.1.0-rc.1 -> `rc`. Other identifiers are refused, so a typo
 //   cannot create a new public dist-tag.
-// - A tag other than `latest` is refused when the tag itself, or any dist-tag in the same major
-//   line, already points at a newer release. `rc`, `alpha` and `beta` are shared across lines, so
-//   a prerelease of an older line cannot move them backwards either. A maintainer must then
-//   choose the tag in the policy code.
+// - A prerelease is refused when its tag, or any dist-tag in the same major line, already points
+//   at a newer release. `rc`, `alpha` and `beta` are shared across lines, so a prerelease of an
+//   older line cannot move them backwards either. A maintainer must then choose the tag in the
+//   policy code.
+// A version that npm already has keeps its dist-tag: it cannot be published again.
 const PRERELEASE_TAGS = new Set(['alpha', 'beta', 'rc']);
 const NUMBER = String.raw`0|[1-9]\d*`;
 const IDENTIFIER = String.raw`(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)`;
@@ -109,20 +107,24 @@ function newestInMajor(distTags, major) {
  * entry is required.
  * @returns The dist-tag to pass to `npm publish --tag`.
  * @throws When the version is not a normalized semantic version, the prerelease identifier is
- * not one of alpha, beta or rc, `latest` is missing or not a semantic version, or the chosen tag
- * (or the newest release in the same major line) already points at a newer release.
+ * not one of alpha, beta or rc, `latest` is missing or not a semantic version, a stable version is
+ * not newer than `latest`, or a prerelease's tag (or the newest release in the same major line)
+ * already points at a newer release.
  */
 export function chooseDistTag({ version, distTags }) {
   const parsed = parseReleaseVersion(version);
   assertPrereleaseIdentifier(version);
   if (!parseVersion(distTags.latest))
     throw new Error('The registry latest dist-tag is missing or not a semantic version.');
-  const major = parsed.core[0];
-  let tag;
-  if (parsed.prerelease.length) tag = parsed.prerelease[0];
-  else if (compareVersions(version, distTags.latest) > 0) return 'latest';
-  else tag = `latest-${major}`;
-  const newest = newestInMajor(distTags, major);
+  if (!parsed.prerelease.length) {
+    if (compareVersions(version, distTags.latest) > 0) return 'latest';
+    throw new Error(
+      `Refusing to publish ${version}: a stable release must be newer than the registry's ` +
+        `latest, which is ${distTags.latest}. Release a newer version.`,
+    );
+  }
+  const [tag] = parsed.prerelease;
+  const newest = newestInMajor(distTags, parsed.core[0]);
   const current = distTags[tag];
   const blocking = [newest, current].find(
     (value) => parseVersion(value) !== undefined && compareVersions(value, version) > 0,
@@ -138,36 +140,51 @@ export function chooseDistTag({ version, distTags }) {
 }
 
 /**
- * Reads the package's dist-tags with a read-only `npm view`.
- * @param options - Package name and an injectable process runner for tests.
- * @returns The registry's dist-tags, mapping each tag name to a version string. `latest` is
- * present.
- * @throws When npm cannot read the package (including a missing package), the output is malformed,
- * or `latest` is absent. A missing registry state never defaults to publishing as `latest`.
+ * Finds the dist-tag of a version that npm already has.
+ * @param options - The published version and the registry's current dist-tags.
+ * @returns `latest`, `alpha`, `beta` or `rc`, or `none` when a newer release has taken its tag.
  */
-export function registryDistTags({ name, run = spawnSync }) {
-  const result = run('npm', ['view', name, 'dist-tags', '--json'], {
-    encoding: 'utf8',
-    timeout: 60_000,
-  });
-  if (result.error) throw new Error('Could not run npm view.', { cause: result.error });
-  if (result.status !== 0)
-    throw new Error(
-      `npm view ${name} failed with status ${result.status}; the registry dist-tags are unknown.`,
-    );
-  let tags;
+export function publishedDistTag({ version, distTags }) {
+  return ['latest', ...PRERELEASE_TAGS].find((tag) => distTags[tag] === version) ?? 'none';
+}
+
+/**
+ * Reads the package's versions and dist-tags from the registry. `write=true` is how npm itself
+ * reads a package before it changes one (`npm deprecate`, `npm unpublish`). It only reads, and it
+ * skips the registry's cache, which can miss a version for 300 seconds after its publication.
+ * @param options - Package name, registry URL and an injectable `fetch` for tests.
+ * @returns The published versions, and the dist-tags mapping each tag name to a version string.
+ * Both come from one answer, and `latest` is present.
+ * @throws When the registry cannot be reached, does not answer 200 (a missing package included), or
+ * its answer lacks the versions or `latest`. An unknown state never reads as "not published".
+ */
+export async function readRegistryPackage({ name, registry, request = fetch }) {
+  const url = new URL(`${name}?write=true`, registry);
+  let response;
   try {
-    tags = JSON.parse(result.stdout);
-  } catch {
-    tags = undefined;
+    response = await request(url, { signal: AbortSignal.timeout(60_000) });
+  } catch (error) {
+    throw new Error(`Could not reach the npm registry: ${error.message}.`, { cause: error });
   }
-  if (!tags || typeof tags !== 'object' || Array.isArray(tags))
-    throw new Error('npm view returned malformed dist-tags.');
-  for (const value of Object.values(tags))
-    if (typeof value !== 'string') throw new Error('npm view returned a malformed dist-tag.');
-  if (tags.latest === undefined)
-    throw new Error('npm view returned no latest dist-tag; refusing to choose a dist-tag.');
-  return tags;
+  if (response.status !== 200)
+    throw new Error(
+      `The npm registry answered ${response.status} for ${name}; its versions are unknown.`,
+    );
+  let document;
+  try {
+    document = await response.json();
+  } catch (error) {
+    throw new Error('The npm registry answer is incomplete or not JSON.', { cause: error });
+  }
+  const versions = Object.keys(document?.versions ?? {});
+  const distTags = document?.['dist-tags'] ?? {};
+  if (!versions.length) throw new Error('The npm registry answer lists no versions.');
+  if (distTags.latest === undefined)
+    throw new Error('The npm registry answer has no latest dist-tag.');
+  for (const value of Object.values(distTags))
+    if (typeof value !== 'string')
+      throw new Error('The npm registry answer has a malformed dist-tag.');
+  return { versions, distTags };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
@@ -179,11 +196,26 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       throw new Error('RELEASE_VERSION and IS_PRERELEASE must be set.');
     if (parsed.prerelease.length > 0 !== (prerelease === 'true'))
       throw new Error('The release prerelease setting does not match the version.');
-    const distTags = registryDistTags({ name: 'permitio' });
-    const tag = chooseDistTag({ version, distTags });
+    const { versions, distTags } = await readRegistryPackage({
+      name: 'permitio',
+      // npm reads its registry from the same variable.
+      registry: process.env['NPM_CONFIG_REGISTRY'] ?? 'https://registry.npmjs.org/',
+    });
+    const published = versions.includes(version);
+    const tag = published
+      ? publishedDistTag({ version, distTags })
+      : chooseDistTag({ version, distTags });
     const output = process.env['GITHUB_OUTPUT'];
-    if (output) appendGithubOutput({ file: output, name: 'tag', value: tag });
-    console.log(`npm dist-tag for ${version}: ${tag} (registry latest: ${distTags.latest}).`);
+    if (output) {
+      appendGithubOutput({ file: output, name: 'published', value: String(published) });
+      appendGithubOutput({ file: output, name: 'tag', value: tag });
+    }
+    console.log(
+      published
+        ? `npm already has permitio ${version} (dist-tag: ${tag}). It is not published ` +
+            'again; the next steps check what npm serves.'
+        : `npm dist-tag for ${version}: ${tag} (registry latest: ${distTags.latest}).`,
+    );
   } catch (error) {
     console.error(`Cannot choose the npm dist-tag: ${error.message}`);
     process.exitCode = 1;
