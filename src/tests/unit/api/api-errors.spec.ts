@@ -1,5 +1,4 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { inspect } from 'node:util';
 
 import axios, {
@@ -170,7 +169,8 @@ describe('REST API errors (unit)', () => {
       expect(logged.originalError.status).toBe(status);
       expect(logged.originalError.config.method).toBe('get');
       expect(pathOf(logged.originalError.config.url)).toBe(USER_PATH);
-      const serialized = JSON.parse(JSON.stringify(error)) as SerializedApiError;
+      const json = JSON.stringify(error);
+      const serialized = JSON.parse(json) as SerializedApiError;
       expect(serialized.originalError.status).toBe(status);
       expect(serialized.originalError.config.method).toBe('get');
     });

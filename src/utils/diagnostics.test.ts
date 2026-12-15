@@ -202,6 +202,9 @@ test('a marker an earlier pass left is kept when the text holds a percent sign',
   expect(diagnosticText('busy 100% with %45 [REDACTED]', ['E'])).toBe('[REDACTED]');
 });
 
+const distinct = (count: number) =>
+  Array.from({ length: count }, (_, index) => `private-value-${index}`);
+
 test('privacy counts distinct values, so a large request with repeats stays complete', () => {
   // 751 nodes: more than a 512-node walk could inspect.
   const body = Array.from({ length: 150 }, (_, index) => ({
@@ -219,8 +222,6 @@ test('privacy counts distinct values, so a large request with repeats stays comp
     'private-value-1',
   ]);
   expect(privacy.tokens).toEqual(['admin', '0', '1', '2']);
-  const distinct = (count: number) =>
-    Array.from({ length: count }, (_, index) => `private-value-${index}`);
   expect(diagnosticSecrets(distinct(512)).complete).toBe(true);
   expect(diagnosticSecrets(distinct(513)).complete).toBe(false);
   // A serialized body longer than the character budget counts only the values it holds.

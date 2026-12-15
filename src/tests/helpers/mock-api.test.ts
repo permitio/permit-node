@@ -14,6 +14,7 @@ test('explicit null and default undefined replies keep their distinct wire seman
   const { permit, rest } = createMockPermit();
   rest.resolveWith(null);
   expect(await permit.api.users.get('null')).toBeNull();
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the explicit undefined is under test
   rest.resolveWith(undefined);
   expect(await permit.api.users.get('undefined')).toStrictEqual({});
   rest.resolveWith();

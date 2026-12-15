@@ -111,7 +111,8 @@ test.each([true, false])(
       secret: { 'X-Secret': 'inert-create-header' },
       auth_mechanism: AuthMechanism.Headers,
     };
-    expect(await api.create(Object.freeze(structuredClone(input)))).toEqual(reply.data);
+    const frozenInput = Object.freeze(structuredClone(input));
+    expect(await api.create(frozenInput)).toEqual(reply.data);
     expect(await api.create(headers)).toEqual(reply.data);
     expect(await api.get(key)).toEqual(reply.data);
     expect(await api.update(key, Object.freeze(update))).toEqual(reply.data);
@@ -179,6 +180,7 @@ test('snapshots nested write bodies and pagination before asynchronous scope che
   expect(calls[2]?.url).toBe(`${prefix}?page=2&per_page=3`);
   await permit.api.proxyConfigs.list({ page: 0, perPage: 0 });
   expect(calls[3]?.url).toBe(`${prefix}?page=0&per_page=0`);
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the explicit undefined is under test
   await permit.api.proxyConfigs.list(undefined);
   expect(calls[4]?.url).toBe(`${prefix}?page=1&per_page=100`);
 });
@@ -204,7 +206,8 @@ test('partial update preserves empty, false, zero and rule removal values exactl
     },
   ]) {
     await permit.api.proxyConfigs.update(key, body);
-    expect(JSON.parse(String(calls.at(-1)?.body))).toEqual(body);
+    const sent = String(calls.at(-1)?.body);
+    expect(JSON.parse(sent)).toEqual(body);
   }
 });
 

@@ -33,14 +33,16 @@ describe('LoggerFactory (unit)', () => {
   }
 
   const modes: LogMode[] = ['default', 'json', 'env', 'pretty', 'env-pretty'];
-  for (const mode of modes) {
-    it(`PER-16493: ${mode} logging creates 12 instances without warnings or leaks`, async () => {
+  it.each(modes)(
+    'PER-16493: %s logging creates 12 instances without warnings or leaks',
+    async (mode) => {
       assertLogs(await captureLogs(child, mode, undefined, { instances: 12 }), mode);
-    });
-  }
+    },
+  );
 
-  for (const mode of ['json', 'pretty'] as const) {
-    it(`PER-16493: ${mode} trace-level init line logs only the PDP and API origins`, async () => {
+  it.each(['json', 'pretty'] as const)(
+    'PER-16493: %s trace-level init line logs only the PDP and API origins',
+    async (mode) => {
       const pdp = await startPdp({ status: 200, body: { allow: true } });
       // captureLogs passes this process's environment to the child, which reads the API URL
       // from it; the PDP URL is a constructor option there.
@@ -78,6 +80,6 @@ describe('LoggerFactory (unit)', () => {
         pdp: pdp.url,
         apiUrl: 'https://api.example.com',
       });
-    });
-  }
+    },
+  );
 });

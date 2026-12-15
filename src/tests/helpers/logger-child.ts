@@ -8,16 +8,20 @@ import { Permit, PermitConnectionError, PermitPDPStatusError } from '#src/index'
 import { TEST_TOKEN } from '#src/tests/helpers/pdp-test-server';
 
 async function main(): Promise<void> {
-  const mode = process.argv[2];
+  const [
+    mode,
+    pdp,
+    operation = 'check',
+    throwOnErrorText,
+    instancesText = '1',
+    expected = 'allow',
+    level = 'debug',
+  ] = process.argv.slice(2);
   if (mode === undefined || !['default', 'json', 'env', 'pretty', 'env-pretty'].includes(mode)) {
     throw new Error('Expected a supported logger mode');
   }
-  const pdp = process.argv[3];
-  const operation = process.argv[4] ?? 'check';
-  const throwOnError = process.argv[5] !== 'false';
-  const instances = Number(process.argv[6] ?? '1');
-  const expected = process.argv[7] ?? 'allow';
-  const level = process.argv[8] ?? 'debug';
+  const throwOnError = throwOnErrorText !== 'false';
+  const instances = Number(instancesText);
   if (!Number.isInteger(instances) || instances < 1) {
     throw new Error('Expected a positive instance count');
   }
@@ -47,7 +51,9 @@ async function main(): Promise<void> {
       log: mode === 'json' || mode === 'pretty' ? { level, json: mode === 'json' } : { level },
     });
   }
-  await new Promise<void>((resolve) => setImmediate(resolve));
+  await new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
   jsonLogger?.flush();
   process.removeListener('warning', onWarning);
   strictEqual(process.listenerCount('exit'), exitListeners, 'Permit added process exit listeners');
@@ -112,6 +118,7 @@ async function main(): Promise<void> {
   }
 }
 
+// oxlint-disable-next-line unicorn/prefer-top-level-await -- bundled as CommonJS, which has none
 main().catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;

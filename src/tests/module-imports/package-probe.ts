@@ -1,13 +1,13 @@
 import { execFile } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
-import * as path from 'node:path';
+import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 /** The repository root, whose package.json names the package `permitio`. */
-const PACKAGE_ROOT = path.resolve(__dirname, '../../..');
+const PACKAGE_ROOT = resolve(__dirname, '../../..');
 
 const PACKAGE_VERSION = (
-  JSON.parse(readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8')) as { version: string }
+  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'package.json'), 'utf8')) as { version: string }
 ).version;
 
 /** The header value the built package must send: `node:` and the package's own version. */
@@ -119,5 +119,5 @@ export function probePackage(format: 'esm' | 'cjs'): Promise<unknown> {
 
 /** The real path of a file in the package build output. */
 export function builtFile(name: string): string {
-  return realpathSync(path.join(PACKAGE_ROOT, 'build', name));
+  return realpathSync(join(PACKAGE_ROOT, 'build', name));
 }

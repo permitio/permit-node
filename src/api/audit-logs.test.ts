@@ -141,6 +141,7 @@ test('empty arrays omit entries and unspecified query/sort remain service defaul
   const { permit, calls } = wire();
   await permit.api.auditLogs.list({ users: [], resources: [], page: 2, perPage: 3 });
   expect(calls[0]?.url).toBe(`${prefix}?page=2&per_page=3`);
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the explicit undefined is under test
   await permit.api.auditLogs.list(undefined);
   expect(calls[1]?.url).toBe(`${prefix}?page=1&per_page=100`);
 });
@@ -301,6 +302,12 @@ test.each(['list', 'get'] as const)(
   '%s initializes missing scope through the API',
   async (method) => {
     const urls: string[] = [];
+    const scope = {
+      organization_id: 'org',
+      project_id: 'project/one',
+      environment_id: 'environment east',
+    };
+    const logs = method === 'list' ? { data: [], total_count: 0, pagination_count: 0 } : row;
     const permit = new Permit({
       token: 'scope-fixture',
       apiUrl: 'https://control.example',
@@ -309,19 +316,8 @@ test.each(['list', 'get'] as const)(
       axiosInstance: axios.create({
         adapter: async (config) => {
           urls.push(axios.getUri(config));
-          return response(
-            config,
-            config.url?.endsWith('/v2/api-key/scope')
-              ? {
-                  organization_id: 'org',
-                  project_id: 'project/one',
-                  environment_id: 'environment east',
-                }
-              : method === 'list'
-                ? { data: [], total_count: 0, pagination_count: 0 }
-                : row,
-            200,
-          );
+          const isScopeCall = config.url?.endsWith('/v2/api-key/scope');
+          return response(config, isScopeCall ? scope : logs, 200);
         },
       }),
     });

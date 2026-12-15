@@ -36,7 +36,8 @@ beforeAll(() => {
 });
 
 afterAll(async () => {
-  if (!permit) return; // beforeAll never initialized the client (e.g. missing key)
+  // beforeAll never initialized the client (e.g. missing key)
+  if (!permit) return;
   // Deleting the users and the tenant removes their role assignments; deleting the resource
   // removes its permissions from the roles.
   await cleanUp({

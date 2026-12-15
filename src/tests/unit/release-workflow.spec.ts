@@ -73,11 +73,11 @@ test('the publish job runs only after the candidate succeeded', () => {
 for (const distTag of ['latest', 'rc']) {
   for (const status of [0, 42]) {
     test(`publish uses the chosen dist-tag ${distTag} and propagates exit ${status}`, () => {
-      const f = fixture();
-      f.stub('npm', `printf '%s\\n' "$@" > publish-args\nexit ${status}\n`);
-      const result = f.run(publishScript, { DIST_TAG: distTag });
+      const { cwd, run, stub } = fixture();
+      stub('npm', `printf '%s\\n' "$@" > publish-args\nexit ${status}\n`);
+      const result = run(publishScript, { DIST_TAG: distTag });
       expect(result.status, result.stderr).toBe(status);
-      expect(readFileSync(join(f.cwd, 'publish-args'), 'utf8').trim().split('\n')).toStrictEqual([
+      expect(readFileSync(join(cwd, 'publish-args'), 'utf8').trim().split('\n')).toStrictEqual([
         'publish',
         '.test-results/release-candidate/permitio.tgz',
         '--ignore-scripts',
@@ -91,22 +91,22 @@ for (const distTag of ['latest', 'rc']) {
 }
 
 test('publish without a chosen dist-tag cannot publish', () => {
-  const f = fixture();
-  f.stub('npm', 'touch published\n');
-  const result = f.run(publishScript, { DIST_TAG: '' });
+  const { cwd, run, stub } = fixture();
+  stub('npm', 'touch published\n');
+  const result = run(publishScript, { DIST_TAG: '' });
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('No npm dist-tag was chosen');
-  expect(existsSync(join(f.cwd, 'published'))).toBe(false);
+  expect(existsSync(join(cwd, 'published'))).toBe(false);
 });
 
 for (const distTag of ['next', 'latest-2', 'Latest', 'none']) {
   test(`publish refuses an unknown dist-tag ${distTag} without publishing`, () => {
-    const f = fixture();
-    f.stub('npm', 'touch published\n');
-    const result = f.run(publishScript, { DIST_TAG: distTag });
+    const { cwd, run, stub } = fixture();
+    stub('npm', 'touch published\n');
+    const result = run(publishScript, { DIST_TAG: distTag });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('unknown npm dist-tag');
-    expect(existsSync(join(f.cwd, 'published'))).toBe(false);
+    expect(existsSync(join(cwd, 'published'))).toBe(false);
   });
 }
 
@@ -292,7 +292,7 @@ test('required aggregates always evaluate missing or failed dependencies', () =>
     [ci, 'CI'],
     [candidate, 'candidate-ready'],
   ] as const) {
-    const block = source.split(`  ${job}:\n`)[1];
+    const [, block] = source.split(`  ${job}:\n`);
     expect(block).toContain('    if: always()');
     expect(block).toContain('GATE_RESULTS: ${{ toJSON(needs) }}');
     expect(block).toContain('node scripts/check-release-gates.mjs');
@@ -599,10 +599,10 @@ test.each([
   expect(releaseStep(job, sbomCheckName).env).toStrictEqual({
     EXPECTED_SHA256: '${{ needs.candidate.outputs.sbom-sha256 }}',
   });
-  const f = fixture();
-  mkdirSync(join(f.cwd, '.test-results/release-candidate'), { recursive: true });
-  writeFileSync(join(f.cwd, sbomPath), sbomBytes);
-  const result = f.run(stepScript(sbomCheckName), { EXPECTED_SHA256: expected });
+  const { cwd, run } = fixture();
+  mkdirSync(join(cwd, '.test-results/release-candidate'), { recursive: true });
+  writeFileSync(join(cwd, sbomPath), sbomBytes);
+  const result = run(stepScript(sbomCheckName), { EXPECTED_SHA256: expected });
   expect(result.status, result.stderr).toBe(status);
   if (status !== 0) {
     expect(result.stderr).toContain('differs from the candidate build');
@@ -647,30 +647,30 @@ function runPublishedVerify(published: string, ghStatus: number) {
   expect(job.steps.indexOf(releaseStep(job, verifyStepName))).toBeGreaterThan(
     job.steps.indexOf(releaseStep(job, 'Publish package to NPM')),
   );
-  const f = fixture();
-  writeFileSync(join(f.cwd, 'published.tgz'), published);
-  f.stub('npm', 'cp "$PUBLISHED_FIXTURE" "$4/permitio-${RELEASE_VERSION}.tgz"\n');
-  f.stub('gh', `printf '%s\\n' "$@" > gh-args\nexit ${ghStatus}\n`);
-  const result = f.run(script, {
+  const { cwd, run, stub } = fixture();
+  writeFileSync(join(cwd, 'published.tgz'), published);
+  stub('npm', 'cp "$PUBLISHED_FIXTURE" "$4/permitio-${RELEASE_VERSION}.tgz"\n');
+  stub('gh', `printf '%s\\n' "$@" > gh-args\nexit ${ghStatus}\n`);
+  const result = run(script, {
     RELEASE_VERSION: manifest.version,
     EXPECTED_SHA256: sha256(candidateBytes),
-    PUBLISHED_FIXTURE: join(f.cwd, 'published.tgz'),
+    PUBLISHED_FIXTURE: join(cwd, 'published.tgz'),
     GH_TOKEN: 'token',
   });
-  return { f, result };
+  return { cwd, result };
 }
 
 test('the published archive must hash to the candidate before attestation is verified', () => {
-  const { f, result } = runPublishedVerify('tampered archive bytes', 0);
+  const { cwd, result } = runPublishedVerify('tampered archive bytes', 0);
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('differs from the candidate');
-  expect(existsSync(join(f.cwd, 'gh-args'))).toBe(false);
+  expect(existsSync(join(cwd, 'gh-args'))).toBe(false);
 });
 
 test('a matching published archive is verified against this repository attestation', () => {
-  const { f, result } = runPublishedVerify(candidateBytes, 0);
+  const { cwd, result } = runPublishedVerify(candidateBytes, 0);
   expect(result.status, result.stderr).toBe(0);
-  expect(readFileSync(join(f.cwd, 'gh-args'), 'utf8')).toBe(
+  expect(readFileSync(join(cwd, 'gh-args'), 'utf8')).toBe(
     [
       'attestation',
       'verify',
@@ -683,17 +683,17 @@ test('a matching published archive is verified against this repository attestati
 });
 
 test('an npm pack that fails for good stops the checks', () => {
-  const f = fixture();
-  f.stub('npm', 'echo "npm error code EINTEGRITY" >&2\nexit 1\n');
-  f.stub('gh', 'touch gh-ran\n');
-  const result = f.run(stepScript(verifyStepName), {
+  const { cwd, run, stub } = fixture();
+  stub('npm', 'echo "npm error code EINTEGRITY" >&2\nexit 1\n');
+  stub('gh', 'touch gh-ran\n');
+  const result = run(stepScript(verifyStepName), {
     RELEASE_VERSION: manifest.version,
     EXPECTED_SHA256: sha256(candidateBytes),
   });
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('Cannot download the published archive: npm pack failed');
   expect(result.stderr).toContain('EINTEGRITY');
-  expect(existsSync(join(f.cwd, 'gh-ran'))).toBe(false);
+  expect(existsSync(join(cwd, 'gh-ran'))).toBe(false);
 });
 
 test('a failed attestation verification fails the publish job', () => {

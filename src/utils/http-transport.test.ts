@@ -9,13 +9,14 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { Permit, PermitApiError } from '#src/index';
 import { rejectionOf } from '#src/tests/helpers/rejection';
-import * as diagnostics from '#src/utils/diagnostics';
+import { diagnosticCause } from '#src/utils/diagnostics';
 import { createOwnedTransport } from '#src/utils/http-transport';
 import { type IRetryConfig, resolveRetryConfig } from '#src/utils/retry';
 
 const logger = pino({ level: 'silent' });
 const policy = { maxRetries: 1, retryDelay: 0, maxDelay: 0 };
-const success = (config: InternalAxiosRequestConfig, data: unknown = { ok: true }) => ({
+const okBody = { ok: true };
+const success = (config: InternalAxiosRequestConfig, data: unknown = okBody) => ({
   data,
   status: 200,
   statusText: 'OK',
@@ -823,6 +824,7 @@ test('rewriting an originally unsafe request to GET does not enable SDK retry', 
 });
 
 test('a request that succeeds under a silent logger collects no request privacy', async () => {
+  const diagnostics = await import('#src/utils/diagnostics');
   const collect = vi.spyOn(diagnostics, 'diagnosticRequestSecrets');
   const caller = axios.create({ adapter: async (config) => success(config) });
   await owned(caller).post('/sdk', { key: 'private-user-key' });
@@ -844,7 +846,7 @@ test('a caller default header the protocol and SDK allowlist names is no credent
     throw new Error('node svc sent gzip to nodes; k3y-77v2 ab12x');
   };
   const failure = await rejectionOf(owned(caller).post('/sdk', {}));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
+  expect(diagnosticCause(failure).message).toBe(
     'node svc sent gzip to nodes; [REDACTED]v2 [REDACTED]x',
   );
 });
@@ -858,7 +860,7 @@ test('a caller default header rotated mid-request is still redacted from its fai
     throw new Error('upstream rejected k3y-77 (k3y-77v2); next n3w-88');
   };
   const failure = await rejectionOf(owned(caller).get('/sdk'));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
+  expect(diagnosticCause(failure).message).toBe(
     'upstream rejected [REDACTED] ([REDACTED]v2); next [REDACTED]',
   );
 });
@@ -874,7 +876,7 @@ test('caller default Basic and proxy credentials are redacted from a failure', a
     throw new Error('auth svc/hunter2 (svcs hunter2x) via pxu:pw9');
   };
   const failure = await rejectionOf(owned(caller).get('/sdk'));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
+  expect(diagnosticCause(failure).message).toBe(
     'auth [REDACTED]/[REDACTED] ([REDACTED]s [REDACTED]x) via [REDACTED]:[REDACTED]',
   );
 });
@@ -886,7 +888,7 @@ test('caller default Basic auth rotated mid-request is redacted from its failure
     throw new Error('upstream rejected svc/hunter2; next svc2/n3w-88');
   };
   const failure = await rejectionOf(owned(caller).get('/sdk'));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
+  expect(diagnosticCause(failure).message).toBe(
     'upstream rejected [REDACTED]/[REDACTED]; next [REDACTED]/[REDACTED]',
   );
 });
@@ -901,7 +903,7 @@ test.each([
     throw new Error('rejected k3y-77 (k3y-77v2) eu1x 4321y');
   };
   const failure = await rejectionOf(owned(caller).get('/sdk'));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
+  expect(diagnosticCause(failure).message).toBe(
     'rejected [REDACTED] ([REDACTED]v2) [REDACTED]x [REDACTED]y',
   );
 });
@@ -913,7 +915,7 @@ test('a caller default param rotated mid-request is redacted from its failure', 
     throw new Error('upstream rejected k3y-77v2; next n3w-88v2');
   };
   const failure = await rejectionOf(owned(caller).get('/sdk'));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
+  expect(diagnosticCause(failure).message).toBe(
     'upstream rejected [REDACTED]v2; next [REDACTED]v2',
   );
 });
@@ -924,9 +926,7 @@ test("a request's own short param is removed only as a whole word", async () => 
     throw new Error('page 1 of 12 for k3y-77v2');
   };
   const failure = await rejectionOf(owned(caller).get('/sdk', { params: { page: 1 } }));
-  expect(diagnostics.diagnosticCause(failure).message).toBe(
-    'page [REDACTED] of 12 for [REDACTED]v2',
-  );
+  expect(diagnosticCause(failure).message).toBe('page [REDACTED] of 12 for [REDACTED]v2');
 });
 
 // Debug and retry lines name the request URL; a caller credential in its path is removed there too.

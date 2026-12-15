@@ -972,6 +972,11 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
   }
 });
 
+/** The headers as a plain object, so that a test can compare them without their class. */
+function headerValues(headers: object | undefined) {
+  return Object.fromEntries(Object.entries(headers ?? {}));
+}
+
 describe('PER-16565: short credentials and each redaction layer', () => {
   const echo = 'user alice in tenant east has no role admin (pin 4321); ask an administrator';
   const redacted =
@@ -1030,7 +1035,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     const error = await rejectionOf(
       permit.api.users.create({
         key: 'alice',
-        attributes: { role: 'admin', pin: '4321', t: 'east' },
+        attributes: { role: 'admin', pin: '4321', team: 'east' },
       }),
     );
     assert(error instanceof PermitApiError);
@@ -1069,7 +1074,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     const error = await rejectionOf(
       permit.api.users.create({
         key: 'alice',
-        attributes: { role: 'admin', pin: '4321', t: 'east' },
+        attributes: { role: 'admin', pin: '4321', team: 'east' },
       }),
     );
     assert(error instanceof PermitApiError);
@@ -1206,15 +1211,13 @@ describe('PER-16565: short credentials and each redaction layer', () => {
       data: {},
     };
     const error = new PermitApiError('Request failed', raw);
-    const entries = (headers: object | undefined) =>
-      Object.fromEntries(Object.entries(headers ?? {}));
-    expect(entries(error.originalError.config?.headers)).toEqual({
+    expect(headerValues(error.originalError.config?.headers)).toEqual({
       'Content-Type': 'application/json',
       'X-Permit-Sdk-Language': 'node',
       'X-Custom': '[REDACTED]',
       'X-Multi': '[REDACTED]',
     });
-    expect(entries(error.response?.headers)).toEqual({
+    expect(headerValues(error.response?.headers)).toEqual({
       'Content-Type': 'application/json',
       'Retry-After': '5',
       'X-Private': '[REDACTED]',

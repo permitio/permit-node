@@ -124,17 +124,17 @@ test.each(baseUrlOptions)('rejects malformed %s before logger and transport', (n
   const logger = vi.spyOn(LoggerFactory, 'createLogger');
   const transport = vi.spyOn(axios, 'create');
   for (const value of invalidBaseUrls) {
-    let failure: unknown;
+    let outcome: unknown;
     try {
-      new Permit({ token: 'test-token', [name]: value });
+      outcome = new Permit({ token: 'test-token', [name]: value });
     } catch (error) {
-      failure = error;
+      outcome = error;
     }
-    expect(failure).toBeInstanceOf(TypeError);
-    expect(failure).toHaveProperty('message', invalidUrlMessage(name));
-    expect(inspect(failure)).not.toContain(marker);
-    expect(JSON.stringify(failure)).not.toContain(marker);
-    expect(failure).not.toHaveProperty('cause');
+    expect(outcome).toBeInstanceOf(TypeError);
+    expect(outcome).toHaveProperty('message', invalidUrlMessage(name));
+    expect(inspect(outcome)).not.toContain(marker);
+    expect(JSON.stringify(outcome)).not.toContain(marker);
+    expect(outcome).not.toHaveProperty('cause');
   }
   expect(logger).not.toHaveBeenCalled();
   expect(transport).not.toHaveBeenCalled();
@@ -609,17 +609,17 @@ const takesAxiosError = (error: AxiosError): boolean => error.response?.status =
 // Strict compilation checks these unreachable calls without running invalid constructors.
 function constructorTypeChecks(): void {
   const caller = axios.create();
-  new Permit({ token: 'test', axiosInstance: caller, retry: { retryCondition: () => true } });
+  void new Permit({ token: 'test', axiosInstance: caller, retry: { retryCondition: () => true } });
   // @ts-expect-error An incomplete object is not an AxiosInstance.
-  new Permit({ token: 'test', axiosInstance: { defaults: {} } });
+  void new Permit({ token: 'test', axiosInstance: { defaults: {} } });
   // @ts-expect-error OPA also requires an intact AxiosInstance.
-  new Permit({ token: 'test', opaAxiosInstance: { request: () => {} } });
+  void new Permit({ token: 'test', opaAxiosInstance: { request: () => {} } });
   // @ts-expect-error A retry callback must be callable.
-  new Permit({ token: 'test', retry: { retryCondition: {} } });
+  void new Permit({ token: 'test', retry: { retryCondition: {} } });
   // @ts-expect-error Retry callbacks return boolean decisions.
-  new Permit({ token: 'test', retry: { retryCondition: () => 'yes' } });
+  void new Permit({ token: 'test', retry: { retryCondition: () => 'yes' } });
   // Functions written for the Axios error of 2.7.6 and 2.7.7 still compile when they read these.
-  new Permit({
+  void new Permit({
     token: 'test',
     retry: {
       retryCondition: (error) =>
@@ -631,22 +631,22 @@ function constructorTypeChecks(): void {
     pdpRetry: { retryCondition: ({ code, response }) => !response && code === 'ENOTFOUND' },
   });
   // @ts-expect-error Request headers, which hold the API key, are not passed.
-  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.config.headers } });
+  void new Permit({ token: 'test', retry: { retryCondition: (error) => !error.config.headers } });
   // @ts-expect-error The request body is not passed.
-  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.config.data } });
+  void new Permit({ token: 'test', retry: { retryCondition: (error) => !error.config.data } });
   // @ts-expect-error The response body is not passed.
-  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.response?.data } });
-  new Permit({
+  void new Permit({ token: 'test', retry: { retryCondition: (error) => !error.response?.data } });
+  void new Permit({
     token: 'test',
     // @ts-expect-error Other response headers are not passed.
     retry: { retryCondition: ({ response }) => !response?.headers['date'] },
   });
   // @ts-expect-error The message, which can name the host, is not passed.
-  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.message } });
+  void new Permit({ token: 'test', retry: { retryCondition: (error) => !error.message } });
   // @ts-expect-error A function that asks for the whole Axios error does not get one.
-  new Permit({ token: 'test', retry: { retryCondition: takesAxiosError } });
+  void new Permit({ token: 'test', retry: { retryCondition: takesAxiosError } });
   // @ts-expect-error API context must preserve its complete class type.
-  new Permit({ token: 'test', apiContext: {} });
+  void new Permit({ token: 'test', apiContext: {} });
   const permit = new Permit({ token: 'test' });
   const facade: IPermitClient = permit;
   // @ts-expect-error The exported client interface also preserves the config binding.

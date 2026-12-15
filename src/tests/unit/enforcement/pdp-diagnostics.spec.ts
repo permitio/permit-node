@@ -16,6 +16,24 @@ function checks(count: number) {
   }));
 }
 
+function overflowingOpaFailure(token: string, code: string) {
+  const permit = new Permit({
+    token,
+    pdp: 'http://127.0.0.1:7766',
+    retry: false,
+    log: { level: 'silent' },
+    opaAxiosInstance: axios.create({
+      adapter: async () => {
+        throw Object.assign(new Error(`caller failed with ${code}`), { code });
+      },
+    }),
+  });
+  const context = Object.fromEntries(
+    Array.from({ length: 1000 }, (_, index) => [`field${index}`, `private-value-${index}`]),
+  );
+  return rejectionOf(permit.check('user-1', 'read', 'document:one', context, { useOpa: true }));
+}
+
 describe('PDP diagnostics keep useful context', () => {
   // A later error layer sanitizes the body again; with a '%' in it, that pass decodes percent
   // escapes, and the marker the first pass left must not read as a private value.
@@ -123,24 +141,6 @@ describe('PDP diagnostics keep useful context', () => {
     );
     expectRenderingsExclude(error, [TEST_TOKEN]);
   });
-
-  function overflowingOpaFailure(token: string, code: string) {
-    const permit = new Permit({
-      token,
-      pdp: 'http://127.0.0.1:7766',
-      retry: false,
-      log: { level: 'silent' },
-      opaAxiosInstance: axios.create({
-        adapter: async () => {
-          throw Object.assign(new Error(`caller failed with ${code}`), { code });
-        },
-      }),
-    });
-    const context = Object.fromEntries(
-      Array.from({ length: 1000 }, (_, index) => [`field${index}`, `private-value-${index}`]),
-    );
-    return rejectionOf(permit.check('user-1', 'read', 'document:one', context, { useOpa: true }));
-  }
 
   it('drops a custom non-transport error code when privacy overflows', async () => {
     const secretCode = 'OPAQUE_CALLER_CREDENTIAL';

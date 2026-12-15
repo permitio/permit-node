@@ -130,7 +130,9 @@ export async function waitFor<T>(
     if (remainingMs <= 0) {
       throw timeoutError(timeoutMs, attempts, outcome, options);
     }
-    await new Promise((resolve) => setTimeout(resolve, Math.min(intervalMs, remainingMs)));
+    await new Promise((resolve) => {
+      setTimeout(resolve, Math.min(intervalMs, remainingMs));
+    });
   }
 }
 

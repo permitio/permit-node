@@ -36,25 +36,26 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (!permit) return; // beforeAll never initialized the client (e.g. missing key)
+  // beforeAll never initialized the client (e.g. missing key)
+  if (!permit) return;
+  const { api } = permit;
   // Deleting the resource removes its resource role and instances.
   const steps: Record<string, () => Promise<unknown>> = {};
   for (const key of createdUserKeys) {
-    steps[`user ${key}`] = () => permit.api.users.delete(key);
-    steps[`verify user ${key} absent`] = () =>
-      expectNotFound(permit.api.users.get(key), `user ${key}`);
+    steps[`user ${key}`] = () => api.users.delete(key);
+    steps[`verify user ${key} absent`] = () => expectNotFound(api.users.get(key), `user ${key}`);
   }
   for (const key of createdTenantKeys) {
-    steps[`tenant ${key}`] = () => permit.api.tenants.delete(key);
+    steps[`tenant ${key}`] = () => api.tenants.delete(key);
     steps[`verify tenant ${key} absent`] = () =>
-      expectNotFound(permit.api.tenants.get(key), `tenant ${key}`);
+      expectNotFound(api.tenants.get(key), `tenant ${key}`);
   }
-  steps[`resource ${REPO}`] = () => permit.api.resources.delete(REPO);
+  steps[`resource ${REPO}`] = () => api.resources.delete(REPO);
   steps[`verify resource ${REPO} absent`] = () =>
-    expectNotFound(permit.api.resources.get(REPO), `resource ${REPO}`);
-  steps[`role ${ADMIN}`] = () => permit.api.roles.delete(ADMIN);
+    expectNotFound(api.resources.get(REPO), `resource ${REPO}`);
+  steps[`role ${ADMIN}`] = () => api.roles.delete(ADMIN);
   steps[`verify role ${ADMIN} absent`] = () =>
-    expectNotFound(permit.api.roles.get(ADMIN), `role ${ADMIN}`);
+    expectNotFound(api.roles.get(ADMIN), `role ${ADMIN}`);
   await cleanUp(steps);
 });
 

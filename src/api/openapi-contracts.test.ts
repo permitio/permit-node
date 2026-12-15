@@ -5,6 +5,7 @@ import {
   type BulkOperationsApi,
   type CallbacksInner,
   Configuration,
+  RoleAssignmentsApiAxiosParamCreator as createRoleAssignmentsParams,
   type GroupsApi,
   type OPALHttpFetcherConfig,
   type PaginatedResultRoleRead,
@@ -15,7 +16,6 @@ import {
   type ResourceInstanceCreate,
   type ResponseListRolesV2SchemaProjIdEnvIdRolesGet,
   type RoleAssignmentRemove,
-  RoleAssignmentsApiAxiosParamCreator,
   type RoleRead,
   type TenantsApi,
   UsersApi,
@@ -82,7 +82,7 @@ test('serializes singleton role filters exactly once under unbracketed keys', as
 });
 
 test('raw role filters repeat array keys and omit missing filters', async () => {
-  const creator = RoleAssignmentsApiAxiosParamCreator();
+  const creator = createRoleAssignmentsParams();
   const request = await creator.listRoleAssignments('project', 'environment', ['a+b', 'c/d']);
   const url = new URL(request.url, 'http://localhost');
   expect(url.searchParams.getAll('user')).toEqual(['a+b', 'c/d']);

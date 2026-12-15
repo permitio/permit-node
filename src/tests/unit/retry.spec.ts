@@ -176,7 +176,8 @@ for (const header of [
 it('parseRetryAfter parses HTTP-date format', () => {
   const realNow = Date.now;
   try {
-    const fixedNow = Date.UTC(2015, 9, 21, 7, 28, 0); // "Wed, 21 Oct 2015 07:28:00 GMT"
+    // "Wed, 21 Oct 2015 07:28:00 GMT"
+    const fixedNow = Date.UTC(2015, 9, 21, 7, 28, 0);
     Date.now = () => fixedNow;
 
     // 10 seconds in the future relative to the stubbed clock
@@ -207,10 +208,10 @@ it('parseRetryAfter returns 0 for past HTTP-date', () => {
 it('calculateRetryDelay calculates exponential backoff correctly', () => {
   const config = { ...DEFAULT_RETRY_CONFIG, retryDelay: 1000, backoffMultiplier: 2 };
 
-  // First retry (attempt 0): 1000 * 2^0 = 1000ms + jitter
+  // First retry (attempt 0): 1000 * 2^0 = 1000ms + jitter of at most 10%
   const delay0 = calculateRetryDelay(0, config);
   expect(delay0).toBeGreaterThanOrEqual(1000);
-  expect(delay0).toBeLessThanOrEqual(1100); // 10% jitter max
+  expect(delay0).toBeLessThanOrEqual(1100);
 
   // Second retry (attempt 1): 1000 * 2^1 = 2000ms + jitter
   const delay1 = calculateRetryDelay(1, config);
@@ -305,6 +306,7 @@ it('calculateRetryDelay ignores Retry-After when disabled', () => {
 // ============================================
 
 it('resolveRetryConfig returns defaults when config is undefined', () => {
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required
   const resolved = resolveRetryConfig(undefined);
 
   expect(resolved.enabled).toBe(false);
@@ -329,6 +331,7 @@ it('resolveRetryConfig normalizes retry methods to uppercase', () => {
 });
 
 it('resolveRetryConfig returns a copy that does not mutate the default', () => {
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required
   const resolved = resolveRetryConfig(undefined);
   resolved.retryMethods.push('PATCH');
 
@@ -360,14 +363,17 @@ it('resolveRetryConfig merges user config with defaults', () => {
   const resolved = resolveRetryConfig(userConfig);
 
   expect(resolved.enabled).toBe(true);
-  expect(resolved.maxRetries).toBe(5); // User value
-  expect(resolved.retryDelay).toBe(500); // User value
-  expect(resolved.backoffMultiplier).toBe(2); // Default
-  expect(resolved.maxDelay).toBe(30_000); // Default
+  // User values
+  expect(resolved.maxRetries).toBe(5);
+  expect(resolved.retryDelay).toBe(500);
+  // Defaults
+  expect(resolved.backoffMultiplier).toBe(2);
+  expect(resolved.maxDelay).toBe(30_000);
 });
 
+const customCondition = () => false;
+
 it('resolveRetryConfig allows custom retry condition', () => {
-  const customCondition = () => false;
   const userConfig: IRetryConfig = {
     retryCondition: customCondition,
   };

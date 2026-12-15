@@ -117,7 +117,7 @@ test('CRUD keeps encoded paths, JSON null values, omitted fields and actual stat
     expect(request.headers['content-type']).toBe('application/json');
     expect(request.headers.authorization).toBe(`Bearer ${TOKEN}`);
   }
-  expect(payload.attributes).toHaveProperty('omitted', undefined);
+  expect(payload.attributes).toStrictEqual({ retained: null, omitted: undefined });
 });
 
 test('detailed pagination keeps repeated search terms and envelopes in one request', async () => {

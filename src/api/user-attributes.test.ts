@@ -125,6 +125,7 @@ test('list snapshots pagination and preserves a plain empty array', async () => 
   reply.data = [];
   expect(await permit.api.userAttributes.list({ page: 1, perPage: 1 })).toEqual([]);
   expect(calls[1]?.url).toBe(`${prefix}?page=1&per_page=1`);
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the explicit undefined is under test
   expect(await permit.api.userAttributes.list(undefined)).toEqual([]);
   expect(calls[2]?.url).toBe(`${prefix}?page=1&per_page=100`);
 });
