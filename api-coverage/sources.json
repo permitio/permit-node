@@ -23,7 +23,7 @@
         "operations": 34,
         "schemas": 39
       },
-      "basis": "Built from the public PDP source at tag 0.9.17 with its locked dependencies, because the image needs an API key to serve this document. The image has the same Python source files and the same versions of the packages that build it."
+      "basis": "Built by the image's own code without an API key or a network, with the command in api-coverage/README.md."
     },
     {
       "name": "pdp-cloud",

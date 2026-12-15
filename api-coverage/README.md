@@ -99,8 +99,35 @@ remain documented in [the OpenAPI guide](../openapi/README.md), with source defe
 PER-16342.
 
 The check fails when `sources.json` records another PDP image than the one the CI and backend e2e
-workflows pin. Whoever moves that pin captures the container contract again; its `basis` in
-`sources.json` says how the current one was made.
+workflows pin. Whoever moves that pin captures the container contract again, as below.
+
+A running PDP serves its contract at `/openapi.json`, but it starts only with an API key. This
+command builds the same document inside the image, without a real key or a network. It replaces only
+the PDP's request for its remote configuration:
+
+```sh
+image='permitio/pdp-v2:VERSION@sha256:DIGEST'
+docker run --name pdp-contract --network none --memory 1g \
+  --env PDP_API_KEY=placeholder-not-a-key "$image" python3 -c '
+import json
+
+import horizon.pdp
+from horizon.startup.schemas import RemoteConfig
+
+horizon.pdp.get_remote_config = RemoteConfig
+document = horizon.pdp.PermitPDP().app.openapi()
+with open("/tmp/container.json", "w", encoding="utf-8") as file:
+    json.dump(document, file, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+'
+docker cp pdp-contract:/tmp/container.json container.json
+```
+
+1. Run it on the image that `sources.json` still names. The file must have the `sha256` recorded
+   there. If it does not, stop: the command no longer gives the contract of that image.
+2. Run it on the new image, with another container name, and review what changed.
+3. Replace `openapi/pdp/container.json`, then update `image`, `capturedAt`, `sha256` and `counts` in
+   `sources.json`, and `containerFactsAlias.sourceSha256`, the hash of `/app/horizon/pdp.py` in the
+   image. Copy the result to `provenance` in `baseline.json`.
 
 The pinned image mounts the same facts router under `/facts` and the hidden compatibility
 prefix `/v2/facts/{proj_id}/{env_id}`. Only exact method/suffix matches receive container alias
