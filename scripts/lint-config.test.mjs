@@ -197,10 +197,22 @@ function exemptions(text) {
   });
 }
 
-test('switches category rules off by file only for generated code', () => {
+test('switches category rules off by file only for sample programs and generated code', () => {
   const text = readFileSync(join(root, '.oxlintrc.json'), 'utf8');
 
-  expect(exemptions(text).map(({ files }) => files)).toEqual([['src/openapi/**/*.ts']]);
+  expect(exemptions(text).map(({ files }) => files)).toEqual([
+    ['scripts/fixtures/**'],
+    ['src/openapi/**/*.ts'],
+  ]);
+});
+
+test('reports a correctness error in a sample program', () => {
+  const { diagnostics, output } = lint({ 'scripts/fixtures/customer.mjs': 'debugger;\n' });
+
+  expect(
+    diagnostics.map(({ code, severity }) => ({ code, severity })),
+    output,
+  ).toEqual([{ code: 'eslint(no-debugger)', severity: 'error' }]);
 });
 
 test('finds category exemptions under every spelling of a rule and severity', () => {

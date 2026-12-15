@@ -10,8 +10,6 @@
   "ignorePatterns": [
     "build/**",
     "docs/**",
-    // Sample customer programs that the tests read as input.
-    "scripts/fixtures/**",
     "coverage/**",
     "node_modules/**",
     ".openapi-*/**",
@@ -53,12 +51,12 @@
     // their TSDoc, runs on Node, and keeps JSON null on the wire. Property signatures would change
     // the parameter variance of public interfaces. A later-assigned `let` cannot satisfy
     // init-declarations without the `= undefined` that unicorn/no-useless-undefined rejects.
-    // Mocks of promise-returning interfaces are async without await, so that a throw rejects
+    // Functions that only return a promise are async without await, so that a throw rejects
     // (require-await). Exported interfaces keep their index signatures, because a Record alias
-    // cannot be merged (consistent-indexed-object-style). Named groups are typed as possibly
-    // missing, unlike destructured positional ones (prefer-named-capture-group). Comments start
-    // with identifiers (capitalized-comments), and tests quote GitHub's `${{ }}` expressions
-    // (no-template-curly-in-string).
+    // cannot be merged (consistent-indexed-object-style). `match.groups` is itself typed as
+    // possibly missing, so each named group needs a second check (prefer-named-capture-group).
+    // Comments start with identifiers (capitalized-comments), and tests quote GitHub's `${{ }}`
+    // expressions (no-template-curly-in-string).
     "capitalized-comments": "off",
     "import/exports-last": "off",
     "import/group-exports": "off",
@@ -116,6 +114,19 @@
       "files": ["src/openapi/**/*.ts"],
       "rules": {
         "no-restricted-imports": "off"
+      }
+    },
+    // Sample programs that tests read as input, written as a customer may write them.
+    {
+      "files": ["scripts/fixtures/**"],
+      "rules": {
+        "import/no-namespace": "off",
+        "no-new": "off",
+        "no-shadow": "off",
+        "prefer-destructuring": "off",
+        "sort-imports": "off",
+        "unicorn/prefer-type-error": "off",
+        "unicorn/require-number-to-fixed-digits-argument": "off"
       }
     },
     // Generated code. Change it through the openapi-generator templates or the normalizer.
