@@ -27,9 +27,11 @@ Confirm that your lock resolves fast-copy 4.1.0 or later and debug 4.3.1 or late
 2.x used pino 8. If TypeScript code passes its own pino logger to an exported API class, such as
 `new UsersApi(permit.config, logger)`, upgrade that pino to 9.8.0 or later. Loggers from older
 versions still work at run time, but their type lacks the `msgPrefix` property that pino 10's
-`Logger` requires. `new Permit()` takes no logger and needs no change. A project that sets
-`esModuleInterop` to `false` also needs `skipLibCheck: true`, because pino 10's own declarations
-use a default import of a CommonJS package.
+`Logger` requires. `new Permit()` takes no logger and needs no change.
+
+If TypeScript 5 reports TS1259 in `pino.d.ts`, set `esModuleInterop` or `skipLibCheck` to `true`.
+pino 10's own declarations use a default import of a CommonJS package, and TypeScript 5 turns
+`esModuleInterop` off by default for CommonJS output.
 
 ### C1 — Supported Node and TypeScript versions
 
