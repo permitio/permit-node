@@ -1872,7 +1872,7 @@
         }
       },
       "src/enforcement/responses.ts:parseAllTenantsResponse": {
-        "implementationSha256": "3447bc1cdf00a82b00384501334e5669d76ad644d748e3528a2d25c3c0477159",
+        "implementationSha256": "de862c1af64e44cbec01e7a68a5b10e86b55c37ee9a05850bfaa2932b2c2d184",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1887,7 +1887,7 @@
         }
       },
       "src/enforcement/responses.ts:parseAuthorizedUsersResponse": {
-        "implementationSha256": "36351955abe299a5b88949e9b16be0a5dab108310f5b74c726cb28a6040fd51a",
+        "implementationSha256": "ba209d7b05cce9db2058fef17cfa6f71c04be2022f6eaacbd78d4821f55f428d",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1923,7 +1923,7 @@
         }
       },
       "src/enforcement/responses.ts:parseCheckResponse": {
-        "implementationSha256": "ad2430d45ef6a2d3083b288ad3d81d2fec5339347281b2ded2eb22d969103c37",
+        "implementationSha256": "0103b76a755fcfc031ddcbab4f08b00dbb989408ed3dd970f66f10cbf71b92b6",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1953,7 +1953,7 @@
         }
       },
       "src/enforcement/responses.ts:parseLocalRoleAssignmentsResponse": {
-        "implementationSha256": "a6405894471dd4cc01d4d3722f91a6a0139a1ba67151d3eec2b5a55cca400f53",
+        "implementationSha256": "69b80cffb7e6a4d17c817cc8a74aa9974b36698e03b3d16fa23ccd75c95b1321",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1983,7 +1983,7 @@
         }
       },
       "src/enforcement/responses.ts:parseUserTenantsResponse": {
-        "implementationSha256": "aec2cb606825f30e55aa71e346565e9f58f0768e4d99f4ce8c80bea010b0dcb2",
+        "implementationSha256": "28fd190723c468ec897ec984c405a4831928ba634760024899948fbb3206086c",
         "signature": {
           "generics": [],
           "parameters": [
