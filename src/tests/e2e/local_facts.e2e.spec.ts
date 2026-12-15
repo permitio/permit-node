@@ -1,5 +1,6 @@
 import { type IPermitClient, type IResource } from '#src/index';
 import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
+import { type PdpDataPath, withPdpData } from '#src/tests/helpers/pdp-data';
 import { waitForCheck } from '#src/tests/helpers/wait-for';
 
 let permit: IPermitClient;
@@ -12,6 +13,8 @@ const ADMIN = unique('admin');
 const REPO = unique('repo');
 const EDITOR = 'editor';
 const TENANT = 'default';
+// Where the PDP keeps the permissions of the roles that are assigned in a tenant.
+const TENANT_ROLES = '__tenant';
 
 // With proxyFactsViaPdp, a write sent with waitForSync(FACT_SYNC_TIMEOUT_S, 'fail') returns
 // only after the PDP has applied it, and fails with 424 if that takes longer. A check made right
@@ -91,6 +94,13 @@ async function createRepoInstance(client: IPermitClient, name: string): Promise<
   return { type: REPO, key, tenant };
 }
 
+/** Where the PDP keeps its data about `user` and `role`, a role of `resource`. */
+const roleData = (user: string, resource: string, role: string): PdpDataPath[] => [
+  ['users', user],
+  ['role_assignments', `user:${user}`],
+  ['role_permissions', resource, role],
+];
+
 /**
  * The schema reaches the PDP on its own schedule, unlike the facts the tests write. Wait for it
  * once, through one user per role, so each test can check right after its own writes.
@@ -101,9 +111,11 @@ async function waitForSchema(client: IPermitClient): Promise<void> {
   await client.api.users
     .waitForSync(FACT_SYNC_TIMEOUT_S, 'fail')
     .assignRole({ user: admin, role: ADMIN, tenant: TENANT });
-  await waitForCheck(() => client.check(admin, 'create', REPO), true, {
-    message: `the ${ADMIN} role did not reach the PDP`,
-  });
+  await withPdpData(client, roleData(admin, TENANT_ROLES, ADMIN), () =>
+    waitForCheck(() => client.check(admin, 'create', REPO), true, {
+      message: `the ${ADMIN} role did not reach the PDP`,
+    }),
+  );
 
   const editor = unique('schema_editor');
   await createUser(client, editor);
@@ -111,9 +123,11 @@ async function waitForSchema(client: IPermitClient): Promise<void> {
   await client.api.users
     .waitForSync(FACT_SYNC_TIMEOUT_S, 'fail')
     .assignRole({ user: editor, role: EDITOR, resource_instance: `${REPO}:${repo.key}` });
-  await waitForCheck(() => client.check(editor, 'update', repo), true, {
-    message: `the ${REPO} ${EDITOR} role did not reach the PDP`,
-  });
+  await withPdpData(client, roleData(editor, REPO, EDITOR), () =>
+    waitForCheck(() => client.check(editor, 'update', repo), true, {
+      message: `the ${REPO} ${EDITOR} role did not reach the PDP`,
+    }),
+  );
 }
 
 it('Check assign role', async () => {
@@ -124,7 +138,9 @@ it('Check assign role', async () => {
     .waitForSync(FACT_SYNC_TIMEOUT_S, 'fail')
     .assignRole({ user: adminUserId, role: ADMIN, tenant: TENANT });
 
-  expect(await permit.check(adminUserId, 'create', REPO)).toBe(true);
+  await withPdpData(permit, roleData(adminUserId, TENANT_ROLES, ADMIN), async () => {
+    expect(await permit.check(adminUserId, 'create', REPO)).toBe(true);
+  });
 });
 
 it('Check assign resource instance role', async () => {
@@ -138,5 +154,7 @@ it('Check assign resource instance role', async () => {
     resource_instance: `${REPO}:${repo.key}`,
   });
 
-  expect(await permit.check(editorUserId, 'update', repo)).toBe(true);
+  await withPdpData(permit, roleData(editorUserId, REPO, EDITOR), async () => {
+    expect(await permit.check(editorUserId, 'update', repo)).toBe(true);
+  });
 });
