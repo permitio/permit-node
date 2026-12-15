@@ -299,6 +299,13 @@ test('an adapter error without a code or config still gives the request method',
   });
 });
 
+test('an upper-case method, as an interceptor can set, is passed in lower case', async () => {
+  const error = await receivedFrom(
+    (config) => new AxiosError('failed', 'ECONNRESET', { ...config, method: 'GET' }),
+  );
+  expect(error).toStrictEqual({ code: 'ECONNRESET', config: { method: 'get' } });
+});
+
 test('an OPA retryCondition receives the same fields', async () => {
   const received: IRetryConditionError[] = [];
   const { permit } = client({

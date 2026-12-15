@@ -45,7 +45,7 @@ export interface IRetryConditionError {
 
   /** The request. */
   readonly config: {
-    /** HTTP method, in lower case as Axios sets it, such as `get`. */
+    /** HTTP method, in lower case, such as `get`. */
     readonly method: string;
   };
 }
@@ -183,7 +183,7 @@ export function retryConditionError(error: AxiosError, method: string): IRetryCo
             : { 'retry-after': String(retryAfter) },
       },
     }),
-    config: { method: error.config?.method ?? method },
+    config: { method: (error.config?.method ?? method).toLowerCase() },
   };
 }
 

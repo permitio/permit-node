@@ -204,7 +204,7 @@ async function dispatch(
           isNonRetryableError(error)
         )
           throw error;
-        if (!evaluateRetryCondition(retry, error, method.toLowerCase())) throw error;
+        if (!evaluateRetryCondition(retry, error, method)) throw error;
         const delay = calculateRetryDelay(retries, retry, readRetryAfter(error));
         if (delay === null) throw error;
         if (timeout !== undefined && timeout > 0 && performance.now() - started + delay >= timeout)
