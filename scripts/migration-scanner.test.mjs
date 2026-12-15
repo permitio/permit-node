@@ -262,6 +262,20 @@ describe('customer migration scanner', () => {
     expect(report.findings).toEqual([]);
   });
 
+  it.each([
+    'users.unassignRole',
+    'roleAssignments.unassign',
+    'relationshipTuples.delete',
+    'conditionSetRules.delete',
+    'resourceRoles.deleteRoleDerivation',
+  ])('reports a read of the result %s no longer returns', async (method) => {
+    const call = `const result = await p.api.${method}({});`;
+    const unread = await scan(await project({ 'customer.ts': `${construct} ${call}` }));
+    expect(unread.findings).toEqual([]);
+    const read = await scan(await project({ 'customer.ts': `${construct} ${call} result.data;` }));
+    expect(read.findings).toEqual([expect.objectContaining({ id: 'A3' })]);
+  });
+
   it('reports selected result/config/error migrations on actual SDK-derived values', async () => {
     const report = await scan(
       await project({
