@@ -40,7 +40,7 @@ const CONTEXT_BLOCK = {
 const SCHEDULED = {
   ...RUNNER_ENV,
   GITHUB_EVENT_NAME: "schedule",
-  SLACK_WEBHOOK_URL: WEBHOOK,
+  PERMITIO_RND_SLACK_WEBHOOK_URL: WEBHOOK,
   MAX_AGE_HOURS: "6",
   SWEEP_RESULT: "success",
   SWEEP_EXIT: "0",
@@ -363,7 +363,7 @@ describe("main", () => {
     assert.equal(recorded.calls.length, 1);
     assert.deepEqual(recorded.lines, [
       "::error title=Slack post failed::Slack answered 404 (no_service). Check the " +
-        "SLACK_WEBHOOK_URL secret.",
+        "PERMITIO_RND_SLACK_WEBHOOK_URL secret.",
     ]);
   });
 
@@ -371,7 +371,7 @@ describe("main", () => {
     const { io, recorded } = recordingIo({
       ...SCHEDULED,
       ...NOT_ALL_DELETED,
-      SLACK_WEBHOOK_URL: "https://example.test/services/hook",
+      PERMITIO_RND_SLACK_WEBHOOK_URL: "https://example.test/services/hook",
     });
     assert.equal(await main(io), 1);
     assert.deepEqual(recorded.calls, []);
@@ -381,11 +381,14 @@ describe("main", () => {
     const { io, recorded } = recordingIo({
       ...SCHEDULED,
       ...NOT_ALL_DELETED,
-      SLACK_WEBHOOK_URL: "",
+      PERMITIO_RND_SLACK_WEBHOOK_URL: "",
     });
     assert.equal(await main(io), 1);
     assert.deepEqual(recorded.calls, []);
-    assert.match(recorded.lines.join("\n"), /^::error title=Slack not configured::SLACK_WEBHOOK/);
+    assert.match(
+      recorded.lines.join("\n"),
+      /^::error title=Slack not configured::PERMITIO_RND_SLACK_WEBHOOK_URL is not set/,
+    );
   });
 
   it("skips the post with a notice without a webhook on a fork", async () => {
@@ -393,7 +396,7 @@ describe("main", () => {
       ...SCHEDULED,
       ...NOT_ALL_DELETED,
       GITHUB_REPOSITORY: "someone/permit-node",
-      SLACK_WEBHOOK_URL: "",
+      PERMITIO_RND_SLACK_WEBHOOK_URL: "",
     });
     assert.equal(await main(io), 0);
     assert.deepEqual(recorded.calls, []);

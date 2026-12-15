@@ -315,6 +315,6 @@ test('the API coverage README names the owning team and the Slack alert', () => 
   const readme = readFileSync(join(root, 'api-coverage/README.md'), 'utf8');
 
   expect(readme).toContain('`@permitio/r-d`');
-  expect(readme).toContain('`SLACK_WEBHOOK_URL`');
+  expect(readme).toContain('`PERMITIO_RND_SLACK_WEBHOOK_URL`');
   expect(readme).not.toContain('owned through');
 });

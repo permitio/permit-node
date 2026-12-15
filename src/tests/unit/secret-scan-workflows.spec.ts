@@ -721,7 +721,8 @@ test('the verified-secrets post uses the security webhook and no step uploads th
   expect(locationsPost.env).toStrictEqual({
     SLACK_NOTICE: 'verified-secrets',
     LOCATIONS_FILE: '${{ runner.temp }}/trufflehog.jsonl',
-    SECURITY_SLACK_WEBHOOK_URL: '${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}',
+    PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL:
+      '${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}',
   });
   // The weekly message says whether this post went out.
   expect(locationsPost.id).toBe('locations');

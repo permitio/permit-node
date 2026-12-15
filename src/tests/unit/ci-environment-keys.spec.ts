@@ -64,10 +64,12 @@ describe('CI environment secrets', () => {
     expect(files.toSorted().flatMap((file) => projectKeyReaders(file))).toStrictEqual([
       'backend-e2e.yaml:test/Provision temp Permit env',
       'backend-e2e.yaml:test/Fetch env API key',
+      'backend-e2e.yaml:test/Run integration tests',
       'backend-e2e.yaml:cleanup/Delete temp Permit env',
       'ci.yaml:test/Require the CI project key on same-repo runs',
       'ci.yaml:test/Provision temp Permit env',
       'ci.yaml:test/Fetch env API key',
+      'ci.yaml:test/Run integration tests',
       'ci.yaml:cleanup/Delete temp Permit envs',
       'scratch-env-sweep.yaml:sweep/Sweep',
     ]);
@@ -109,15 +111,27 @@ describe('CI environment secrets', () => {
   it('map the project-level PDP key only on push runs, never on pull requests', () => {
     const integration = jobSteps.find(({ step }) => step.name === 'Run integration tests');
     expect(integration?.step.env?.['PROJECT_PDP_API_KEY']).toBe(
-      `\${{ github.event_name == 'push' && secrets.PROJECT_PDP_API_KEY || '' }}`,
+      `\${{ github.event_name == 'push' && secrets.PERMITIO_SDK_CI_PROJECT_API_KEY || '' }}`,
     );
   });
 
   it('give the project-level PDP key to the integration test step alone', () => {
     const holders = jobSteps
-      .filter(({ step }) => JSON.stringify(step).includes('secrets.PROJECT_PDP_API_KEY'))
+      .filter(({ step }) => step.env?.['PROJECT_PDP_API_KEY'] !== undefined)
       .map(({ step }) => step.name);
     expect(holders).toStrictEqual(['Run integration tests']);
-    expect(workflowText.match(/secrets\.PROJECT_PDP_API_KEY/gu)).toHaveLength(1);
+  });
+
+  it('are all secrets that the organization shares, none of this repository', () => {
+    const names = readdirSync(workflowDir).flatMap((file) => {
+      const text = readFileSync(join(workflowDir, file), 'utf8');
+      return [...text.matchAll(/\bsecrets\.(?<name>\w+)/giu)].map(({ groups }) => groups?.['name']);
+    });
+    expect([...new Set(names)].toSorted()).toStrictEqual([
+      'PERMITIO_RND_SLACK_WEBHOOK_URL',
+      'PERMITIO_SDK_CI_PROJECT_API_KEY',
+      'PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL',
+      'PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL',
+    ]);
   });
 });

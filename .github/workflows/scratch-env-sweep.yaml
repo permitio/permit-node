@@ -99,7 +99,7 @@ jobs:
           DELETED: ${{ needs.sweep.outputs.deleted }}
           FAILED: ${{ needs.sweep.outputs.failed }}
           MODE: ${{ needs.sweep.outputs.mode }}
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          PERMITIO_RND_SLACK_WEBHOOK_URL: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
         run: node .github/scripts/scratch-env-sweep-slack.ts
       # The post above did not succeed. This posts that the sweep workflow failed, from this step
       # alone. Its bash is the same as the last step of security.yaml's notify job; see there.
@@ -107,8 +107,8 @@ jobs:
         if: ${{ always() && steps.post.outcome != 'success' }}
         shell: bash
         env:
-          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
-          SECRET_NAME: SLACK_WEBHOOK_URL
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
+          SECRET_NAME: PERMITIO_RND_SLACK_WEBHOOK_URL
           TITLE: ':rotating_light: Sweep alert: the Scratch Environment Sweep workflow failed'
           DETAIL: >-
             The scratch environment sweep on ${{ github.ref_name }} could not post its result.

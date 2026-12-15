@@ -125,8 +125,8 @@ jobs:
           PDP_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
           PERMIT_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
           API_TIER: prod
-          # While this secret is unset, the report names the project-level test as unavailable.
-          PROJECT_PDP_API_KEY: ${{ secrets.PROJECT_PDP_API_KEY }}
+          # For the project-level environment test. No pull request's code runs here.
+          PROJECT_PDP_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
         run: pnpm test:integration
       - name: Run e2e tests
         timeout-minutes: 20
@@ -188,7 +188,7 @@ jobs:
     steps:
       - name: Post the failed run to Slack
         env:
-          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
           RESULT: ${{ needs.test.result }}
           SOURCE: ${{ github.ref_type == 'tag' && 'a release tag' || 'main' }}
           PDP: >-
@@ -196,7 +196,7 @@ jobs:
             'newest' || 'pinned' }}
         run: |
           if [[ -z ${WEBHOOK} ]]; then
-            echo "::notice title=Slack not configured::SLACK_WEBHOOK_URL is not set; no post."
+            echo "::notice title=Slack not configured::PERMITIO_RND_SLACK_WEBHOOK_URL is not set."
             exit 0
           fi
           case ${RESULT} in

@@ -170,7 +170,7 @@ jobs:
           GUARD_RESULT: ${{ needs.guard.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           DEPLOY_RESULT: ${{ needs.deploy.result }}
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          PERMITIO_RND_SLACK_WEBHOOK_URL: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
         run: node .github/scripts/reference-pages-slack.ts
       # The post above did not succeed. This posts that the reference workflow failed, from this step
       # alone. Its bash is the same as the last step of security.yaml's notify job; see there.
@@ -178,8 +178,8 @@ jobs:
         if: ${{ always() && steps.post.outcome != 'success' }}
         shell: bash
         env:
-          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
-          SECRET_NAME: SLACK_WEBHOOK_URL
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
+          SECRET_NAME: PERMITIO_RND_SLACK_WEBHOOK_URL
           TITLE: ':x: Reference alert: the API reference workflow failed'
           DETAIL: >-
             The API reference workflow on ${{ github.ref_name }} could not post its result.

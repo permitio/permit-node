@@ -78,12 +78,12 @@ jobs:
     steps:
       - name: Post the failed contract check to Slack
         env:
-          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
           RESULT: ${{ needs.published-contracts.result }}
         run: |
           set -euo pipefail
           if [[ -z ${WEBHOOK} ]]; then
-            echo "::notice title=Slack not configured::SLACK_WEBHOOK_URL is not set; no post."
+            echo "::notice title=Slack not configured::PERMITIO_RND_SLACK_WEBHOOK_URL is not set."
             exit 0
           fi
           case ${RESULT} in

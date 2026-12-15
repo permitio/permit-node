@@ -10,10 +10,22 @@ import { ended, JOB_RESULTS, type SlackPayload, TRUNCATED, validatePayload } fro
 import { posted, recordingIo, RUNNER_ENV, WEBHOOK } from "./slack-testing.ts";
 
 const WORKFLOWS = [
-  { file: "security.yaml", secret: "SECURITY_SLACK_WEBHOOK_URL", shows: "GITHUB_REF_NAME" },
-  { file: "node_sdk_publish.yaml", secret: "SLACK_WEBHOOK_URL", shows: "RELEASE_TAG" },
-  { file: "reference-pages.yaml", secret: "SLACK_WEBHOOK_URL", shows: "GITHUB_REF_NAME" },
-  { file: "scratch-env-sweep.yaml", secret: "SLACK_WEBHOOK_URL", shows: "GITHUB_REF_NAME" },
+  {
+    file: "security.yaml",
+    secret: "PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL",
+    shows: "GITHUB_REF_NAME",
+  },
+  { file: "node_sdk_publish.yaml", secret: "PERMITIO_RND_SLACK_WEBHOOK_URL", shows: "RELEASE_TAG" },
+  {
+    file: "reference-pages.yaml",
+    secret: "PERMITIO_RND_SLACK_WEBHOOK_URL",
+    shows: "GITHUB_REF_NAME",
+  },
+  {
+    file: "scratch-env-sweep.yaml",
+    secret: "PERMITIO_RND_SLACK_WEBHOOK_URL",
+    shows: "GITHUB_REF_NAME",
+  },
   {
     file: "outside-prs.yml",
     secret: "PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL",
@@ -134,7 +146,7 @@ describe("the post that the run failed", () => {
   });
 
   it("throws when Slack refuses the post, which the stand-in curl cannot show", async () => {
-    const { io } = recordingIo({ ...BASE_ENV, SLACK_WEBHOOK_URL: WEBHOOK }, [
+    const { io } = recordingIo({ ...BASE_ENV, PERMITIO_RND_SLACK_WEBHOOK_URL: WEBHOOK }, [
       new Response("invalid_blocks", { status: 400 }),
     ]);
 
@@ -149,7 +161,7 @@ describe("the post that the run failed", () => {
 });
 
 describe("how the post that the run failed says a job ended", () => {
-  const job = { file: "node_sdk_publish.yaml", env: { SLACK_WEBHOOK_URL: WEBHOOK } };
+  const job = { file: "node_sdk_publish.yaml", env: { PERMITIO_RND_SLACK_WEBHOOK_URL: WEBHOOK } };
 
   for (const result of JOB_RESULTS) {
     it(`says a job that ended ${result} ${ended(result)}, as the Slack scripts do`, async () => {
@@ -174,7 +186,7 @@ describe("how the post that the run failed says a job ended", () => {
   });
 
   it("adds no job to the weekly scan's post, which sets no RESULT_OF", async () => {
-    const env = { SECURITY_SLACK_WEBHOOK_URL: WEBHOOK };
+    const env = { PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: WEBHOOK };
     const { payloads } = await runStep("security.yaml", env);
 
     assert.ok(payloads[0] !== undefined);

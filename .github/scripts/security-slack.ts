@@ -21,7 +21,8 @@
 //
 // Input, through the environment:
 // - SLACK_NOTICE: weekly or verified-secrets.
-// - SECURITY_SLACK_WEBHOOK_URL: the incoming webhook, https://hooks.slack.com/services/...
+// - PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: the incoming webhook,
+//   https://hooks.slack.com/services/...
 //   When it is not set, slack.ts's runStep fails the step on a run of the upstream
 //   repository, and skips the post with a notice on a fork's.
 // - GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SHA, GITHUB_REF_NAME and
@@ -41,8 +42,8 @@
 //   verified. Its fields that hold the secret are dropped as each line is parsed.
 //
 // Exit codes: 0 posted, nothing to post, or no webhook on a fork (a notice); 1 Slack did
-// not take the message, SECURITY_SLACK_WEBHOOK_URL is not a Slack webhook, or it is not
-// set on the upstream repository; 2 an input is missing or invalid. On 1 or 2, for the
+// not take the message, PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL is not a Slack webhook,
+// or it is not set on the upstream repository; 2 an input is missing or invalid. On 1 or 2, for the
 // weekly message the notify job's last step posts that the run failed, without this
 // script; for where the verified secrets are, the weekly message says that post failed.
 
@@ -74,7 +75,7 @@ import {
   type SlackPayload,
 } from "./slack.ts";
 
-export const SECRET_NAME = "SECURITY_SLACK_WEBHOOK_URL";
+export const SECRET_NAME = "PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL";
 const MAX_LIST_LINES = 10;
 const MAX_LOCATION_LINES = 20;
 // How many versions and advisories one package's line names before it counts the rest.

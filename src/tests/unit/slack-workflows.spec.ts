@@ -93,10 +93,10 @@ const runFailed = 'Post that the run failed';
 
 // Each workflow whose `notify` job posts through a Slack script, with its channel's secret.
 const notifyWorkflows = [
-  ['security.yaml', 'SECURITY_SLACK_WEBHOOK_URL'],
-  ['node_sdk_publish.yaml', 'SLACK_WEBHOOK_URL'],
-  ['reference-pages.yaml', 'SLACK_WEBHOOK_URL'],
-  ['scratch-env-sweep.yaml', 'SLACK_WEBHOOK_URL'],
+  ['security.yaml', 'PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL'],
+  ['node_sdk_publish.yaml', 'PERMITIO_RND_SLACK_WEBHOOK_URL'],
+  ['reference-pages.yaml', 'PERMITIO_RND_SLACK_WEBHOOK_URL'],
+  ['scratch-env-sweep.yaml', 'PERMITIO_RND_SLACK_WEBHOOK_URL'],
   ['outside-prs.yml', 'PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL'],
 ] as const;
 
@@ -275,7 +275,9 @@ test('the weekly message gets the result of every scan, and how each input was r
     TRUFFLEHOG_LOCATIONS_POST: expression('needs.trufflehog.outputs.locations_post'),
     DEPENDABOT_OPEN: expression('steps.queue.outputs.open'),
     DEPENDABOT_OLDEST_DAYS: expression('steps.queue.outputs.oldest_days'),
-    SECURITY_SLACK_WEBHOOK_URL: expression('secrets.SECURITY_SLACK_WEBHOOK_URL'),
+    PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: expression(
+      'secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL',
+    ),
   });
 
   const download = stepOf(job, 'Download the dependency scan reports');
@@ -310,7 +312,7 @@ test('the release message gets both job results, the release and the npm tag', (
     RELEASE_URL: expression('github.event.release.html_url'),
     RELEASE_VERSION: expression('needs.candidate.outputs.version'),
     DIST_TAG: expression('needs.publish_node_sdk.outputs.dist-tag'),
-    SLACK_WEBHOOK_URL: expression('secrets.SLACK_WEBHOOK_URL'),
+    PERMITIO_RND_SLACK_WEBHOOK_URL: expression('secrets.PERMITIO_RND_SLACK_WEBHOOK_URL'),
   });
 });
 
@@ -332,7 +334,7 @@ test('the reference message gets the result of every job', () => {
     GUARD_RESULT: expression('needs.guard.result'),
     BUILD_RESULT: expression('needs.build.result'),
     DEPLOY_RESULT: expression('needs.deploy.result'),
-    SLACK_WEBHOOK_URL: expression('secrets.SLACK_WEBHOOK_URL'),
+    PERMITIO_RND_SLACK_WEBHOOK_URL: expression('secrets.PERMITIO_RND_SLACK_WEBHOOK_URL'),
   });
 });
 
@@ -354,7 +356,7 @@ test('the sweep message gets the sweep job result, its outputs and the age limit
     DELETED: expression('needs.sweep.outputs.deleted'),
     FAILED: expression('needs.sweep.outputs.failed'),
     MODE: expression('needs.sweep.outputs.mode'),
-    SLACK_WEBHOOK_URL: expression('secrets.SLACK_WEBHOOK_URL'),
+    PERMITIO_RND_SLACK_WEBHOOK_URL: expression('secrets.PERMITIO_RND_SLACK_WEBHOOK_URL'),
   });
   // The script reads MAX_AGE_HOURS from the workflow's env, as the sweep step does.
   const text = readFileSync(join(workflowDir, 'scratch-env-sweep.yaml'), 'utf8');
@@ -592,7 +594,7 @@ test.each(simpleNotices)('$file alerts in a job of its own when $needs did not p
   // Only the job's result reaches the step, and no expression reaches its bash.
   const step = noticeStep(notice);
   expect(step.env).toStrictEqual({
-    WEBHOOK: expression('secrets.SLACK_WEBHOOK_URL'),
+    WEBHOOK: expression('secrets.PERMITIO_RND_SLACK_WEBHOOK_URL'),
     RESULT: expression(`needs.${needs}.result`),
   });
   expect(step.run).not.toContain('${{');

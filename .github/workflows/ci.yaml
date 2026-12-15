@@ -698,14 +698,14 @@ jobs:
           PDP_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
           PERMIT_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
           API_TIER: prod
-          # The project-level environment test needs a project-scoped key. It
-          # is skipped, with the reason in the report, while this secret is
-          # unset, because the env key above is scoped to one environment. The
-          # key is mapped only on push runs: pull request code runs in this step,
-          # so a PR or a dependency it adds could read a key that can create and
-          # delete environments.
+          # The project-level environment test needs the CI project's key, because
+          # the env key above is scoped to one environment. The key is mapped only
+          # on push runs: pull request code runs in this step, so a PR or a
+          # dependency it adds could read a key that can create and delete
+          # environments. On a pull request the test is skipped, with the reason in
+          # the report.
           PROJECT_PDP_API_KEY: >-
-            ${{ github.event_name == 'push' && secrets.PROJECT_PDP_API_KEY || '' }}
+            ${{ github.event_name == 'push' && secrets.PERMITIO_SDK_CI_PROJECT_API_KEY || '' }}
         run: pnpm test:integration
 
       - name: Run e2e tests
@@ -1198,12 +1198,12 @@ jobs:
     steps:
       - name: Post the failed CI run to Slack
         env:
-          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
           RESULT: ${{ needs.CI.result }}
         run: |
           set -euo pipefail
           if [[ -z ${WEBHOOK} ]]; then
-            echo "::notice title=Slack not configured::SLACK_WEBHOOK_URL is not set; no post."
+            echo "::notice title=Slack not configured::PERMITIO_RND_SLACK_WEBHOOK_URL is not set."
             exit 0
           fi
           case ${RESULT} in

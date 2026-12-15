@@ -10,7 +10,7 @@ import { posted, recordingIo, RUNNER_ENV, WEBHOOK } from "./slack-testing.ts";
 const ENV = {
   ...RUNNER_ENV,
   GITHUB_EVENT_NAME: "workflow_dispatch",
-  SLACK_WEBHOOK_URL: WEBHOOK,
+  PERMITIO_RND_SLACK_WEBHOOK_URL: WEBHOOK,
   GUARD_RESULT: "success",
   BUILD_RESULT: "success",
   DEPLOY_RESULT: "success",
@@ -92,7 +92,7 @@ describe("main", () => {
   }
 
   it("fails without a webhook on a run of the upstream repository", async () => {
-    const { io, recorded } = recordingIo({ ...ENV, SLACK_WEBHOOK_URL: "" });
+    const { io, recorded } = recordingIo({ ...ENV, PERMITIO_RND_SLACK_WEBHOOK_URL: "" });
     assert.equal(await main(io), 1);
     assert.equal(recorded.calls.length, 0);
     assert.match(recorded.lines[0] ?? "", /^::error title=Slack not configured::/);
@@ -102,7 +102,7 @@ describe("main", () => {
     const { io, recorded } = recordingIo({
       ...ENV,
       GITHUB_REPOSITORY: "someone/permit-node",
-      SLACK_WEBHOOK_URL: "",
+      PERMITIO_RND_SLACK_WEBHOOK_URL: "",
     });
     assert.equal(await main(io), 0);
     assert.equal(recorded.calls.length, 0);

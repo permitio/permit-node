@@ -178,11 +178,10 @@ limitations in the PR. Check [AGENTS.md][rules] for repository development rules
 
 ### Slack notifications
 
-Three secrets hold the Slack webhooks: two of this repository, and one of the organization,
-`PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL`. No other secret posts to Slack.
+Three organization secrets hold the Slack webhooks. No other secret posts to Slack.
 
-- `SECURITY_SLACK_WEBHOOK_URL` posts to the security channel, from the Monday and Thursday security
-  scan (`security.yaml`):
+- `PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL` posts to the security channel, from the
+  Monday and Thursday security scan (`security.yaml`):
   - an alert, with a red header, for a HIGH or CRITICAL advisory, a verified secret, secret
     candidates that TruffleHog could not check, or any part of the run that failed, was cancelled,
     did not run or could not be read. The message marks that part red and shows the others as they
@@ -195,7 +194,7 @@ Three secrets hold the Slack webhooks: two of this repository, and one of the or
   Before that message, TruffleHog posts each verified secret's detector, file, line and commit,
   never the secret.
 
-- `SLACK_WEBHOOK_URL` posts to the R&D channel: each release or failed release
+- `PERMITIO_RND_SLACK_WEBHOOK_URL` posts to the R&D channel: each release or failed release
   (`node_sdk_publish.yaml`), each reference deployment or failed one (`reference-pages.yaml`), the
   leftover environments the daily sweep found or could not delete (`scratch-env-sweep.yaml`), one
   line when `CI` or the published API contract check does not pass on `main`, and one line when the
@@ -280,10 +279,10 @@ scanner suppression files to the repository.
 
 CI requires these checks on Node 22.13 and 24.0. `security.yaml` runs the same scan on Monday and
 Thursday at 09:17 UTC and on manual dispatch. It publishes the reports as downloadable evidence and
-does not fail on findings: one Slack message to `SECURITY_SLACK_WEBHOOK_URL` lists them, as the
-Slack notifications section above describes. The run fails when a scan did not complete
-(INVALID), when Slack refuses the message, and when the message finds the secret not set. PR and
-release runs fail on fixable HIGH/CRITICAL findings directly.
+does not fail on findings: one Slack message to `PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL`
+lists them, as the Slack notifications section above describes. The run fails when a scan did
+not complete (INVALID), when Slack refuses the message, and when the message finds the secret
+not set. PR and release runs fail on fixable HIGH/CRITICAL findings directly.
 The shared candidate security jobs scan the same versioned archive as the packed consumer jobs.
 The packed consumer jobs also run the built-package tests (`src/tests/module-imports/`) on the
 archive's own `build/`, so the tested files are the ones that npm receives.
@@ -381,9 +380,10 @@ the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
 local checks; same-repository backend runs fail when PERMITIO_SDK_CI_PROJECT_API_KEY is missing.
 It is an organization secret that the SDK repositories share: the API key of the CI project. The
-scripts ask the API which project that is. Cleanup
-deletes every environment the run owns and checks that the API no longer finds it. When one may
-still exist, it goes on to the others, then fails the aggregate.
+scripts ask the API which project that is. On pushes to `main` and in `backend-e2e.yaml`, the
+integration tests also get it, as PROJECT_PDP_API_KEY, for the project-level environment test.
+Cleanup deletes every environment the run owns and checks that the API no longer finds it. When
+one may still exist, it goes on to the others, then fails the aggregate.
 
 The Monday and Thursday security scan (`security.yaml`, also run by manual dispatch) uploads a
 redacted gitleaks SARIF report of every branch and tag to code scanning. Its findings do not fail

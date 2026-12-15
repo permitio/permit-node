@@ -44,6 +44,6 @@
     "body": "invalid_payload"
   },
   "log": [
-    "::error title=Slack post failed::Slack answered 400 (invalid_payload). Check the SLACK_WEBHOOK_URL secret."
+    "::error title=Slack post failed::Slack answered 400 (invalid_payload). Check the PERMITIO_RND_SLACK_WEBHOOK_URL secret."
   ]
 }
