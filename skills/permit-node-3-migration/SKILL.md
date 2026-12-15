@@ -23,7 +23,7 @@ compatibility shims or new public context APIs.
 ## Install the scanner prerequisite
 
 The copied skill directory is self-contained. Its manifest/lock explicitly pin TypeScript 6.0.3
-for the JavaScript compiler API and semver 7.8.5 for runtime range validation. These are customer
+for the JavaScript compiler API and semver 7.8.6 for runtime range validation. These are customer
 tool dependencies, not Permit runtime dependencies. The scanner loads both only from the skill's
 own `node_modules`, at exactly those versions; it never falls back to the customer's TypeScript or
 semver (including any in an ancestor `node_modules`) or the SDK workspace's compiler tools.

@@ -5,7 +5,7 @@
   "description": "Read-only Permit Node SDK migration scanner for customer agents",
   "type": "module",
   "dependencies": {
-    "semver": "7.8.5",
+    "semver": "7.8.6",
     "typescript": "6.0.3"
   },
   "engines": {
