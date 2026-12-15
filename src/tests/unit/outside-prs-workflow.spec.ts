@@ -28,7 +28,7 @@ interface Workflow {
 
 const root = resolve(import.meta.dirname, '../../..');
 const workflowDir = join(root, '.github/workflows');
-// An Actions policy of the organization allows pull_request_target for this path alone.
+// The organization needs an Actions policy that allows pull_request_target for this path.
 const outsidePrs = 'outside-prs.yml';
 const text = readFileSync(join(workflowDir, outsidePrs), 'utf8');
 const workflow = parse(text) as Workflow;
@@ -201,7 +201,10 @@ test("the author's access is the permission GitHub gives for the repository", ()
   expect(args).toBe(
     'api repos/permitio/permit-node/collaborators/octocat/permission --jq .permission',
   );
-  expect(outputs).toBe('permission=write\n');
+  // A random delimiter, so no value can end its output early and add another.
+  expect(outputs).toMatch(
+    /^permission<<(?<delimiter>output-[0-9a-f]{32})\nwrite\n\k<delimiter>\n$/u,
+  );
 });
 
 test('a refused read fails the step and gives no access, though gh prints the refusal', () => {
