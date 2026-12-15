@@ -14,6 +14,8 @@ CI retains the 22.13.0 and 24.0.0 floors and tests current releases of Node 22, 
 The package provides both
 CommonJS (`require`) and ES module (`import`) entry points.
 
+TypeScript projects need TypeScript 5.3 or newer.
+
 ## Installation
 
 ```
