@@ -20,7 +20,9 @@ See [the migration guide](MIGRATION.md) for affected callers, actions and retain
   applications in a new `permitio` release.
 - pino moves from 8 to 10. The SDK's JSON log lines are the same with both. The exported API
   classes, such as `UsersApi`, take a pino `Logger`, so TypeScript code that passes its own logger
-  to one needs pino 9.8.0 or later. A logger from an older pino still works at run time.
+  to one needs pino 9.8.0 or later. A logger from an older pino still works at run time. If
+  TypeScript 5 reports TS1259 in `pino.d.ts`, as it does by default for CommonJS output, set
+  `esModuleInterop` or `skipLibCheck` to `true`.
 - pino-pretty moves from 10 to 13.
 - **A1**: Remove all 29 flat API methods in favor of grouped clients. The 14 user and tenant
   replacements follow `proxyFactsViaPdp` and the facts sync timeout settings; the flat methods
