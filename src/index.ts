@@ -74,7 +74,12 @@ export {
   ApiKeyLevel,
 } from '#src/api/context';
 export { PermitApiError, type FormattedAxiosError } from '#src/api/base';
-export { type IRetryConfig, type RetryConditionFn, RETRYABLE_STATUS_CODES } from '#src/utils/retry';
+export {
+  type IRetryConditionError,
+  type IRetryConfig,
+  type RetryConditionFn,
+  RETRYABLE_STATUS_CODES,
+} from '#src/utils/retry';
 
 export interface IPermitClient extends IEnforcer {
   /**

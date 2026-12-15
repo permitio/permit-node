@@ -22,7 +22,7 @@ async function plantDecoys(root) {
   for (const name of ['typescript', 'semver']) {
     const directory = join(root, 'node_modules', name);
     await mkdir(directory, { recursive: true });
-    const version = name === 'typescript' ? '6.0.3' : '7.8.5';
+    const version = name === 'typescript' ? '6.0.3' : '7.8.6';
     await writeFile(
       join(directory, 'package.json'),
       JSON.stringify({ name, version, main: 'index.js' }),
@@ -938,6 +938,25 @@ from --platform=linux/amd64 docker.io/library/node:26.11.0-bookworm-slim AS fina
     expect(report.limitations.join('\n')).toContain(NOT_DETECTED.join(', '));
   });
 
+  it('says that it does not check the TypeScript and pino versions', async () => {
+    const report = await scan(
+      await project({
+        'package.json': JSON.stringify({
+          engines: { node: '>=22.13.0' },
+          dependencies: { permitio: '^3.0.0', pino: '8.21.0' },
+          devDependencies: { typescript: '5.2.2' },
+        }),
+        'customer.ts':
+          "import { pino } from 'pino'; import { Permit, UsersApi } from 'permitio';" +
+          " const permit = new Permit({ token: 't' }); new UsersApi(permit.config, pino());",
+      }),
+    );
+    expect(report.findings.filter(({ id }) => id === 'C1' || id === 'P1')).toEqual([]);
+    expect(report.limitations.join('\n')).toContain(
+      'TypeScript, pino and lockfile versions are not checked',
+    );
+  });
+
   it('exits 2 with a clear message instead of loading an ancestor compiler', async () => {
     const bare = join(decoyRoot, 'bare-skill');
     await copySkill(bare);
@@ -1158,7 +1177,7 @@ describe('customer migration scanner failure paths and documented coverage', () 
     });
     expect(result.status).toBe(2);
     expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('semver 7.0.0 is installed, but the skill pins 7.8.5');
+    expect(result.stderr).toContain('semver 7.0.0 is installed, but the skill pins 7.8.6');
     await expect(readFile(join(skewed, 'DECOY_LOADED'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 });

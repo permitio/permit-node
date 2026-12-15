@@ -176,7 +176,6 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
           ? new AxiosError(description, 'ECONNRESET')
           : new Error(description);
       const originalKeys = Object.keys(raw);
-      let transient: AxiosError | undefined;
       let predicateCalls = 0;
       const caller = axios.create({
         adapter: async (config) => {
@@ -189,14 +188,13 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
             data: {},
           };
           if (source === 'retry predicate') {
-            transient = new AxiosError(
+            throw new AxiosError(
               'upstream failed',
               'ERR_BAD_RESPONSE',
               config,
               undefined,
               response,
             );
-            throw transient;
           }
           return { ...response, status: 200 };
         },
@@ -219,7 +217,7 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
                 maxRetries: 1,
                 retryCondition: (error) => {
                   predicateCalls += 1;
-                  expect(error).toBe(transient);
+                  expect(error.response).toEqual({ status: 503, headers: {} });
                   throw raw;
                 },
               }
@@ -872,6 +870,19 @@ describe('PER-16565: safe diagnostics at public boundaries', () => {
       expect(lines.join('')).toContain('permit.getUserPermissions() succeeded');
     });
   }
+
+  it('keeps terminal escape sequences in a PDP reply out of pretty logs', async () => {
+    // JSON does not escape U+0080 to U+009F. U+009B is the one-character form of ESC [.
+    const message = 'bad\u001b[2J\u0007\u009b31m\u0080\u009frequest';
+    const pdp = await startApi({ message }, false, 422);
+    const { permit, lines } = fixture({ pdp }, false);
+    const error = await rejectionOf(permit.check('user-1', 'read', 'doc'));
+    const output = lines.join('');
+    expect(output).toContain('caused by: AxiosError: bad [2J  31m  request');
+    expect(output).toContain('"message": "bad [2J  31m  request');
+    expect(output.replaceAll('\n', '')).not.toMatch(/\p{Cc}/u);
+    expect(error.message).not.toMatch(/\p{Cc}/u);
+  });
 
   it('redacts credentials from HTTP retry logs and keeps transport error identity', async () => {
     const { logger, lines } = fixture({});

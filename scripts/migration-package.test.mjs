@@ -144,14 +144,14 @@ afterAll(async () => {
 describe('packed customer migration tooling', () => {
   it('ships isolated scanner prerequisites without adding SDK runtime dependencies', async () => {
     const manifest = JSON.parse(await readFile(join(skill, 'package.json'), 'utf8'));
-    expect(manifest.dependencies).toEqual({ semver: '7.8.5', typescript: '6.0.3' });
+    expect(manifest.dependencies).toEqual({ semver: '7.8.6', typescript: '6.0.3' });
     const require = createRequire(pathToFileURL(join(skill, 'package.json')));
     const compiler = require.resolve('typescript');
     expect(compiler.startsWith(join(await realpath(skill), 'node_modules'))).toBe(true);
     const semver = require.resolve('semver');
     expect(semver.startsWith(join(await realpath(skill), 'node_modules'))).toBe(true);
     expect(require('typescript').version).toBe('6.0.3');
-    expect(require('semver/package.json').version).toBe('7.8.5');
+    expect(require('semver/package.json').version).toBe('7.8.6');
     const lock = await readFile(join(skill, 'pnpm-lock.yaml'), 'utf8');
     expect(lock).toContain('y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38');
     const sdk = JSON.parse(await readFile(join(consumer, 'node_modules/permitio/package.json')));
@@ -293,7 +293,7 @@ describe('packed customer migration tooling', () => {
     expect(result.stdout).toBe('');
   });
 
-  it('keeps all stable IDs in the guide, skill reference and unreleased notes', async () => {
+  it('keeps all stable IDs in the guide, skill reference and changelog', async () => {
     const docs = await Promise.all(
       ['MIGRATION.md', 'CHANGELOG.md', 'skills/permit-node-3-migration/references/changes.md'].map(
         (name) => readFile(join(repo, name), 'utf8'),
@@ -319,7 +319,7 @@ describe('packed customer migration tooling', () => {
     for (const item of report.findings) expect(headings).toContain(item.id);
   });
 
-  it.each(['F1', 'E1', 'E2', 'W1', 'W2', 'T1', 'T2'])(
+  it.each(['F1', 'E1', 'E2', 'W1', 'W2', 'W4', 'T1', 'T2'])(
     'shows %s as 2.x code followed by its compiled 3.0 replacement',
     async (id) => {
       const guide = await readFile(join(repo, 'MIGRATION.md'), 'utf8');

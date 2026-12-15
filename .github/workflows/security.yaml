@@ -5,8 +5,9 @@ name: Security
 # already shipped. Pull requests and pushes are checked by ci.yaml (the candidate's dependency
 # scan and the secret-scan job). Findings never fail this workflow; a scan that did not complete,
 # a verified secret, and a Slack post that did not succeed do. The post fails when Slack refuses
-# it, and when SECURITY_SLACK_WEBHOOK_URL is not set on permitio/permit-node. A secret candidate
-# that TruffleHog could not check fails nothing, but makes the message an alert.
+# it, and when PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL is not set on
+# permitio/permit-node. A secret candidate that TruffleHog could not check fails nothing, but
+# makes the message an alert.
 on:
   schedule:
     # Off the top of the hour, when GitHub delays or drops scheduled runs.
@@ -55,7 +56,7 @@ jobs:
           persist-credentials: false
       # Writes the count through scripts/github-output.mjs.
       - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.24.0'
           package-manager-cache: false
@@ -135,7 +136,7 @@ jobs:
           persist-credentials: false
       # Writes the counts through scripts/github-output.mjs and runs the verified-secrets post.
       - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.24.0'
           package-manager-cache: false
@@ -208,7 +209,8 @@ jobs:
         env:
           SLACK_NOTICE: verified-secrets
           LOCATIONS_FILE: ${{ runner.temp }}/trufflehog.jsonl
-          SECURITY_SLACK_WEBHOOK_URL: ${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}
+          PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: >-
+            ${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}
         run: node .github/scripts/security-slack.ts
       # Runs even when the post failed, so the log still says to rotate each secret.
       - name: Fail on verified secrets
@@ -240,7 +242,7 @@ jobs:
           persist-credentials: false
       - name: Set up Node.js
         if: ${{ always() }}
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.24.0'
           package-manager-cache: false
@@ -249,7 +251,7 @@ jobs:
         id: download
         if: ${{ always() }}
         continue-on-error: true
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: dependency-security-*
           path: ${{ runner.temp }}/audit
@@ -262,8 +264,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/dependabot-queue.sh
-      # A post Slack refuses fails the job, and so does a missing SECURITY_SLACK_WEBHOOK_URL on
-      # permitio/permit-node. A fork without it posts nothing and logs a notice.
+      # A post Slack refuses fails the job, and so does a missing
+      # PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL on permitio/permit-node. A fork without it
+      # posts nothing and logs a notice.
       - name: Post the results to Slack
         id: post
         if: ${{ always() }}
@@ -280,7 +283,8 @@ jobs:
           TRUFFLEHOG_LOCATIONS_POST: ${{ needs.trufflehog.outputs.locations_post }}
           DEPENDABOT_OPEN: ${{ steps.queue.outputs.open }}
           DEPENDABOT_OLDEST_DAYS: ${{ steps.queue.outputs.oldest_days }}
-          SECURITY_SLACK_WEBHOOK_URL: ${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}
+          PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: >-
+            ${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}
         run: node .github/scripts/security-slack.ts
       # The post above did not succeed: the checkout or Node.js failed, the script could not build or
       # post the message, or the run was cancelled. This posts that the run failed, with its link,
@@ -294,8 +298,8 @@ jobs:
         if: ${{ always() && steps.post.outcome != 'success' }}
         shell: bash
         env:
-          WEBHOOK: ${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}
-          SECRET_NAME: SECURITY_SLACK_WEBHOOK_URL
+          WEBHOOK: ${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}
+          SECRET_NAME: PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL
           TITLE: ':rotating_light: Security alert: the weekly security scan failed'
           DETAIL: >-
             The weekly security scan of ${{ github.repository }} (${{ github.ref_name }})

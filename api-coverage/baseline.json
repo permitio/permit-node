@@ -1016,6 +1016,15 @@
           "retryMethods: string[];"
         ]
       },
+      "src/utils/retry.ts:IRetryConditionError": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "readonly code?: string;",
+          "readonly config: {\n    readonly method: string;\n};",
+          "readonly response?: {\n    readonly status: number;\n    readonly headers: {\n        readonly 'retry-after'?: string;\n    };\n};"
+        ]
+      },
       "src/utils/retry.ts:IRetryConfig": {
         "extends": [],
         "kind": "interface",
@@ -1032,7 +1041,7 @@
       },
       "src/utils/retry.ts:RetryConditionFn": {
         "kind": "type",
-        "type": "(error: AxiosError) => boolean"
+        "type": "(error: IRetryConditionError) => boolean"
       }
     },
     "exports": {
@@ -1163,6 +1172,7 @@
       "IResourceRelationsApi": "src/api/resource-relations.ts:IResourceRelationsApi",
       "IResourceRolesApi": "src/api/resource-roles.ts:IResourceRolesApi",
       "IResourcesApi": "src/api/resources.ts:IResourcesApi",
+      "IRetryConditionError": "src/utils/retry.ts:IRetryConditionError",
       "IRetryConfig": "src/utils/retry.ts:IRetryConfig",
       "IRoleAssignmentsApi": "src/api/role-assignments.ts:IRoleAssignmentsApi",
       "IRolesApi": "src/api/roles.ts:IRolesApi",
@@ -1872,7 +1882,7 @@
         }
       },
       "src/enforcement/responses.ts:parseAllTenantsResponse": {
-        "implementationSha256": "3447bc1cdf00a82b00384501334e5669d76ad644d748e3528a2d25c3c0477159",
+        "implementationSha256": "de862c1af64e44cbec01e7a68a5b10e86b55c37ee9a05850bfaa2932b2c2d184",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1887,7 +1897,7 @@
         }
       },
       "src/enforcement/responses.ts:parseAuthorizedUsersResponse": {
-        "implementationSha256": "36351955abe299a5b88949e9b16be0a5dab108310f5b74c726cb28a6040fd51a",
+        "implementationSha256": "ba209d7b05cce9db2058fef17cfa6f71c04be2022f6eaacbd78d4821f55f428d",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1923,7 +1933,7 @@
         }
       },
       "src/enforcement/responses.ts:parseCheckResponse": {
-        "implementationSha256": "ad2430d45ef6a2d3083b288ad3d81d2fec5339347281b2ded2eb22d969103c37",
+        "implementationSha256": "0103b76a755fcfc031ddcbab4f08b00dbb989408ed3dd970f66f10cbf71b92b6",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1953,7 +1963,7 @@
         }
       },
       "src/enforcement/responses.ts:parseLocalRoleAssignmentsResponse": {
-        "implementationSha256": "a6405894471dd4cc01d4d3722f91a6a0139a1ba67151d3eec2b5a55cca400f53",
+        "implementationSha256": "69b80cffb7e6a4d17c817cc8a74aa9974b36698e03b3d16fa23ccd75c95b1321",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1983,7 +1993,7 @@
         }
       },
       "src/enforcement/responses.ts:parseUserTenantsResponse": {
-        "implementationSha256": "aec2cb606825f30e55aa71e346565e9f58f0768e4d99f4ce8c80bea010b0dcb2",
+        "implementationSha256": "28fd190723c468ec897ec984c405a4831928ba634760024899948fbb3206086c",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2277,7 +2287,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticText": {
-        "implementationSha256": "c223b82d74f814eb5d19c3db2a59cee4f5d3fe2187338af02d6f437ed0479311",
+        "implementationSha256": "1a9669e6ee71a0b0212405a1d983b6b8df0af91761195b0631923034a5384672",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2660,7 +2670,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "844efb1c1ba2ed0156f791ec3a829e9a0f31bea52819e595ac04b695cfce5e4b",
+        "implementationSha256": "966a4d694572b811466e930085295d9ae8b0bbeebae92e096d2b4a27e97b8968",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2786,7 +2796,7 @@
         }
       },
       "src/utils/retry.ts:defaultRetryCondition": {
-        "implementationSha256": "4d1b77c87c755b6d1dd4e21fd4813d4598782c270e5224f41df2e929afff3728",
+        "implementationSha256": "c011d6517eb030fc9279f9aad8b4f25c2b52b5f9fb4b6fbea08a80a51d66a924",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2794,7 +2804,34 @@
               "initializer": null,
               "name": "error",
               "optional": false,
+              "type": "IRetryConditionError"
+            }
+          ],
+          "returns": "boolean"
+        }
+      },
+      "src/utils/retry.ts:evaluateRetryCondition": {
+        "implementationSha256": "bd4b6ad593b4bce408c8137acb3024a1b72d2fbf8dac5b5ca6fd8d516caf1a54",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "config",
+              "optional": false,
+              "type": "IResolvedRetryConfig"
+            },
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
               "type": "AxiosError"
+            },
+            {
+              "initializer": null,
+              "name": "method",
+              "optional": false,
+              "type": "string"
             }
           ],
           "returns": "boolean"
@@ -2830,6 +2867,21 @@
           "returns": "number | null"
         }
       },
+      "src/utils/retry.ts:readRetryAfter": {
+        "implementationSha256": "568b12e929fda0ca8d2af5a10977276815b5e4c653c318faaa075f21d7a3d06e",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "AxiosError"
+            }
+          ],
+          "returns": "unknown"
+        }
+      },
       "src/utils/retry.ts:resolveRetryConfig": {
         "implementationSha256": "573281b5397cb5c1bd2d9f559d6abda8a113d0cf7dd45a79a24c7850d6f3f5e8",
         "signature": {
@@ -2843,6 +2895,27 @@
             }
           ],
           "returns": "IResolvedRetryConfig"
+        }
+      },
+      "src/utils/retry.ts:retryConditionError": {
+        "implementationSha256": "e4611a128ab2644cd215c8f506f036ab35fa26b6d520894a81d338d9d95f707b",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "AxiosError"
+            },
+            {
+              "initializer": null,
+              "name": "method",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "IRetryConditionError"
         }
       },
       "src/utils/retry.ts:validateRetryConfig": {
@@ -21888,7 +21961,7 @@
       "src/utils/diagnostics.ts:.diagnosticSecrets": "5f4d282d7290088fa9de288141358435e9611efd588ffe5817794018c81011bc",
       "src/utils/diagnostics.ts:.diagnosticStatus": "97b6f29383823549b819c45a4e304ec8f082d191f13c695f2cb489333c680122",
       "src/utils/diagnostics.ts:.diagnosticSummary": "c882356664ef05a34ff22e0ea7f499680194c3261373a652fa276a9511119807",
-      "src/utils/diagnostics.ts:.diagnosticText": "a74d153ea3379a193d96103a2f6935b1df96d38099024639f29d99ad72bd1fbd",
+      "src/utils/diagnostics.ts:.diagnosticText": "4ac230dc998c47ab573ba45a83371da9a1d641ca3b2502f7668efde660b65817",
       "src/utils/diagnostics.ts:.diagnosticUrl": "9e8abfb1bf7f5a45a612c7806fdf7896fd9692503c786a6b9838d581a5c16ad1",
       "src/utils/diagnostics.ts:.failureDescription": "58c2ba3dc093863a54f35377f39f599bf549bca0d8e7635b69a2b69c52978acd",
       "src/utils/diagnostics.ts:.incompleteSecrets": "3260baf6019df3a6a91d500b8cfe90d27923c937aa3aaf0b88e0cacbd9044b6a",

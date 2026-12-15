@@ -17,6 +17,8 @@ import { delimiter, join, resolve } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
 import { parse } from 'yaml';
 
+import { pinnedAction } from '#src/tests/helpers/action-pins';
+
 // YAML parses unquoted scalars as numbers or booleans, so values are not known to be strings.
 type Values = Readonly<Record<string, unknown>>;
 
@@ -54,7 +56,6 @@ function loadWorkflow(file: string): Workflow {
 
 const ci = loadWorkflow('ci.yaml');
 const history = loadWorkflow('security.yaml');
-const historyText = readFileSync(join(workflowDir, 'security.yaml'), 'utf8');
 
 function jobOf(workflow: Workflow, id: string): WorkflowJob {
   const job = workflow.jobs[id];
@@ -68,7 +69,7 @@ function stepOf(job: WorkflowJob, name: string): WorkflowStep {
   return step;
 }
 
-const checkoutAction = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1';
+const checkoutAction = pinnedAction('actions/checkout');
 const ciScan = jobOf(ci, 'secret-scan');
 const scanStep = stepOf(ciScan, 'Scan the commits this event adds for secrets');
 const historyGitleaks = jobOf(history, 'gitleaks');
@@ -440,7 +441,7 @@ test('only the gitleaks history job may write code scanning results', () => {
   });
   expect(historyTrufflehog.permissions).toStrictEqual({ contents: 'read' });
   const writers = readdirSync(workflowDir)
-    .filter((file) => file.endsWith('.yaml'))
+    .filter((file) => /\.ya?ml$/u.test(file))
     .flatMap((file) =>
       Object.entries(loadWorkflow(file).jobs)
         .filter(([, job]) => job.permissions?.['security-events'] === 'write')
@@ -501,10 +502,7 @@ test('gitleaks reports the full history as SARIF without failing and uploads it'
     '.',
   ]);
   const upload = stepOf(historyGitleaks, 'Upload the report to code scanning');
-  expect(upload.uses).toBe(
-    'github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934',
-  );
-  expect(historyText).toContain(`${upload.uses} # v4.39.5`);
+  expect(upload.uses).toBe(pinnedAction('github/codeql-action/upload-sarif'));
   expect(String(upload.with?.['sarif_file']).replace('${{ runner.temp }}', runnerTemp)).toBe(
     report,
   );
@@ -535,7 +533,7 @@ test.each([
 ])('the %s job sets up Node 24.24.0 before it records its count', (_id, job, counter) => {
   const setup = stepOf(job, 'Set up Node.js');
   expect(setup.if).toBeUndefined();
-  expect(setup.uses).toBe('actions/setup-node@820762786026740c76f36085b0efc47a31fe5020');
+  expect(setup.uses).toBe(pinnedAction('actions/setup-node'));
   expect(setup.with).toStrictEqual({ 'node-version': '24.24.0', 'package-manager-cache': false });
   const steps = job.steps ?? [];
   expect(steps.indexOf(setup)).toBeLessThan(steps.indexOf(counter));
@@ -723,7 +721,8 @@ test('the verified-secrets post uses the security webhook and no step uploads th
   expect(locationsPost.env).toStrictEqual({
     SLACK_NOTICE: 'verified-secrets',
     LOCATIONS_FILE: '${{ runner.temp }}/trufflehog.jsonl',
-    SECURITY_SLACK_WEBHOOK_URL: '${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}',
+    PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL:
+      '${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}',
   });
   // The weekly message says whether this post went out.
   expect(locationsPost.id).toBe('locations');

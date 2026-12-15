@@ -36,8 +36,8 @@ defaults:
 
 env:
   # The same image as PDP_IMAGE in ci.yaml; scripts/backend-e2e.test.mjs compares the two.
-  PINNED_PDP_IMAGE: "permitio/pdp-v2:0.9.16@sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c\
-    606e214e0bf8669a"
+  PINNED_PDP_IMAGE: "permitio/pdp-v2:0.9.17@sha256:8ff1c2ce4d568ece7d9651d3909106b8\
+    53ffb02d1a2f09d3c9e48fef76dbe848"
 
 jobs:
   test:
@@ -58,13 +58,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         env:
           npm_config_ignore_scripts: 'true'
         with:
           run_install: false
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # The same version as the publish job of node_sdk_publish.yaml.
           node-version: '24.24.0'
@@ -77,8 +77,7 @@ jobs:
         id: provision
         timeout-minutes: 2
         env:
-          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+          PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
         run: |
           node --input-type=module <<'NODE'
           import { provisionEnvironment, runCiEnvironment } from './scripts/ci-environment.mjs';
@@ -88,8 +87,7 @@ jobs:
         id: env_api_key
         timeout-minutes: 2
         env:
-          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+          PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
           ENV_ID: ${{ steps.provision.outputs.env_id }}
         run: |
           node --input-type=module <<'NODE'
@@ -127,8 +125,8 @@ jobs:
           PDP_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
           PERMIT_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
           API_TIER: prod
-          # While this secret is unset, the report names the project-level test as unavailable.
-          PROJECT_PDP_API_KEY: ${{ secrets.PROJECT_PDP_API_KEY }}
+          # For the project-level environment test. No pull request's code runs here.
+          PROJECT_PDP_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
         run: pnpm test:integration
       - name: Run e2e tests
         timeout-minutes: 20
@@ -161,14 +159,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.24.0'
           package-manager-cache: false
       - name: Delete temp Permit env
         env:
-          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+          PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
           # With the attempt number between them, these two make the test job's ENV_KEY.
           ENV_KEY_PREFIX: node-sdk-ci-${{ github.run_id }}-e2e
           NODE_LABELS: '24'
@@ -191,7 +188,7 @@ jobs:
     steps:
       - name: Post the failed run to Slack
         env:
-          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
           RESULT: ${{ needs.test.result }}
           SOURCE: ${{ github.ref_type == 'tag' && 'a release tag' || 'main' }}
           PDP: >-
@@ -199,7 +196,7 @@ jobs:
             'newest' || 'pinned' }}
         run: |
           if [[ -z ${WEBHOOK} ]]; then
-            echo "::notice title=Slack not configured::SLACK_WEBHOOK_URL is not set; no post."
+            echo "::notice title=Slack not configured::PERMITIO_RND_SLACK_WEBHOOK_URL is not set."
             exit 0
           fi
           case ${RESULT} in

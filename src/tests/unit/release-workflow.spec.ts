@@ -16,6 +16,8 @@ import { delimiter, join } from 'path';
 import { expect, onTestFinished, test } from 'vitest';
 import { parse, stringify } from 'yaml';
 
+import { pinnedAction } from '#src/tests/helpers/action-pins';
+
 const root = process.cwd();
 const workflow = readFileSync(join(root, '.github/workflows/node_sdk_publish.yaml'), 'utf8');
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -133,6 +135,7 @@ test('always() stays only on cleanup, aggregate and Slack jobs', () => {
       'ci.yaml:alert',
       'ci.yaml:cleanup',
       'node_sdk_publish.yaml:notify',
+      'outside-prs.yml:notify',
       'reference-pages.yaml:notify',
       'release-candidate.yaml:candidate-ready',
       'scratch-env-sweep.yaml:notify',
@@ -325,12 +328,7 @@ test('dependency review runs on pull requests with a pinned action and job-scope
   expect(job?.permissions).toEqual({ contents: 'read', 'pull-requests': 'write' });
   expect(job?.steps).toHaveLength(1);
   const [step] = job?.steps ?? [];
-  expect(step?.uses).toBe(
-    'actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec',
-  );
-  expect(ci).toContain(
-    'actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1',
-  );
+  expect(step?.uses).toBe(pinnedAction('actions/dependency-review-action'));
   expect(step?.with).toEqual({ 'fail-on-severity': 'high', 'comment-summary-in-pr': 'on-failure' });
 });
 
@@ -377,7 +375,7 @@ test('GITHUB_OUTPUT is written only through appendGithubOutput', () => {
     .filter((name) => name !== 'github-output.mjs')
     .map((name) => join(root, 'scripts', name));
   const workflows = readdirSync(join(root, '.github/workflows'))
-    .filter((name) => name.endsWith('.yaml'))
+    .filter((name) => /\.ya?ml$/u.test(name))
     .map((name) => join(root, '.github/workflows', name));
   const unexpected: string[] = [];
   for (const file of [...scripts, ...workflows]) {
@@ -416,7 +414,7 @@ type ReleaseJob = {
 };
 
 const releaseOnly = "inputs.release-tag != ''";
-const attestAction = 'actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6';
+const attestAction = pinnedAction('actions/attest');
 const archivePath = '.test-results/release-candidate/permitio.tgz';
 const sbomPath = '.test-results/release-candidate/sbom.cdx.json';
 const sbomCheckName = "Check the SBOM against the candidate build's";
@@ -624,7 +622,7 @@ test('the candidate SBOM uses the pinned Trivy and is generated only for release
   const setup = releaseStep(build, 'Setup Trivy');
   const sbom = releaseStep(build, 'Generate the release SBOM');
   expect(setup.if).toBe(releaseOnly);
-  expect(setup.uses).toBe('aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567');
+  expect(setup.uses).toBe(pinnedAction('aquasecurity/setup-trivy'));
   expect(setup.with).toStrictEqual({ version: 'v0.74.0', cache: false });
   expect(sbom.if).toBe(releaseOnly);
   expect(sbom.run).toContain('--format cyclonedx');

@@ -19,7 +19,8 @@ oldest_days=$(jq --argjson now "${now}" \
   <<<"${prs}")
 oldest_days=${oldest_days//\"/}
 echo "${open} open Dependabot pull request(s); the oldest is ${oldest_days:-no} day(s) old."
+delimiter="output-$(openssl rand -hex 16)"
 {
-  echo "open=${open}"
-  echo "oldest_days=${oldest_days}"
+  printf 'open<<%s\n%s\n%s\n' "${delimiter}" "${open}" "${delimiter}"
+  printf 'oldest_days<<%s\n%s\n%s\n' "${delimiter}" "${oldest_days}" "${delimiter}"
 } >>"${GITHUB_OUTPUT:-/dev/null}"

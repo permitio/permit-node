@@ -8,6 +8,7 @@ import {
   cleanupEnvironments,
   deleteEnvironment,
   fetchEnvironmentKey,
+  openProject,
   provisionEnvironment,
   runCiEnvironment,
 } from '#scripts/ci-environment.mjs';
@@ -31,20 +32,47 @@ function outputFile() {
   return join(directory, 'output');
 }
 
-function fakeFetch(reply) {
-  const calls = [];
-  const fetch = async (url, options) => {
-    calls.push({ url: url.href, ...options, attempt: calls.length + 1 });
-    return reply(url, options, calls.length);
-  };
-  return { fetch, calls };
-}
-
 function json(body, status) {
   return new Response(JSON.stringify(body), { status });
 }
 
+// The API writes IDs in its replies without dashes.
+const organizationId = '0f0e0d0c0b0a49088706050403020100';
+const projectId = '000102030405460788090a0b0c0d0e0f';
+const environmentId = '101112131415461798191a1b1c1d1e1f';
+// The API gives these three IDs for every key, with null for what the key is not limited to.
+const projectScope = {
+  organization_id: organizationId,
+  project_id: projectId,
+  environment_id: null,
+};
+const projectMasks = [
+  `::add-mask::${organizationId}`,
+  '::add-mask::0f0e0d0c-0b0a-4908-8706-050403020100',
+  `::add-mask::${projectId}`,
+  '::add-mask::00010203-0405-4607-8809-0a0b0c0d0e0f',
+];
+
+// Answers for the project of the key by itself, and keeps those requests apart in `scopeCalls`.
+function fakeFetch(reply, scopeReply = () => json(projectScope, 200)) {
+  const calls = [];
+  const scopeCalls = [];
+  const fetch = async (url, options) => {
+    const asksForProject = url.pathname === '/v2/api-key/scope';
+    const made = asksForProject ? scopeCalls : calls;
+    made.push({ url: url.href, ...options });
+    return asksForProject
+      ? scopeReply(url, options, made.length)
+      : reply(url, options, made.length);
+  };
+  return { fetch, calls, scopeCalls };
+}
+
 const notFound = () => json({ error_code: 'NOT_FOUND' }, 404);
+
+const timeOut = () => {
+  throw new DOMException('The operation timed out.', 'TimeoutError');
+};
 
 // Records each wait instead of waiting.
 function fakeSleep() {
@@ -75,7 +103,6 @@ function fakeProject({ keys, reply = () => {} }) {
 
 function environment(extra = {}) {
   return {
-    PROJECT_ID: 'local-project',
     PROJECT_API_KEY: 'local-token',
     ENV_KEY: 'node-sdk-ci-1-1-n22',
     GITHUB_OUTPUT: outputFile(),
@@ -92,13 +119,21 @@ function captureConsole() {
   };
 }
 
-test('provision sends the project key as a bearer header and records env_id', async () => {
+test('provision creates the environment in the project of the key and records env_id', async () => {
+  const output = captureConsole();
   const env = environment();
-  const { fetch, calls } = fakeFetch(() => json({ id: 'env-uuid' }, 201));
+  const { fetch, calls, scopeCalls } = fakeFetch(() => json({ id: 'env-uuid' }, 201));
   expect(await provisionEnvironment({ env, fetch })).toBe(0);
+  expect(scopeCalls).toHaveLength(1);
+  expect(scopeCalls[0]).toMatchObject({
+    method: 'GET',
+    redirect: 'error',
+    headers: { authorization: 'Bearer local-token' },
+  });
+  expect(output.logs()).toStrictEqual(projectMasks);
   expect(calls).toHaveLength(1);
   expect(calls[0]).toMatchObject({
-    url: 'https://api.permit.io/v2/projects/local-project/envs',
+    url: `https://api.permit.io/v2/projects/${projectId}/envs`,
     method: 'POST',
     redirect: 'error',
     headers: { authorization: 'Bearer local-token' },
@@ -108,6 +143,93 @@ test('provision sends the project key as a bearer header and records env_id', as
     name: 'node-sdk-ci-1-1-n22',
   });
   expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toMatch(/^env_id<<\S+\nenv-uuid\n\S+\n$/u);
+});
+
+// Asks for the project of the key and records what that printed and how long it waited.
+async function askForProject(scopeReply) {
+  const output = captureConsole();
+  const { fetch, scopeCalls } = fakeFetch(() => json({}, 500), scopeReply);
+  const { waits, sleep } = fakeSleep();
+  const opening = openProject({ env: environment(), fetch, sleep });
+  const result = await opening.catch((error) => ({ problem: error.message }));
+  return { ...result, output, waits, tries: scopeCalls.length };
+}
+
+test.each([
+  [
+    'is refused',
+    () => json({ detail: canary }, 401),
+    'Asking for the project of PERMITIO_SDK_CI_PROJECT_API_KEY got HTTP 401.',
+  ],
+  [
+    'belongs to an organization',
+    () => json({ ...projectScope, project_id: null }, 200),
+    "PERMITIO_SDK_CI_PROJECT_API_KEY holds an organization's key; set it to the CI project's key.",
+  ],
+  [
+    'belongs to an environment',
+    () => json({ ...projectScope, environment_id: environmentId }, 200),
+    "PERMITIO_SDK_CI_PROJECT_API_KEY holds an environment's key; set it to the CI project's key.",
+  ],
+  [
+    'has a project ID that is no UUID',
+    () => json({ ...projectScope, project_id: `${projectId}\n::warning::${canary}` }, 200),
+    'The API gave no valid scope for PERMITIO_SDK_CI_PROJECT_API_KEY.',
+  ],
+  [
+    'has no scope',
+    () => json(null, 200),
+    'The API gave no valid scope for PERMITIO_SDK_CI_PROJECT_API_KEY.',
+  ],
+])(
+  'a key that %s stops the step and prints nothing of the reply',
+  async (_name, reply, problem) => {
+    const asked = await askForProject(reply);
+    expect(asked.problem).toBe(problem);
+    expect(asked.tries).toBe(1);
+    expect([...asked.output.logs(), ...asked.output.errors()]).toStrictEqual([]);
+  },
+);
+
+test('the project of the key is asked for again after a transient error', async () => {
+  const asked = await askForProject((_url, _options, attempt) =>
+    attempt < 3 ? json({}, 503) : json(projectScope, 200),
+  );
+  expect(asked.projectId).toBe(projectId);
+  expect(asked.waits).toStrictEqual([1000, 2000]);
+  expect(asked.output.logs()).toStrictEqual(projectMasks);
+});
+
+test.each(['Provision temp Permit env', 'Fetch env API key'])(
+  'the step %s has time to report an API that never says which project the key has',
+  async (name) => {
+    const step = parse(workflow).jobs.test.steps.find((candidate) => candidate.name === name);
+    const requestLimits = vi.spyOn(AbortSignal, 'timeout');
+    const asked = await askForProject(timeOut);
+    expect(asked.problem).toContain('got no HTTP response.');
+    const spent = [...asked.waits, ...requestLimits.mock.calls.map(([ms]) => ms)];
+    const minutes = spent.reduce((sum, ms) => sum + ms, 0) / 60_000;
+    expect(minutes).toBeLessThan(step['timeout-minutes']);
+  },
+);
+
+test.each([
+  ['provision', provisionEnvironment],
+  ['fetch-key', fetchEnvironmentKey],
+  ['cleanup', cleanupEnvironments],
+])('%s changes nothing when the API refuses the key', async (name, operation) => {
+  const output = captureConsole();
+  const env = environment({ ENV_ID: 'env-uuid', ...oneLane });
+  const { fetch, calls } = fakeFetch(
+    () => json({}, 200),
+    () => json({}, 403),
+  );
+  expect(await runCiEnvironment(name, operation, env, fetch)).toBe(1);
+  expect(calls).toHaveLength(0);
+  expect(output.errors()).toStrictEqual([
+    `::error::CI environment ${name} failed: ` +
+      'Asking for the project of PERMITIO_SDK_CI_PROJECT_API_KEY got HTTP 403.',
+  ]);
 });
 
 test('the script reaches the API only through the shared cloud boundary', () => {
@@ -146,6 +268,14 @@ test('provision fails with status only and keeps the error body inside stop-comm
   expect(existsSync(env.GITHUB_OUTPUT)).toBe(false);
 });
 
+test('an error body is printed without its IDs, even one that crosses the limit', async () => {
+  const output = captureConsole();
+  const detail = `00010203-0405-4607-8809-0a0b0c0d0e0f ${'x'.repeat(440)}`;
+  const { fetch } = fakeFetch(() => json({ detail: `${detail}${organizationId}` }, 404));
+  expect(await provisionEnvironment({ env: environment(), fetch })).toBe(1);
+  expect(output.errors()[2]).toBe(`{"detail":"<uuid> ${'x'.repeat(440)}<uuid>"}`);
+});
+
 test('provision refuses a 2xx reply without an id', async () => {
   const output = captureConsole();
   const { fetch } = fakeFetch(() => json({ name: 'no id' }, 201));
@@ -159,11 +289,11 @@ test('fetch-key masks the secret before recording it as api_key', async () => {
   const { fetch, calls } = fakeFetch(() => json({ secret: canary }, 200));
   expect(await fetchEnvironmentKey({ env, fetch })).toBe(0);
   expect(calls[0]).toMatchObject({
-    url: 'https://api.permit.io/v2/api-key/local-project/env-uuid',
+    url: `https://api.permit.io/v2/api-key/${projectId}/env-uuid`,
     method: 'GET',
     headers: { authorization: 'Bearer local-token' },
   });
-  expect(output.logs()).toEqual([`::add-mask::${canary}`]);
+  expect(output.logs()).toEqual([...projectMasks, `::add-mask::${canary}`]);
   expect(output.errors()).toEqual([]);
   expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`api_key<<`);
   expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain(`\n${canary}\n`);
@@ -174,7 +304,7 @@ test('fetch-key escapes percent signs in the mask so the runner matches the raw 
   const env = environment({ ENV_ID: 'env-uuid' });
   const { fetch } = fakeFetch(() => json({ secret: 'key%25value' }, 200));
   expect(await fetchEnvironmentKey({ env, fetch })).toBe(0);
-  expect(output.logs()).toEqual(['::add-mask::key%2525value']);
+  expect(output.logs()).toEqual([...projectMasks, '::add-mask::key%2525value']);
   expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain('\nkey%25value\n');
 });
 
@@ -186,7 +316,7 @@ test('fetch-key retries a transient 503 and then succeeds', async () => {
   );
   expect(await fetchEnvironmentKey({ env, fetch, retryDelayMs: 0 })).toBe(0);
   expect(calls).toHaveLength(2);
-  expect(output.logs()).toEqual([`::add-mask::${canary}`]);
+  expect(output.logs()).toEqual([...projectMasks, `::add-mask::${canary}`]);
 });
 
 test('fetch-key refuses a 2xx reply without a secret and prints no body', async () => {
@@ -195,7 +325,7 @@ test('fetch-key refuses a 2xx reply without a secret and prints no body', async 
   const { fetch } = fakeFetch(() => json({ other: canary }, 200));
   expect(await fetchEnvironmentKey({ env, fetch })).toBe(1);
   expect(output.errors().join('\n')).not.toContain(canary);
-  expect(output.logs()).toEqual([]);
+  expect(output.logs()).toEqual(projectMasks);
 });
 
 const laneKeys = ['owned-1-n22', 'owned-1-n22-env-1', 'owned-1-n22-env-2'];
@@ -233,6 +363,7 @@ test('cleanup deletes the keys of every earlier attempt and tolerates absent one
   const keys = [...laneKeys, 'owned-2-n22', 'owned-2-n22-env-1', 'owned-2-n22-env-2'];
   expect(project.requests()).toStrictEqual(keys.flatMap((key) => [`DELETE ${key}`, `GET ${key}`]));
   expect(output.logs()).toStrictEqual([
+    ...projectMasks,
     ...laneKeys.map((key) => `Deleted temp env ${key}.`),
     ...keys.slice(3).map((key) => `Temp env ${key} does not exist; nothing to delete.`),
   ]);
@@ -262,15 +393,16 @@ test('the environments of one cleanup share its waiting time', async () => {
 });
 
 test.each(['ci.yaml', 'backend-e2e.yaml'])(
-  'the cleanup job of %s has time to try every environment when the API never answers',
+  'the cleanup job of %s has time to try every environment when the API all but never answers',
   async (file) => {
     const output = captureConsole();
     const { cleanup } = parse(readFileSync(join(root, '.github/workflows', file), 'utf8')).jobs;
     const { NODE_LABELS } = Object.assign({}, cleanup.env, ...cleanup.steps.map(({ env }) => env));
     const requestLimits = vi.spyOn(AbortSignal, 'timeout');
-    const { fetch } = fakeFetch(() => {
-      throw new DOMException('The operation timed out.', 'TimeoutError');
-    });
+    // Only the fifth request for the project of the key gets an answer.
+    const { fetch } = fakeFetch(timeOut, (_url, _options, attempt) =>
+      attempt < 5 ? timeOut() : json(projectScope, 200),
+    );
     const { waits, sleep } = fakeSleep();
     const env = environment({ ...oneLane, NODE_LABELS });
     expect(await cleanupEnvironments({ env, fetch, sleep })).toBe(1);
@@ -401,38 +533,35 @@ test.each([
 test('a failed cleanup names the environment key and not the CI project ID', async () => {
   const output = captureConsole();
   const { fetch } = fakeFetch(() => json({ detail: 'server error' }, 500));
-  const env = environment({ ...oneLane, PROJECT_ID: 'secret-project-id' });
+  const env = environment(oneLane);
   expect(await cleanupEnvironments({ env, fetch, sleep: noSleep })).toBe(1);
   expect(output.errors().join('\n')).toContain('Temp env owned-1-n22 was not deleted');
-  expect(output.errors().join('\n')).not.toContain('secret-project-id');
+  expect(output.errors().join('\n')).not.toContain(projectId);
 });
 
-test.each(['PROJECT_API_KEY', 'PROJECT_ID'])(
-  'cleanup does nothing and succeeds when %s is unset',
-  async (secret) => {
-    const output = captureConsole();
-    const { fetch, calls } = fakeFetch(() => json({}, 200));
-    const env = environment({ [secret]: '', NODE_LABELS: '22', ENV_KEY_PREFIX: 'owned' });
-    expect(await cleanupEnvironments({ env, fetch })).toBe(0);
-    expect(calls).toHaveLength(0);
-    expect(output.logs()).toEqual([
-      '::notice::Backend secrets are not set; no temp env was provisioned.',
-    ]);
-  },
-);
+test('cleanup does nothing and succeeds when the project key is unset', async () => {
+  const output = captureConsole();
+  const { fetch, calls, scopeCalls } = fakeFetch(() => json({}, 200));
+  const env = environment({ ...oneLane, PROJECT_API_KEY: '' });
+  expect(await cleanupEnvironments({ env, fetch })).toBe(0);
+  expect([...scopeCalls, ...calls]).toHaveLength(0);
+  expect(output.logs()).toEqual([
+    '::notice::The CI project key is not set; no temp env was provisioned.',
+  ]);
+});
 
 test.each(['0', '01', 'two', ''])(
   'cleanup refuses GITHUB_RUN_ATTEMPT %j without a request',
   async (attempt) => {
     const output = captureConsole();
-    const { fetch, calls } = fakeFetch(() => json({}, 200));
+    const { fetch, calls, scopeCalls } = fakeFetch(() => json({}, 200));
     const env = environment({
       ENV_KEY_PREFIX: 'owned',
       NODE_LABELS: '22',
       GITHUB_RUN_ATTEMPT: attempt,
     });
     expect(await runCiEnvironment('cleanup', cleanupEnvironments, env, fetch)).toBe(1);
-    expect(calls).toHaveLength(0);
+    expect([...scopeCalls, ...calls]).toHaveLength(0);
     expect(output.errors()).toHaveLength(1);
     expect(output.errors()[0]).toMatch(/^::error::CI environment cleanup failed: /u);
   },
@@ -440,10 +569,10 @@ test.each(['0', '01', 'two', ''])(
 
 test('a missing variable fails with its name and the exit code, without a request', async () => {
   const output = captureConsole();
-  const { fetch, calls } = fakeFetch(() => json({}, 200));
+  const { fetch, calls, scopeCalls } = fakeFetch(() => json({}, 200));
   const env = environment({ ENV_KEY: '' });
   expect(await runCiEnvironment('provision', provisionEnvironment, env, fetch)).toBe(1);
-  expect(calls).toHaveLength(0);
+  expect([...scopeCalls, ...calls]).toHaveLength(0);
   expect(output.errors()).toEqual([
     '::error::CI environment provision failed: Missing CI environment variable: ENV_KEY.',
   ]);
@@ -466,6 +595,7 @@ function matrixLabels() {
 }
 
 test('each matrix lane key is schema-valid and is what provision sends', async () => {
+  captureConsole();
   const keyTemplate = workflowValue(/^ +ENV_KEY: (node-sdk-ci-.+)$/mu);
   expect(keyTemplate).toBeDefined();
   const lanes = matrixLabels();

@@ -276,6 +276,23 @@ test('does not schedule a retry whose delay exhausts the total timeout budget', 
   expect(timer).not.toHaveBeenCalled();
 });
 
+test('does not retry a request that used up its timeout, whatever the condition', async () => {
+  const caller = axios.create({ timeout: 10 });
+  const request = vi.spyOn(caller, 'request');
+  const retryCondition = vi.fn(() => true);
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  caller.defaults.adapter = async (config) => {
+    now += 10;
+    throw failed(config, 'ECONNABORTED');
+  };
+  await expect(owned(caller, { ...policy, retryCondition }).get('/slow')).rejects.toMatchObject({
+    code: 'ECONNABORTED',
+  });
+  expect(retryCondition).toHaveReturnedWith(true);
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
 test('a retry budget under 1 ms ends the request instead of disabling the timeout', async () => {
   const caller = axios.create({ timeout: 10 });
   const request = vi.spyOn(caller, 'request');
@@ -300,7 +317,10 @@ test('rejects a nonboolean custom retry result instead of allowing a truthy valu
     { ...policy, retryCondition: () => 'true' },
   ]);
   const client = createOwnedTransport({ caller, logger, name: 'test', retry: invalid });
-  await expect(client.get('/error')).rejects.toThrow('expected a boolean');
+  const error = await rejectionOf(client.get('/error'));
+  expect(error).toBeInstanceOf(TypeError);
+  expect(error.message).toBe('Invalid retry.retryCondition result: expected a boolean.');
+  expect(error).not.toHaveProperty('cause');
 });
 
 test('ignores malformed Retry-After values and keeps the original exhausted error', async () => {

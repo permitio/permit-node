@@ -348,6 +348,7 @@ export function diagnosticUrl(value: string, secrets: SecretContext = []): strin
 
 /**
  * Bounds text and removes supplied secrets, bearer credentials and URL credential components.
+ * Control characters, such as line breaks and terminal escape sequences, become spaces.
  *
  * @param value - Description to sanitize, including valid strings with unpaired surrogates.
  * @param secrets - Known private values; incomplete collection redacts the entire description.
@@ -360,7 +361,7 @@ export function diagnosticText(value: string, secrets: SecretContext = []): stri
     .replace(/\b(?:Bearer|Basic)\s+[^\s,;"']+/gi, REDACTED)
     .replace(/permit_key_[\w-]+/gi, REDACTED)
     .replace(/\b(?:api[_-]?key|token|password|secret)\s*[:=]\s*[^\s,;"']+/gi, REDACTED)
-    .replace(/[\r\n\t]/g, ' ');
+    .replace(/\p{Cc}/gu, ' ');
   return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)} [truncated]` : text;
 }
 

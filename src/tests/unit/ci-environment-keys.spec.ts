@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -23,35 +23,67 @@ interface Workflow {
   readonly jobs: Readonly<Record<string, WorkflowJob>>;
 }
 
-// Each backend key is mapped from the repository secret the workflow stores it under.
-const secretFor = new Map([
-  ['PROJECT_API_KEY', 'PROJECT_API_KEY'],
-  ['PROJECT_ID', 'CI_PROJECT_ID'],
-]);
+const projectKey = `\${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}`;
 
-const workflowPath = resolve(import.meta.dirname, '../../../.github/workflows/ci.yaml');
-const workflowText = readFileSync(workflowPath, 'utf8');
+const workflowDir = resolve(import.meta.dirname, '../../../.github/workflows');
+const workflowText = readFileSync(join(workflowDir, 'ci.yaml'), 'utf8');
 const workflow = parse(workflowText) as Workflow;
 
 const jobSteps = Object.entries(workflow.jobs).flatMap(([job, value]) =>
   (value.steps ?? []).map((step) => ({ job, step })),
 );
 
-// Names of the steps whose env passes the repository secret behind `name` straight through.
-function stepsReceiving(name: string): (string | undefined)[] {
-  return jobSteps
-    .filter(({ step }) => step.env?.[name] === `\${{ secrets.${secretFor.get(name)} }}`)
-    .map(({ step }) => step.name);
+// Whether a run block reads the project key: a shell or JavaScript read, not a mention.
+function readsProjectKey({ run = '' }: WorkflowStep): boolean {
+  return /(?:\$\{?|\benv\.)PROJECT_API_KEY\b/u.test(run);
 }
 
-// Names the project key variables a run block reads: a shell or JavaScript read, not a mention.
-function projectKeysRead(run: string): string[] {
-  return [...run.matchAll(/(?:\$\{?|\benv\.)(PROJECT_ID|PROJECT_API_KEY)\b/gu)].flatMap(
-    ([, name]) => (name === undefined ? [] : [name]),
-  );
+/**
+ * Each place in a workflow whose expressions read the project key's secret: a step, or the rest of
+ * a job or of the workflow, which every step in it could read.
+ */
+function projectKeyReaders(file: string): readonly string[] {
+  const { jobs, ...rest } = parse(readFileSync(join(workflowDir, file), 'utf8')) as Workflow;
+  const places: readonly (readonly [string, unknown])[] = [
+    [file, rest],
+    ...Object.entries(jobs).flatMap(([id, { steps = [], ...job }]) => [
+      [`${file}:${id}`, job] as const,
+      ...steps.map((step) => [`${file}:${id}/${step.name ?? ''}`, step] as const),
+    ]),
+  ];
+  // GitHub takes secrets.NAME and secrets['NAME'], in any case.
+  const readsSecret = /\bsecrets\b[^}]*\bPERMITIO_SDK_CI_PROJECT_API_KEY\b/iu;
+  return places
+    .filter(([, value]) => readsSecret.test(JSON.stringify(value)))
+    .map(([where]) => where);
 }
 
 describe('CI environment secrets', () => {
+  it('give the project key, which other repositories share, to these steps alone', () => {
+    const files = readdirSync(workflowDir).filter((file) => /\.ya?ml$/u.test(file));
+    expect(files.toSorted().flatMap((file) => projectKeyReaders(file))).toStrictEqual([
+      'backend-e2e.yaml:test/Provision temp Permit env',
+      'backend-e2e.yaml:test/Fetch env API key',
+      'backend-e2e.yaml:test/Run integration tests',
+      'backend-e2e.yaml:cleanup/Delete temp Permit env',
+      'ci.yaml:test/Require the CI project key on same-repo runs',
+      'ci.yaml:test/Provision temp Permit env',
+      'ci.yaml:test/Fetch env API key',
+      'ci.yaml:test/Run integration tests',
+      'ci.yaml:cleanup/Delete temp Permit envs',
+      'scratch-env-sweep.yaml:sweep/Sweep',
+    ]);
+  });
+
+  it('tell the step that requires the project key only whether it is set', () => {
+    const guard = jobSteps.find(
+      ({ step }) => step.name === 'Require the CI project key on same-repo runs',
+    );
+    expect(guard?.step.env).toStrictEqual({
+      HAS_PROJECT_API_KEY: `\${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY != '' }}`,
+    });
+  });
+
   it('never read a secret in workflow-level or job-level env', () => {
     const scopes = [
       ['workflow', workflow.env ?? {}],
@@ -65,39 +97,41 @@ describe('CI environment secrets', () => {
     expect(exposed).toStrictEqual([]);
   });
 
-  it('map each project key in the env of every step that reads it', () => {
-    const readers = jobSteps.filter(({ step }) => projectKeysRead(step.run ?? '').length > 0);
-    expect(readers.length).toBeGreaterThan(0);
-
-    const unmapped = readers.flatMap(({ job, step }) =>
-      [...new Set(projectKeysRead(step.run ?? ''))]
-        .filter((name) => step.env?.[name] !== `\${{ secrets.${secretFor.get(name)} }}`)
-        .map((name) => `${job} / ${step.name ?? '(unnamed)'} reads ${name} without mapping it`),
-    );
-    expect(unmapped).toStrictEqual([]);
-  });
-
-  it('map each project key only in the steps that pass it to the CI environment scripts', () => {
-    expect(stepsReceiving('PROJECT_API_KEY')).toStrictEqual([
+  it('map the project key in exactly the steps that run the CI environment scripts', () => {
+    const steps = jobSteps.map(({ step }) => step);
+    const receivers = steps.filter((step) => step.env?.['PROJECT_API_KEY'] === projectKey);
+    expect(receivers.map(({ name }) => name)).toStrictEqual([
       'Provision temp Permit env',
       'Fetch env API key',
       'Delete temp Permit envs',
     ]);
-    expect(stepsReceiving('PROJECT_ID')).toStrictEqual(stepsReceiving('PROJECT_API_KEY'));
+    expect(steps.filter((step) => readsProjectKey(step))).toStrictEqual(receivers);
   });
 
   it('map the project-level PDP key only on push runs, never on pull requests', () => {
     const integration = jobSteps.find(({ step }) => step.name === 'Run integration tests');
     expect(integration?.step.env?.['PROJECT_PDP_API_KEY']).toBe(
-      `\${{ github.event_name == 'push' && secrets.PROJECT_PDP_API_KEY || '' }}`,
+      `\${{ github.event_name == 'push' && secrets.PERMITIO_SDK_CI_PROJECT_API_KEY || '' }}`,
     );
   });
 
   it('give the project-level PDP key to the integration test step alone', () => {
     const holders = jobSteps
-      .filter(({ step }) => JSON.stringify(step).includes('secrets.PROJECT_PDP_API_KEY'))
+      .filter(({ step }) => step.env?.['PROJECT_PDP_API_KEY'] !== undefined)
       .map(({ step }) => step.name);
     expect(holders).toStrictEqual(['Run integration tests']);
-    expect(workflowText.match(/secrets\.PROJECT_PDP_API_KEY/gu)).toHaveLength(1);
+  });
+
+  it('are all secrets that the organization shares, none of this repository', () => {
+    const names = readdirSync(workflowDir).flatMap((file) => {
+      const text = readFileSync(join(workflowDir, file), 'utf8');
+      return [...text.matchAll(/\bsecrets\.(?<name>\w+)/giu)].map(({ groups }) => groups?.['name']);
+    });
+    expect([...new Set(names)].toSorted()).toStrictEqual([
+      'PERMITIO_RND_SLACK_WEBHOOK_URL',
+      'PERMITIO_SDK_CI_PROJECT_API_KEY',
+      'PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL',
+      'PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL',
+    ]);
   });
 });

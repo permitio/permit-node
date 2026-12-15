@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - name: Set up Node.js
         if: ${{ always() }}
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.24.0'
           package-manager-cache: false
@@ -51,7 +51,7 @@ jobs:
           RELEASE_URL: ${{ github.event.release.html_url }}
           RELEASE_VERSION: ${{ needs.candidate.outputs.version }}
           DIST_TAG: ${{ needs.publish_node_sdk.outputs.dist-tag }}
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          PERMITIO_RND_SLACK_WEBHOOK_URL: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
         run: node .github/scripts/release-slack.ts
       # The post above did not succeed. This posts that the release workflow failed, from this step
       # alone. Its bash is the same as the last step of security.yaml's notify job; see there.
@@ -59,8 +59,8 @@ jobs:
         if: ${{ always() && steps.post.outcome != 'success' }}
         shell: bash
         env:
-          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
-          SECRET_NAME: SLACK_WEBHOOK_URL
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
+          SECRET_NAME: PERMITIO_RND_SLACK_WEBHOOK_URL
           TITLE: ':x: Release alert: the release workflow failed'
           DETAIL: >-
             The release workflow for ${{ github.event.release.tag_name }} could not post its
@@ -166,7 +166,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # Full history, so origin/main can contain the tagged commit
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Trusted Publishing needs npm 11.5.1+; 24.24.0 bundles npm 11.21.3.
           # Node 22.13.0 (npm 10.9.2) and 24.0.0 (npm 11.3.0) do not.
@@ -188,7 +188,7 @@ jobs:
       - name: Verify bundled npm supports Trusted Publishing
         run: node scripts/check-publish-runtime.mjs
       - name: Download the exact tested and scanned archive
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-candidate
           path: .test-results/release-candidate/

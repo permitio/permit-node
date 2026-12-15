@@ -93,16 +93,24 @@ const runFailed = 'Post that the run failed';
 
 // Each workflow whose `notify` job posts through a Slack script, with its channel's secret.
 const notifyWorkflows = [
-  ['security.yaml', 'SECURITY_SLACK_WEBHOOK_URL'],
-  ['node_sdk_publish.yaml', 'SLACK_WEBHOOK_URL'],
-  ['reference-pages.yaml', 'SLACK_WEBHOOK_URL'],
-  ['scratch-env-sweep.yaml', 'SLACK_WEBHOOK_URL'],
+  ['security.yaml', 'PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL'],
+  ['node_sdk_publish.yaml', 'PERMITIO_RND_SLACK_WEBHOOK_URL'],
+  ['reference-pages.yaml', 'PERMITIO_RND_SLACK_WEBHOOK_URL'],
+  ['scratch-env-sweep.yaml', 'PERMITIO_RND_SLACK_WEBHOOK_URL'],
+  ['outside-prs.yml', 'PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL'],
 ] as const;
 
 // A scheduled sweep that found nothing is the one run that has nothing to say.
 const sweepHasNews =
   "always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && " +
   "(needs.sweep.result != 'success' || needs.sweep.outputs.found != '0')))";
+
+// When a notify job runs, where that is not simply `always()`.
+const notifyConditions: Readonly<Record<string, string>> = {
+  'scratch-env-sweep.yaml': sweepHasNews,
+  // A bot's pull request, such as Dependabot's, is not news.
+  'outside-prs.yml': "always() && github.event.pull_request.user.type != 'Bot'",
+};
 
 /*
  * The posts that go through no script: one fixed sentence with trusted context only, so plain
@@ -137,6 +145,7 @@ test('only the Slack scripts, their fallback and the simple notices read a webho
       'node_sdk_publish.yaml:notify/Post the release to Slack',
       'reference-pages.yaml:notify/Post the publication to Slack',
       'scratch-env-sweep.yaml:notify/Post the sweep to Slack',
+      'outside-prs.yml:notify/Post the pull request to Slack',
       ...notifyWorkflows.map(([file]) => `${file}:notify/${runFailed}`),
       ...simpleNotices.map(({ file, step }) => `${file}:alert/${step}`),
       `backend-e2e.yaml:alert/${backendAlert}`,
@@ -155,7 +164,7 @@ test('only the Slack scripts, their fallback and the simple notices read a webho
 
 test('every Slack script fails its job when Slack refuses the post', () => {
   const scripts = steps.filter(({ step }) => slackScript.test(step.run ?? ''));
-  expect(scripts.map(({ where }) => where)).toHaveLength(5);
+  expect(scripts.map(({ where }) => where)).toHaveLength(6);
   for (const { where, job, step } of scripts) {
     expect(step, where).not.toHaveProperty('continue-on-error');
     expect(job, where).not.toHaveProperty('continue-on-error');
@@ -176,7 +185,7 @@ test.each(notifyWorkflows)(
   'the notify job of %s runs after anything and says when it did not post',
   (file, secret) => {
     const job = jobOf(file, 'notify');
-    expect(job.if).toBe(expression(file === 'scratch-env-sweep.yaml' ? sweepHasNews : 'always()'));
+    expect(job.if).toBe(expression(notifyConditions[file] ?? 'always()'));
     expect(job).not.toHaveProperty('continue-on-error');
 
     const posts = (job.steps ?? []).filter((step) => step.id === 'post');
@@ -266,7 +275,9 @@ test('the weekly message gets the result of every scan, and how each input was r
     TRUFFLEHOG_LOCATIONS_POST: expression('needs.trufflehog.outputs.locations_post'),
     DEPENDABOT_OPEN: expression('steps.queue.outputs.open'),
     DEPENDABOT_OLDEST_DAYS: expression('steps.queue.outputs.oldest_days'),
-    SECURITY_SLACK_WEBHOOK_URL: expression('secrets.SECURITY_SLACK_WEBHOOK_URL'),
+    PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: expression(
+      'secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL',
+    ),
   });
 
   const download = stepOf(job, 'Download the dependency scan reports');
@@ -301,7 +312,7 @@ test('the release message gets both job results, the release and the npm tag', (
     RELEASE_URL: expression('github.event.release.html_url'),
     RELEASE_VERSION: expression('needs.candidate.outputs.version'),
     DIST_TAG: expression('needs.publish_node_sdk.outputs.dist-tag'),
-    SLACK_WEBHOOK_URL: expression('secrets.SLACK_WEBHOOK_URL'),
+    PERMITIO_RND_SLACK_WEBHOOK_URL: expression('secrets.PERMITIO_RND_SLACK_WEBHOOK_URL'),
   });
 });
 
@@ -323,7 +334,7 @@ test('the reference message gets the result of every job', () => {
     GUARD_RESULT: expression('needs.guard.result'),
     BUILD_RESULT: expression('needs.build.result'),
     DEPLOY_RESULT: expression('needs.deploy.result'),
-    SLACK_WEBHOOK_URL: expression('secrets.SLACK_WEBHOOK_URL'),
+    PERMITIO_RND_SLACK_WEBHOOK_URL: expression('secrets.PERMITIO_RND_SLACK_WEBHOOK_URL'),
   });
 });
 
@@ -345,11 +356,39 @@ test('the sweep message gets the sweep job result, its outputs and the age limit
     DELETED: expression('needs.sweep.outputs.deleted'),
     FAILED: expression('needs.sweep.outputs.failed'),
     MODE: expression('needs.sweep.outputs.mode'),
-    SLACK_WEBHOOK_URL: expression('secrets.SLACK_WEBHOOK_URL'),
+    PERMITIO_RND_SLACK_WEBHOOK_URL: expression('secrets.PERMITIO_RND_SLACK_WEBHOOK_URL'),
   });
   // The script reads MAX_AGE_HOURS from the workflow's env, as the sweep step does.
   const text = readFileSync(join(workflowDir, 'scratch-env-sweep.yaml'), 'utf8');
   expect((parse(text) as { readonly env?: Values }).env).toStrictEqual({ MAX_AGE_HOURS: '6' });
+});
+
+test('the outside pull request message gets the event and the access of its author', () => {
+  const job = jobOf('outside-prs.yml', 'notify');
+  expect(job.needs).toBeUndefined();
+  expect(job.permissions).toStrictEqual({ contents: 'read' });
+
+  // The script decides without the access when GitHub does not give it.
+  const access = stepOf(job, "Read the author's access to the repository");
+  expect(access.id).toBe('access');
+  expect(access['continue-on-error']).toBe(true);
+  expect(access.env).toStrictEqual({
+    GH_TOKEN: expression('github.token'),
+    PR_AUTHOR: expression('github.event.pull_request.user.login'),
+  });
+
+  const post = stepOf(job, 'Post the pull request to Slack');
+  expect(post.run).toBe('node .github/scripts/outside-prs-slack.ts');
+  expect(post.env).toStrictEqual({
+    PR_NUMBER: expression('github.event.pull_request.number'),
+    PR_TITLE: expression('github.event.pull_request.title'),
+    PR_AUTHOR: expression('github.event.pull_request.user.login'),
+    PR_AUTHOR_ASSOCIATION: expression('github.event.pull_request.author_association'),
+    PR_AUTHOR_PERMISSION: expression('steps.access.outputs.permission'),
+    PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL: expression(
+      'secrets.PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL',
+    ),
+  });
 });
 
 test('CI type-checks and tests the Slack scripts with the pnpm their package.json pins', () => {
@@ -505,6 +544,7 @@ test.each(['schedule', 'workflow_dispatch', 'release'])(
 test.each([
   ['someone/permit-node', 'schedule'],
   [upstream, 'pull_request'],
+  [upstream, 'pull_request_target'],
 ])('the fallback logs a notice without a webhook on %s (%s)', (repository, event) => {
   const { result, calls } = runFallback({
     WEBHOOK: '',
@@ -554,7 +594,7 @@ test.each(simpleNotices)('$file alerts in a job of its own when $needs did not p
   // Only the job's result reaches the step, and no expression reaches its bash.
   const step = noticeStep(notice);
   expect(step.env).toStrictEqual({
-    WEBHOOK: expression('secrets.SLACK_WEBHOOK_URL'),
+    WEBHOOK: expression('secrets.PERMITIO_RND_SLACK_WEBHOOK_URL'),
     RESULT: expression(`needs.${needs}.result`),
   });
   expect(step.run).not.toContain('${{');

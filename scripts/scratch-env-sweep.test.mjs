@@ -20,9 +20,22 @@ const ago = (hours) => new Date(now - hours * hour).toISOString();
 
 const json = (body, status = 200) => Response.json(body, { status });
 
+// The API writes IDs in its replies without dashes.
+const projectScope = {
+  organization_id: '0f0e0d0c0b0a49088706050403020100',
+  project_id: '000102030405460788090a0b0c0d0e0f',
+};
+const projectIds = [
+  projectScope.organization_id,
+  '0f0e0d0c-0b0a-4908-8706-050403020100',
+  projectScope.project_id,
+  '00010203-0405-4607-8809-0a0b0c0d0e0f',
+];
+
 /*
- * The CI project as the API answers for it: pages of environments, and DELETE and GET by ID or key.
- * A test can answer a request itself with `reply`, which returns nothing for the rest.
+ * The CI project as the API answers for it: the project of the key, pages of environments, and
+ * DELETE and GET by ID or key. A test can answer a request itself with `reply`, which returns
+ * nothing for the rest.
  */
 function fakeProject({ environments, reply = () => {} }) {
   const held = [...environments];
@@ -32,6 +45,7 @@ function fakeProject({ environments, reply = () => {} }) {
     requests.push(`${method} ${ref}${url.search}`);
     const chosen = reply({ ref, method, page: url.searchParams.get('page') });
     if (chosen) return chosen;
+    if (ref === 'scope') return json(projectScope);
     if (ref === 'envs') {
       const size = Number(url.searchParams.get('per_page'));
       const start = (Number(url.searchParams.get('page')) - 1) * size;
@@ -75,7 +89,6 @@ async function sweep({ fetch, env = {} }) {
   const exit = await runSweep({
     env: {
       PROJECT_API_KEY: 'local-token',
-      PROJECT_ID: 'secret-project-id',
       MAX_AGE_HOURS: '6',
       DELETE: 'false',
       GITHUB_OUTPUT: outputPath,
@@ -166,7 +179,7 @@ test.each(['false', '', 'TRUE', '1'])('with DELETE %j the sweep only lists', asy
   const project = fakeProject({ environments: plantedEnvironments() });
   const { exit, outputs, summary } = await sweep({ ...project, env: { DELETE } });
   expect(exit).toBe(0);
-  expect(project.requests).toStrictEqual(['GET envs?page=1&per_page=100']);
+  expect(project.requests).toStrictEqual(['GET scope', 'GET envs?page=1&per_page=100']);
   expect(project.keys()).toHaveLength(6);
   expect(outputs).toStrictEqual({
     mode: 'dry-run',
@@ -188,7 +201,7 @@ test('with DELETE the sweep removes the leftovers and nothing else', async () =>
   const { exit, outputs, summary } = await sweep({ ...project, env: { DELETE: 'true' } });
   expect(exit).toBe(0);
   expect(project.keys()).toStrictEqual(keptKeys);
-  expect(project.requests.slice(1, 4)).toStrictEqual([
+  expect(project.requests.slice(2, 5)).toStrictEqual([
     'DELETE id-a',
     'GET id-a',
     'GET node-sdk-ci-1-1-n22',
@@ -206,7 +219,10 @@ test('with DELETE the sweep removes the leftovers and nothing else', async () =>
 test('a leftover another run deleted meanwhile counts as deleted', async () => {
   const project = fakeProject({
     environments: plantedEnvironments().slice(0, 1),
-    reply: ({ ref }) => (ref === 'envs' ? undefined : json({ error_code: 'NOT_FOUND' }, 404)),
+    reply: ({ ref }) =>
+      ref.startsWith('id-') || ref.startsWith('node-')
+        ? json({ error_code: 'NOT_FOUND' }, 404)
+        : undefined,
   });
   const { exit, outputs } = await sweep({ ...project, env: { DELETE: 'true' } });
   expect(exit).toBe(0);
@@ -244,25 +260,26 @@ test('the sweep reads every page', async () => {
   const project = fakeProject({ environments });
   const { outputs } = await sweep(project);
   expect(outputs).toMatchObject({ found: '3' });
-  expect(project.requests).toHaveLength(3);
+  expect(project.requests.slice(1)).toHaveLength(3);
 });
 
 test('the sweep stops on an API that repeats a page', async () => {
   const project = fakeProject({
     environments: [],
-    reply: () => json([...filler(97), ...plantedEnvironments().slice(0, 3)]),
+    reply: ({ ref }) =>
+      ref === 'envs' ? json([...filler(97), ...plantedEnvironments().slice(0, 3)]) : undefined,
   });
   const { exit, outputs } = await sweep(project);
   expect(exit).toBe(0);
   expect(outputs).toMatchObject({ found: '3' });
-  expect(project.requests).toHaveLength(2);
+  expect(project.requests.slice(1)).toHaveLength(2);
 });
 
 test('a transient error while listing is tried again', async () => {
   let refused = 0;
   const project = fakeProject({
     environments: plantedEnvironments(),
-    reply: () => (refused++ < 2 ? json({}, 503) : undefined),
+    reply: ({ ref }) => (ref === 'envs' && refused++ < 2 ? json({}, 503) : undefined),
   });
   const { outputs } = await sweep(project);
   expect(outputs).toMatchObject({ found: '3', exit: '0' });
@@ -279,10 +296,35 @@ test.each([
     'fill more than 50 pages',
   ],
 ])('a listing that answers %s stops the sweep', async (_name, reply, problem) => {
-  const project = fakeProject({ environments: [], reply });
+  const project = fakeProject({
+    environments: [],
+    reply: (request) => (request.ref === 'envs' ? reply(request) : undefined),
+  });
   const { exit, outputs, printed } = await sweep({ ...project, env: { DELETE: 'true' } });
   expect(exit).toBe(2);
   expect(outputs).toStrictEqual({ mode: 'delete', exit: '2' });
+  expect(printed).toContain(problem);
+  expect(printed).not.toContain('response-canary');
+});
+
+test.each([
+  ['the API refuses', () => json({ detail: 'response-canary' }, 401), 'got HTTP 401'],
+  [
+    'belongs to an organization',
+    () => json({ ...projectScope, project_id: null }),
+    "holds an organization's key",
+  ],
+  [
+    'belongs to an environment',
+    () => json({ ...projectScope, environment_id: '101112131415461798191a1b1c1d1e1f' }),
+    "holds an environment's key",
+  ],
+])('a key that %s stops the sweep before it lists', async (_name, reply, problem) => {
+  const project = fakeProject({ environments: plantedEnvironments(), reply });
+  const { exit, outputs, printed } = await sweep({ ...project, env: { DELETE: 'true' } });
+  expect(exit).toBe(2);
+  expect(outputs).toStrictEqual({ mode: 'delete', exit: '2' });
+  expect(project.requests).toStrictEqual(['GET scope']);
   expect(printed).toContain(problem);
   expect(printed).not.toContain('response-canary');
 });
@@ -294,7 +336,6 @@ test.each([
   ['MAX_AGE_HOURS', '6h'],
   ['MAX_AGE_HOURS', ''],
   ['PROJECT_API_KEY', ''],
-  ['PROJECT_ID', ''],
 ])('the sweep sends nothing with %s %j', async (name, value) => {
   const project = fakeProject({ environments: plantedEnvironments() });
   const { exit, outputs, printed } = await sweep({
@@ -307,14 +348,17 @@ test.each([
   expect(printed).toContain(name);
 });
 
-test('nothing the sweep writes holds the project key or the project ID', async () => {
+test('the sweep writes neither the key nor an ID of its project, except to mask it', async () => {
   const project = fakeProject({
     environments: plantedEnvironments(),
     reply: ({ method }) => (method === 'DELETE' ? json({}, 500) : undefined),
   });
   const { summary, printed } = await sweep({ ...project, env: { DELETE: 'true' } });
-  for (const secret of ['local-token', 'secret-project-id']) {
-    expect(summary + printed).not.toContain(secret);
+  const lines = printed.split('\n');
+  expect(lines.slice(0, 4)).toStrictEqual(projectIds.map((id) => `::add-mask::${id}`));
+  const written = [summary, ...lines.slice(4)].join('\n');
+  for (const secret of ['local-token', ...projectIds]) {
+    expect(written).not.toContain(secret);
   }
 });
 
@@ -341,7 +385,6 @@ test('the sweep step deletes only when a person asked, in the project that CI us
   expect(step.run).toBe('node scripts/scratch-env-sweep.mjs');
   expect(step.env).toStrictEqual({
     PROJECT_API_KEY: deletion.env.PROJECT_API_KEY,
-    PROJECT_ID: deletion.env.PROJECT_ID,
     DELETE:
       "${{ (github.event_name == 'workflow_dispatch' && inputs.delete) || " +
       "(github.event_name == 'schedule' && vars.SCRATCH_ENV_SWEEP == 'delete') }}",

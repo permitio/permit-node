@@ -65,7 +65,47 @@ function groupFor(update, { name, update: level, type = 'production', security =
   return undefined;
 }
 
-test('every pnpm install root has a weekly npm entry with the seven-day cooldown', () => {
+/**
+ * Tells whether an entry's `ignore` conditions leave out a version update.
+ *
+ * @param {Record<string, any>} update A parsed update entry.
+ * @param {string} name The dependency name.
+ * @param {'major' | 'minor' | 'patch'} level The proposed update.
+ * @returns {boolean} Whether Dependabot never proposes it.
+ */
+function ignored(update, name, level) {
+  return (update.ignore ?? []).some(
+    (condition) =>
+      matchesPattern(condition['dependency-name'], name) &&
+      (condition['update-types'] ?? [`version-update:semver-${level}`]).includes(
+        `version-update:semver-${level}`,
+      ),
+  );
+}
+
+/**
+ * Reads the versions that a package.json pins.
+ *
+ * @param {string} path The manifest's path from the repository root.
+ * @returns {Record<string, string>} Every direct dependency and its version.
+ */
+function pins(path) {
+  const manifest = JSON.parse(readFileSync(join(root, path), 'utf8'));
+  return { ...manifest.dependencies, ...manifest.devDependencies };
+}
+
+/**
+ * Reads the major version that a package.json pins a dependency to.
+ *
+ * @param {string} path The manifest's path from the repository root.
+ * @param {string} name The dependency name.
+ * @returns {string} The major version.
+ */
+function pinnedMajor(path, name) {
+  return pins(path)[name].split('.')[0];
+}
+
+test('every pnpm install root outside .github has a weekly npm entry with the cooldown', () => {
   const workspaces = execFileSync('git', ['ls-files', '-z', '--', '*pnpm-workspace.yaml'], {
     cwd: root,
     encoding: 'utf8',
@@ -77,9 +117,13 @@ test('every pnpm install root has a weekly npm entry with the seven-day cooldown
     return directory === '.' ? '/' : `/${directory}`;
   });
   expect(installRoots).toContain(skill);
+  // GitHub refuses Dependabot's npm pull requests that change files under .github/.
+  const refused = installRoots.filter((directory) => directory.startsWith('/.github/'));
+  expect(refused, 'CONTRIBUTING.md names the packages to update by hand').toEqual([slackScripts]);
+  const updatable = installRoots.filter((directory) => !refused.includes(directory));
 
   const npm = config.updates.filter((update) => update['package-ecosystem'] === 'npm');
-  expect(npm.map((update) => update.directory).toSorted()).toEqual(installRoots.toSorted());
+  expect(npm.map((update) => update.directory).toSorted()).toEqual(updatable.toSorted());
   for (const update of npm) {
     expect(existsSync(join(root, update.directory, 'package.json')), update.directory).toBe(true);
     expect(update, update.directory).toMatchObject({
@@ -107,27 +151,42 @@ test('tooling updates group ahead of the runtime and development groups', () => 
     'development-dependencies',
   );
 
-  const manifests = ['package.json', 'tools/compiler/package.json'].map((path) =>
-    JSON.parse(readFileSync(join(root, path), 'utf8')),
-  );
-  // The private docs compiler ships nothing, so it has development dependencies only.
-  expect(manifests[1].dependencies).toBeUndefined();
-  for (const name of Object.keys(manifests[1].devDependencies)) {
-    for (const level of ['minor', 'patch']) {
-      expect(
-        groupFor(npm, { name, update: level, type: 'development' }),
-        `tools/compiler ${name}`,
-      ).toBe('tooling');
-    }
-  }
-  const declared = new Set(
-    manifests.flatMap((manifest) =>
-      Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }),
-    ),
-  );
+  const declared = Object.keys(pins('package.json'));
   for (const pattern of npm.groups.tooling.patterns.filter((name) => !name.includes('*'))) {
     expect(declared, `tooling pattern ${pattern} names no declared dependency`).toContain(pattern);
   }
+});
+
+test('the root entry leaves out the workspace package that pins another TypeScript major', () => {
+  expect(
+    pinnedMajor('tools/compiler/package.json', 'typescript'),
+    'with one TypeScript major in the workspace, remove exclude-paths from .github/dependabot.yml',
+  ).not.toBe(pinnedMajor('package.json', 'typescript'));
+  const npm = entry('npm', '/');
+  expect(npm['exclude-paths']).toEqual(['tools/compiler']);
+  for (const level of ['major', 'minor', 'patch']) {
+    expect(ignored(npm, 'typescript', level), level).toBe(false);
+  }
+});
+
+test('only the majors that cannot be taken are ignored', () => {
+  const ignores = config.updates.flatMap((update) =>
+    (update.ignore ?? []).map((condition) => [update.directory, condition['dependency-name']]),
+  );
+  expect(ignores).toEqual([
+    ['/', '@types/node'],
+    [skill, 'typescript'],
+  ]);
+  for (const [directory, name] of ignores) {
+    const update = entry('npm', directory);
+    expect(ignored(update, name, 'major'), `${directory} ${name}`).toBe(true);
+    expect(ignored(update, name, 'minor'), `${directory} ${name}`).toBe(false);
+    expect(ignored(update, name, 'patch'), `${directory} ${name}`).toBe(false);
+  }
+  const { engines } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  expect(engines.node).toMatch(/^>=\d+\.\d+\.\d+$/);
+  const [floor] = engines.node.replace('>=', '').split('.');
+  expect(pinnedMajor('package.json', '@types/node')).toBe(floor);
 });
 
 test('version updates group minor and patch releases and leave each major alone', () => {
@@ -138,7 +197,6 @@ test('version updates group minor and patch releases and leave each major alone'
     [entry('npm', '/'), 'esbuild', 'development', 'development-dependencies'],
     [entry('npm', skill), 'semver', 'production', 'skill-dependencies'],
     [entry('npm', skill), 'typescript', 'production', 'skill-dependencies'],
-    [entry('npm', slackScripts), 'typescript', 'development', 'slack-scripts'],
   ];
   for (const [update, name, type, group] of cases) {
     const label = `${update.directory} ${name}`;
@@ -153,7 +211,6 @@ test('security updates of every level and type share one group per entry', () =>
     [entry('github-actions', '/'), ['actions/checkout'], 'github-actions-security'],
     [entry('npm', '/'), ['typescript', 'axios', 'esbuild'], 'security'],
     [entry('npm', skill), ['semver', 'typescript'], 'skill-security'],
-    [entry('npm', slackScripts), ['typescript', '@types/node'], 'slack-scripts-security'],
   ];
   for (const [update, names, group] of cases) {
     for (const name of names) {
@@ -177,7 +234,7 @@ test('group names are identifiers Dependabot accepts', () => {
 
 test('commits use the deps prefix, and deps-dev for npm development dependencies', () => {
   expect(entry('github-actions', '/')['commit-message']).toEqual({ prefix: 'deps' });
-  for (const directory of ['/', skill, slackScripts]) {
+  for (const directory of ['/', skill]) {
     expect(entry('npm', directory)['commit-message'], directory).toEqual({
       prefix: 'deps',
       'prefix-development': 'deps-dev',

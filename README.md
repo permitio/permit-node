@@ -14,6 +14,8 @@ CI retains the 22.13.0 and 24.0.0 floors and tests current releases of Node 22, 
 The package provides both
 CommonJS (`require`) and ES module (`import`) entry points.
 
+TypeScript projects need TypeScript 5.3 or newer.
+
 ## Installation
 
 ```
@@ -65,7 +67,8 @@ package metadata and file allowlist, and records its archive hash and source ide
 quality checks cover lint, strict types, local unit/tooling tests, generated contracts, workflow
 security, and external packed ESM/CommonJS customers on Node 22.13.0, 24.0.0, and current
 Node 22, 24 and 26 releases. The customer
-fixtures also compile with TypeScript 6 and 7 under Node16, NodeNext and Bundler resolution.
+fixtures also compile with TypeScript 5.3, 5.9, 6 and 7 under Node16, NodeNext and Bundler
+resolution.
 Both runtime entry points expose named exports. The ESM declarations re-export the CommonJS ones,
 so TypeScript sees one set of types, but each bundle defines its own runtime classes; see
 [Logging and errors](#logging-and-errors) for matching errors across the two. Dependency security
@@ -80,8 +83,9 @@ Its production job downloads and revalidates the tested/scanned archive, then us
 Publishing with lifecycle scripts disabled. It does not build, change the version or repack.
 A stable release gets the `latest` dist-tag and must be newer than the current `latest`; a
 prerelease gets its first identifier, which must be `alpha`, `beta` or `rc`.
-Each release, or failed release, posts to the R&D Slack channel through `SLACK_WEBHOOK_URL`;
-[Contributing](.github/CONTRIBUTING.md) describes both Slack secrets.
+Each release, or failed release, posts to the R&D Slack channel through
+`PERMITIO_RND_SLACK_WEBHOOK_URL`; [Contributing](.github/CONTRIBUTING.md) describes the Slack
+secrets.
 
 Release builds include a CycloneDX SBOM generated from the lockfile. Before npm publication, the
 publish job records two GitHub attestations for the archive: its build provenance and that SBOM.
@@ -259,13 +263,21 @@ const permitDns = new Permit({
 });
 ```
 
-A custom `retryCondition` receives the raw Axios error. Its `config.headers` include the
-`Authorization` header with your API key, and its `config.data` and `response` hold request and
-response bodies, so read only what the decision needs, such as `error.code` or
-`error.response?.status`, and do not log or retain the error. With REST retries enabled, a
-retried PUT can replay a request the server already applied, so `users.sync()`'s `created` flag
-and `roles.bulkCreateOrReplace()`'s created/updated split are reliable only when nothing retries
-the PUT: neither the SDK `retry` option nor retry logic in a supplied `axiosInstance`.
+A custom `retryCondition` receives an `IRetryConditionError`, a plain object with only what a
+retry decision needs:
+
+- `error.code`: the transport code, such as `ECONNRESET`;
+- `error.response?.status`: the HTTP status; `response` is absent when no response arrived;
+- `error.response?.headers['retry-after']`: the `Retry-After` header, when the response has one;
+- `error.config.method`: the HTTP method, in lower case.
+
+It is not the Axios error that 2.7.6 and 2.7.7 passed, so it holds no API key, URL or body. The
+[migration guide](MIGRATION.md) shows how to change a function that read more.
+
+With REST retries enabled, a retried PUT can replay a request the server already applied, so
+`users.sync()`'s `created` flag and `roles.bulkCreateOrReplace()`'s created/updated split are
+reliable only when nothing retries the PUT: neither the SDK `retry` option nor retry logic in a
+supplied `axiosInstance`.
 
 ## Logging and errors
 
@@ -697,9 +709,6 @@ resource identity, environment, timestamps and `built_in`; list returns an array
 defaults page 1 and perPage 100. This dedicated group has no resource selector or `waitForSync()`
 method. Deleting a definition also removes its related data; policies then evaluate it as
 `undefined`. Context failures use `PermitContextError`; HTTP failures use `PermitApiError`.
-
-Known issue: the API currently answers `userAttributes.update()` with HTTP 500, so the call rejects
-with `PermitApiError` (`status` 500). The correction is on the server; the SDK needs no change.
 
 ## API keys
 

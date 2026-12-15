@@ -1,0 +1,29 @@
+{
+  "message": "outside-prs",
+  "case": "access-not-read",
+  "channel": "github-support",
+  "when": "GitHub does not give the author's access, and author_association does not put the author on the team.",
+  "payload": {
+    "text": "New pull request from octocat in permitio/permit-node: #139 fix: keep the tenant in a bulk check",
+    "blocks": [
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "New pull request from <https://github.com/octocat|octocat> in *permitio/permit-node*: <https://github.com/permitio/permit-node/pull/139|#139 fix: keep the tenant in a bulk check>"
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "<https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

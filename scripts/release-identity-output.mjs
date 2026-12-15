@@ -14,7 +14,7 @@ export function recordReleaseIdentity({ identityFile, output }) {
   const identity = JSON.parse(readFileSync(identityFile, 'utf8'));
   for (const key of ['sha256', 'version']) {
     if (typeof identity[key] !== 'string')
-      throw new Error(`${identityFile} has no string ${key}; rebuild the release candidate.`);
+      throw new TypeError(`${identityFile} has no string ${key}; rebuild the release candidate.`);
   }
   appendGithubOutput({ file: output, name: 'sha256', value: identity.sha256 });
   appendGithubOutput({ file: output, name: 'version', value: identity.version });

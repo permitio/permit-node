@@ -40,7 +40,7 @@ const CONTEXT_BLOCK = {
 const SCHEDULED = {
   ...RUNNER_ENV,
   GITHUB_EVENT_NAME: "schedule",
-  SLACK_WEBHOOK_URL: WEBHOOK,
+  PERMITIO_RND_SLACK_WEBHOOK_URL: WEBHOOK,
   MAX_AGE_HOURS: "6",
   SWEEP_RESULT: "success",
   SWEEP_EXIT: "0",
@@ -215,8 +215,8 @@ describe("buildSweepMessage", () => {
     assert.deepEqual(payload, {
       text:
         ":rotating_light: Scratch environment sweep did not complete in " +
-        "permitio/permit-node: `PROJECT_API_KEY` or `CI_PROJECT_ID` is not set, or the CI " +
-        "project's environments could not be listed.",
+        "permitio/permit-node: `PERMITIO_SDK_CI_PROJECT_API_KEY` is not set or not a " +
+        "project's key, or the CI project's environments could not be listed.",
       blocks: [
         {
           type: "header",
@@ -233,9 +233,10 @@ describe("buildSweepMessage", () => {
           text: {
             type: "mrkdwn",
             text:
-              ":x: *The sweep did not run to the end*: `PROJECT_API_KEY` or `CI_PROJECT_ID` is " +
-              "not set, or the CI project's environments could not be listed. There is no " +
-              "result, which is not a clean one. Read the log and run the workflow again.",
+              ":x: *The sweep did not run to the end*: `PERMITIO_SDK_CI_PROJECT_API_KEY` is " +
+              "not set or not a project's key, or the CI project's environments could not be " +
+              "listed. There is no result, which is not a clean one. Read the log and run " +
+              "the workflow again.",
           },
         },
         WHAT_TO_DO,
@@ -362,7 +363,7 @@ describe("main", () => {
     assert.equal(recorded.calls.length, 1);
     assert.deepEqual(recorded.lines, [
       "::error title=Slack post failed::Slack answered 404 (no_service). Check the " +
-        "SLACK_WEBHOOK_URL secret.",
+        "PERMITIO_RND_SLACK_WEBHOOK_URL secret.",
     ]);
   });
 
@@ -370,7 +371,7 @@ describe("main", () => {
     const { io, recorded } = recordingIo({
       ...SCHEDULED,
       ...NOT_ALL_DELETED,
-      SLACK_WEBHOOK_URL: "https://example.test/services/hook",
+      PERMITIO_RND_SLACK_WEBHOOK_URL: "https://example.test/services/hook",
     });
     assert.equal(await main(io), 1);
     assert.deepEqual(recorded.calls, []);
@@ -380,11 +381,14 @@ describe("main", () => {
     const { io, recorded } = recordingIo({
       ...SCHEDULED,
       ...NOT_ALL_DELETED,
-      SLACK_WEBHOOK_URL: "",
+      PERMITIO_RND_SLACK_WEBHOOK_URL: "",
     });
     assert.equal(await main(io), 1);
     assert.deepEqual(recorded.calls, []);
-    assert.match(recorded.lines.join("\n"), /^::error title=Slack not configured::SLACK_WEBHOOK/);
+    assert.match(
+      recorded.lines.join("\n"),
+      /^::error title=Slack not configured::PERMITIO_RND_SLACK_WEBHOOK_URL is not set/,
+    );
   });
 
   it("skips the post with a notice without a webhook on a fork", async () => {
@@ -392,7 +396,7 @@ describe("main", () => {
       ...SCHEDULED,
       ...NOT_ALL_DELETED,
       GITHUB_REPOSITORY: "someone/permit-node",
-      SLACK_WEBHOOK_URL: "",
+      PERMITIO_RND_SLACK_WEBHOOK_URL: "",
     });
     assert.equal(await main(io), 0);
     assert.deepEqual(recorded.calls, []);

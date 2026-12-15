@@ -15,8 +15,8 @@
 //   on demand. A scheduled run that found none posts nothing.
 //
 // Input, through the environment:
-// - SLACK_WEBHOOK_URL: the R&D channel's incoming webhook. When it is not set, runStep in
-//   slack.ts fails the step on the upstream repository, and logs a notice on a fork.
+// - PERMITIO_RND_SLACK_WEBHOOK_URL: the R&D channel's incoming webhook. When it is not set,
+//   runStep in slack.ts fails the step on the upstream repository, and logs a notice on a fork.
 // - SWEEP_RESULT: the sweep job's result.
 // - SWEEP_EXIT: the sweep's exit code; empty when the job stopped before it ended.
 // - FOUND, DELETED and FAILED: the counts the sweep writes; empty when it wrote none.
@@ -51,7 +51,7 @@ import {
   type SlackPayload,
 } from "./slack.ts";
 
-export const SECRET_NAME = "SLACK_WEBHOOK_URL";
+export const SECRET_NAME = "PERMITIO_RND_SLACK_WEBHOOK_URL";
 export const GUIDE_ANCHOR = "leftover-scratch-environments";
 const GUIDE_TITLE = "Leftover scratch environments";
 
@@ -98,8 +98,8 @@ export function outcome(run: SweepRun): Outcome {
 function noResult(run: SweepRun): string {
   if (run.exit === 2) {
     return (
-      "`PROJECT_API_KEY` or `CI_PROJECT_ID` is not set, or the CI project's environments " +
-      "could not be listed"
+      "`PERMITIO_SDK_CI_PROJECT_API_KEY` is not set or not a project's key, or the CI " +
+      "project's environments could not be listed"
     );
   }
   if (run.exit === null) {

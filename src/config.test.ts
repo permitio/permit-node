@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { ApiContext, ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 import { ConfigFactory, type IPermitOptions } from '#src/config';
-import { Permit, type IPermitClient } from '#src/index';
+import { Permit, type IPermitClient, type IRetryConditionError } from '#src/index';
 import { LoggerFactory } from '#src/logger';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
 
@@ -236,7 +236,7 @@ test('preserves zero/undefined timeout and nullable facts options', () => {
 
 test('snapshots and freezes owned settings while keeping clients and callbacks live', () => {
   const caller = axios.create();
-  const condition = Object.assign((_error: AxiosError) => true, { enabled: true });
+  const condition = Object.assign((_error: IRetryConditionError) => true, { enabled: true });
   const options: IPermitOptions = {
     token: 'original',
     axiosInstance: caller,
@@ -356,7 +356,7 @@ test('the readonly context bridge exposes only detached permission and selection
   const descriptor = Object.getOwnPropertyDescriptor(context, contextBridgeKey);
   expect(descriptor).toMatchObject({ writable: false, configurable: false, enumerable: false });
   const bridge: unknown = Reflect.get(context, contextBridgeKey);
-  if (typeof bridge !== 'function') throw new Error('Context fixture has no snapshot bridge.');
+  if (typeof bridge !== 'function') throw new TypeError('Context fixture has no snapshot bridge.');
   const snapshot: unknown = Reflect.apply(bridge, context, []);
   expect(snapshot).toStrictEqual(validSnapshot);
   if (snapshot === null || typeof snapshot !== 'object')
@@ -602,6 +602,8 @@ test('prints the token when the configuration is a pino merge object or child bi
   }
 });
 
+const takesAxiosError = (error: AxiosError): boolean => error.response?.status === 503;
+
 // Strict compilation checks these unreachable calls without running invalid constructors.
 function constructorTypeChecks(): void {
   const caller = axios.create();
@@ -614,6 +616,33 @@ function constructorTypeChecks(): void {
   new Permit({ token: 'test', retry: { retryCondition: {} } });
   // @ts-expect-error Retry callbacks return boolean decisions.
   new Permit({ token: 'test', retry: { retryCondition: () => 'yes' } });
+  // Functions written for the Axios error of 2.7.6 and 2.7.7 still compile when they read these.
+  new Permit({
+    token: 'test',
+    retry: {
+      retryCondition: (error) =>
+        error.code === 'ECONNRESET' ||
+        error.response?.status === 503 ||
+        Number(error.response?.headers['retry-after']) < 5 ||
+        error.config?.method === 'get',
+    },
+    pdpRetry: { retryCondition: ({ code, response }) => !response && code === 'ENOTFOUND' },
+  });
+  // @ts-expect-error Request headers, which hold the API key, are not passed.
+  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.config.headers } });
+  // @ts-expect-error The request body is not passed.
+  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.config.data } });
+  // @ts-expect-error The response body is not passed.
+  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.response?.data } });
+  new Permit({
+    token: 'test',
+    // @ts-expect-error Other response headers are not passed.
+    retry: { retryCondition: ({ response }) => !response?.headers['date'] },
+  });
+  // @ts-expect-error The message, which can name the host, is not passed.
+  new Permit({ token: 'test', retry: { retryCondition: (error) => !error.message } });
+  // @ts-expect-error A function that asks for the whole Axios error does not get one.
+  new Permit({ token: 'test', retry: { retryCondition: takesAxiosError } });
   // @ts-expect-error API context must preserve its complete class type.
   new Permit({ token: 'test', apiContext: {} });
   const permit = new Permit({ token: 'test' });

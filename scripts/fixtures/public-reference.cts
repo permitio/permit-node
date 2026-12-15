@@ -583,3 +583,15 @@ async function nullableResults(client: SDK.IPermitClient): Promise<void> {
   void [nulls, decision];
 }
 void nullableResults;
+
+// A function that reads only the fields 3.0 still passes compiles as it did with the Axios error.
+const retryCondition: SDK.RetryConditionFn = (error: SDK.IRetryConditionError) =>
+  error.code === 'ECONNRESET' ||
+  error.response?.status === 503 ||
+  error.response?.headers['retry-after'] === '0' ||
+  error.config.method === 'get';
+// @ts-expect-error Request headers, which hold the API key, are not passed.
+const readsHeaders: SDK.RetryConditionFn = (error) => Boolean(error.config.headers);
+// @ts-expect-error The response body is not passed.
+const readsBody: SDK.RetryConditionFn = (error) => Boolean(error.response?.data);
+void [retryCondition, readsHeaders, readsBody];

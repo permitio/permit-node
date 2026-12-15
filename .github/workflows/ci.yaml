@@ -32,8 +32,8 @@ env:
   BACKEND_REQUIRED: ${{ github.event_name == 'push' ||
     (github.event.pull_request.head.repo.full_name == github.repository &&
     github.actor != 'dependabot[bot]') }}
-  PDP_IMAGE: "permitio/pdp-v2:0.9.16@sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c\
-    606e214e0bf8669a"
+  PDP_IMAGE: "permitio/pdp-v2:0.9.17@sha256:8ff1c2ce4d568ece7d9651d3909106b8\
+    53ffb02d1a2f09d3c9e48fef76dbe848"
 
 jobs:
   candidate:
@@ -63,15 +63,14 @@ jobs:
       ENV_KEY: node-sdk-ci-${{ github.run_id }}-${{ github.run_attempt }}-n${{ matrix.node }}
     steps:
       # Fail instead of reporting green on the unit and module-import tests alone.
-      # Only whether each secret is set reaches this step, not its value.
-      - name: Require backend secrets on same-repo runs
+      # Only whether the secret is set reaches this step, not its value.
+      - name: Require the CI project key on same-repo runs
         if: env.BACKEND_REQUIRED == 'true'
         env:
-          HAS_PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY != '' }}
-          HAS_PROJECT_ID: ${{ secrets.CI_PROJECT_ID != '' }}
+          HAS_PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY != '' }}
         run: |
-          if [[ "$HAS_PROJECT_API_KEY" != 'true' || "$HAS_PROJECT_ID" != 'true' ]]; then
-            echo "::error::UNAVAILABLE: PROJECT_API_KEY or CI_PROJECT_ID is not set for a" \
+          if [[ "$HAS_PROJECT_API_KEY" != 'true' ]]; then
+            echo "::error::UNAVAILABLE: PERMITIO_SDK_CI_PROJECT_API_KEY is not set for a" \
               "same-repo run; integration and e2e tests cannot run." >&2
             exit 1
           fi
@@ -86,29 +85,29 @@ jobs:
       # Pre-checkout steps run on this pinned Node, not the runner's default one.
       - name: Setup trusted Node runtime
         if: env.BACKEND_REQUIRED == 'true'
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.13.0'
           package-manager-cache: false
 
       # The runner keeps every secret this job references in memory for the whole
       # job, so later steps can read them (passwordless sudo). Step order only keeps
-      # PROJECT_API_KEY and CI_PROJECT_ID out of the environment of later steps: they
-      # are mapped only in the next two steps, which run before checkout. The residual
-      # risk is accepted for the job.
+      # the CI project key out of the environment of later steps: it is mapped only in
+      # the next two steps, which run before checkout. The residual risk is accepted for
+      # the job.
       - name: Provision temp Permit env
         id: provision
         if: env.BACKEND_REQUIRED == 'true'
         timeout-minutes: 2
         env:
-          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+          PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
         run: |
           # BEGIN CI_ENVIRONMENT_PROVISION
           set -euo pipefail
           node --input-type=module <<'NODE'
           // scripts/ci-environment.mjs
           import { randomBytes as randomBytes2 } from 'node:crypto';
+          import { setTimeout as sleep } from 'node:timers/promises';
 
           // scripts/cloud-http.mjs
           var CLOUD_CONTROL_ORIGIN = 'https://api.permit.io';
@@ -218,7 +217,23 @@ jobs:
           }
 
           // scripts/ci-environment.mjs
+          var retryableStatuses = [408, 429, 500, 502, 503, 504];
+          var firstPauseMs = 1e3;
+          var longestPauseMs = 3e4;
+          var longestRetryAfterMs = 6e4;
+          var projectPatienceMs = 5e3;
+          var keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
           var diagnosticLimit = 500;
+          var uuidPattern = /^[\da-f]{8}(?:-?[\da-f]{4}){3}-?[\da-f]{12}$/iu;
+          var uuidsInText =
+            /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
+          function withoutUuids(text) {
+            return text.replaceAll(uuidsInText, '<uuid>');
+          }
+          function uuidForms(uuid) {
+            const digits = uuid.replaceAll('-', '');
+            return [digits, digits.replaceAll(/(?<=^(?:.{8}|.{12}|.{16}|.{20}))/gu, '-')];
+          }
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -231,19 +246,86 @@ jobs:
             const token = randomBytes2(16).toString('hex');
             console.error(`::error::${operation} failed with HTTP ${status}.`);
             console.error(`::stop-commands::${token}`);
-            console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
+            console.error(withoutUuids(JSON.stringify(body ?? null)).slice(0, diagnosticLimit));
             console.error(`::${token}::`);
           }
-          function clientFor(env, fetch) {
-            requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
-            return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+          function retryAfterMs(value) {
+            if (value === void 0) return 0;
+            const asked = /^\d+$/u.test(value)
+              ? Number(value) * 1e3
+              : Date.parse(value) - Date.now();
+            return Number.isNaN(asked) ? 0 : Math.min(Math.max(asked, 0), longestRetryAfterMs);
+          }
+          function patientRequests({ request, patience, sleep: wait = sleep }) {
+            let nextPauseMs = firstPauseMs;
+            const pause = async (reply) => {
+              const pauseMs = Math.max(nextPauseMs, retryAfterMs(reply?.retryAfter));
+              if (pauseMs > patience.remainingMs) return false;
+              patience.remainingMs -= pauseMs;
+              nextPauseMs = Math.min(nextPauseMs * 2, longestPauseMs);
+              await wait(pauseMs);
+              return true;
+            };
+            const send = async (options) => {
+              for (;;) {
+                let reply;
+                try {
+                  reply = await request(options);
+                } catch {
+                  reply = void 0;
+                }
+                const answered = reply !== void 0 && !retryableStatuses.includes(reply.status);
+                if (answered || !(await pause(reply))) return reply;
+              }
+            };
+            return { send, pause };
+          }
+          function describeReply(reply) {
+            return reply === void 0 ? 'no HTTP response' : `HTTP ${reply.status}`;
+          }
+          function projectOfScope(scope) {
+            const {
+              organization_id: organizationId,
+              project_id: projectId,
+              environment_id: environmentId,
+            } = scope ?? {};
+            const isOrganizationKey = uuidPattern.test(organizationId) && !projectId;
+            if (environmentId || isOrganizationKey) {
+              const owner = environmentId ? 'an environment' : 'an organization';
+              throw new Error(`${keySecret} holds ${owner}'s key; set it to the CI project's key.`);
+            }
+            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+              throw new Error(`The API gave no valid scope for ${keySecret}.`);
+            }
+            return { organizationId, projectId };
+          }
+          async function openProject({
+            env,
+            fetch,
+            patience = { remainingMs: projectPatienceMs },
+            sleep: wait,
+          }) {
+            requireEnv(env, ['PROJECT_API_KEY']);
+            const request = cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+            const { send } = patientRequests({ request, patience, sleep: wait });
+            const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
+            if (!isSuccess(reply?.status)) {
+              throw new Error(
+                `Asking for the project of ${keySecret} got ${describeReply(reply)}.`,
+              );
+            }
+            const { organizationId, projectId } = projectOfScope(reply.body);
+            for (const id of [...uuidForms(organizationId), ...uuidForms(projectId)]) {
+              console.log(`::add-mask::${id}`);
+            }
+            return { request, projectId };
           }
           async function provisionEnvironment({ env, fetch }) {
             requireEnv(env, ['ENV_KEY']);
-            const request = clientFor(env, fetch);
+            const { request, projectId } = await openProject({ env, fetch });
             const reply = await request({
               method: 'POST',
-              path: `/v2/projects/${env.PROJECT_ID}/envs`,
+              path: `/v2/projects/${projectId}/envs`,
               body: { key: env.ENV_KEY, name: env.ENV_KEY },
             });
             if (!isSuccess(reply.status)) {
@@ -279,8 +361,7 @@ jobs:
         if: env.BACKEND_REQUIRED == 'true'
         timeout-minutes: 2
         env:
-          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+          PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
           ENV_ID: ${{ steps.provision.outputs.env_id }}
         run: |
           # BEGIN CI_ENVIRONMENT_FETCH_KEY
@@ -400,8 +481,23 @@ jobs:
           // scripts/ci-environment.mjs
           var maxAttempts = 4;
           var retryableStatuses = [408, 429, 500, 502, 503, 504];
+          var firstPauseMs = 1e3;
+          var longestPauseMs = 3e4;
+          var longestRetryAfterMs = 6e4;
+          var projectPatienceMs = 5e3;
+          var keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
           var diagnosticLimit = 500;
           var secretPattern = /^[\x21-\x7e]+$/u;
+          var uuidPattern = /^[\da-f]{8}(?:-?[\da-f]{4}){3}-?[\da-f]{12}$/iu;
+          var uuidsInText =
+            /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
+          function withoutUuids(text) {
+            return text.replaceAll(uuidsInText, '<uuid>');
+          }
+          function uuidForms(uuid) {
+            const digits = uuid.replaceAll('-', '');
+            return [digits, digits.replaceAll(/(?<=^(?:.{8}|.{12}|.{16}|.{20}))/gu, '-')];
+          }
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -426,18 +522,85 @@ jobs:
             const token = randomBytes2(16).toString('hex');
             console.error(`::error::${operation} failed with HTTP ${status}.`);
             console.error(`::stop-commands::${token}`);
-            console.error(JSON.stringify(body ?? null).slice(0, diagnosticLimit));
+            console.error(withoutUuids(JSON.stringify(body ?? null)).slice(0, diagnosticLimit));
             console.error(`::${token}::`);
           }
-          function clientFor(env, fetch) {
-            requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
-            return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+          function retryAfterMs(value) {
+            if (value === void 0) return 0;
+            const asked = /^\d+$/u.test(value)
+              ? Number(value) * 1e3
+              : Date.parse(value) - Date.now();
+            return Number.isNaN(asked) ? 0 : Math.min(Math.max(asked, 0), longestRetryAfterMs);
+          }
+          function patientRequests({ request, patience, sleep: wait = sleep }) {
+            let nextPauseMs = firstPauseMs;
+            const pause = async (reply) => {
+              const pauseMs = Math.max(nextPauseMs, retryAfterMs(reply?.retryAfter));
+              if (pauseMs > patience.remainingMs) return false;
+              patience.remainingMs -= pauseMs;
+              nextPauseMs = Math.min(nextPauseMs * 2, longestPauseMs);
+              await wait(pauseMs);
+              return true;
+            };
+            const send = async (options) => {
+              for (;;) {
+                let reply;
+                try {
+                  reply = await request(options);
+                } catch {
+                  reply = void 0;
+                }
+                const answered = reply !== void 0 && !retryableStatuses.includes(reply.status);
+                if (answered || !(await pause(reply))) return reply;
+              }
+            };
+            return { send, pause };
+          }
+          function describeReply(reply) {
+            return reply === void 0 ? 'no HTTP response' : `HTTP ${reply.status}`;
+          }
+          function projectOfScope(scope) {
+            const {
+              organization_id: organizationId,
+              project_id: projectId,
+              environment_id: environmentId,
+            } = scope ?? {};
+            const isOrganizationKey = uuidPattern.test(organizationId) && !projectId;
+            if (environmentId || isOrganizationKey) {
+              const owner = environmentId ? 'an environment' : 'an organization';
+              throw new Error(`${keySecret} holds ${owner}'s key; set it to the CI project's key.`);
+            }
+            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+              throw new Error(`The API gave no valid scope for ${keySecret}.`);
+            }
+            return { organizationId, projectId };
+          }
+          async function openProject({
+            env,
+            fetch,
+            patience = { remainingMs: projectPatienceMs },
+            sleep: wait,
+          }) {
+            requireEnv(env, ['PROJECT_API_KEY']);
+            const request = cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+            const { send } = patientRequests({ request, patience, sleep: wait });
+            const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
+            if (!isSuccess(reply?.status)) {
+              throw new Error(
+                `Asking for the project of ${keySecret} got ${describeReply(reply)}.`,
+              );
+            }
+            const { organizationId, projectId } = projectOfScope(reply.body);
+            for (const id of [...uuidForms(organizationId), ...uuidForms(projectId)]) {
+              console.log(`::add-mask::${id}`);
+            }
+            return { request, projectId };
           }
           async function fetchEnvironmentKey({ env, fetch, retryDelayMs = 1e3 }) {
             requireEnv(env, ['ENV_KEY', 'ENV_ID']);
-            const request = clientFor(env, fetch);
+            const { request, projectId } = await openProject({ env, fetch });
             const reply = await requestWithRetries(
-              () => request({ method: 'GET', path: `/v2/api-key/${env.PROJECT_ID}/${env.ENV_ID}` }),
+              () => request({ method: 'GET', path: `/v2/api-key/${projectId}/${env.ENV_ID}` }),
               retryDelayMs,
             );
             if (!isSuccess(reply.status)) {
@@ -495,14 +658,14 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         env:
           npm_config_ignore_scripts: 'true'
         with:
           run_install: false
 
       - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'pnpm'
@@ -535,14 +698,14 @@ jobs:
           PDP_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
           PERMIT_API_KEY: ${{ steps.env_api_key.outputs.api_key }}
           API_TIER: prod
-          # The project-level environment test needs a project-scoped key. It
-          # is skipped, with the reason in the report, while this secret is
-          # unset, because the env key above is scoped to one environment. The
-          # key is mapped only on push runs: pull request code runs in this step,
-          # so a PR or a dependency it adds could read a key that can create and
-          # delete environments.
+          # The project-level environment test needs the CI project's key, because
+          # the env key above is scoped to one environment. The key is mapped only
+          # on push runs: pull request code runs in this step, so a PR or a
+          # dependency it adds could read a key that can create and delete
+          # environments. On a pull request the test is skipped, with the reason in
+          # the report.
           PROJECT_PDP_API_KEY: >-
-            ${{ github.event_name == 'push' && secrets.PROJECT_PDP_API_KEY || '' }}
+            ${{ github.event_name == 'push' && secrets.PERMITIO_SDK_CI_PROJECT_API_KEY || '' }}
         run: pnpm test:integration
 
       - name: Run e2e tests
@@ -589,7 +752,7 @@ jobs:
       # Pre-checkout step: the trusted Node runtime runs the bundled cleanup script.
       - name: Setup trusted Node runtime
         if: env.BACKEND_REQUIRED == 'true'
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.13.0'
           package-manager-cache: false
@@ -600,8 +763,7 @@ jobs:
       - name: Delete temp Permit envs
         if: env.BACKEND_REQUIRED == 'true'
         env:
-          PROJECT_API_KEY: ${{ secrets.PROJECT_API_KEY }}
-          PROJECT_ID: ${{ secrets.CI_PROJECT_ID }}
+          PROJECT_API_KEY: ${{ secrets.PERMITIO_SDK_CI_PROJECT_API_KEY }}
           ENV_KEY_PREFIX: node-sdk-ci-${{ github.run_id }}
         run: |
           # BEGIN CI_ENVIRONMENT_CLEANUP
@@ -704,6 +866,13 @@ jobs:
           var longestPauseMs = 3e4;
           var longestRetryAfterMs = 6e4;
           var cleanupPatienceMs = 18e4;
+          var projectPatienceMs = 5e3;
+          var keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
+          var uuidPattern = /^[\da-f]{8}(?:-?[\da-f]{4}){3}-?[\da-f]{12}$/iu;
+          function uuidForms(uuid) {
+            const digits = uuid.replaceAll('-', '');
+            return [digits, digits.replaceAll(/(?<=^(?:.{8}|.{12}|.{16}|.{20}))/gu, '-')];
+          }
           function requireEnv(env, names) {
             for (const name of names) {
               if (!env[name]) throw new Error(`Missing CI environment variable: ${name}.`);
@@ -719,10 +888,6 @@ jobs:
               reply.body !== null &&
               !Array.isArray(reply.body)
             );
-          }
-          function clientFor(env, fetch) {
-            requireEnv(env, ['PROJECT_API_KEY', 'PROJECT_ID']);
-            return cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
           }
           function retryAfterMs(value) {
             if (value === void 0) return 0;
@@ -757,6 +922,43 @@ jobs:
           }
           function describeReply(reply) {
             return reply === void 0 ? 'no HTTP response' : `HTTP ${reply.status}`;
+          }
+          function projectOfScope(scope) {
+            const {
+              organization_id: organizationId,
+              project_id: projectId,
+              environment_id: environmentId,
+            } = scope ?? {};
+            const isOrganizationKey = uuidPattern.test(organizationId) && !projectId;
+            if (environmentId || isOrganizationKey) {
+              const owner = environmentId ? 'an environment' : 'an organization';
+              throw new Error(`${keySecret} holds ${owner}'s key; set it to the CI project's key.`);
+            }
+            if (!uuidPattern.test(organizationId) || !uuidPattern.test(projectId)) {
+              throw new Error(`The API gave no valid scope for ${keySecret}.`);
+            }
+            return { organizationId, projectId };
+          }
+          async function openProject({
+            env,
+            fetch,
+            patience = { remainingMs: projectPatienceMs },
+            sleep: wait,
+          }) {
+            requireEnv(env, ['PROJECT_API_KEY']);
+            const request = cloudControlRequest({ credential: env.PROJECT_API_KEY, fetch });
+            const { send } = patientRequests({ request, patience, sleep: wait });
+            const reply = await send({ method: 'GET', path: '/v2/api-key/scope' });
+            if (!isSuccess(reply?.status)) {
+              throw new Error(
+                `Asking for the project of ${keySecret} got ${describeReply(reply)}.`,
+              );
+            }
+            const { organizationId, projectId } = projectOfScope(reply.body);
+            for (const id of [...uuidForms(organizationId), ...uuidForms(projectId)]) {
+              console.log(`::add-mask::${id}`);
+            }
+            return { request, projectId };
           }
           async function deleteEnvironment({ request, projectId, refs, patience, sleep: wait }) {
             const { send, pause } = patientRequests({ request, patience, sleep: wait });
@@ -801,19 +1003,19 @@ jobs:
             return keys;
           }
           async function cleanupEnvironments({ env, fetch, sleep: wait }) {
-            if (!env.PROJECT_API_KEY || !env.PROJECT_ID) {
-              console.log('::notice::Backend secrets are not set; no temp env was provisioned.');
+            if (!env.PROJECT_API_KEY) {
+              console.log('::notice::The CI project key is not set; no temp env was provisioned.');
               return 0;
             }
             requireEnv(env, ['ENV_KEY_PREFIX', 'NODE_LABELS', 'GITHUB_RUN_ATTEMPT']);
             const keys = ownedEnvironmentKeys(env);
-            const request = clientFor(env, fetch);
             const patience = { remainingMs: cleanupPatienceMs };
+            const { request, projectId } = await openProject({ env, fetch, patience, sleep: wait });
             let failures = 0;
             for (const key of keys) {
               const { state, reason } = await deleteEnvironment({
                 request,
-                projectId: env.PROJECT_ID,
+                projectId,
                 refs: [key],
                 patience,
                 sleep: wait,
@@ -918,8 +1120,8 @@ jobs:
           fi
 
   # The type check and tests of the Slack scripts (.github/scripts/*.ts), which post the messages of
-  # security.yaml, node_sdk_publish.yaml and reference-pages.yaml. Those workflows run the scripts
-  # with Node.js alone; the type check's TypeScript and Node.js types come from
+  # the workflows with a `notify` job. Those workflows run the scripts with Node.js alone; the type
+  # check's TypeScript and Node.js types come from
   # .github/scripts/pnpm-lock.yaml, installed with no install scripts
   # (.github/scripts/pnpm-workspace.yaml).
   slack-scripts-test:
@@ -935,7 +1137,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.24.0'
           package-manager-cache: false
@@ -967,13 +1169,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         env:
           npm_config_ignore_scripts: 'true'
         with:
           run_install: false
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.13.0'
           package-manager-cache: false
@@ -996,12 +1198,12 @@ jobs:
     steps:
       - name: Post the failed CI run to Slack
         env:
-          WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
           RESULT: ${{ needs.CI.result }}
         run: |
           set -euo pipefail
           if [[ -z ${WEBHOOK} ]]; then
-            echo "::notice title=Slack not configured::SLACK_WEBHOOK_URL is not set; no post."
+            echo "::notice title=Slack not configured::PERMITIO_RND_SLACK_WEBHOOK_URL is not set."
             exit 0
           fi
           case ${RESULT} in

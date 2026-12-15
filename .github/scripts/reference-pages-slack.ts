@@ -8,7 +8,7 @@
 // Every message ends with the branch, the commit and a link to the run.
 //
 // Input, through the environment:
-// - SLACK_WEBHOOK_URL: the R&D channel's incoming webhook,
+// - PERMITIO_RND_SLACK_WEBHOOK_URL: the R&D channel's incoming webhook,
 //   https://hooks.slack.com/services/... When it is not set, slack.ts's runStep fails the
 //   step on the upstream repository, and skips the post with a notice on a fork.
 // - GUARD_RESULT, BUILD_RESULT and DEPLOY_RESULT: the result of each job before this one.
@@ -16,8 +16,8 @@
 //   GITHUB_EVENT_NAME come from the runner.
 //
 // Exit codes are runStep's (slack.ts): 0 posted, or no webhook on a fork (a notice); 1
-// Slack did not take the message, SLACK_WEBHOOK_URL is not a Slack webhook, or it is not
-// set on the upstream repository; 2 an input is missing or invalid. On 1 or 2 the notify
+// Slack did not take the message, PERMITIO_RND_SLACK_WEBHOOK_URL is not a Slack webhook, or it
+// is not set on the upstream repository; 2 an input is missing or invalid. On 1 or 2 the notify
 // job's last step posts that the run failed, without this script.
 
 import {
@@ -38,7 +38,7 @@ import {
   type SlackPayload,
 } from "./slack.ts";
 
-export const SECRET_NAME = "SLACK_WEBHOOK_URL";
+export const SECRET_NAME = "PERMITIO_RND_SLACK_WEBHOOK_URL";
 const SITE = "https://permitio.github.io/permit-node/";
 
 /** The jobs before notify in reference-pages.yaml, in order, as the run's page names them. */

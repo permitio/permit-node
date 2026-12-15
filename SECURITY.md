@@ -103,10 +103,10 @@ already, so open a regular issue for one.
   permission attributes, and its errors don't show a known credential (see
   [Logging and errors][logging]). At `debug` it logs each request's URL, whose path can hold user,
   tenant and resource keys.
-- A custom `retryCondition`, and interceptors or adapters on an `axiosInstance` or
-  `opaAxiosInstance` you supply, see raw requests: their headers hold the API key, and their
-  bodies and responses hold your data. Read only what the decision needs, and don't log or keep
-  them.
+- Interceptors, transforms and adapters on an `axiosInstance` or `opaAxiosInstance` you supply see
+  raw requests: their headers hold the API key, and their bodies and responses hold your data. Read
+  only what they need, and don't log or keep them. A custom `retryCondition` receives no header but
+  `Retry-After`, and no URL or body.
 
 [migration]: https://github.com/permitio/permit-node/blob/main/MIGRATION.md
 [trusted]: https://docs.npmjs.com/trusted-publishers

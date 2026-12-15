@@ -1,0 +1,29 @@
+{
+  "message": "outside-prs",
+  "case": "posted",
+  "channel": "github-support",
+  "when": "Someone outside the team opens a pull request.",
+  "payload": {
+    "text": "New pull request from octocat in permitio/permit-node: #139 fix: keep the tenant in a bulk check",
+    "blocks": [
+      {
+        "type": "section",
+        "text": {
+          "type": "mrkdwn",
+          "text": "New pull request from <https://github.com/octocat|octocat> in *permitio/permit-node*: <https://github.com/permitio/permit-node/pull/139|#139 fix: keep the tenant in a bulk check>"
+        }
+      },
+      {
+        "type": "context",
+        "elements": [
+          {
+            "type": "mrkdwn",
+            "text": "<https://github.com/permitio/permit-node/actions/runs/42|View the run>"
+          }
+        ]
+      }
+    ],
+    "unfurl_links": false,
+    "unfurl_media": false
+  }
+}

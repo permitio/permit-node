@@ -863,7 +863,7 @@ describe("main", () => {
     ...RUNNER_ENV,
     GITHUB_EVENT_NAME: "schedule",
     SLACK_NOTICE: "weekly",
-    SECURITY_SLACK_WEBHOOK_URL: WEBHOOK,
+    PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: WEBHOOK,
     SCANNED_NODE_VERSIONS: NODE_VERSIONS.join(" "),
     AUDIT_DOWNLOAD: "success",
     AUDIT_RESULT: "success",
@@ -884,10 +884,10 @@ describe("main", () => {
     return { ...WEEKLY_ENV, AUDIT_DIR: await directory(files) };
   }
 
-  it("posts the weekly alert to SECURITY_SLACK_WEBHOOK_URL", async () => {
+  it("posts the weekly alert to PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL", async () => {
     const { io, recorded } = recordingIo({
       ...(await weeklyEnv(FOUND)),
-      SLACK_WEBHOOK_URL: "https://x",
+      PERMITIO_RND_SLACK_WEBHOOK_URL: "https://x",
     });
     assert.equal(await main(io), 0);
     assert.equal(recorded.calls[0]?.url, WEBHOOK);
@@ -995,13 +995,13 @@ describe("main", () => {
   });
 
   it("fails without a webhook on a run of the upstream repository", async () => {
-    const env = { ...(await weeklyEnv(FOUND)), SECURITY_SLACK_WEBHOOK_URL: "" };
+    const env = { ...(await weeklyEnv(FOUND)), PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: "" };
     const { io, recorded } = recordingIo(env);
     assert.equal(await main(io), 1);
     assert.equal(recorded.calls.length, 0);
     assert.match(
       recorded.lines[0] ?? "",
-      /^::error title=Slack not configured::SECURITY_SLACK_WEBHOOK_URL is not set/,
+      /^::error title=Slack not configured::PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL is not set/,
     );
   });
 
@@ -1009,13 +1009,13 @@ describe("main", () => {
     const { io, recorded } = recordingIo({
       ...(await weeklyEnv(FOUND)),
       GITHUB_REPOSITORY: "someone/permit-node",
-      SECURITY_SLACK_WEBHOOK_URL: "",
+      PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: "",
     });
     assert.equal(await main(io), 0);
     assert.equal(recorded.calls.length, 0);
     assert.match(
       recorded.lines[0] ?? "",
-      /^::notice title=Slack not configured::SECURITY_SLACK_WEBHOOK_URL is not set/,
+      /^::notice title=Slack not configured::PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL is not set/,
     );
   });
 
@@ -1056,7 +1056,7 @@ describe("main", () => {
     GITHUB_EVENT_NAME: "schedule",
     SLACK_NOTICE: "verified-secrets",
     LOCATIONS_FILE: TRUFFLEHOG_OUTPUT,
-    SECURITY_SLACK_WEBHOOK_URL: WEBHOOK,
+    PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: WEBHOOK,
   };
 
   it("posts where the verified secrets are, never the secret", async () => {
@@ -1069,7 +1069,10 @@ describe("main", () => {
   });
 
   it("fails to post where the verified secrets are without a webhook upstream", async () => {
-    const { io, recorded } = recordingIo({ ...SECRETS_ENV, SECURITY_SLACK_WEBHOOK_URL: "" });
+    const { io, recorded } = recordingIo({
+      ...SECRETS_ENV,
+      PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: "",
+    });
     assert.equal(await main(io), 1);
     assert.equal(recorded.calls.length, 0);
     assert.ok(recorded.lines[0]?.includes(`Run ${SHOW_LOCATIONS} in a clone`));

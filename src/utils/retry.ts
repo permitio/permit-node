@@ -21,9 +21,41 @@ const DEFAULT_RETRY_METHODS: readonly string[] = Object.freeze([
 ]);
 
 /**
- * Function type for custom retry condition evaluation
+ * The failed attempt, as a custom {@link IRetryConfig.retryCondition} receives it.
+ *
+ * A plain object with the Axios error's field names, so `error.code` and `error.response?.status`
+ * read as they do on that error. It holds these fields only: no URL, other header, body or message,
+ * and no reference to the Axios error, whose request config carries the API key.
  */
-export type RetryConditionFn = (error: AxiosError) => boolean;
+export interface IRetryConditionError {
+  /** Transport code, such as `ECONNRESET` or `ERR_BAD_RESPONSE`; absent when the error has none. */
+  readonly code?: string;
+
+  /** The response; absent when none arrived, as for a refused connection or a timeout. */
+  readonly response?: {
+    /** HTTP status code. */
+    readonly status: number;
+
+    /** The `Retry-After` header, under its lower-case name; no other header is included. */
+    readonly headers: {
+      /** Delta-seconds or an HTTP date, as received; absent when the response does not have it. */
+      readonly 'retry-after'?: string;
+    };
+  };
+
+  /** The request. */
+  readonly config: {
+    /** HTTP method, in lower case, such as `get`. */
+    readonly method: string;
+  };
+}
+
+/**
+ * Decides whether a failed request is retried. Receives an {@link IRetryConditionError}, not the
+ * Axios error, and returns `true` to retry or `false` not to. Any other result, such as `undefined`
+ * or a Promise, fails the request.
+ */
+export type RetryConditionFn = (error: IRetryConditionError) => boolean;
 
 /**
  * Configuration options for the retry mechanism
@@ -63,12 +95,16 @@ export interface IRetryConfig {
   /**
    * Custom function to determine if a request should be retried.
    * If not provided, retries recognized transient network errors and retryable status codes.
-   * Cancellation, invalid request configuration and unsafe REST methods cannot be overridden.
+   * Cancellation, invalid request configuration, unsafe REST methods and a used-up timeout cannot
+   * be overridden.
    *
-   * The callback receives the raw Axios error, unsanitized: its `config.headers` include the
-   * `Authorization` header with the API key, and its `config.data` and `response` hold request and
-   * response bodies. Do not log or retain the error; read only what the decision needs, such as
-   * `error.code` or `error.response?.status`.
+   * The function receives an {@link IRetryConditionError}: `code`, `response.status`, the
+   * `retry-after` response header and `config.method`. It is not the Axios error, so it holds no
+   * API key, URL or body, and `axios.isAxiosError()` returns `false` for it.
+   *
+   * The function must return `true` or `false`. For any other result, such as `undefined` or the
+   * Promise of an `async` function, the request fails and its error says that a boolean was
+   * expected, not why the request failed.
    */
   retryCondition?: RetryConditionFn;
 
@@ -112,11 +148,82 @@ export interface IResolvedRetryConfig {
 /**
  * Default retry condition: retry on recognized transient network codes and retryable HTTP status
  * codes. A response-less error with any other code, such as `ENOTFOUND`, or no code is not retried.
+ * The transport checks {@link isNonRetryableError} before it calls any retry condition.
  */
-export function defaultRetryCondition(error: AxiosError): boolean {
-  if (isNonRetryableError(error)) return false;
+export function defaultRetryCondition(error: IRetryConditionError): boolean {
   if (error.response) return RETRYABLE_STATUS_CODES.includes(error.response.status);
   return transientNetworkCodes.has(error.code ?? '');
+}
+
+/**
+ * Finds the Retry-After value of a failed attempt, whatever letter case its header name has.
+ *
+ * @param error - Failed attempt.
+ * @returns The value as the adapter set it, or undefined without a response or the header.
+ */
+export function readRetryAfter(error: AxiosError): unknown {
+  return Object.entries(error.response?.headers ?? {}).find(
+    ([name]) => name.toLowerCase() === 'retry-after',
+  )?.[1];
+}
+
+/**
+ * Builds what a retry condition receives: a new object holding only the listed fields. Nothing in
+ * it refers to the Axios error, whose config and response hold the API key and both bodies.
+ *
+ * @param error - Failed attempt.
+ * @param method - Request method, for an error that has no request config.
+ * @returns The fields a retry decision needs.
+ */
+export function retryConditionError(error: AxiosError, method: string): IRetryConditionError {
+  const { code, response } = error;
+  const retryAfter = readRetryAfter(error);
+  return {
+    ...(code !== undefined && { code }),
+    ...(response && {
+      response: {
+        status: response.status,
+        headers:
+          retryAfter === undefined || retryAfter === null
+            ? {}
+            : { 'retry-after': String(retryAfter) },
+      },
+    }),
+    config: { method: (error.config?.method ?? method).toLowerCase() },
+  };
+}
+
+/**
+ * Asks a retry condition, which is customer code, whether to retry a failed attempt.
+ *
+ * @param config - The resolved retry configuration, which is also the function's `this`.
+ * @param error - Failed attempt; the condition receives a {@link retryConditionError} of it.
+ * @param method - Request method, for an error that has no request config.
+ * @returns The decision.
+ * @throws TypeError When the condition returns anything but a boolean. It has no cause, because the
+ *   Axios error holds the API key.
+ * @throws The Axios error, unchanged, when the condition rethrows what it received, as when it
+ *   declines the retry; anything else the condition throws, unchanged.
+ */
+export function evaluateRetryCondition(
+  config: IResolvedRetryConfig,
+  error: AxiosError,
+  method: string,
+): boolean {
+  const received = retryConditionError(error, method);
+  let decision: unknown;
+  try {
+    decision = config.retryCondition(received);
+  } catch (error_) {
+    throw error_ === received ? error : error_;
+  }
+  if (typeof decision !== 'boolean') {
+    // An async condition gives a Promise, or another library's thenable. Nothing awaits it, so a
+    // rejection would be unhandled, which ends the process: handle it and drop the reason.
+    void Promise.allSettled([decision]);
+    throw new TypeError('Invalid retry.retryCondition result: expected a boolean.');
+  }
+  return decision;
 }
 
 const transientNetworkCodes = new Set([

@@ -12,7 +12,8 @@ published entry points, and runs local unit, module-import, and tooling tests.
 - esbuild bundles CJS and ESM; TypeScript 7 emits declarations. The declaration build resolves
   source aliases to portable paths. Preserve the existing package entry points.
 - `tools/compiler` explicitly contains TypeScript 6's maintained compiler API for TypeDoc and
-  AST tooling. It does not check or emit the SDK build.
+  AST tooling, and the TypeScript 5 versions that compile the packed customer fixtures. It does
+  not check or emit the SDK build.
 - Use Oxlint with the TypeScript, import, and unicorn plugins and Oxfmt's 100-column format.
 - New source tests should be colocated `*.test.ts` files. Existing grouped suites remain in
   `src/tests`; add focused regressions there when changing an existing tested behavior.
