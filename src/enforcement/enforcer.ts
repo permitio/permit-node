@@ -494,10 +494,7 @@ export class Enforcer implements IEnforcer {
       if (shouldThrow) {
         throw error;
       } else {
-        this.logger.error(
-          { err: diagnosticCause(error, [this.config.token]) },
-          'Permit authorization failed',
-        );
+        this.logUnthrown(error);
         return {};
       }
     });
@@ -580,10 +577,7 @@ export class Enforcer implements IEnforcer {
     return await this.getAuthorizedUsersWithExceptions(action, normalized, context, config).catch(
       (error: unknown) => {
         if (config.throwOnError ?? this.config.throwOnError) throw error;
-        this.logger.error(
-          { err: diagnosticCause(error, [this.config.token]) },
-          'Permit authorization failed',
-        );
+        this.logUnthrown(error);
         return empty;
       },
     );
@@ -640,10 +634,7 @@ export class Enforcer implements IEnforcer {
         ) {
           throw error;
         }
-        this.logger.error(
-          { err: diagnosticCause(error, [this.config.token]) },
-          'Permit authorization failed',
-        );
+        this.logUnthrown(error);
         return [];
       },
     );
@@ -864,10 +855,7 @@ export class Enforcer implements IEnforcer {
       if (shouldThrow) {
         throw error;
       } else {
-        this.logger.error(
-          { err: diagnosticCause(error, [this.config.token]) },
-          'Permit authorization failed',
-        );
+        this.logUnthrown(error);
         return Array.from({ length: checkCount }, () => false);
       }
     });
@@ -950,10 +938,7 @@ export class Enforcer implements IEnforcer {
         if (this.config.throwOnError) {
           throw error;
         } else {
-          this.logger.error(
-            { err: diagnosticCause(error, [this.config.token]) },
-            'Permit authorization failed',
-          );
+          this.logUnthrown(error);
           return [];
         }
       },
@@ -1027,10 +1012,7 @@ export class Enforcer implements IEnforcer {
       ) {
         throw error;
       }
-      this.logger.error(
-        { err: diagnosticCause(error, [this.config.token]) },
-        'Permit authorization failed',
-      );
+      this.logUnthrown(error);
       return false;
     });
   }
@@ -1150,10 +1132,7 @@ export class Enforcer implements IEnforcer {
         if (shouldThrow) {
           throw error;
         } else {
-          this.logger.error(
-            { err: diagnosticCause(error, [this.config.token]) },
-            'Permit authorization failed',
-          );
+          this.logUnthrown(error);
           return false;
         }
       },
@@ -1269,6 +1248,18 @@ export class Enforcer implements IEnforcer {
     }
     this.logger.error({ err: failure, operation: method }, `permit.${method}() failed`);
     throw failure;
+  }
+
+  /**
+   * Logs a failure that the non-throwing mode answers with a default result. handlePDPError() has
+   * logged each connection and PDP status failure already, with the operation's name.
+   */
+  private logUnthrown(error: unknown): void {
+    if (error instanceof PermitConnectionError) return;
+    this.logger.error(
+      { err: diagnosticCause(error, [this.config.token]) },
+      'Permit authorization failed',
+    );
   }
 
   /** Copies the resource, with the default tenant when it has none and the config allows it. */
