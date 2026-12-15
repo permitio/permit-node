@@ -36,10 +36,19 @@ export function runArgv([command, ...args]) {
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
 }
 
+/*
+ * The PDP logs the organization, project and environment IDs with dashes. The run log is public,
+ * and GitHub masks the project ID only as the CI_PROJECT_ID secret holds it. Without dashes, only
+ * 32 hex digits on their own are an ID: commit hashes and image digests are longer.
+ */
+const uuidPattern =
+  /[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
+
 /**
- * Prints each command under its own group. Its output sits between a fresh stop-commands token and
- * the matching resume line, so workflow commands printed by Docker or curl are not executed. A
- * failed command is recorded in the log and never fails the step.
+ * Prints each command under its own group, with `<uuid>` for every UUID in its output. The output
+ * sits between a fresh stop-commands token and the matching resume line, so workflow commands
+ * printed by Docker or curl are not executed. A failed command is recorded in the log and never
+ * fails the step.
  */
 export function runDiagnostics(commands, { run, newToken, write }) {
   for (const { title, argv } of commands) {
@@ -47,7 +56,7 @@ export function runDiagnostics(commands, { run, newToken, write }) {
     const { status, output } = run(argv);
     const token = newToken();
     write(`::stop-commands::${token}`);
-    write(output.replace(/\n$/u, ''));
+    write(output.replace(/\n$/u, '').replaceAll(uuidPattern, '<uuid>'));
     write(`::${token}::`);
     write(`exit status: ${status ?? 'not started'}`);
     write('::endgroup::');

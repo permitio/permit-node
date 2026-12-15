@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
+import { parse } from 'yaml';
 
 import {
   cleanupEnvironments,
@@ -259,6 +260,27 @@ test('the environments of one cleanup share its waiting time', async () => {
   expect(total).toBeGreaterThan(150_000);
   expect(total).toBeLessThanOrEqual(180_000);
 });
+
+test.each(['ci.yaml', 'backend-e2e.yaml'])(
+  'the cleanup job of %s has time to try every environment when the API never answers',
+  async (file) => {
+    const output = captureConsole();
+    const { cleanup } = parse(readFileSync(join(root, '.github/workflows', file), 'utf8')).jobs;
+    const { NODE_LABELS } = Object.assign({}, cleanup.env, ...cleanup.steps.map(({ env }) => env));
+    const requestLimits = vi.spyOn(AbortSignal, 'timeout');
+    const { fetch } = fakeFetch(() => {
+      throw new DOMException('The operation timed out.', 'TimeoutError');
+    });
+    const { waits, sleep } = fakeSleep();
+    const env = environment({ ...oneLane, NODE_LABELS });
+    expect(await cleanupEnvironments({ env, fetch, sleep })).toBe(1);
+    expect(output.errors()).toHaveLength(NODE_LABELS.split(' ').length * laneKeys.length);
+
+    const spent = [...waits, ...requestLimits.mock.calls.map(([ms]) => ms)];
+    const minutes = spent.reduce((sum, ms) => sum + ms, 0) / 60_000;
+    expect(minutes).toBeLessThan(cleanup['timeout-minutes']);
+  },
+);
 
 // Deletes one environment that has an ID and a key, with three minutes of waiting.
 function deleteOwned({ fetch, sleep = noSleep, refs = ['owned-id', 'owned-key'] }) {

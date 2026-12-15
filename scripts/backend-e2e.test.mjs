@@ -161,6 +161,61 @@ test.each([
   }).toStrictEqual(expected);
 });
 
+const onBackendRuns = "env.BACKEND_REQUIRED == 'true'";
+test.each([
+  [
+    'ci.yaml',
+    ci,
+    [
+      ['pnpm test', undefined],
+      ['pnpm test:integration', onBackendRuns],
+      ['pnpm test:e2e', onBackendRuns],
+    ],
+  ],
+  [
+    'backend-e2e.yaml',
+    backend,
+    [
+      ['pnpm test:integration', undefined],
+      ['pnpm test:e2e', undefined],
+    ],
+  ],
+])('a failing test fails %s', (_file, { jobs }, commands) => {
+  const testSteps = jobs.test.steps.filter((step) => step.run?.startsWith('pnpm test'));
+  expect(testSteps.map((step) => [step.run, step.if])).toStrictEqual(commands);
+
+  const jobsAndSteps = Object.values(jobs).flatMap((job) => [job, ...(job.steps ?? [])]);
+  const muted = jobsAndSteps.filter((item) => 'continue-on-error' in item);
+  expect(muted.map(({ name }) => name)).toStrictEqual([]);
+});
+
+test('the CI job fails when its gate script does', () => {
+  expect(ci.jobs.CI.steps.at(-1)).toStrictEqual({
+    name: expect.any(String),
+    env: {
+      GATE_STAGE: 'ci',
+      GATE_PULL_REQUEST: `\${{ github.event_name == 'pull_request' }}`,
+      GATE_RESULTS: `\${{ toJSON(needs) }}`,
+    },
+    run: 'node scripts/check-release-gates.mjs',
+  });
+});
+
+const pullRequest = (actor, headRepository) =>
+  run({
+    event_name: 'pull_request',
+    actor,
+    event: { pull_request: { head: { repo: { full_name: headRepository } } } },
+  });
+test.each([
+  ['a push', 'true', run({ event_name: 'push' })],
+  ['a pull request', 'true', pullRequest('someone', 'permitio/permit-node')],
+  ['a Dependabot pull request', 'false', pullRequest('dependabot[bot]', 'permitio/permit-node')],
+  ['a pull request from a fork', 'false', pullRequest('someone', 'someone/permit-node')],
+])('CI requires the backend tests on %s: %s', (_name, expected, context) => {
+  expect(fill(ci.env.BACKEND_REQUIRED, context)).toBe(expected);
+});
+
 test('nothing cancels a release’s tests or takes their place while they wait', () => {
   expect(backend.concurrency['cancel-in-progress']).toBe(false);
   const group = (context) => fill(backend.concurrency.group, context);

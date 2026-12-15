@@ -9,7 +9,10 @@ const retryableStatuses = [408, 429, 500, 502, 503, 504];
 const firstPauseMs = 1000;
 const longestPauseMs = 30_000;
 const longestRetryAfterMs = 60_000;
-// All the waiting one cleanup does, shared by its environments, within the job's time limit.
+/*
+ * The pauses between one cleanup's requests, shared by its environments. The requests take time of
+ * their own: each one that gets no answer takes 30 seconds.
+ */
 const cleanupPatienceMs = 180_000;
 const diagnosticLimit = 500;
 const secretPattern = /^[\x21-\x7e]+$/u;

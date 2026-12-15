@@ -153,7 +153,8 @@ jobs:
     needs: test
     if: always() && needs.test.result != 'skipped'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # When the API never answers, trying a first attempt's three environments takes 13 minutes.
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

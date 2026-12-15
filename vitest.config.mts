@@ -15,9 +15,10 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 // The integration and e2e suites share one Permit environment. A project with `isolate: true`,
 // `maxWorkers: 1` and the default `sequence.groupOrder` has its files placed in Vitest's single
 // sequential group, which runs one file at a time, so the backend files never overlap, even when
-// both projects run in the same `vitest run`. `bail: 1` stops the run at the first failure, so
+// both projects run in the same `vitest run`. `bail: 1` stops the run at the first failing test, so
 // later files don't wait out their propagation budgets against an environment left in an
-// unknown state. afterAll hooks still run after a bail or a test timeout.
+// unknown state. A failing beforeAll hook fails the run but does not stop it: the later files still
+// run. afterAll hooks still run after a bail or a test timeout.
 const serialBackend: ProjectOptions = {
   globals: true,
   pool: 'forks',

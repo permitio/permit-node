@@ -58,6 +58,34 @@ test('third-party workflow commands stay inside the stop-commands region', () =>
   );
 });
 
+const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+const plainId = id.replaceAll('-', '');
+test.each([
+  ['dashed', id],
+  ['dashed upper-case', id.toUpperCase()],
+  ['undashed', plainId],
+  ['undashed upper-case', plainId.toUpperCase()],
+  ['mixed-case', plainId.slice(0, 16) + plainId.slice(16).toUpperCase()],
+])('an ID in the output is replaced wherever it stands: %s', (_form, value) => {
+  const { lines } = captureRun([
+    { status: 0, output: `GET /data/${value}/${value}?id=${value} -> 200\nby id='${value}'\n` },
+    { status: 1, output: `env_${value}_x` },
+  ]);
+  expect(lines).toContain("GET /data/<uuid>/<uuid>?id=<uuid> -> 200\nby id='<uuid>'");
+  expect(lines).toContain('env_<uuid>_x');
+  expect(lines.join('\n')).not.toContain(value);
+});
+
+test('an image digest, a commit hash, a container ID and a timestamp are kept', () => {
+  const hashes = `sha256:${plainId}${plainId} ${plainId}70867728`;
+  const output = `${hashes}\n3e30c722d582 2026-12-15T12:14:47.396895625Z`;
+  const { lines } = captureRun([
+    { status: 0, output },
+    { status: 0, output: '' },
+  ]);
+  expect(lines).toContain(output);
+});
+
 test('a command that cannot start is reported without throwing', () => {
   const run = runArgv(['permit-node-definitely-missing-command']);
   expect(run.status).toBeNull();

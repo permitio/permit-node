@@ -56,7 +56,7 @@ jobs:
             node-version: '24.0.0'
           # The floors above, plus the newest LTS patch that is at least 7 days old.
           - node: 'lts'
-            node-version: '26.14.0'
+            node-version: '26.15.0'
     env:
       # Known before the env is created, so the cleanup job can delete it by
       # key even when this job is cancelled while creating it.
@@ -579,8 +579,9 @@ jobs:
     needs: test
     if: always()
     runs-on: ubuntu-24.04
-    # The waiting between retries stops after three minutes; the rest is for slow answers.
-    timeout-minutes: 10
+    # When the API never answers, trying a first attempt's nine environments takes 17 minutes: three
+    # of pauses between retries, the rest of requests that time out. Each later attempt adds nine.
+    timeout-minutes: 20
     env:
       # Keep in sync with the test job's node labels.
       NODE_LABELS: 22 24 lts
