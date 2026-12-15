@@ -97,30 +97,5 @@ updates:
       # export is the version alone. Remove this once the scanner's tests pass with a later major.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
-  # The type check's packages for the Slack scripts: TypeScript and the Node.js types. A security
-  # update can lock a version younger than minimumReleaseAge, which pnpm install rejects until the
-  # version is 7 days old.
-  - package-ecosystem: npm
-    versioning-strategy: increase
-    directory: /.github/scripts
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-      semver-major-days: 14
-    commit-message:
-      prefix: deps
-      prefix-development: deps-dev
-    groups:
-      slack-scripts-security:
-        applies-to: security-updates
-        patterns:
-          - '*'
-      slack-scripts:
-        update-types: [minor, patch]
-        patterns:
-          - '*'
-    ignore:
-      # The types follow the Node.js major the workflows run the scripts with; move both by hand.
-      - dependency-name: '@types/node'
-        update-types: ['version-update:semver-major']
+  # .github/scripts has no entry: GitHub refuses every npm pull request from Dependabot that changes
+  # a file under .github/. Update its packages by hand, as .github/CONTRIBUTING.md describes.
