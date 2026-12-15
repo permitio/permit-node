@@ -33,7 +33,7 @@ jobs:
     with:
       fail-on-findings: false
 
-  # gitleaks on every commit in the history, with .gitleaks.toml and .gitleaksignore. Its findings
+  # gitleaks on every commit in the history, with the rules in .gitleaks.toml. Its findings
   # go to code scanning as alerts to review, with the secret redacted, and their number to Slack.
   # They do not fail the job, since a secret in history stays there once revoked. The job fails
   # when gitleaks cannot scan.

@@ -277,10 +277,10 @@ that date has passed. Never lower `minimumReleaseAge` instead.
 Dependabot groups minor and patch updates: tooling first (TypeScript, TypeDoc, Oxlint, Oxfmt,
 Vitest and prek), then runtime and development dependencies. Security updates form one group per entry, and
 each major update opens its own pull request. It uses `increase`, waits seven days (fourteen for
-majors), and prefixes commits with `deps` (`deps-dev` for development dependencies). Its published
-support matrix currently lists pnpm through version 10; pnpm 12 lock updates are not yet verified.
-Maintainers must review dependency update failures and apply compatible pinned updates manually
-until the bot supports this lockfile.
+majors), and prefixes commits with `deps` (`deps-dev` for development dependencies). GitHub lists
+pnpm 7 to 12 as supported, but no Dependabot update of this repository's pnpm 12 lockfile has been
+verified yet. Until one has, maintainers must review update failures and apply compatible pinned
+updates manually.
 
 A second npm entry updates the migration skill's `package.json`. Dependabot cannot read the
 skill's `compiler-lock.yaml`, so the packed skill's frozen install fails on those pull requests
