@@ -1,9 +1,8 @@
 # Migrating to Permit Node SDK 3.0
 
-This guide describes the upcoming 3.0 behavior. The reviewed candidate identifies itself as
-3.0.0 and remains unpublished. Check the official release before
-changing production requirements. Compare your actual installed 2.x version: some fixes were already
-present in recent 2.x source. Stable IDs below are shared with the scanner and release notes.
+This guide describes the 3.0 behavior. Compare your actual installed 2.x version: some fixes were
+already present in recent 2.x source. Stable IDs below are shared with the scanner and the
+changelog.
 
 The inventory compares the official npm 2.7.5 package and the reviewed main source separately.
 Published 2.7.5 already had root CJS/ESM exports and the 29 flat methods, but no SDK retry options.
@@ -13,17 +12,24 @@ Statements about retained retry or routing behavior refer to reviewed main, not 
 
 ### P1 — Dependency and lock
 
-After 3.0 is released, update the direct `permitio` requirement and regenerate the application lock
-with your package manager. Check every workspace, deployment image and independent consumer. Review
+Update the direct `permitio` requirement to 3.0 and regenerate the application lock with your
+package manager. Check every workspace, deployment image and independent consumer. Review
 transitive pins rather than assuming a successful install migrated application behavior.
 
-The SDK pins axios 1.22.0, pino 8.21.0 and pino-pretty 10.3.1, but their own ranges let an existing
+The SDK pins axios 1.22.0, pino 10.4.0 and pino-pretty 13.2.0, but their own ranges let an existing
 lock keep older transitive versions. axios 1.22.0 requires follow-redirects 1.16.2 or later, so a
 lock that holds 1.16.0 or 1.16.1 (HIGH: GHSA-q3jh-wrc6-jgq8, GHSA-8r9p-f939-6h3c,
 GHSA-mrwp-f3q8-3g9p) resolves again when you upgrade. Two known lower floors remain: pino-pretty
-10.3.1 allows fast-copy 3.0.x (moderate: GHSA-jggr-w7fw-pc2j, fixed in 3.1.0), and axios's
+13.2.0 allows fast-copy 4.0.x (moderate: GHSA-jggr-w7fw-pc2j, fixed in 4.1.0), and axios's
 https-proxy-agent 5.0.1 allows debug 4.0.0 to 4.3.0 (low: GHSA-gxpj-cx7g-858c, fixed in 4.3.1).
-Confirm that your lock resolves fast-copy 3.1.0 or later and debug 4.3.1 or later.
+Confirm that your lock resolves fast-copy 4.1.0 or later and debug 4.3.1 or later.
+
+2.x used pino 8. If TypeScript code passes its own pino logger to an exported API class, such as
+`new UsersApi(permit.config, logger)`, upgrade that pino to 9.8.0 or later. Loggers from older
+versions still work at run time, but their type lacks the `msgPrefix` property that pino 10's
+`Logger` requires. `new Permit()` takes no logger and needs no change. A project that sets
+`esModuleInterop` to `false` also needs `skipLibCheck: true`, because pino 10's own declarations
+use a default import of a CommonJS package.
 
 ### C1 — Supported Node versions
 
@@ -441,6 +447,47 @@ The default retry condition retries a response-less error only for `ERR_NETWORK`
 resolve (`ENOTFOUND`), such as a stopped PDP container in Docker Compose, or an error with no code
 now fails on the first attempt. To retry more codes, pass a `retryCondition`, as the README's
 Retry Configuration section shows.
+
+A custom `retryCondition` no longer receives the Axios error, which 2.7.6 and 2.7.7 passed: its
+`config.headers` hold the API key, so logging it exposed the key. The function now receives an
+`IRetryConditionError`, a plain object with only these fields, under the same names:
+
+- `code`;
+- `response.status` and `response.headers['retry-after']`; `response` is absent when no response
+  arrived;
+- `config.method`.
+
+A function that reads only these needs no change, unless its parameter is typed as `AxiosError`:
+remove that type or use `IRetryConditionError`. TypeScript reports every other field. JavaScript
+does not: `message`, the top-level `status`, `config.url`, `response.data` and other response
+headers are now `undefined`, and `axios.isAxiosError()` returns `false`, so the function can decide
+differently or throw. Decide from `code` and `response.status` instead, and use `pdpRetry` for a
+rule that applies to PDP calls only.
+
+```ts
+// Before (2.x): the function received the Axios error and read its message.
+import { Permit } from 'permitio';
+
+export const permit = new Permit({
+  token: 'your-api-key',
+  retry: {
+    retryCondition: (error) => error.message.includes('timeout') || error.response?.status === 503,
+  },
+});
+```
+
+```ts
+// After (3.0): the function reads the transport code; the status check is unchanged.
+import { Permit } from 'permitio';
+
+export const permit = new Permit({
+  token: 'your-api-key',
+  retry: {
+    retryCondition: (error) =>
+      ['ECONNABORTED', 'ETIMEDOUT'].includes(error.code ?? '') || error.response?.status === 503,
+  },
+});
+```
 
 A positive timeout covers failed attempts plus delays; each retry receives the remaining Axios
 timeout. Caller adapters must honor it; arbitrary hooks are not interrupted by a wall-clock timer.

@@ -9,8 +9,7 @@ description: >-
 # Permit Node SDK 3.0 migration
 
 Read `references/changes.md` before editing. Its stable IDs identify required migrations, semantic
-reviews, retained behavior and additions. The candidate package identifies itself as 3.0.0 and
-remains unpublished; confirm the official release before changing production requirements.
+reviews, retained behavior and additions.
 
 ## Establish scope
 
@@ -23,7 +22,7 @@ compatibility shims or new public context APIs.
 ## Install the scanner prerequisite
 
 The copied skill directory is self-contained. Its manifest/lock explicitly pin TypeScript 6.0.3
-for the JavaScript compiler API and semver 7.8.5 for runtime range validation. These are customer
+for the JavaScript compiler API and semver 7.8.6 for runtime range validation. These are customer
 tool dependencies, not Permit runtime dependencies. The scanner loads both only from the skill's
 own `node_modules`, at exactly those versions; it never falls back to the customer's TypeScript or
 semver (including any in an ancestor `node_modules`) or the SDK workspace's compiler tools.
@@ -90,7 +89,8 @@ omits pnpm-lock.yaml. These prerequisite writes happen inside the copied skill, 
 2. Apply A1's 29 grouped replacements within the authorized migration. Preserve receiver binding
    with closures. Review A3 results, T1 tenant/model data, and T2 bulk persistence expectations.
 3. Review F1/F2 ownership, E1/E2 errors/logging, and W1–W6 policy, hooks, wire and
-   retry semantics. The scanner has no rule for A4, W1, W4, W5 or W6; review those by hand.
+   retry semantics. The scanner has no rule for A4, W1, W4, W5 or W6; review those by hand. For
+   W4, search for `retryCondition`: the function no longer receives the Axios error.
    REVIEW_REQUIRED findings need source inspection and focused behavioral tests, not guessed
    automated replacements. Clarify business intent only when it cannot be inferred.
 4. Regenerate the application lock for the actual available release, compile its real CJS/ESM
