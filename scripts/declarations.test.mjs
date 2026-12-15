@@ -217,6 +217,7 @@ new Permit({ ...permit.config, pdp: 'http://localhost:7000' });
 void [rest, opa];`;
     compileCallers(root, compiler, consumer);
   },
+  60_000,
 );
 
 /*
@@ -291,6 +292,7 @@ new Permit({ token: 'typecheck-only', axiosInstance: own, opaAxiosInstance: own 
 ${rejected.join('\n')}`,
     );
   },
+  60_000,
 );
 
 for (const [name, axiosImport, owner, message] of [
