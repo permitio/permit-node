@@ -200,17 +200,15 @@ export abstract class BasePermitApi {
       await this.setContextFromApiKey();
     }
 
-    if (requiredAccessLevel !== this.config.apiContext.permittedAccessLevel) {
-      if (
-        API_ACCESS_LEVELS.indexOf(requiredAccessLevel) <
-        API_ACCESS_LEVELS.indexOf(this.config.apiContext.permittedAccessLevel)
-      ) {
-        throw new PermitContextError(
-          `You're trying to use an SDK method that requires an API Key with access level: ` +
-            `${requiredAccessLevel}, however the SDK is running with an API key with level ` +
-            `${this.config.apiContext.permittedAccessLevel}.`,
-        );
-      }
+    if (
+      API_ACCESS_LEVELS.indexOf(requiredAccessLevel) <
+      API_ACCESS_LEVELS.indexOf(this.config.apiContext.permittedAccessLevel)
+    ) {
+      throw new PermitContextError(
+        `You're trying to use an SDK method that requires an API Key with access level: ` +
+          `${requiredAccessLevel}, however the SDK is running with an API key with level ` +
+          `${this.config.apiContext.permittedAccessLevel}.`,
+      );
     }
   }
 

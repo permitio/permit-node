@@ -462,7 +462,7 @@ export function snapshotApiContext(source: ApiContext): ApiContext {
   let snapshot: ContextSnapshot;
   try {
     if (source === null || typeof source !== 'object' || Array.isArray(source)) {
-      throw new TypeError();
+      throw new TypeError('not an object');
     }
     const methods = [
       '_saveApiKeyAccessibleScope',
@@ -471,7 +471,7 @@ export function snapshotApiContext(source: ApiContext): ApiContext {
       'setEnvironmentLevelContext',
     ];
     if (methods.some((method) => typeof Reflect.get(source, method) !== 'function')) {
-      throw new TypeError();
+      throw new TypeError('a context method is missing');
     }
     const properties = [
       'permittedAccessLevel',
@@ -481,9 +481,11 @@ export function snapshotApiContext(source: ApiContext): ApiContext {
       'environment',
       'environmentContext',
     ];
-    if (properties.some((property) => !(property in source))) throw new TypeError();
+    if (properties.some((property) => !(property in source))) {
+      throw new TypeError('a context property is missing');
+    }
     const bridge: unknown = Reflect.get(source, contextSnapshotKey);
-    if (typeof bridge !== 'function') throw new TypeError();
+    if (typeof bridge !== 'function') throw new TypeError('the snapshot bridge is missing');
     snapshot = parseContextSnapshot(Reflect.apply(bridge, source, []));
   } catch {
     throw new TypeError(

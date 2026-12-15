@@ -132,6 +132,7 @@ export class ConditionSetRulesApi extends BasePermitApi implements IConditionSet
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
+      // oxlint-disable-next-line prefer-destructuring -- [0] reads a non-array body as no rule.
       const created = (
         await this.setRules.assignSetPermissions({
           ...this.config.apiContext.environmentContext,

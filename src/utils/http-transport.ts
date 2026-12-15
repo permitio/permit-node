@@ -2,6 +2,7 @@ import axios, {
   type AxiosDefaults,
   type AxiosInstance,
   type AxiosRequestConfig,
+  type AxiosRequestTransformer,
   type AxiosResponse,
   CanceledError,
   type InternalAxiosRequestConfig,
@@ -110,6 +111,19 @@ function waitForRetry(
   });
 }
 
+/** Axios takes one request transform, a list of them, or none. */
+function transformList(
+  transforms: AxiosRequestConfig['transformRequest'],
+): AxiosRequestTransformer[] {
+  if (Array.isArray(transforms)) return transforms;
+  return transforms ? [transforms] : [];
+}
+
+function clearDefaultBasicAuth(this: InternalAxiosRequestConfig, data: unknown): unknown {
+  delete this.auth;
+  return data;
+}
+
 async function dispatch(
   options: TransportOptions,
   config: InternalAxiosRequestConfig,
@@ -147,6 +161,8 @@ async function dispatch(
     ));
   const debug = options.logger.isLevelEnabled('debug');
   const started = performance.now();
+  // Zero and undefined both mean no timeout.
+  const timeLimit = timeout || Infinity;
   // Axios sets the method before it calls an adapter.
   const method = String(forward.method).toUpperCase();
   const { retry } = options;
@@ -160,13 +176,9 @@ async function dispatch(
       // Axios applies default Basic auth after merging headers. Keep the SDK's explicit Bearer
       // token authoritative without touching caller defaults; caller hooks may still replace
       // transforms.
-      const transforms = options.caller.defaults.transformRequest;
       forward.transformRequest = [
-        ...(Array.isArray(transforms) ? transforms : transforms ? [transforms] : []),
-        function clearDefaultBasicAuth(this: InternalAxiosRequestConfig, data: unknown): unknown {
-          delete this.auth;
-          return data;
-        },
+        ...transformList(options.caller.defaults.transformRequest),
+        clearDefaultBasicAuth,
       ];
       if (debug) {
         options.logger.debug(
@@ -209,13 +221,7 @@ async function dispatch(
         if (!evaluateRetryCondition(retry, error, method)) throw error;
         const delay = calculateRetryDelay(retries, retry, readRetryAfter(error));
         if (delay === null) throw error;
-        if (
-          timeout !== undefined &&
-          timeout > 0 &&
-          performance.now() - started + delay >= timeout
-        ) {
-          throw error;
-        }
+        if (performance.now() - started + delay >= timeLimit) throw error;
         retries += 1;
         const status = diagnosticStatus(error.response?.status);
         options.logger.warn(
@@ -231,12 +237,10 @@ async function dispatch(
         );
         await waitForRetry(delay, [forward, cancellationConfig]);
         throwIfCancelled(cancellationConfig);
-        if (timeout !== undefined && timeout > 0) {
-          // Whole milliseconds: Axios parseInt()s the timeout, and 0 would turn it off.
-          const remaining = Math.floor(timeout - (performance.now() - started));
-          if (remaining < 1) throw error;
-          forward.timeout = remaining;
-        }
+        // Whole milliseconds: Axios parseInt()s the timeout, and 0 would turn it off.
+        const remaining = Math.floor(timeLimit - (performance.now() - started));
+        if (remaining < 1) throw error;
+        if (remaining !== Infinity) forward.timeout = remaining;
       }
     }
   } catch (error) {

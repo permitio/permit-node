@@ -235,9 +235,9 @@ function logJsonFromEnv(): boolean {
 }
 
 /**
- * A factory class for the Permit SDK configuration
+ * A factory for the Permit SDK configuration
  */
-export class ConfigFactory {
+export const ConfigFactory = {
   /**
    * Builds the Permit SDK configuration from the values provided by the SDK user
    * and from the default SDK configuration when no specific values are set.
@@ -247,7 +247,7 @@ export class ConfigFactory {
    * @throws TypeError When an effective option is invalid, including a `[REDACTED]` token or a
    * fractional `timeout`; errors never echo caller values.
    */
-  static build(options: IPermitOptions = {}): IPermitConfig {
+  build(options: IPermitOptions = {}): IPermitConfig {
     objectOption(options, 'options');
     if (options.log !== undefined) objectOption(options.log, 'log');
     if (options.multiTenancy !== undefined) objectOption(options.multiTenancy, 'multiTenancy');
@@ -338,8 +338,8 @@ export class ConfigFactory {
         'token',
       ),
     );
-  }
-}
+  },
+};
 
 /**
  * Makes `util.inspect()` and `JSON.stringify()` render an SDK-held object with one credential
@@ -356,9 +356,9 @@ export class ConfigFactory {
  * @returns The same object.
  */
 export function withRedactedField<T extends object>(target: T, field: keyof T & string): T {
-  const redacted = function redacted(this: T): Record<string, unknown> {
+  function redacted(this: T): Record<string, unknown> {
     return { ...this, [field]: REDACTED };
-  };
+  }
   return Object.defineProperties(target, {
     toJSON: { value: redacted },
     [inspect.custom]: { value: redacted },

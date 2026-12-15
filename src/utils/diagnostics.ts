@@ -205,6 +205,14 @@ export function recordDiagnosticSecrets(error: unknown, secrets: SecretContext):
   }
 }
 
+/** The secrets recorded for a failure. A primitive one cannot carry any, so it fails closed. */
+function recordedSecrets(error: unknown): SecretContext {
+  if ((typeof error === 'object' && error !== null) || typeof error === 'function') {
+    return failurePrivacy.get(error) ?? [];
+  }
+  return ['string', 'number', 'boolean'].includes(typeof error) ? incompleteSecrets() : [];
+}
+
 /**
  * Recovers request privacy for unchanged caller failures at public error boundaries.
  *
@@ -217,13 +225,7 @@ export function diagnosticErrorSecrets(
   error: unknown,
   secrets: SecretContext = [],
 ): CollectedSecrets {
-  const recorded =
-    (typeof error === 'object' && error !== null) || typeof error === 'function'
-      ? (failurePrivacy.get(error) ?? [])
-      : typeof error === 'string' || typeof error === 'number' || typeof error === 'boolean'
-        ? incompleteSecrets()
-        : [];
-  const privacy = mergeDiagnosticSecrets(secrets, recorded);
+  const privacy = mergeDiagnosticSecrets(secrets, recordedSecrets(error));
   return axios.isAxiosError<unknown>(error) ? diagnosticRequestSecrets(error, privacy) : privacy;
 }
 
@@ -336,13 +338,8 @@ export function diagnosticUrl(value: string, secrets: SecretContext = []): strin
     const url = parseRequestUrl(value);
     if (!['http:', 'https:'].includes(url.protocol)) return REDACTED;
     const path = url.pathname.replaceAll(/permit_key_[\w-]+/giu, REDACTED);
-    return (
-      absolute
-        ? `${url.protocol}//${url.host}${path}`
-        : value.startsWith('/')
-          ? path
-          : path.replace(/^\//u, '')
-    ).slice(0, MAX_TEXT);
+    if (absolute) return `${url.protocol}//${url.host}${path}`.slice(0, MAX_TEXT);
+    return (value.startsWith('/') ? path : path.replace(/^\//u, '')).slice(0, MAX_TEXT);
   } catch {
     return REDACTED;
   }
@@ -601,7 +598,23 @@ function isSystemCallFailure(error: AxiosError<unknown>): boolean {
   const cause: unknown = error.cause;
   if (!(cause instanceof AggregateError)) return isSystemError(cause);
   const errors: unknown = cause.errors;
-  return Array.isArray(errors) && errors.length > 0 && errors.every(isSystemError);
+  return Array.isArray(errors) && errors.length > 0 && errors.every((item) => isSystemError(item));
+}
+
+/** The text of a response body: a string, a list of them, or its message, detail or msg field. */
+function bodyMessage(value: unknown): string | undefined {
+  if (typeof value === 'string') return value.trim() || undefined;
+  if (Array.isArray(value)) {
+    const messages = value.map((item) => bodyMessage(item)).filter(Boolean);
+    return messages.join('; ') || undefined;
+  }
+  if (value !== null && typeof value === 'object') {
+    const fields = value as Record<string, unknown>;
+    return (
+      bodyMessage(fields['message']) ?? bodyMessage(fields['detail']) ?? bodyMessage(fields['msg'])
+    );
+  }
+  return undefined;
 }
 
 /**
@@ -614,17 +627,7 @@ function isSystemCallFailure(error: AxiosError<unknown>): boolean {
  */
 function failureDescription(error: unknown, secrets: SecretContext): string | undefined {
   if (axios.isAxiosError<unknown>(error)) {
-    const body = diagnosticBody(error.response?.data, secrets);
-    function message(value: unknown): string | undefined {
-      if (typeof value === 'string') return value.trim() || undefined;
-      if (Array.isArray(value)) return value.map(message).filter(Boolean).join('; ') || undefined;
-      if (value !== null && typeof value === 'object') {
-        const fields = value as Record<string, unknown>;
-        return message(fields['message']) ?? message(fields['detail']) ?? message(fields['msg']);
-      }
-      return undefined;
-    }
-    const description = message(body);
+    const description = bodyMessage(diagnosticBody(error.response?.data, secrets));
     if (description && description !== REDACTED) return diagnosticText(description, secrets);
     const { status } = diagnosticMetadata(error, secrets);
     if (status !== undefined) return `Permit API request failed with HTTP ${status}.`;

@@ -54,12 +54,12 @@ import {
 
 const RESOURCE_DELIMITER = ':';
 
-function isString(x: unknown): x is string {
-  return typeof x === 'string';
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
 }
 
-function isRecord(x: unknown): x is Record<string, unknown> {
-  return typeof x === 'object' && x !== null && !Array.isArray(x);
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -100,6 +100,49 @@ function validateCallTimeout(method: string, timeout: unknown): void {
       `Permit.${method}() timeout must be whole milliseconds from 0 to 2147483647.`,
     );
   }
+}
+
+/** Describes a PDP answer that is not a usable result: another status, or an unexpected body. */
+function pdpStatusMessage(
+  method: string,
+  status: number | undefined,
+  malformedBody: boolean,
+): string {
+  const unavailable = status === 404 || status === 405 || status === 501;
+  if (method === 'checkUrl' && unavailable) {
+    return (
+      `Permit.checkUrl() endpoint /allowed_url is unavailable (status ${status}). ` +
+      'Configure a compatible Permit container PDP; the cloud PDP contract does not publish ' +
+      'this endpoint.'
+    );
+  }
+  if (method === 'getLocalRoleAssignments' && unavailable) {
+    return (
+      `Permit.getLocalRoleAssignments() endpoint /local/role_assignments is unavailable ` +
+      `(status ${status}). Configure a compatible Permit container PDP; the cloud PDP ` +
+      'contract does not publish this endpoint.'
+    );
+  }
+  if (method === 'getUserTenants' && unavailable) {
+    return (
+      `Permit.getUserTenants() endpoint /user-tenants is unavailable (status ${status}). ` +
+      'The PDP answered that it does not serve this endpoint; point the SDK at a PDP ' +
+      'version that serves it.'
+    );
+  }
+  const statusLabel = status ?? 'unknown';
+  if (malformedBody) {
+    return (
+      `Permit.${method}() got an unexpected response body from the PDP ` +
+      `(status ${statusLabel}), please check that the SDK's pdp URL points to a Permit ` +
+      'PDP. Read more about setting up the PDP at https://docs.permit.io'
+    );
+  }
+  return (
+    `Permit.${method}() got an unexpected status code: ${statusLabel}, ` +
+    'please check your SDK init and make sure the PDP sidecar is configured ' +
+    'correctly. Read more about setting up the PDP at https://docs.permit.io'
+  );
 }
 
 export class PermitError extends Error {
@@ -331,7 +374,8 @@ export function buildOpaBaseUrl(pdp: string): string {
  * It implements the {@link IEnforcer} interface.
  */
 export class Enforcer implements IEnforcer {
-  public contextStore: ContextStore; // cross-query context (global context)
+  /** Global context, added to every query. */
+  public contextStore: ContextStore;
   private client: AxiosInstance;
   private opaClient: AxiosInstance;
 
@@ -793,7 +837,7 @@ export class Enforcer implements IEnforcer {
 
   public async bulkCheck(
     checks: ICheckQuery[],
-    context: Context = {}, // context provided specifically for this query
+    context: Context = {},
     config: CheckConfig = {},
   ): Promise<boolean[]> {
     validateCallTimeout('bulkCheck', config.timeout);
@@ -821,7 +865,7 @@ export class Enforcer implements IEnforcer {
     user: IUser | string,
     action: IAction,
     resource: IResource | string,
-    context: Context = {}, // context provided specifically for this query
+    context: Context = {},
   ): ICheckInput {
     const resourceObj = isString(resource) ? Enforcer.resourceFromString(resource) : resource;
     const normalizedResource: IResource = this.normalizeResource(resourceObj);
@@ -838,7 +882,7 @@ export class Enforcer implements IEnforcer {
 
   private async bulkCheckWithExceptions(
     checks: ICheckQuery[],
-    context: Context = {}, // context provided specifically for this query
+    context: Context = {},
     config: CheckConfig = {},
   ): Promise<boolean[]> {
     const checkTimeout = config.timeout ?? this.config.timeout;
@@ -886,8 +930,8 @@ export class Enforcer implements IEnforcer {
     user: IUser | string,
     action: string,
     resource: IResource | string,
-    context: Context = {}, // default to empty context if not provided
-    sdk = 'node', // default to "node" if not provided
+    context: Context = {},
+    sdk = 'node',
   ): Promise<TenantDetails[]> {
     return await this.checkAllTenantsWithExceptions(user, action, resource, context, sdk).catch(
       (error) => {
@@ -1029,7 +1073,7 @@ export class Enforcer implements IEnforcer {
     }
     let urlLength = 0;
     if (typeof url === 'string') {
-      for (const _character of url) {
+      for (const _ of url) {
         urlLength += 1;
         if (urlLength > 65_536) break;
       }
@@ -1037,12 +1081,8 @@ export class Enforcer implements IEnforcer {
     if (urlLength < 1 || urlLength > 65_536) {
       throw new PermitError('Permit.checkUrl() URL must contain 1..65536 Unicode characters.');
     }
-    try {
-      if (/[\\\s\p{Cc}]/u.test(url) || /%(?![0-9A-Fa-f]{2})/u.test(url)) {
-        throw new Error('Invalid URI syntax');
-      }
-      new URL(url);
-    } catch {
+    const invalidSyntax = /[\\\s\p{Cc}]/u.test(url) || /%(?![0-9A-Fa-f]{2})/u.test(url);
+    if (invalidSyntax || !URL.canParse(url)) {
       throw new PermitError('Permit.checkUrl() URL must be an absolute URI.');
     }
     if (config.tenant !== undefined && typeof config.tenant !== 'string') {
@@ -1087,7 +1127,7 @@ export class Enforcer implements IEnforcer {
     user: IUser | string,
     action: IAction,
     resource: IResource | string,
-    context: Context = {}, // context provided specifically for this query
+    context: Context = {},
     config: CheckConfig = {},
   ): Promise<boolean> {
     validateCallTimeout('check', config.timeout);
@@ -1108,12 +1148,11 @@ export class Enforcer implements IEnforcer {
     );
   }
 
-  //check
   private async checkWithExceptions(
     user: IUser | string,
     action: IAction,
     resource: IResource | string,
-    context: Context = {}, // context provided specifically for this query
+    context: Context = {},
     config: CheckConfig = {},
   ): Promise<boolean> {
     const checkInput = this.buildCheckInput(user, action, resource, context);
@@ -1162,28 +1201,7 @@ export class Enforcer implements IEnforcer {
     source?: AxiosError<unknown>,
   ): PermitPDPStatusError {
     const status = diagnosticStatus(response.status);
-    const statusLabel = status ?? 'unknown';
-    const message =
-      method === 'checkUrl' && (status === 404 || status === 405 || status === 501)
-        ? `Permit.checkUrl() endpoint /allowed_url is unavailable (status ${status}). ` +
-          'Configure a compatible Permit container PDP; the cloud PDP contract does not publish ' +
-          'this endpoint.'
-        : method === 'getLocalRoleAssignments' &&
-            (status === 404 || status === 405 || status === 501)
-          ? `Permit.getLocalRoleAssignments() endpoint /local/role_assignments is unavailable ` +
-            `(status ${status}). Configure a compatible Permit container PDP; the cloud PDP ` +
-            'contract does not publish this endpoint.'
-          : method === 'getUserTenants' && (status === 404 || status === 405 || status === 501)
-            ? `Permit.getUserTenants() endpoint /user-tenants is unavailable (status ${status}). ` +
-              'The PDP answered that it does not serve this endpoint; point the SDK at a PDP ' +
-              'version that serves it.'
-            : malformedBody
-              ? `Permit.${method}() got an unexpected response body from the PDP ` +
-                `(status ${statusLabel}), please check that the SDK's pdp URL points to a Permit ` +
-                'PDP. Read more about setting up the PDP at https://docs.permit.io'
-              : `Permit.${method}() got an unexpected status code: ${statusLabel}, ` +
-                'please check your SDK init and make sure the PDP sidecar is configured ' +
-                'correctly. Read more about setting up the PDP at https://docs.permit.io';
+    const message = pdpStatusMessage(method, status, malformedBody);
     const snapshot = diagnosticAxiosError(
       source ?? new AxiosError(message, undefined, response.config, undefined, response),
       [this.config.token],
@@ -1241,11 +1259,10 @@ export class Enforcer implements IEnforcer {
     throw failure;
   }
 
-  // TODO: remove this eventually, once we decide on finalized structure of AuthzQuery
+  /** Copies the resource, with the default tenant when it has none and the config allows it. */
   private normalizeResource(resource: IResource): IResource {
     const normalizedResource: IResource = { ...resource };
 
-    // if tenant is empty, we might auto-set the default tenant according to config
     if (!normalizedResource.tenant && this.config.multiTenancy.useDefaultTenantIfEmpty) {
       normalizedResource.tenant = this.config.multiTenancy.defaultTenant;
     }

@@ -1,5 +1,4 @@
-import type { AxiosError } from 'axios';
-import { isCancel } from 'axios';
+import { type AxiosError, isCancel } from 'axios';
 
 /**
  * HTTP status codes that should trigger a retry.
@@ -374,7 +373,7 @@ export function resolveRetryConfig(
     respectRetryAfter: userConfig.respectRetryAfter ?? DEFAULT_RETRY_CONFIG.respectRetryAfter,
     // Normalize to uppercase so lowercase user methods match the owned transport,
     // which uppercases the request method.
-    retryMethods: retryMethods.map((m) => m.toUpperCase()),
+    retryMethods: retryMethods.map((method) => method.toUpperCase()),
   };
 }
 
