@@ -20,7 +20,8 @@ const projectPatienceMs = 5000;
 const keySecret = 'PERMITIO_SDK_CI_PROJECT_API_KEY';
 const diagnosticLimit = 500;
 const secretPattern = /^[\x21-\x7e]+$/u;
-const uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu;
+// The API writes an ID in a reply as 32 hex digits without dashes.
+const uuidPattern = /^[\da-f]{8}(?:-?[\da-f]{4}){3}-?[\da-f]{12}$/iu;
 // Without dashes, only 32 hex digits on their own are an ID: hashes and image digests are longer.
 const uuidsInText =
   /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<![\da-f])[\da-f]{32}(?![\da-f])/giu;
@@ -28,6 +29,12 @@ const uuidsInText =
 /** Puts `<uuid>` in place of every UUID in a text for the run log, which is public. */
 export function withoutUuids(text) {
   return text.replaceAll(uuidsInText, '<uuid>');
+}
+
+/** Both ways to write a UUID: the API's replies have no dashes, its error texts can. */
+function uuidForms(uuid) {
+  const digits = uuid.replaceAll('-', '');
+  return [digits, digits.replace(/^(.{8})(.{4})(.{4})(.{4})/u, '$1-$2-$3-$4-')];
 }
 
 function requireEnv(env, names) {
@@ -164,7 +171,9 @@ export async function openProject({
     throw new Error(`Asking for the project of ${keySecret} got ${describeReply(reply)}.`);
   }
   const { organizationId, projectId } = projectOfScope(reply.body);
-  for (const id of [organizationId, projectId]) console.log(`::add-mask::${id}`);
+  for (const id of [organizationId, projectId].flatMap(uuidForms)) {
+    console.log(`::add-mask::${id}`);
+  }
   return { request, projectId };
 }
 

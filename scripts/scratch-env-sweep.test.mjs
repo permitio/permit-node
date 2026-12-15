@@ -20,11 +20,17 @@ const ago = (hours) => new Date(now - hours * hour).toISOString();
 
 const json = (body, status = 200) => Response.json(body, { status });
 
+// The API writes IDs in its replies without dashes.
 const projectScope = {
-  organization_id: '0f0e0d0c-0b0a-4908-8706-050403020100',
-  project_id: '00010203-0405-4607-8809-0a0b0c0d0e0f',
+  organization_id: '0f0e0d0c0b0a49088706050403020100',
+  project_id: '000102030405460788090a0b0c0d0e0f',
 };
-const projectMasks = Object.values(projectScope).map((id) => `::add-mask::${id}`);
+const projectIds = [
+  projectScope.organization_id,
+  '0f0e0d0c-0b0a-4908-8706-050403020100',
+  projectScope.project_id,
+  '00010203-0405-4607-8809-0a0b0c0d0e0f',
+];
 
 /*
  * The CI project as the API answers for it: the project of the key, pages of environments, and
@@ -310,7 +316,7 @@ test.each([
   ],
   [
     'belongs to an environment',
-    () => json({ ...projectScope, environment_id: '10111213-1415-4617-9819-1a1b1c1d1e1f' }),
+    () => json({ ...projectScope, environment_id: '101112131415461798191a1b1c1d1e1f' }),
     "holds an environment's key",
   ],
 ])('a key that %s stops the sweep before it lists', async (_name, reply, problem) => {
@@ -349,9 +355,9 @@ test('the sweep writes neither the key nor an ID of its project, except to mask 
   });
   const { summary, printed } = await sweep({ ...project, env: { DELETE: 'true' } });
   const lines = printed.split('\n');
-  expect(lines.slice(0, 2)).toStrictEqual(projectMasks);
-  const written = [summary, ...lines.slice(2)].join('\n');
-  for (const secret of ['local-token', ...Object.values(projectScope)]) {
+  expect(lines.slice(0, 4)).toStrictEqual(projectIds.map((id) => `::add-mask::${id}`));
+  const written = [summary, ...lines.slice(4)].join('\n');
+  for (const secret of ['local-token', ...projectIds]) {
     expect(written).not.toContain(secret);
   }
 });

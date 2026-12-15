@@ -36,16 +36,22 @@ function json(body, status) {
   return new Response(JSON.stringify(body), { status });
 }
 
-const organizationId = '0f0e0d0c-0b0a-4908-8706-050403020100';
-const projectId = '00010203-0405-4607-8809-0a0b0c0d0e0f';
-const environmentId = '10111213-1415-4617-9819-1a1b1c1d1e1f';
+// The API writes IDs in its replies without dashes.
+const organizationId = '0f0e0d0c0b0a49088706050403020100';
+const projectId = '000102030405460788090a0b0c0d0e0f';
+const environmentId = '101112131415461798191a1b1c1d1e1f';
 // The API gives these three IDs for every key, with null for what the key is not limited to.
 const projectScope = {
   organization_id: organizationId,
   project_id: projectId,
   environment_id: null,
 };
-const projectMasks = [`::add-mask::${organizationId}`, `::add-mask::${projectId}`];
+const projectMasks = [
+  `::add-mask::${organizationId}`,
+  '::add-mask::0f0e0d0c-0b0a-4908-8706-050403020100',
+  `::add-mask::${projectId}`,
+  '::add-mask::00010203-0405-4607-8809-0a0b0c0d0e0f',
+];
 
 // Answers for the project of the key by itself, and keeps those requests apart in `scopeCalls`.
 function fakeFetch(reply, scopeReply = () => json(projectScope, 200)) {
@@ -264,7 +270,7 @@ test('provision fails with status only and keeps the error body inside stop-comm
 
 test('an error body is printed without its IDs, even one that crosses the limit', async () => {
   const output = captureConsole();
-  const detail = `${projectId} ${'x'.repeat(440)}`;
+  const detail = `00010203-0405-4607-8809-0a0b0c0d0e0f ${'x'.repeat(440)}`;
   const { fetch } = fakeFetch(() => json({ detail: `${detail}${organizationId}` }, 404));
   expect(await provisionEnvironment({ env: environment(), fetch })).toBe(1);
   expect(output.errors()[2]).toBe(`{"detail":"<uuid> ${'x'.repeat(440)}<uuid>"}`);
