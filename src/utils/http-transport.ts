@@ -1,4 +1,5 @@
 import axios, {
+  type AxiosAdapter,
   type AxiosDefaults,
   AxiosError,
   type AxiosInstance,
@@ -171,6 +172,22 @@ function withholdApiKey(apiKey: string): AxiosRequestTransformer {
   };
 }
 
+/**
+ * Makes an adapter that removes Basic auth and what `withhold` removes, then sends the request
+ * through the caller's adapter. It stays in the request's config, so it also runs when the caller's
+ * instance repeats the request from that config.
+ */
+function withholdingAdapter(
+  caller: AxiosInstance,
+  withhold: AxiosRequestTransformer,
+): AxiosAdapter {
+  return (config) => {
+    delete config.auth;
+    withhold.call(config, config.data, config.headers);
+    return axios.getAdapter(caller.defaults.adapter ?? axios.defaults.adapter, config)(config);
+  };
+}
+
 /** Reads a Node.js request's socket and the bytes it has received, if the adapter has one. */
 function socketOf(request: unknown): { socket: object; bytesRead: number } | undefined {
   if (typeof request !== 'object' || request === null || !('socket' in request)) return undefined;
@@ -250,6 +267,8 @@ async function dispatch(
   const { answeredSockets, apiKey, retry } = options;
   const sendsApiKey =
     apiKey === undefined || String(forward.headers.get('Authorization')).includes(apiKey);
+  const withhold = sendsApiKey ? undefined : withholdApiKey(apiKey);
+  if (withhold) forward.adapter = withholdingAdapter(options.caller, withhold);
   const canRetry = retry.enabled && retry.retryMethods.includes(method);
   let retries = 0;
   let cancellationConfig = forward;
@@ -286,7 +305,7 @@ async function dispatch(
       forward.transformRequest = [
         ...transformList(options.caller.defaults.transformRequest),
         clearDefaultBasicAuth,
-        ...(sendsApiKey ? [] : [withholdApiKey(apiKey)]),
+        ...(withhold ? [withhold] : []),
       ];
       if (options.requireJson) {
         sentBody = undefined;

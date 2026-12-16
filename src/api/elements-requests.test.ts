@@ -1,4 +1,9 @@
-import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
+import axios, {
+  AxiosError,
+  type AxiosInstance,
+  type CreateAxiosDefaults,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 import pino from 'pino';
 
 import type { IElementsScope } from '#src/api/elements-requests';
@@ -391,6 +396,25 @@ describe('the API key on a call made with an Elements token', () => {
     expectNoApiKey(api.requests[0]?.headers);
   });
 
+  it('is removed from the headers that an adapter set by an interceptor gets', async () => {
+    const sent: unknown[] = [];
+    const caller = axios.create({ headers: { 'X-API-Key': API_KEY } });
+    caller.interceptors.request.use((config) => {
+      config.adapter = (request) => {
+        sent.push(request.headers);
+        return axios.getAdapter('http')(request);
+      };
+      return config;
+    });
+    const { api, permit } = await start(caller);
+    api.enqueue({ method: 'GET', path: `${REQUESTS}/${ID}` }, { body: pendingRequest });
+
+    await permit.elements.accessRequests.get(scope, ID);
+
+    expect(sent).toHaveLength(1);
+    expectNoApiKey(sent);
+  });
+
   it('is never sent in place of the token that an interceptor overwrites', async () => {
     const caller = axios.create();
     caller.interceptors.request.use((config) => {
@@ -429,6 +453,110 @@ describe('the API key on a call made with an Elements token', () => {
 
     expect(api.requests[0]?.headers['x-api-key']).toBe(API_KEY);
     expect(api.requests[0]?.headers.authorization).toBe(`Bearer ${API_KEY}`);
+  });
+});
+
+/** Makes the instance send a failed request once more by itself, with a transform of its own. */
+function resendOnce(caller: AxiosInstance): void {
+  let resent = false;
+  caller.interceptors.response.use(undefined, (error: AxiosError) => {
+    if (resent || !error.config) throw error;
+    resent = true;
+    error.config.transformRequest = [(data: unknown) => data];
+    return caller.request(error.config);
+  });
+}
+
+/** Approves a request through the caller's instance, and returns the headers of both attempts. */
+async function approveTwice(caller: AxiosInstance) {
+  resendOnce(caller);
+  const { api, permit } = await start(caller);
+  const request = { method: 'PUT', path: `${REQUESTS}/${ID}/approve`, body: comment };
+  api.enqueue(request, { status: 503, body: {} });
+  api.enqueue(request, { body: pendingRequest });
+  const answer = await permit.elements.accessRequests.approve(scope, ID, comment);
+  expect(answer).toStrictEqual(pendingRequest);
+  expect(api.requests).toHaveLength(2);
+  return api.requests.map(({ headers }) => headers);
+}
+
+describe("a call made with an Elements token that the caller's instance repeats", () => {
+  it.each<[string, (caller: AxiosInstance) => void]>([
+    [
+      'a default header',
+      (caller) => {
+        caller.defaults.headers.common['X-API-Key'] = API_KEY;
+      },
+    ],
+    [
+      'default Basic credentials',
+      (caller) => {
+        caller.defaults.auth = { username: 'sdk', password: API_KEY };
+      },
+    ],
+    [
+      'a header from an interceptor',
+      (caller) => {
+        caller.interceptors.request.use((config) => {
+          config.headers.set('X-Added-Key', `key=${API_KEY}`);
+          return config;
+        });
+      },
+    ],
+  ])("sends only the user's token each time, with the API key in %s", async (_, configure) => {
+    const caller = axios.create({ headers: { 'X-Trace': 'kept' } });
+    configure(caller);
+    for (const headers of await approveTwice(caller)) {
+      expect(headers.authorization).toBe(`Bearer ${TOKEN}`);
+      expect(headers['x-trace']).toBe('kept');
+      expectNoApiKey(headers);
+    }
+  });
+
+  it('sends no credential when an interceptor replaces the token with the API key', async () => {
+    const caller = axios.create();
+    caller.interceptors.request.use((config) => {
+      config.headers.set('Authorization', `Bearer ${API_KEY}`);
+      return config;
+    });
+    for (const headers of await approveTwice(caller)) {
+      expect(headers.authorization).toBeUndefined();
+      expectNoApiKey(headers);
+    }
+  });
+
+  it.each<[string, (sent: (headers: unknown) => void) => CreateAxiosDefaults]>([
+    [
+      'a function',
+      (sent) => ({
+        adapter: (config) => {
+          sent(config.headers);
+          return axios.getAdapter('http')(config);
+        },
+      }),
+    ],
+    [
+      'a name',
+      (sent) => ({
+        adapter: 'fetch',
+        env: {
+          fetch: (input, init) => {
+            const request = new Request(input, init);
+            sent(Object.fromEntries(request.headers));
+            return fetch(request);
+          },
+        },
+      }),
+    ],
+  ])("goes through the caller's adapter each time, set as %s", async (_, adapter) => {
+    const sent: unknown[] = [];
+    const caller = axios.create({
+      headers: { 'X-API-Key': API_KEY },
+      ...adapter((headers) => sent.push(headers)),
+    });
+    await approveTwice(caller);
+    expect(sent).toHaveLength(2);
+    for (const headers of sent) expectNoApiKey(headers);
   });
 });
 

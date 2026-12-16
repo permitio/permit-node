@@ -1150,8 +1150,8 @@ argument of each names the element and the login.
 
 - The user's token is required, and goes in place of the API key. A missing or empty token throws a
   `TypeError` before anything is sent; the SDK never uses the API key instead. It also leaves out
-  the default headers and `auth` of your `axiosInstance` that hold the API key. It does not check
-  default `params`, or what a custom adapter adds.
+  the default headers and `auth` of your `axiosInstance` that hold the API key, each time that
+  instance sends the request. It does not check default `params`, or what a custom adapter adds.
 - The token is a credential. The SDK does not keep it, and shows `[REDACTED]` in its place in logs
   and errors. Keep it, and the answer of `loginAs()`, out of your own logs.
 - The API key only looks up the environment, which must be the one of the login: use an
