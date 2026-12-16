@@ -1555,7 +1555,7 @@
         }
       },
       "src/api/access-requests.ts:scopePath": {
-        "implementationSha256": "defc4d1cff4f1b061164cc7e087f6123a12973180cb76ad86cd4ab67c628b8d5",
+        "implementationSha256": "cbf0e52886875cbcef1547280b298b958998d91b5e19456a1e526d035d898700",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1567,6 +1567,21 @@
             }
           ],
           "returns": "{ elementsConfigId: string; userId: string; tenantId: string; }"
+        }
+      },
+      "src/api/access-requests.ts:userKeyOrId": {
+        "implementationSha256": "90f362f4bb5a591cd60afddca197faa7ca44b9cdd45c65c17f352d8dc438da8c",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "value",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "string"
         }
       },
       "src/api/base.ts:isFactsRouteUnavailable": {
@@ -22578,7 +22593,8 @@
     "implementationShapes": {
       "src/api/access-requests.ts:.keyOrId": "b1d0fe1b8d18317b9174b3753c64a31f40801f5fdf759ad8436e512e5e7f5d4a",
       "src/api/access-requests.ts:.requestPath": "f494d19f718e2dde8130bf44f5abf685e83b22b9d30c52247fda68c390667ddd",
-      "src/api/access-requests.ts:.scopePath": "37fc6339fc2dc4ca60fd2d1dcdda6d8a9ff1274534b11bf58c360ec6b25d224f",
+      "src/api/access-requests.ts:.scopePath": "6acbea8693d48966a64633175a60e931a12c0832d68301466d9359d7f0203cc0",
+      "src/api/access-requests.ts:.userKeyOrId": "3519af92dff8341604b3364d56265919a5ea27130aaf45f55f127c17fc99f1a5",
       "src/api/access-requests.ts:AccessRequestsApi.approve": "d6829a686c97ec9bf49925da04c29b640d6a0a17d3ae63accc17c5458628a7ab",
       "src/api/access-requests.ts:AccessRequestsApi.cancel": "ff7604f6cec53f74e26827273a9690418ea9ed6a3d815308bec4b0a5de550450",
       "src/api/access-requests.ts:AccessRequestsApi.create": "2713df0392280371867c9eee2aeff99506d40bc92dec76cd93f4538d89aeaa39",
