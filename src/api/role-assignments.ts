@@ -244,17 +244,20 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
     page = 1,
     perPage = 100,
   }: IListRoleAssignmentsDetailed = {}): Promise<PaginatedResultRoleAssignmentDetailedRead> {
+    const filters = {
+      ...(user !== undefined && { user: [user].flat() }),
+      ...(tenant !== undefined && { tenant: [tenant].flat() }),
+      ...(role !== undefined && { role: [role].flat() }),
+      ...(resource !== undefined && { resource }),
+      ...(resourceInstance !== undefined && { resourceInstance }),
+    };
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
       return (
         await this.detailedRoleAssignments.listRoleAssignmentsDetailed({
           ...this.config.apiContext.environmentContext,
-          ...(user !== undefined && { user: [user].flat() }),
-          ...(tenant !== undefined && { tenant: [tenant].flat() }),
-          ...(role !== undefined && { role: [role].flat() }),
-          ...(resource !== undefined && { resource }),
-          ...(resourceInstance !== undefined && { resourceInstance }),
+          ...filters,
           page,
           perPage,
         })
@@ -288,8 +291,6 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
     | PaginatedResultRoleAssignmentRead
     | PaginatedResultRoleAssignmentDetailedRead
   > {
-    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
-    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     const {
       user,
       tenant,
@@ -301,15 +302,20 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
       detailed,
       includeTotalCount,
     } = params;
+    const filters = {
+      ...(user !== undefined && { user: [user].flat() }),
+      ...(tenant !== undefined && { tenant: [tenant].flat() }),
+      ...(role !== undefined && { role: [role].flat() }),
+      ...(resource !== undefined && { resource }),
+      ...(resourceInstance !== undefined && { resourceInstance }),
+    };
+    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
+    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
       return (
         await this.roleAssignments.listRoleAssignments({
           ...this.config.apiContext.environmentContext,
-          ...(user !== undefined && { user: [user].flat() }),
-          ...(tenant !== undefined && { tenant: [tenant].flat() }),
-          ...(role !== undefined && { role: [role].flat() }),
-          ...(resource !== undefined && { resource }),
-          ...(resourceInstance !== undefined && { resourceInstance }),
+          ...filters,
           ...(detailed !== undefined && { detailed }),
           page,
           perPage,

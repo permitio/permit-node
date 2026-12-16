@@ -169,6 +169,58 @@ test('an empty list of filter values does not filter', async () => {
   }
 });
 
+test.each<{
+  name: string;
+  path: string;
+  filters: string[];
+  list: (api: IPermitApi, values: string[]) => Promise<unknown>;
+}>([
+  {
+    name: 'roleAssignments.list',
+    path: '/v2/facts/proj/env/role_assignments',
+    filters: ['user', 'role', 'tenant'],
+    list: (api, values) => api.roleAssignments.list({ user: values, role: values, tenant: values }),
+  },
+  {
+    name: 'roleAssignments.listDetailed',
+    path: '/v2/facts/proj/env/role_assignments/detailed',
+    filters: ['user', 'role', 'tenant'],
+    list: (api, values) =>
+      api.roleAssignments.listDetailed({ user: values, role: values, tenant: values }),
+  },
+  {
+    name: 'resourceInstances.list',
+    path: '/v2/facts/proj/env/resource_instances',
+    filters: ['search'],
+    list: (api, values) => api.resourceInstances.list({ search: values }),
+  },
+  {
+    name: 'resourceInstances.listDetailed',
+    path: '/v2/facts/proj/env/resource_instances/detailed',
+    filters: ['search'],
+    list: (api, values) => api.resourceInstances.listDetailed({ search: values }),
+  },
+])('$name sends the filter values it was called with', async ({ path, filters, list }) => {
+  const { permit, rest } = createMockPermit();
+  rest.resolveWith(rows);
+  const values = ['one', 'two'];
+
+  const pending = list(permit.api, values);
+  values.splice(0, values.length, 'changed');
+  await pending;
+
+  expect(rest.last?.path).toBe(path);
+  expect(sentQuery(rest.last?.url)).toStrictEqual(
+    [
+      ...filters.flatMap((name): [string, string][] => [
+        [name, 'one'],
+        [name, 'two'],
+      ]),
+      ...defaults,
+    ].toSorted(),
+  );
+});
+
 test('false and empty filter values are sent', async () => {
   const { permit, rest } = createMockPermit();
   rest.resolveWith(rows);

@@ -259,7 +259,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   public async listDetailed<Attributes extends object = object>(
     params: IListResourceInstanceDetailedParams = {},
   ): Promise<PaginatedResultResourceInstanceDetailedRead<Attributes>> {
-    const { page = 1, perPage = 100, ...filters } = params;
+    const { page = 1, perPage = 100, search, ...rest } = params;
+    const filters = { ...rest, ...(search && { search: [search].flat() }) };
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
@@ -290,7 +291,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   public async list<Attributes extends object = object>(
     params?: IListResourceInstanceParams,
   ): Promise<ResourceInstanceRead<Attributes>[]> {
-    const { page = 1, perPage = 100, ...filters } = { ...params };
+    const { page = 1, perPage = 100, search, ...rest } = { ...params };
+    const filters = { ...rest, ...(search && { search: [search].flat() }) };
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
