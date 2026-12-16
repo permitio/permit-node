@@ -843,8 +843,8 @@ With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value
 `user: ['alice', 'bob']` lists only bob's assignments. `listDetailed` does not go through the PDP.
 
 These name a resource instance by `type:key`, such as `document:readme`, or by its ID:
-`resourceInstances.get`, `update` and `delete`, the `resourceInstance` filter, and the `subject` and
-`object` filters of `relationshipTuples`.
+`resourceInstances.get`, `update` and `delete`, the `resourceInstance` filter of `roleAssignments`,
+and the `subject` and `object` filters of `relationshipTuples`.
 
 ## Bulk roles
 
@@ -1090,7 +1090,9 @@ await accessRequests.approve({ ...element, user: 'bob' }, filed.id, {
 - The API decides what a call may do from the roles the user has in the tenant and the permission
   levels the element gives those roles, as the element's own interface does.
 - `list` takes the filters `status`, `role`, `resource` and `resourceInstance`, and returns the
-  complete page with `total_count`. The defaults are page 1 and perPage 100.
+  complete page with `total_count`. The defaults are page 1 and perPage 100. `resourceInstance` is
+  the key of the instance alone, such as `readme`, or its ID; an element of resource instances
+  requires it.
 - The API finds an access request by its `id` only.
 - `elementsConfig`, `user`, `tenant` and the request ID each take only letters, digits and `|@+-._`,
   and not `.` or `..`. Another value, such as one with a `/`, could make the call act as another
