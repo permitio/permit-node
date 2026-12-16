@@ -154,7 +154,8 @@ The limit is on the wait for the answer, and then for more of it: an answer that
 not cut off. It applies to each request, retries included, and the first REST call can make one
 more request, to look up the scope of the API key. A REST call that gets no answer in time throws
 `PermitApiError` with the code `ECONNABORTED` and an undefined `status`. When the answer started
-but stopped part way, the error has the `status` of that answer.
+but stopped part way, the error has the `status` of that answer. When it is the scope lookup that
+gets no answer in time, the call throws `PermitContextError` with the same code.
 
 Keep every wait that the server does for you shorter than `apiTimeout`. `factsSyncTimeout`,
 `waitForSync()` and the `wait` of `environments.copyAsync()` and `getCopyResult()` are in seconds,
