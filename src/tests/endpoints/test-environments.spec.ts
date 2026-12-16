@@ -6,15 +6,15 @@ import {
   type EnvironmentCreate,
   type EnvironmentRead,
   Permit,
-  PermitApiError,
   type ProjectCreate,
   type ProjectRead,
 } from '#src/index';
-import { cleanUp, createTestClient, expectNotFound, handleApiError } from '#src/tests/fixtures';
+import { cleanUp, createTestClient, describeApiErrors, expectNotFound } from '#src/tests/fixtures';
+import { waitFor } from '#src/tests/helpers/wait-for';
 
 let logger: pino.Logger;
 
-// The two suites below exercise org- and project-scoped clients (constructed at
+// The suites below exercise org- and project-scoped clients (constructed at
 // module scope). createTestClient() is still invoked in beforeAll so the suite
 // honors the same PDP_API_KEY gate as the rest of the integration tests.
 beforeAll(() => {
@@ -80,18 +80,6 @@ function deleteCreatedEnvironments(client: Permit, targetProjectKey: string): Pr
   return cleanUp(steps);
 }
 
-/** Rethrows a REST API error with the failed request in its message; other errors unchanged. */
-async function describeApiErrors(run: () => Promise<void>): Promise<void> {
-  try {
-    await run();
-  } catch (error) {
-    if (error instanceof PermitApiError) {
-      handleApiError(error, 'Got API Error', logger);
-    }
-    throw error;
-  }
-}
-
 async function createEnvironments(client: Permit, project: ProjectRead): Promise<void> {
   for (const environmentData of CREATED_ENVIRONMENTS) {
     logger.info(`creating environment: ${environmentData.key}`);
@@ -142,7 +130,7 @@ it('environment creation with org level api key', async (ctx) => {
     ApiKeyLevel.ORGANIZATION_LEVEL_API_KEY,
   );
 
-  await describeApiErrors(async () => {
+  await describeApiErrors(logger, async () => {
     await deleteTestProject(client);
     ctx.onTestFinished(() => deleteTestProject(client));
     logger.info(`creating project: ${TEST_PROJECT.key}`);
@@ -170,7 +158,7 @@ it('environment creation with project level api key', async (ctx) => {
   await skipUnlessKeyLevel(ctx, client, ApiKeyLevel.PROJECT_LEVEL_API_KEY, 'PROJECT_PDP_API_KEY');
   expect(client.config.apiContext.permittedAccessLevel).toBe(ApiKeyLevel.PROJECT_LEVEL_API_KEY);
 
-  await describeApiErrors(async () => {
+  await describeApiErrors(logger, async () => {
     const projectId = client.config.apiContext.project;
     expect(projectId).toBeTruthy();
 
@@ -181,5 +169,39 @@ it('environment creation with project level api key', async (ctx) => {
     ctx.onTestFinished(() => deleteCreatedEnvironments(client, project.key));
     await createEnvironments(client, project);
     await expectCreatedEnvironmentsListed(client, project.key);
+  });
+});
+
+it('environment copy with project level api key', async (ctx) => {
+  const client = permitWithProjectLevelApiKey;
+  const { environments } = client.api;
+  const [source, copy] = CREATED_ENVIRONMENTS;
+  assert(source !== undefined && copy !== undefined);
+
+  await skipUnlessKeyLevel(ctx, client, ApiKeyLevel.PROJECT_LEVEL_API_KEY, 'PROJECT_PDP_API_KEY');
+
+  await describeApiErrors(logger, async () => {
+    const { project } = client.config.apiContext;
+    assert(project !== null);
+    await deleteCreatedEnvironments(client, project);
+    // A copy that is still running after a failure can make its target again. In CI the cleanup job
+    // deletes both keys once more, and a local run deletes them when it starts.
+    ctx.onTestFinished(() => deleteCreatedEnvironments(client, project));
+    await environments.create(project, source);
+
+    const started = await environments.copyAsync(project, source.key, {
+      target_env: { new: copy },
+    });
+    const finished = await waitFor(
+      () => environments.getCopyResult(project, source.key, started.task_id, 5),
+      ({ status }) => status !== 'processing',
+      { timeoutMs: 180_000, message: `the copy into ${copy.key} did not end` },
+    );
+    expect(finished, JSON.stringify(finished)).toMatchObject({
+      task_id: started.task_id,
+      status: 'success',
+      result: { key: copy.key },
+    });
+    expect((await environments.get(project, copy.key)).id).toBe(finished.result?.id);
   });
 });

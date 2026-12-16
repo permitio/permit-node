@@ -20,6 +20,7 @@ const OWNER = 'node-sdk-ci-1-1-nfixture';
 async function integrationFixture({ lostProjectReply = false, absenceStatus = 404 } = {}) {
   const projects = new Map([[sharedProject.key, sharedProject]]);
   const environments = new Map();
+  const copies = new Map();
   const requests = [];
   const failures = [];
   let created = false;
@@ -104,6 +105,21 @@ async function integrationFixture({ lostProjectReply = false, absenceStatus = 40
         if (request.method === 'GET' && segments.length === 5) {
           const environment = environments.get(key);
           return reply(environment ? 200 : absent(), environment ?? { message: 'absent' });
+        }
+        // The copy ends with the second read of its result.
+        if (path.endsWith('/copy/async') && request.method === 'POST') {
+          expect(environments.has(key)).toBe(true);
+          copies.set('copy-1', { source: key, target: body.target_env.new, reads: 0 });
+          return reply(202, { task_id: 'copy-1', status: 'processing' });
+        }
+        if (path.endsWith('/copy/async/copy-1/result') && request.method === 'GET') {
+          const copy = copies.get('copy-1');
+          expect(copy.source).toBe(key);
+          copy.reads += 1;
+          if (copy.reads === 1) return reply(200, { task_id: 'copy-1', status: 'processing' });
+          const result = { ...copy.target, id: `id-${copy.target.key}`, project_id: project.id };
+          environments.set(`${project.key}/${copy.target.key}`, result);
+          return reply(200, { task_id: 'copy-1', status: 'success', result });
         }
       }
       if (!project && segments[3] === 'envs') {
@@ -213,7 +229,7 @@ test.each(['', '  '])(
       env: {},
     });
     expect(summary).toMatchObject({ status: 'PARTIAL', executed: 1, errors: [] });
-    expect(summary.limitations).toHaveLength(2);
+    expect(summary.limitations).toHaveLength(3);
     expect(summary.limitations.every((entry) => entry.status === 'UNAVAILABLE')).toBe(true);
     expect(fixture.requests.map(({ method, path }) => `${method} ${path}`)).toStrictEqual([
       'GET /v2/api-key/scope',
@@ -239,12 +255,14 @@ test('removes and verifies owned projects and environments, not the supplied pro
     PROJECT_PDP_API_KEY: 'project-key',
   });
   expect(run.code, run.diagnostics).toBe(0);
-  expect(run.report.numPassedTests).toBe(3);
+  expect(run.report.numPassedTests).toBe(4);
   expect([...fixture.projects.values()]).toStrictEqual([sharedProject]);
   expect(fixture.environments.size).toBe(0);
   const created = fixture.requests.filter((request) => request.method === 'POST');
-  expect(created.map(({ body }) => body.key)).toStrictEqual([
+  expect(created.map(({ body }) => (body.target_env?.new ?? body).key)).toStrictEqual([
     `${OWNER}-proj`,
+    `${OWNER}-env-1`,
+    `${OWNER}-env-2`,
     `${OWNER}-env-1`,
     `${OWNER}-env-2`,
     `${OWNER}-env-1`,
@@ -252,8 +270,8 @@ test('removes and verifies owned projects and environments, not the supplied pro
   ]);
   const removed = fixture.requests.filter((request) => request.method === 'DELETE');
   // Each test first deletes its keys, which finds nothing here, then deletes what it created.
-  expect(removed.filter(({ status }) => status === 404)).toHaveLength(3);
-  expect(removed.filter(({ status }) => status === 204)).toHaveLength(5);
+  expect(removed.filter(({ status }) => status === 404)).toHaveLength(5);
+  expect(removed.filter(({ status }) => status === 204)).toHaveLength(7);
   for (const request of removed) {
     expect(
       fixture.requests
@@ -278,7 +296,7 @@ test('a local run first deletes what an interrupted run left behind', async () =
     PROJECT_PDP_API_KEY: 'project-key',
   });
   expect(run.code, run.diagnostics).toBe(0);
-  expect(run.report.numPassedTests).toBe(3);
+  expect(run.report.numPassedTests).toBe(4);
   expect([...fixture.projects.values()]).toStrictEqual([sharedProject]);
   expect(fixture.environments.size).toBe(0);
 }, 20_000);

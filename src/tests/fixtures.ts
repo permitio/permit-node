@@ -47,6 +47,24 @@ export function handleApiError(error: PermitApiError, message: string, logger: p
   throw Object.assign(new Error(description), { cause: error });
 }
 
+/**
+ * Runs `step`. A REST API error in it is thrown as {@link handleApiError} describes it, so the test
+ * report shows the failed request and the API's reply. Any other error is thrown unchanged.
+ */
+export async function describeApiErrors<T>(
+  logger: pino.Logger,
+  step: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await step();
+  } catch (error) {
+    if (error instanceof PermitApiError) {
+      handleApiError(error, 'Got API Error', logger);
+    }
+    throw error;
+  }
+}
+
 /** Whether `error` is a REST API error with the given HTTP status. */
 export function isApiStatus(error: unknown, status: number): boolean {
   return error instanceof PermitApiError && error.response?.status === status;
