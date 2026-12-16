@@ -17,7 +17,7 @@ import {
   sharedFailurePrivacy,
 } from '#src/utils/diagnostics';
 
-// PER-16493: a URL in a log line or an error keeps its scheme, host, port and path, and loses
+// A URL in a log line or an error keeps its scheme, host, port and path, and loses
 // its user info, query and fragment, in every spelling Node's URL parser (which Axios uses)
 // accepts. What the parser rejects is replaced whole.
 const urls: [string, string][] = [
@@ -61,7 +61,7 @@ test.each(urls)('diagnosticUrl(%j) is %j', (url, expected) => {
   expect(diagnosticUrl(url)).toBe(expected);
 });
 
-// PER-16565: a credential (Basic auth, URL user information, or a request or caller default header
+// A credential (Basic auth, URL user information, or a request or caller default header
 // other than the allowlisted protocol and SDK headers) is removed wherever it occurs, at any
 // length. Any other request value of 8 or more characters is removed the same way; a shorter one
 // only where it stands as a whole token, so `admin` leaves `administrator` readable.
