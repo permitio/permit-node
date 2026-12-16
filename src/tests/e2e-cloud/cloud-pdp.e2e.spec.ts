@@ -128,8 +128,10 @@ it('getAuthorizedUsers names the users who may take the action, and why', async 
   );
   expect(Object.keys(authorized.users)).toEqual([READER]);
   expect(authorized.users[READER]).toEqual([
-    expect.objectContaining({ user: READER, role: ROLE, tenant: TENANT }),
+    expect.objectContaining({ user: READER, tenant: TENANT }),
   ]);
+  // The cloud PDP names a tenant role `__tenant#<role>`, where the container PDP names it `<role>`.
+  expect([ROLE, `__tenant#${ROLE}`]).toContain(authorized.users[READER]?.[0]?.role);
 
   const mayDelete = await permit.getAuthorizedUsers('delete', documentIn(TENANT));
   expect(mayDelete.users).toEqual({});

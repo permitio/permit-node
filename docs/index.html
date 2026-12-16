@@ -356,7 +356,9 @@ other methods receive context as their own argument.</p>
 by both container and cloud PDP contracts. It returns the complete <code>{ resource, tenant, users }</code>
 result, with each user's assignments retaining <code>user</code>, <code>tenant</code>, <code>resource</code>, and <code>role</code>. Legal
 own dictionary keys and additive response fields are preserved. Malformed results invalidate the
-whole response. A resource type or <code>type:key</code> string follows the same tenant defaults as <code>check</code>.</p>
+whole response. A resource type or <code>type:key</code> string follows the same tenant defaults as <code>check</code>.
+The container PDP names a tenant role by its key, such as <code>viewer</code>; the cloud PDP names it
+<code>__tenant#viewer</code>.</p>
 <p><code>getUserTenants(user, context?, config?)</code> queries <code>/user-tenants</code> on a compatible container PDP.
 It returns role-derived tenant details; membership without a relevant role does not establish a
 positive result. Missing tenant attributes default to <code>{}</code>. The cloud PDP publishes this endpoint
