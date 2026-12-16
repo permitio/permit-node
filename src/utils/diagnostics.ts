@@ -642,8 +642,9 @@ function ownValue(item: unknown, key: string): unknown {
 function plainDetailCode(status: number | undefined, body: unknown): string | undefined {
   const detail = ownValue(body, 'detail');
   if (typeof detail !== 'string') return undefined;
+  // A body with a detail is an object.
   const isUnknownRoute =
-    status === 404 && detail === 'Not Found' && Object.keys(body ?? {}).length === 1;
+    status === 404 && detail === 'Not Found' && Object.keys(body as object).length === 1;
   return isUnknownRoute ? undefined : PLAIN_DETAIL_CODES.get(status);
 }
 
