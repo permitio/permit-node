@@ -275,19 +275,57 @@ describe('the redaction of error details', () => {
 
   it('bounds long texts and large additional info', () => {
     const info = {
-      text: 'x'.repeat(5000),
+      text: 'x'.repeat(1500),
       rows: Array.from({ length: 100 }, (_, index) => ({ row: index })),
       deep: { one: { two: { three: { four: { five: 'deep' } } } } },
     };
-    const error = new PermitApiError(
-      '',
-      rawFailure({ ...DUPLICATE, title: 'y'.repeat(5000), additional_info: info }),
-    );
-    expect(error.title?.length).toBeLessThan(1100);
-    expect(error.additionalInfo).toMatchObject({
-      text: expect.stringMatching(/^x+ \[truncated\]$/u),
-    });
+    const error = new PermitApiError('', rawFailure({ ...DUPLICATE, additional_info: info }));
+    expect(error.additionalInfo).toMatchObject({ text: `${'x'.repeat(1024)} [truncated]` });
     expect(JSON.stringify(error.additionalInfo).length).toBeLessThan(3000);
+  });
+
+  it('withholds a text of more than 2048 characters as a whole, and keeps the others', () => {
+    const long = 'x%41'.repeat(513);
+    const body = {
+      id: long,
+      title: long,
+      support_link: `https://support.example/${long}`,
+      error_code: long,
+      message: 'Refused',
+      additional_info: { [long]: 1, text: long, short: 'stays' },
+    };
+    const error = new PermitApiError('', rawFailure(body));
+    expect(detailsOf(error)).toEqual({
+      errorCode: '[REDACTED]',
+      errorId: '[REDACTED]',
+      title: '[REDACTED]',
+      supportLink: '[REDACTED]',
+      additionalInfo: { '[REDACTED]': 1, text: '[REDACTED]', short: 'stays' },
+      validationErrors: undefined,
+    });
+  });
+
+  it('shows at most 2048 characters of one error, in the order of its fields', () => {
+    const part = 'x'.repeat(600);
+    const info = { [part]: part, next: part, last: 'stays' };
+    const title = 't'.repeat(600);
+    const body = { ...DUPLICATE, title, support_link: null, additional_info: info };
+    const error = new PermitApiError('', rawFailure(body));
+    // The ID has 32 characters, so 2048 - 32 - 3 * 600 = 216 are left for the rest.
+    expect(error.errorId).toBe(ERROR_ID);
+    expect(error.title).toBe(title);
+    expect(error.additionalInfo).toEqual({ [part]: part, next: '[REDACTED]', last: 'stays' });
+  });
+
+  it('withholds the field names of additional info after its first 16 values', () => {
+    const row = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
+    const info = { first: row, second: row, third: row };
+    const error = new PermitApiError('', rawFailure({ ...DUPLICATE, additional_info: info }));
+    expect(error.additionalInfo).toEqual({
+      first: row,
+      second: { one: 1, two: 2, three: 3, four: 4, five: 5, '[REDACTED]': '[REDACTED]' },
+      '[REDACTED]': '[REDACTED]',
+    });
   });
 
   it('copies additional info as plain data, without running accessors', () => {
@@ -456,6 +494,24 @@ describe('the validation errors of a PermitApiError', () => {
     ]);
     expect(error.message).toBe('[REDACTED]');
     expect(getter).not.toHaveBeenCalled();
+  });
+
+  it('show at most 2048 characters of locations, messages and types', () => {
+    const users = Array.from({ length: 480 }, (_, index) => ({ key: `distinct-user-${index}` }));
+    const part = 'x%41'.repeat(250);
+    const entry = { loc: Array.from({ length: 32 }, () => part), msg: part, type: 'value_error' };
+    const body = { detail: Array.from({ length: 8 }, () => entry) };
+    const error = new PermitApiError('', rawFailure(body, users, 422));
+    const withheld = Array.from({ length: 32 }, () => '[REDACTED]');
+    // Two parts of 1000 characters and four types of 11 fit, and 4 characters are left.
+    expect(error.validationErrors).toEqual([
+      { loc: [part, part, ...withheld.slice(2)], msg: '[REDACTED]', type: 'value_error' },
+      ...Array.from({ length: 7 }, (_, index) => ({
+        loc: withheld,
+        msg: '[REDACTED]',
+        type: index < 3 ? 'value_error' : '[REDACTED]',
+      })),
+    ]);
   });
 
   it('are the first 8 of a longer list, still readable', () => {

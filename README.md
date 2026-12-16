@@ -413,7 +413,8 @@ request methods throw a `TypeError` instead.
 for a request the API could not validate, `validationErrors` with the `loc`, `msg` and `type` of the
 first 8 invalid fields. Each is undefined when the API did not send it, and for an HTTP 400 from
 `userInvites.approve()`. `title`, `additionalInfo` and `validationErrors` can name objects of your
-environment, so the error's JSON form and the SDK's logs leave them out.
+environment, so the error's JSON form and the SDK's logs leave them out. All these fields of one
+error hold at most 2048 characters of text; a text that does not fit reads `[REDACTED]`.
 
 A successful answer that is not valid JSON, such as a proxy's HTML page, also throws
 `PermitApiError`, with the answer's `status` and the code `ERR_BAD_RESPONSE`. The body is not shown.

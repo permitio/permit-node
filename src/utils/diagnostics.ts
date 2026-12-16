@@ -30,6 +30,8 @@ const BODY_FIELDS = new Set(['message', 'detail', 'error_code', 'code', 'msg', '
 const API_ERROR_CODES = new Set<string>(Object.values(ApiErrorCode));
 // The fields of a validation issue's context that hold the API's own rule.
 const RULE_FIELDS = ['pattern', 'expected', 'enum_values', 'permitted'];
+// How many characters of text one copied body, or the details of one error, keep.
+const MAX_CHARACTERS = 2048;
 // How many parts of a validation issue's location are kept.
 const MAX_LOCATION = 32;
 const REQUEST_HEADERS = new Set([
@@ -560,24 +562,35 @@ function omittedResponseSecrets(
  * @returns A bounded diagnostic body. The shape differs from the raw response and is unknown.
  */
 export function diagnosticBody(value: unknown, secrets: SecretContext = []): unknown {
-  return boundedCopy(value, omittedResponseSecrets(value, secrets), BODY_FIELDS);
+  let characters = MAX_CHARACTERS;
+  function sanitize(text: string, privacy: CollectedSecrets): string {
+    if (characters === 0) return REDACTED;
+    const shown = diagnosticText(text, privacy).slice(0, characters);
+    characters -= shown.length;
+    return shown;
+  }
+  return boundedCopy(value, omittedResponseSecrets(value, secrets), sanitize, BODY_FIELDS);
 }
+
+/** Sanitizes one text of a value that has a limit for all its texts. */
+type TextSanitizer = (text: string, privacy: CollectedSecrets) => string;
 
 /**
  * Copies a JSON value within fixed bounds, without its private values.
  *
  * @param value - Untrusted JSON value.
  * @param privacy - Private values to remove from its text, numbers and field names.
+ * @param sanitize - Sanitizes and bounds its texts and field names.
  * @param fields - The only object fields to keep; without it, the first ones of each object.
  * @returns The copy, with a redaction marker for each part that is withheld.
  */
 function boundedCopy(
   value: unknown,
   privacy: CollectedSecrets,
+  sanitize: TextSanitizer,
   fields?: ReadonlySet<string>,
 ): unknown {
   let remaining = 16;
-  let characters = 2048;
   function visit(item: unknown, depth: number): unknown {
     if (remaining-- <= 0) return REDACTED;
     if (item === null || item === undefined || typeof item === 'boolean') return item;
@@ -586,12 +599,7 @@ function boundedCopy(
         ? item
         : REDACTED;
     }
-    if (typeof item === 'string') {
-      if (characters === 0) return REDACTED;
-      const text = diagnosticText(item, privacy).slice(0, characters);
-      characters -= text.length;
-      return text;
-    }
+    if (typeof item === 'string') return sanitize(item, privacy);
     if (typeof item !== 'object' || depth >= 4) return REDACTED;
     if (Array.isArray(item)) {
       const array: unknown[] = [];
@@ -605,7 +613,9 @@ function boundedCopy(
     for (const key of fields ?? Object.keys(item).slice(0, MAX_ITEMS)) {
       const field = Object.getOwnPropertyDescriptor(item, key);
       if (field && 'value' in field) {
-        copy.set(fields ? key : diagnosticText(key, privacy), visit(field.value, depth + 1));
+        let name = key;
+        if (!fields) name = remaining > 0 ? sanitize(key, privacy) : REDACTED;
+        copy.set(name, visit(field.value, depth + 1));
       }
     }
     return Object.fromEntries(copy);
@@ -627,7 +637,8 @@ function ownValue(item: unknown, key: string): unknown {
  *
  * @param error - Original failure, with its raw body.
  * @param secrets - Additional known credentials, including the SDK token.
- * @returns Sanitized details; a field the body does not have is absent.
+ * @returns Sanitized details; a field the body does not have is absent. All their texts share
+ *   one limit, and a text that is longer than what is left of it is withheld as a whole.
  */
 function readErrorDetails(error: AxiosError<unknown>, secrets: SecretContext): ApiErrorDetails {
   const body = error.response?.data;
@@ -638,25 +649,30 @@ function readErrorDetails(error: AxiosError<unknown>, secrets: SecretContext): A
   const recorded = mergeDiagnosticSecrets(secrets, failurePrivacy.get(error) ?? []);
   // The API repeats the error's ID in a response header.
   const known = headerSecrets(error.response?.headers, requestSecrets(error.config, recorded), id);
+  let characters = MAX_CHARACTERS;
+  function sanitize(text: string, privacy: CollectedSecrets): string {
+    if (text.length > characters) return REDACTED;
+    characters -= text.length;
+    return diagnosticText(text, privacy);
+  }
   const details: ApiErrorDetails = {};
   if (issues.length > 0) {
-    details.validationErrors = sanitizedIssues(
-      issues,
-      omittedResponseSecrets(body, known, ['detail']),
-    );
+    const others = omittedResponseSecrets(body, known, ['detail']);
+    details.validationErrors = sanitizedIssues(issues, others, sanitize);
   }
   if (typeof code !== 'string') return details;
-  const privacy = omittedResponseSecrets(body, known, ['id', 'title', 'support_link']);
+  const published = ['id', 'title', 'support_link'];
+  const privacy = omittedResponseSecrets(body, known, published);
   const title = ownValue(body, 'title');
   const link = ownValue(body, 'support_link');
   const info = ownValue(body, 'additional_info');
-  details.errorCode = API_ERROR_CODES.has(code) ? code : diagnosticText(code, privacy);
-  if (typeof id === 'string') details.errorId = diagnosticText(id, privacy);
-  if (typeof title === 'string') details.title = diagnosticText(title, privacy);
-  if (typeof link === 'string') details.supportLink = diagnosticText(link, privacy);
+  details.errorCode = API_ERROR_CODES.has(code) ? code : sanitize(code, privacy);
+  if (typeof id === 'string') details.errorId = sanitize(id, privacy);
+  if (typeof title === 'string') details.title = sanitize(title, privacy);
+  if (typeof link === 'string') details.supportLink = sanitize(link, privacy);
   if (info !== undefined && info !== null) {
-    const others = ['id', 'title', 'support_link', 'additional_info'];
-    details.additionalInfo = boundedCopy(info, omittedResponseSecrets(body, known, others));
+    const others = omittedResponseSecrets(body, known, [...published, 'additional_info']);
+    details.additionalInfo = boundedCopy(info, others, sanitize);
   }
   return details;
 }
@@ -700,29 +716,34 @@ function validationIssues(detail: unknown): RawValidationIssue[] {
 function sanitizedIssues(
   issues: readonly RawValidationIssue[],
   secrets: CollectedSecrets,
+  sanitize: TextSanitizer,
 ): ApiValidationIssue[] {
   const echoed = issues.map((issue) => issue.echoed);
   const privacy = mergeDiagnosticSecrets(secrets, diagnosticSecrets(echoed, 'response'));
   return issues.slice(0, MAX_ITEMS).map(({ loc, msg, type }) => ({
-    loc: loc.slice(0, MAX_LOCATION).map((part) => locationPart(part, privacy)),
-    msg: diagnosticText(msg, privacy),
-    type: diagnosticText(type, privacy),
+    loc: loc.slice(0, MAX_LOCATION).map((part) => locationPart(part, privacy, sanitize)),
+    msg: sanitize(msg, privacy),
+    type: sanitize(type, privacy),
   }));
 }
 
-function locationPart(part: unknown, privacy: CollectedSecrets): string | number {
-  if (typeof part === 'string') return diagnosticText(part, privacy);
+function locationPart(
+  part: unknown,
+  privacy: CollectedSecrets,
+  sanitize: TextSanitizer,
+): string | number {
+  if (typeof part === 'string') return sanitize(part, privacy);
   // An array index is not request data, so a short request value equal to it is not removed.
   const isShown =
     typeof part === 'number' &&
-    diagnosticText(String(part), withoutShortValues(privacy)) === String(part);
+    sanitize(String(part), withoutShortValues(privacy)) === String(part);
   return isShown ? part : REDACTED;
 }
 
 /**
  * Returns the API's error details that a snapshot's body no longer has.
  *
- * @param snapshot - What {@link diagnosticAxiosError} returned.
+ * @param snapshot - What {@link diagnosticApiError} returned.
  * @returns Sanitized details; empty when the failure had none.
  */
 export function diagnosticErrorDetails(snapshot: AxiosError<unknown>): Readonly<ApiErrorDetails> {
@@ -1067,7 +1088,6 @@ export function diagnosticAxiosError(
   secrets: SecretContext = [],
 ): AxiosError<unknown> {
   const { config } = error;
-  const details = errorDetails.get(error) ?? readErrorDetails(error, secrets);
   const privateValues = diagnosticRequestSecrets(error, secrets);
   const headers = new AxiosHeaders();
   for (const [name, value] of Object.entries(config?.headers ?? {}).slice(0, 32)) {
@@ -1118,6 +1138,22 @@ export function diagnosticAxiosError(
     };
   }
   if (metadata.status !== undefined) snapshot.status = metadata.status;
+  return snapshot;
+}
+
+/**
+ * Makes the snapshot of a failed REST call, which {@link diagnosticErrorDetails} has details for.
+ *
+ * @param error - Original Axios failure, or a snapshot that has details already.
+ * @param secrets - Additional known credentials, including the SDK token.
+ * @returns What {@link diagnosticAxiosError} makes of the failure.
+ */
+export function diagnosticApiError(
+  error: AxiosError<unknown>,
+  secrets: SecretContext = [],
+): AxiosError<unknown> {
+  const details = errorDetails.get(error) ?? readErrorDetails(error, secrets);
+  const snapshot = diagnosticAxiosError(error, secrets);
   errorDetails.set(snapshot, details);
   return snapshot;
 }

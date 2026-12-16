@@ -4,9 +4,11 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { expect, test } from 'vitest';
 
 import {
+  diagnosticApiError,
   diagnosticAxiosError,
   diagnosticCause,
   diagnosticCredentialSecrets,
+  diagnosticErrorDetails,
   diagnosticRequestSecrets,
   diagnosticSecrets,
   diagnosticText,
@@ -538,6 +540,21 @@ test('a response description past the character budget is withheld field by fiel
     detail: 'd'.repeat(1012),
     msg: '[REDACTED]',
   });
+});
+
+// A PDP error has no error details, so its snapshot is made without them.
+test('only the snapshot of a REST failure has error details', () => {
+  const data = { id: 'error-id-0001', error_code: 'NOT_FOUND', message: 'No such user' };
+  const issue = { loc: ['body', 'key'], msg: 'Field required', type: 'missing' };
+  for (const [body, details] of [
+    [data, { errorCode: 'NOT_FOUND', errorId: 'error-id-0001' }],
+    [{ detail: [issue] }, { validationErrors: [issue] }],
+  ]) {
+    const pdpSnapshot = diagnosticAxiosError(rejected(body));
+    const apiSnapshot = diagnosticApiError(rejected(body));
+    expect(diagnosticErrorDetails(pdpSnapshot)).toEqual({});
+    expect(diagnosticErrorDetails(apiSnapshot)).toEqual(details);
+  }
 });
 
 /** Runs `action` while V8 captures no stack trace, as it does when the limit is not a number. */

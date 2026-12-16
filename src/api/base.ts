@@ -13,6 +13,7 @@ import { SDK_VERSION } from '#src/version';
 
 import {
   type ApiValidationIssue,
+  diagnosticApiError,
   diagnosticAxiosError,
   diagnosticCause,
   diagnosticErrorDetails,
@@ -57,7 +58,8 @@ export interface FormattedAxiosError {
  *
  * `errorCode`, `errorId`, `title`, `supportLink`, `additionalInfo` and `validationErrors` are what
  * the API's error body says; each is undefined when the body does not have it. Known credentials
- * and request values are removed from them, as from the message, and read `[REDACTED]`.
+ * and request values are removed from them, as from the message, and read `[REDACTED]`. Together
+ * they hold at most 2048 characters of text; a longer text reads `[REDACTED]` too.
  */
 export class PermitApiError extends Error {
   /** Detached, bounded copy of the failed Axios request. */
@@ -108,7 +110,7 @@ export class PermitApiError extends Error {
    *   redaction.
    */
   constructor(message: string, originalError: AxiosError<unknown>) {
-    const snapshot = diagnosticAxiosError(originalError);
+    const snapshot = diagnosticApiError(originalError);
     super(diagnosticText(message || snapshot.message, diagnosticRequestSecrets(originalError)), {
       cause: diagnosticCause(snapshot),
     });
@@ -345,7 +347,7 @@ export abstract class BasePermitApi {
     const credentials = [this.config.token, ...secrets];
     // First, because diagnosticErrorSecrets() records the whole error body as private.
     const answered = axios.isAxiosError<unknown>(err)
-      ? diagnosticAxiosError(err, credentials)
+      ? diagnosticApiError(err, credentials)
       : undefined;
     const privacy = diagnosticErrorSecrets(err, credentials);
     const metadata = diagnosticMetadata(err, privacy);
