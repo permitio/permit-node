@@ -115,9 +115,9 @@ describe('a PDP query on an idle connection that the server closed', () => {
       timeouts.length = 0;
       server.sockets.forEach(close);
       expect(await check(permit)).toBe(true);
-      // Only the new connection reaches the server; the sends before it fail on closed ones.
+      // Only the new connection reaches the server. Sends before it fail on closed ones; a newer
+      // Node.js can notice those first and make none.
       expect(server.requests.map((request) => request.connection)).toEqual([count]);
-      expect(timeouts.length).toBeGreaterThan(1);
       expect(timeouts.length).toBeLessThanOrEqual(count + 1);
     });
   }
