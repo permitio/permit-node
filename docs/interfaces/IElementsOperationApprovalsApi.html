@@ -234,7 +234,6 @@ when there is no such element or approval.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lists the operation approvals that the logged-in user may review, in the tenant of the login.</p>
 <p>Early access: the API may change, and this method with it, also in a minor release.</p>
-<p>The list is not limited to the approvals filed through the element.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -245,10 +244,9 @@ when there is no such element or approval.</p>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">params</span>: <a href="IListOperationApprovals.html" class="tsd-signature-type tsd-kind-interface">IListOperationApprovals</a></span>
 <div class="tsd-comment tsd-typography"><p>Optional filters; page defaults to 1 and perPage to 100, the maximum.</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="PaginatedResultOperationApprovalList.html" class="tsd-signature-type tsd-kind-interface">PaginatedResultOperationApprovalList</a><span class="tsd-signature-symbol">&gt;</span></h4><p>One page of operation approvals. <code>total_count</code> also counts the approvals that match
-the filters and that the user may not review, so a page can hold fewer, or none. Each
-approval names its requester, by <code>requesting_user_id</code>, email and names, and its resource and
-resource instance by key.</p>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="PaginatedResultOperationApprovalList.html" class="tsd-signature-type tsd-kind-interface">PaginatedResultOperationApprovalList</a><span class="tsd-signature-symbol">&gt;</span></h4><p>One page of operation approvals. Page through <code>total_count</code>: any page can hold fewer
+approvals than <code>perPage</code>, or none. Each approval names its requester, by
+<code>requesting_user_id</code>, email and names, and its resource and resource instance by key.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">

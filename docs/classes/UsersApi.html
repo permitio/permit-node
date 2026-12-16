@@ -13,7 +13,7 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>The UsersApi class provides methods for interacting with Permit Users.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="1216">
+<section class="tsd-panel tsd-hierarchy" data-refl="1237">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">BaseFactsPermitAPI</span>
@@ -230,6 +230,9 @@ required endpoint context.</p>
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-11">Throws<a href="#throws-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
 required endpoint context.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-12">Throws<a href="#throws-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>RequiredError If the key is empty, <code>.</code> or <code>..</code>, or has a refused character such as <code>/</code>.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUsersApi.html">IUsersApi</a>.<a href="../interfaces/IUsersApi.html#delete">delete</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
@@ -250,7 +253,7 @@ Note that this check is not foolproof, and the API may still throw 401.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-12">Throws<a href="#throws-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>PermitContextError If the currently set API key access level does not match the
+<h4 class="tsd-anchor-link" id="throws-13">Throws<a href="#throws-13" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>PermitContextError If the currently set API key access level does not match the
 required access level.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from BaseFactsPermitAPI.ensureAccessLevel</p></aside></div></li></ul></section>
@@ -271,7 +274,7 @@ required access level.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-13">Throws<a href="#throws-13" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>PermitContextError If the currently set API context level does not match the required
+<h4 class="tsd-anchor-link" id="throws-14">Throws<a href="#throws-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>PermitContextError If the currently set API context level does not match the required
 context level.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from BaseFactsPermitAPI.ensureContext</p></aside></div></li></ul></section>
@@ -297,11 +300,14 @@ context level.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-14">Throws<a href="#throws-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
+<h4 class="tsd-anchor-link" id="throws-15">Throws<a href="#throws-15" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-15">Throws<a href="#throws-15" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+<h4 class="tsd-anchor-link" id="throws-16">Throws<a href="#throws-16" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
 required endpoint context.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-17">Throws<a href="#throws-17" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>RequiredError If the key is empty, <code>.</code> or <code>..</code>, or has a refused character such as <code>/</code>.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUsersApi.html">IUsersApi</a>.<a href="../interfaces/IUsersApi.html#get">get</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
@@ -328,10 +334,10 @@ or across all tenants (if the tenant filter in not provided).</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-16">Throws<a href="#throws-16" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
+<h4 class="tsd-anchor-link" id="throws-18">Throws<a href="#throws-18" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-17">Throws<a href="#throws-17" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+<h4 class="tsd-anchor-link" id="throws-19">Throws<a href="#throws-19" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
 required endpoint context.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUsersApi.html">IUsersApi</a>.<a href="../interfaces/IUsersApi.html#getassignedroles">getAssignedRoles</a></p></aside></div></li></ul></section>
@@ -358,11 +364,14 @@ Alias for the <a href="#get" class="tsd-kind-method">get</a> method.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-18">Throws<a href="#throws-18" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
+<h4 class="tsd-anchor-link" id="throws-20">Throws<a href="#throws-20" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-19">Throws<a href="#throws-19" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+<h4 class="tsd-anchor-link" id="throws-21">Throws<a href="#throws-21" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
 required endpoint context.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-22">Throws<a href="#throws-22" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>RequiredError If the ID is empty, <code>.</code> or <code>..</code>, or has a refused character such as <code>/</code>.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUsersApi.html">IUsersApi</a>.<a href="../interfaces/IUsersApi.html#getbyid">getById</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
@@ -388,11 +397,14 @@ Alias for the <a href="#get" class="tsd-kind-method">get</a> method.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-20">Throws<a href="#throws-20" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
+<h4 class="tsd-anchor-link" id="throws-23">Throws<a href="#throws-23" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-21">Throws<a href="#throws-21" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+<h4 class="tsd-anchor-link" id="throws-24">Throws<a href="#throws-24" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
 required endpoint context.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-25">Throws<a href="#throws-25" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>RequiredError If the key is empty, <code>.</code> or <code>..</code>, or has a refused character such as <code>/</code>.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUsersApi.html">IUsersApi</a>.<a href="../interfaces/IUsersApi.html#getbykey">getByKey</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
@@ -421,10 +433,10 @@ users.</p>
 <h4 class="tsd-anchor-link" id="see">See<a href="#see" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../interfaces/IUsersListParams.html" class="tsd-kind-interface">IUsersListParams</a></p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-22">Throws<a href="#throws-22" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
+<h4 class="tsd-anchor-link" id="throws-26">Throws<a href="#throws-26" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-23">Throws<a href="#throws-23" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+<h4 class="tsd-anchor-link" id="throws-27">Throws<a href="#throws-27" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
 required endpoint context.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUsersApi.html">IUsersApi</a>.<a href="../interfaces/IUsersApi.html#list">list</a></p></aside></div></li></ul></section>
@@ -453,11 +465,14 @@ retries the PUT: neither the SDK <code>retry</code> option nor retry logic in a 
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-24">Throws<a href="#throws-24" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
+<h4 class="tsd-anchor-link" id="throws-28">Throws<a href="#throws-28" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-25">Throws<a href="#throws-25" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+<h4 class="tsd-anchor-link" id="throws-29">Throws<a href="#throws-29" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
 required endpoint context.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-30">Throws<a href="#throws-30" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>RequiredError If the key is empty, <code>.</code> or <code>..</code>, or has a refused character such as <code>/</code>.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUsersApi.html">IUsersApi</a>.<a href="../interfaces/IUsersApi.html#sync">sync</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
@@ -478,10 +493,10 @@ required endpoint context.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-26">Throws<a href="#throws-26" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
+<h4 class="tsd-anchor-link" id="throws-31">Throws<a href="#throws-31" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-27">Throws<a href="#throws-27" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+<h4 class="tsd-anchor-link" id="throws-32">Throws<a href="#throws-32" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
 required endpoint context.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUsersApi.html">IUsersApi</a>.<a href="../interfaces/IUsersApi.html#unassignrole">unassignRole</a></p></aside></div></li></ul></section>
@@ -510,11 +525,14 @@ required endpoint context.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-28">Throws<a href="#throws-28" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
+<h4 class="tsd-anchor-link" id="throws-33">Throws<a href="#throws-33" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-29">Throws<a href="#throws-29" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
+<h4 class="tsd-anchor-link" id="throws-34">Throws<a href="#throws-34" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitContextError.html" class="tsd-kind-class">PermitContextError</a> If the configured <a href="ApiContext.html" class="tsd-kind-class">ApiContext</a> does not match the
 required endpoint context.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-35">Throws<a href="#throws-35" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>RequiredError If the key is empty, <code>.</code> or <code>..</code>, or has a refused character such as <code>/</code>.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUsersApi.html">IUsersApi</a>.<a href="../interfaces/IUsersApi.html#update">update</a></p></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
@@ -552,7 +570,7 @@ first throws, although the write can be done.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-30">Throws<a href="#throws-30" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>TypeError When <code>timeout</code> is neither null nor a finite nonnegative number.</p>
+<h4 class="tsd-anchor-link" id="throws-36">Throws<a href="#throws-36" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>TypeError When <code>timeout</code> is neither null nor a finite nonnegative number.</p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IUsersApi.html">IUsersApi</a>.<a href="../interfaces/IUsersApi.html#waitforsync">waitForSync</a></p>
 <p>Inherited from BaseFactsPermitAPI.waitForSync</p></aside></div></li></ul></section></section></details></div>

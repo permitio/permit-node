@@ -179,13 +179,11 @@ register an unused transform. Two additional removed root exports are covered un
   the `listTenants(page)` replacement keeps 30 through `perPage: 30`.
 - A method that puts a key in the URL path rejects a key of `.` or `..` before any request, with
   an error named `RequiredError` (not a root export) whose `field` names the parameter, such as
-  `envId`. URL parsing drops such a segment, and `..` the one before it too, so 2.x sent
-  `environments.delete('proj', '..')` as `DELETE /v2/projects/proj/`. Facts requests proxied
-  through the PDP are checked the same way. Keys that only contain dots, such as `v1.2` or `...`,
-  are sent as before. From 3.1.0 an empty key and a key with a `/` are refused too, and so are
-  `?`, `#`, `%`, `\` and control characters in every key but a user key. A user key with `?`, `#`,
-  `%2F`, a tab or a line break is refused only when the call goes through the PDP. Pass keys as
-  they are, not percent-encoded.
+  `envId`. Facts requests proxied through the PDP are checked the same way. Keys that only contain
+  dots, such as `v1.2` or `...`, are sent as before. From 3.1.0 an empty key and a key with a `/`
+  are refused too, and so are `?`, `#`, `%`, `\` and control characters in every key but a user
+  key. With `proxyFactsViaPdp` on, some of these are refused in user keys too, and the error says
+  which. Pass keys as they are, not percent-encoded.
 
 ### A4 — Condition filters
 
@@ -716,8 +714,10 @@ the flat methods (A1) and gains `apiKeys`, `auditLogs`, `proxyConfigs`, `userAtt
 `ITenantsApi.addUser`, `IRolesApi.bulkCreateOrReplace`, `IEnvironmentsApi.copyAsync` and
 `getCopyResult`, and `listDetailed` on `IRoleAssignmentsApi`, `IResourceInstancesApi` and
 `IRelationshipTuplesApi` (in 2.x the last two were reachable only as `IPermitApi` property types).
-Version 3.1.0 adds `bulkCreate` and `bulkDelete` to `ITenantsApi`, and `bulkReplace` and
-`bulkDelete` to `IResourceInstancesApi`.
+Version 3.1.0 adds `accessRequests` to `IPermitApi`, `accessRequests` and `operationApprovals` to
+`IPermitElementsApi`, `assignGroup` and `removeGroup` to `IGroupsApi`, `refreshPdp` to `IPdpsApi`,
+`bulkCreate` and `bulkDelete` to `ITenantsApi`, and `bulkReplace` and `bulkDelete` to
+`IResourceInstancesApi`.
 A typed test double such as `const tenants: ITenantsApi = { ... }` needs the new members as well.
 Prefer wrapping a real `Permit` instance to reimplementing these interfaces.
 

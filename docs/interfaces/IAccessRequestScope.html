@@ -12,9 +12,9 @@
 <h1>Interface IAccessRequestScope</h1></div>
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Who an access request call acts as, in which tenant, and through which element.</p>
-<p>Each field is a key or ID of only letters, digits and the characters <code>|@+-._</code>, other than <code>.</code> and
-<code>..</code>. The API takes the authority of a call from this user and tenant, so any other value, such
-as one with a <code>/</code>, throws a <code>TypeError</code> and sends nothing.</p>
+<p>Each field is a key or ID, other than <code>.</code> and <code>..</code>. <code>elementsConfig</code> and <code>tenant</code> have only
+letters, digits and the characters <code>|@+-._</code>, and <code>user</code> has any character but <code>/</code>. Another value
+throws a <code>TypeError</code> and sends nothing.</p>
 <p>Early access: the API may change, and this type with it, also in a minor release.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IAccessRequestScope</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#elementsconfig">elementsConfig</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tenant">tenant</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#user">user</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>

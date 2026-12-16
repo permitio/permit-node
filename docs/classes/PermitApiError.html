@@ -14,10 +14,14 @@
 <div class="tsd-comment tsd-typography"><p>A REST or Elements call that failed: the API refused it, no answer arrived, or the answer was not
 valid JSON. Match it with <code>instanceof</code>, or by its <code>name</code> across module formats.</p>
 <p><code>errorCode</code>, <code>errorId</code>, <code>title</code>, <code>supportLink</code>, <code>additionalInfo</code> and <code>validationErrors</code> are what
-the API's error body says; each is undefined when the body does not have it. Known credentials
-and request values are removed from them, as from the message, and read <code>[REDACTED]</code>.</p>
+the API's answer says; each is undefined when the answer does not have it. When the body has a
+<code>detail</code> text and no code, <code>errorCode</code> is <code>NOT_FOUND</code> for a 404 and <code>DUPLICATE_ENTITY</code> for a 409,
+except for a 404 that only says <code>Not Found</code>, as for a route that does not exist. When the body
+has no ID, <code>errorId</code> is the <code>X-Request-ID</code> response header. Known credentials and request values
+are removed from these fields, as from the message, and read <code>[REDACTED]</code>. Together they hold at
+most 2048 characters of text; a longer text reads <code>[REDACTED]</code> too.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="1708">
+<section class="tsd-panel tsd-hierarchy" data-refl="1731">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">Error</span>
@@ -34,19 +38,19 @@ and request values are removed from them, as from the message, and read <code>[R
 </div></section>
 <section class="tsd-index-section">
 <h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-index-list"><a href="#additionalinfo" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>additional<wbr/>Info</span></a>
+<div class="tsd-index-list"><a href="#additionalinfo" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>additional<wbr/>Info?</span></a>
 <a href="#cause" class="tsd-index-link tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>cause?</span></a>
 <a href="#code" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>code</span></a>
-<a href="#errorcode" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>error<wbr/>Code</span></a>
-<a href="#errorid" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>error<wbr/>Id</span></a>
+<a href="#errorcode" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>error<wbr/>Code?</span></a>
+<a href="#errorid" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>error<wbr/>Id?</span></a>
 <a href="#message" class="tsd-index-link tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>message</span></a>
 <a href="#name" class="tsd-index-link tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>name</span></a>
 <a href="#originalerror" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>original<wbr/>Error</span></a>
 <a href="#stack" class="tsd-index-link tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stack?</span></a>
 <a href="#status" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>status</span></a>
-<a href="#supportlink" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>support<wbr/>Link</span></a>
-<a href="#title" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>title</span></a>
-<a href="#validationerrors" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>validation<wbr/>Errors</span></a>
+<a href="#supportlink" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>support<wbr/>Link?</span></a>
+<a href="#title" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>title?</span></a>
+<a href="#validationerrors" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>validation<wbr/>Errors?</span></a>
 <a href="#stacktracelimit" class="tsd-index-link tsd-is-inherited tsd-is-external"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stack<wbr/>Trace<wbr/>Limit</span></a>
 </div></section>
 <section class="tsd-index-section">
@@ -87,8 +91,8 @@ redaction.</p>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="additionalinfo"><code class="tsd-tag">Readonly</code><span>additional<wbr/>Info</span><a href="#additionalinfo" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">additionalInfo</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span></div>
+<h3 class="tsd-anchor-link" id="additionalinfo"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>additional<wbr/>Info</span><a href="#additionalinfo" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">additionalInfo</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">unknown</span></div>
 <div class="tsd-comment tsd-typography"><p>More about the failure, in a shape that depends on <a href="#errorcode" class="tsd-kind-property">errorCode</a>. It is bounded, and can
 name objects and fields of your environment, so the error's JSON form and logs leave it out.</p>
 </div></section>
@@ -103,14 +107,14 @@ name objects and fields of your environment, so the error's JSON form and logs l
 API's own code is <a href="#errorcode" class="tsd-kind-property">errorCode</a>.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="errorcode"><code class="tsd-tag">Readonly</code><span>error<wbr/>Code</span><a href="#errorcode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">errorCode</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></div>
+<h3 class="tsd-anchor-link" id="errorcode"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>error<wbr/>Code</span><a href="#errorcode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">errorCode</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The API's code for the failure, such as <code>NOT_FOUND</code>. Compare it with <a href="../types/ApiErrorCode.html" class="tsd-kind-type-alias">ApiErrorCode</a>; the
 API may also send a code that is newer than this SDK.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="errorid"><code class="tsd-tag">Readonly</code><span>error<wbr/>Id</span><a href="#errorid" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">errorId</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></div>
+<h3 class="tsd-anchor-link" id="errorid"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>error<wbr/>Id</span><a href="#errorid" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">errorId</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The API's ID of this failure, to quote to Permit support.</p>
 </div></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
@@ -139,19 +143,19 @@ also undefined when an interceptor or a transform of your own <code>axiosInstanc
 that has no HTTP response.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="supportlink"><code class="tsd-tag">Readonly</code><span>support<wbr/>Link</span><a href="#supportlink" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">supportLink</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></div>
+<h3 class="tsd-anchor-link" id="supportlink"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>support<wbr/>Link</span><a href="#supportlink" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">supportLink</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>Where the API says to get help with the failure, without a query string or fragment.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="title"><code class="tsd-tag">Readonly</code><span>title</span><a href="#title" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">title</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></div>
+<h3 class="tsd-anchor-link" id="title"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>title</span><a href="#title" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">title</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The API's short summary of the failure. It can name an object of your environment, so the
 error's JSON form and logs leave it out.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="validationerrors"><code class="tsd-tag">Readonly</code><span>validation<wbr/>Errors</span><a href="#validationerrors" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">validationErrors</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/ApiValidationIssue.html" class="tsd-signature-type tsd-kind-interface">ApiValidationIssue</a><span class="tsd-signature-symbol">[]</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></div>
+<h3 class="tsd-anchor-link" id="validationerrors"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>validation<wbr/>Errors</span><a href="#validationerrors" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">validationErrors</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/ApiValidationIssue.html" class="tsd-signature-type tsd-kind-interface">ApiValidationIssue</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>The first fields that the API refused in a request it could not validate, at most 8. The
 refused values are not included. A location can hold an object key of the request, such as an
 attribute name, so the error's JSON form and logs leave this out.</p>

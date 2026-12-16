@@ -122,7 +122,8 @@ replaces that default, as <code>timeout</code> replaces the one of <code>pdpAxio
 not cut off. It applies to each request, retries included, and the first REST call can make one
 more request, to look up the scope of the API key. A REST call that gets no answer in time throws
 <code>PermitApiError</code> with the code <code>ECONNABORTED</code> and an undefined <code>status</code>. When the answer started
-but stopped part way, the error has the <code>status</code> of that answer.</p>
+but stopped part way, the error has the <code>status</code> of that answer. When it is the scope lookup that
+gets no answer in time, the call throws <code>PermitContextError</code> with the same code.</p>
 <p>Keep every wait that the server does for you shorter than <code>apiTimeout</code>. <code>factsSyncTimeout</code>,
 <code>waitForSync()</code> and the <code>wait</code> of <code>environments.copyAsync()</code> and <code>getCopyResult()</code> are in seconds,
 and a PDP without a facts timeout waits up to 10 seconds on its own. When the request times out
@@ -268,16 +269,26 @@ missing descriptions fall back to the HTTP status or transport failure. <code>st
 detached safe <code>cause</code> retain failure metadata. API-key scope failures use <code>PermitContextError</code>
 with the same safe metadata. When <code>status</code> is undefined, no answer arrived, so a write may or may
 not have been done.</p>
+<p>A method that puts a key in the URL path, such as <code>users.get(key)</code>, throws an error named
+<code>RequiredError</code> when the key is empty, <code>.</code> or <code>..</code>, or has a character that is refused there, such
+as <code>/</code>. Its <code>field</code> names the path parameter, such as <code>userId</code>. The class is not exported, so
+compare <code>error.name</code>. Pass keys as they are, not percent-encoded: the SDK encodes them. The access
+request methods throw a <code>TypeError</code> instead.</p>
 <p><code>PermitApiError</code> also has what the API says about the failure: <code>errorCode</code> (compare it with
 <code>ApiErrorCode</code>), <code>errorId</code> to quote to Permit support, <code>title</code>, <code>supportLink</code>, <code>additionalInfo</code> and,
 for a request the API could not validate, <code>validationErrors</code> with the <code>loc</code>, <code>msg</code> and <code>type</code> of the
 first 8 invalid fields. Each is undefined when the API did not send it, and for an HTTP 400 from
-<code>userInvites.approve()</code>. <code>title</code>, <code>additionalInfo</code> and <code>validationErrors</code> can name objects of your
-environment, so the error's JSON form and the SDK's logs leave them out.</p>
+<code>userInvites.approve()</code>. Some answers have only a <code>detail</code> text: then <code>errorCode</code> is <code>NOT_FOUND</code> for
+a 404 and <code>DUPLICATE_ENTITY</code> for a 409. A 404 that only says <code>Not Found</code> has no <code>errorCode</code>, because a
+route that does not exist gets the same answer. When the body has no ID, <code>errorId</code> is the answer's
+<code>X-Request-ID</code> header. <code>title</code>, <code>additionalInfo</code> and <code>validationErrors</code> can name objects of your
+environment, so the error's JSON form and the SDK's logs leave them out. All these fields of one
+error hold at most 2048 characters of text; a text that does not fit reads <code>[REDACTED]</code>.</p>
 <p>A successful answer that is not valid JSON, such as a proxy's HTML page, also throws
 <code>PermitApiError</code>, with the answer's <code>status</code> and the code <code>ERR_BAD_RESPONSE</code>. The body is not shown.
-What your own <code>axiosInstance</code> makes of an answer, with a transform, an interceptor or a
-<code>responseType</code>, is not checked.</p>
+A value that your own <code>axiosInstance</code> makes from the answer, with a transform, an interceptor or a
+binary <code>responseType</code>, is not checked. Text that it passes on unchanged, also with
+<code>responseType: 'text'</code>, is checked.</p>
 <p>These are deliberate 3.0 error-property changes. <code>PermitApiError.originalError</code> is a detached Axios
 snapshot; <code>response.data</code> and <code>formattedAxiosError.error</code> have type <code>unknown</code> after redaction.
 <code>PermitApiError</code> no longer takes a response-body type parameter; narrow the sanitized data
@@ -544,8 +555,8 @@ resource type; <code>resourceInstances.listDetailed</code> matches whole keys on
 <p>With <code>proxyFactsViaPdp</code> on, a PDP older than 0.9.17 forwards only the last value of a list, so
 <code>user: ['alice', 'bob']</code> lists only bob's assignments. <code>listDetailed</code> does not go through the PDP.</p>
 <p>These name a resource instance by <code>type:key</code>, such as <code>document:readme</code>, or by its ID:
-<code>resourceInstances.get</code>, <code>update</code> and <code>delete</code>, the <code>resourceInstance</code> filter, and the <code>subject</code> and
-<code>object</code> filters of <code>relationshipTuples</code>.</p>
+<code>resourceInstances.get</code>, <code>update</code> and <code>delete</code>, the <code>resourceInstance</code> filter of <code>roleAssignments</code>,
+and the <code>subject</code> and <code>object</code> filters of <code>relationshipTuples</code>.</p>
 <h2 id="bulk-roles" class="tsd-anchor-link">Bulk roles<a href="#bulk-roles" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>permit.api.roles.bulkCreateOrReplace</code> creates or replaces role definitions in the selected
 environment. Pass <code>RoleCreateBulk[]</code>: each definition requires a <code>key</code> and <code>name</code>. Omit <code>resource</code>
@@ -567,10 +578,11 @@ request:</p>
 <pre><code class="typescript"><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">tenants</span><span class="hl-1">.</span><span class="hl-2">bulkCreate</span><span class="hl-1">([</span><br/><span class="hl-1">  { </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-3">&#39;east&#39;</span><span class="hl-1">, </span><span class="hl-0">name:</span><span class="hl-1"> </span><span class="hl-3">&#39;East&#39;</span><span class="hl-1"> },</span><br/><span class="hl-1">  { </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-3">&#39;west&#39;</span><span class="hl-1">, </span><span class="hl-0">name:</span><span class="hl-1"> </span><span class="hl-3">&#39;West&#39;</span><span class="hl-1"> },</span><br/><span class="hl-1">]);</span><br/><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">resourceInstances</span><span class="hl-1">.</span><span class="hl-2">bulkReplace</span><span class="hl-1">([</span><br/><span class="hl-1">  { </span><span class="hl-0">resource:</span><span class="hl-1"> </span><span class="hl-3">&#39;document&#39;</span><span class="hl-1">, </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-3">&#39;budget&#39;</span><span class="hl-1">, </span><span class="hl-0">tenant:</span><span class="hl-1"> </span><span class="hl-3">&#39;east&#39;</span><span class="hl-1">, </span><span class="hl-0">attributes:</span><span class="hl-1"> { </span><span class="hl-0">private:</span><span class="hl-1"> </span><span class="hl-4">true</span><span class="hl-1"> } },</span><br/><span class="hl-1">  { </span><span class="hl-0">resource:</span><span class="hl-1"> </span><span class="hl-3">&#39;document&#39;</span><span class="hl-1">, </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-3">&#39;readme&#39;</span><span class="hl-1">, </span><span class="hl-0">tenant:</span><span class="hl-1"> </span><span class="hl-3">&#39;west&#39;</span><span class="hl-1"> },</span><br/><span class="hl-1">]);</span><br/><br/><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">resourceInstances</span><span class="hl-1">.</span><span class="hl-2">bulkDelete</span><span class="hl-1">([</span><span class="hl-3">&#39;document:budget&#39;</span><span class="hl-1">, </span><span class="hl-3">&#39;document:readme&#39;</span><span class="hl-1">]);</span><br/><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">tenants</span><span class="hl-1">.</span><span class="hl-2">bulkDelete</span><span class="hl-1">([</span><span class="hl-3">&#39;east&#39;</span><span class="hl-1">, </span><span class="hl-3">&#39;west&#39;</span><span class="hl-1">]);</span>
 </code><button type="button">Copy</button></pre>
 
-<p><code>bulkReplace</code> creates the instances that do not exist and replaces those that do, so attributes
-that you leave out are removed. <code>resourceInstances.bulkDelete</code> names each instance as <code>type:key</code>;
-<code>tenants.bulkDelete</code> takes tenant keys or IDs. The API rejects an empty array. The response object
-has no specified fields.</p>
+<p><code>bulkReplace</code> creates the instances that do not exist and replaces the attributes of those that do,
+so attributes that you leave out are removed. An existing instance keeps its tenant, also when
+<code>tenant</code> names another one: to move an instance, delete it and create it again.</p>
+<p><code>resourceInstances.bulkDelete</code> names each instance as <code>type:key</code>; <code>tenants.bulkDelete</code> takes tenant
+keys or IDs. The API rejects an empty array. The response object has no specified fields.</p>
 <p>With <code>proxyFactsViaPdp</code> on, these requests go through the PDP, which forwards them without waiting
 for the change: <code>waitForSync()</code> has no effect on them, and a check sent right after one can still
 see the old data.</p>
@@ -674,11 +686,11 @@ which its first argument names, with the element, by key or ID:</p>
 </tr>
 <tr>
 <td><code>cancel(scope, accessRequestId)</code></td>
-<td>the one who filed the request</td>
+<td>the one who filed the request, if their permission level in the element is 1 or 2</td>
 </tr>
 <tr>
 <td><code>list(scope, params?)</code></td>
-<td>a reviewer, who sees every request of the element, or another user, who sees at most their own</td>
+<td>the one who looks at the requests</td>
 </tr>
 <tr>
 <td><code>get(scope, accessRequestId)</code></td>
@@ -698,11 +710,18 @@ which its first argument names, with the element, by key or ID:</p>
 <li>The API decides what a call may do from the roles the user has in the tenant and the permission
 levels the element gives those roles, as the element's own interface does.</li>
 <li><code>list</code> takes the filters <code>status</code>, <code>role</code>, <code>resource</code> and <code>resourceInstance</code>, and returns the
-complete page with <code>total_count</code>. The defaults are page 1 and perPage 100.</li>
+complete page with <code>total_count</code>. The defaults are page 1 and perPage 100. <code>resourceInstance</code> is
+the key of the instance alone, such as <code>readme</code>, or its ID; an element of resource instances
+requires it.</li>
+<li>To show the requests of one tenant, filter the list on <code>access_request_details.tenant</code>, which is
+the ID of the tenant.</li>
 <li>The API finds an access request by its <code>id</code> only.</li>
-<li><code>elementsConfig</code>, <code>user</code>, <code>tenant</code> and the request ID each take only letters, digits and <code>|@+-._</code>,
-and not <code>.</code> or <code>..</code>. Another value, such as one with a <code>/</code>, could make the call act as another
-user, so it throws a <code>TypeError</code> before anything is sent.</li>
+<li><code>approve</code> grants the role that the request asks for. To grant another one, first change the
+request with <code>permit.elements.accessRequests.updateReviewer</code>, which takes the reviewer's Elements
+login.</li>
+<li><code>elementsConfig</code>, <code>tenant</code> and the request ID each take only letters, digits and <code>|@+-._</code>, and
+<code>user</code> takes any character but <code>/</code>. None of them can be empty, <code>.</code> or <code>..</code>. Another value throws a
+<code>TypeError</code> before anything is sent.</li>
 <li>The calls need an environment-level API key, or a broader key with a selected environment. They go
 to the Permit REST API, also with <code>proxyFactsViaPdp</code> on, and have no <code>waitForSync()</code> method.</li>
 <li>With <code>retry</code> on, the SDK can repeat <code>approve</code>, <code>deny</code> and <code>cancel</code>, which are PUT requests. When
@@ -743,16 +762,15 @@ argument of each names the element and the login.</p>
 <ul>
 <li>The user's token is required, and goes in place of the API key. A missing or empty token throws a
 <code>TypeError</code> before anything is sent; the SDK never uses the API key instead. It also leaves out
-the default headers and <code>auth</code> of your <code>axiosInstance</code> that hold the API key. It does not check
-default <code>params</code>, or what a custom adapter adds.</li>
+the default headers and <code>auth</code> of your <code>axiosInstance</code> that hold the API key, each time that
+instance sends the request. It does not check default <code>params</code>, or what a custom adapter adds.</li>
 <li>The token is a credential. The SDK does not keep it, and shows <code>[REDACTED]</code> in its place in logs
 and errors. Keep it, and the answer of <code>loginAs()</code>, out of your own logs.</li>
 <li>The API key only looks up the environment, which must be the one of the login: use an
 environment-level key, or select the environment of a broader key.</li>
-<li><code>accessRequests.list</code> is not limited to the requests filed through the element. Pass filters, such
-as the <code>tenant</code> of the login, to narrow it.</li>
-<li><code>operationApprovals.list</code> returns the approvals that the user may review. Its <code>total_count</code> also
-counts matches that the user may not review, so a page can hold fewer.</li>
+<li><code>accessRequests.list</code> takes filters, such as <code>tenant</code> to show the requests of one tenant.</li>
+<li><code>operationApprovals.list</code> returns the approvals that the user may review. Page through its
+<code>total_count</code>: any page can hold fewer approvals than <code>perPage</code>, or none.</li>
 <li><code>updateReviewer</code> changes a pending request as its reviewer, and leaves it pending: the role of an
 access request, or the <code>reviewer_comment</code> of either kind. A comment that is left out is removed.</li>
 <li>Approving an operation approval assigns the requester the approved role of the resource, on that
@@ -876,9 +894,9 @@ replay submission or cancel the task. Keep the acknowledged task ID to request a
 Compare <code>error.error_code</code> with the exported <code>ApiErrorCode</code> values, and keep a default branch: the
 API can return a code that this SDK version does not list.</p>
 <p>The optional <code>wait</code> is a finite server wait in seconds from 0 through 60, including fractions.
-Omitting it omits the query parameter; explicit zero is forwarded. It is independent of the
-caller's Axios REST timeout in milliseconds. The constructor <code>timeout</code> option
-(<code>IPermitOptions.timeout</code>) configures PDP/OPA requests.
+Omitting it omits the query parameter; explicit zero is forwarded. Keep it shorter than
+<code>apiTimeout</code>, which is in milliseconds and ends the request when it runs out first. The constructor
+<code>timeout</code> option (<code>IPermitOptions.timeout</code>) configures PDP/OPA requests.
 Expiration of a wait or caller transport timeout does not cancel an accepted background task.
 Submission requires a project or organization API key in the SDK preflight. Result reads use the
 existing environment-read preflight; the server still determines permission for either request.</p>
