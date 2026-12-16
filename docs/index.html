@@ -359,11 +359,11 @@ own dictionary keys and additive response fields are preserved. Malformed result
 whole response. A resource type or <code>type:key</code> string follows the same tenant defaults as <code>check</code>.
 The container PDP names a tenant role by its key, such as <code>viewer</code>; the cloud PDP names it
 <code>__tenant#viewer</code>.</p>
-<p><code>getUserTenants(user, context?, config?)</code> queries <code>/user-tenants</code> on a compatible container PDP.
-It returns role-derived tenant details; membership without a relevant role does not establish a
-positive result. Missing tenant attributes default to <code>{}</code>. The cloud PDP publishes this endpoint
-too, but the SDK is not tested against it there. HTTP 404, 405 or 501 raises an actionable
-capability error regardless of <code>throwOnError</code>; it does not guess which PDP host is configured.</p>
+<p><code>getUserTenants(user, context?, config?)</code> queries <code>/user-tenants</code> on the container or the cloud
+PDP. It returns role-derived tenant details; membership without a relevant role does not establish
+a positive result. Missing tenant attributes default to <code>{}</code>. HTTP 404, 405 or 501 raises an
+actionable capability error regardless of <code>throwOnError</code>; it does not guess which PDP host is
+configured.</p>
 <p><code>filterObjects(user, action, objects, context?, config?)</code> performs one supported bulk check and
 returns the authorized original objects in input order, preserving duplicates, extra fields and
 object identity. Pass a dense readonly array of resources. Only <code>type</code>, <code>key</code>, <code>tenant</code>, and

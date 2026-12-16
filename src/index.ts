@@ -354,7 +354,7 @@ export class Permit implements IPermitClient {
   }
 
   /**
-   * Returns a user's role-derived tenants from a container PDP that serves `/user-tenants`.
+   * Returns a user's role-derived tenants from a PDP that serves `/user-tenants`.
    *
    * @param user - User key or attributes.
    * @param context - Request context overriding existing global context.

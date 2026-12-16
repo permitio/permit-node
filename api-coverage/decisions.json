@@ -2147,7 +2147,7 @@
     "pdp-cloud POST /authorized_users": {
       "action": "add",
       "owner": "PER-16568",
-      "reason": "Approved complete authorized-user discovery: the pinned container and cloud contracts publish action/resource/request context and the full assignment envelope. Local evidence is recorded separately; no cloud runtime claim.",
+      "reason": "Approved complete authorized-user discovery: the pinned container and cloud contracts publish action/resource/request context and the full assignment envelope. src/tests/e2e-cloud/cloud-pdp.e2e.spec.ts checks the answer against the cloud PDP.",
       "source": "https://linear.app/permit/issue/PER-16568",
       "lifecycle": "GA"
     },
@@ -2159,9 +2159,9 @@
       "lifecycle": "GA"
     },
     "pdp-cloud POST /user-tenants": {
-      "action": "defer",
-      "owner": "PER-16345",
-      "reason": "The cloud contract captured on 2026-12-13 publishes this route and the existing getUserTenants posts to it. Cloud support is not claimed: no reviewed cloud test covers getUserTenants yet.",
+      "action": "retain",
+      "owner": "PER-16568",
+      "reason": "The existing getUserTenants posts to this published route. src/tests/e2e-cloud/cloud-pdp.e2e.spec.ts checks its answer, with a user who has roles and one who has none, against the cloud PDP.",
       "source": "https://linear.app/permit/issue/PER-16568",
       "lifecycle": "GA"
     }

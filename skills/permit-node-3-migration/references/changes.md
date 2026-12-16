@@ -752,8 +752,7 @@ not treat acknowledgements as synchronization guarantees.
 
 Permission context uses the fifth `getUserPermissions()` config argument. `getAuthorizedUsers()`
 returns a validated full envelope for container/cloud PDP contracts. `getUserTenants()` is
-role-derived tenant discovery, not general membership. Use it with a container PDP: the cloud PDP
-publishes the endpoint too, but the SDK is not tested against it there.
+role-derived tenant discovery, not general membership, on the container or the cloud PDP.
 An unavailable 404, 405
 or 501 always rejects with actionable status, including non-throwing mode. New discovery/filter
 `useOpa` always rejects. Other operational failures follow their documented error policy:
