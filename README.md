@@ -513,11 +513,11 @@ whole response. A resource type or `type:key` string follows the same tenant def
 The container PDP names a tenant role by its key, such as `viewer`; the cloud PDP names it
 `__tenant#viewer`.
 
-`getUserTenants(user, context?, config?)` queries `/user-tenants` on a compatible container PDP.
-It returns role-derived tenant details; membership without a relevant role does not establish a
-positive result. Missing tenant attributes default to `{}`. The cloud PDP publishes this endpoint
-too, but the SDK is not tested against it there. HTTP 404, 405 or 501 raises an actionable
-capability error regardless of `throwOnError`; it does not guess which PDP host is configured.
+`getUserTenants(user, context?, config?)` queries `/user-tenants` on the container or the cloud
+PDP. It returns role-derived tenant details; membership without a relevant role does not establish
+a positive result. Missing tenant attributes default to `{}`. HTTP 404, 405 or 501 raises an
+actionable capability error regardless of `throwOnError`; it does not guess which PDP host is
+configured.
 
 `filterObjects(user, action, objects, context?, config?)` performs one supported bulk check and
 returns the authorized original objects in input order, preserving duplicates, extra fields and

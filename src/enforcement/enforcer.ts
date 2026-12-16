@@ -333,7 +333,7 @@ export interface IEnforcer {
   ): Promise<IAuthorizedUsersResult>;
 
   /**
-   * Queries container PDP role-derived tenants; an unavailable endpoint (HTTP 404, 405 or 501)
+   * Queries a user's role-derived tenants; an unavailable endpoint (HTTP 404, 405 or 501)
    * always rejects.
    *
    * @throws {@link PermitError} for an invalid per-call timeout, regardless of `throwOnError`.
@@ -620,7 +620,7 @@ export class Enforcer implements IEnforcer {
   }
 
   /**
-   * Queries role-derived tenants for a user on a compatible container PDP.
+   * Queries role-derived tenants for a user on the container or the cloud PDP.
    *
    * @param user - User key or attributes to query.
    * @param context - Request context overriding the existing global context.

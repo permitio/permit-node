@@ -146,9 +146,8 @@ The cloud schema lacks container-only routes such as all-tenants. A method's
 presence in one source never establishes support in another. Future and moving-latest PDPs need
 separate reviewed evidence. [PER-20914](https://linear.app/permit/issue/PER-20914) owns adding
 an approved future-PDP contract as a reviewed source inventory. PER-16568 adds complete
-authorized-user discovery to the published container/cloud route and role-derived tenant
-discovery to the container route. The cloud contract now also publishes user-tenants; that
-route stays deferred because no reviewed cloud test covers it. PER-16568
+authorized-user discovery and role-derived tenant discovery to the published container/cloud
+routes; `src/tests/e2e-cloud/cloud-pdp.e2e.spec.ts` covers both on the cloud PDP. PER-16568
 retains all-tenants behavior; future deprecation communication belongs to PER-16015. Object
 filtering composes the supported bulk operation and adds no server route.
 
