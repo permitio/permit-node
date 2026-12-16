@@ -14,7 +14,7 @@
 <div class="tsd-comment tsd-typography"><p>Filters for the dedicated resource-instance detailed list.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IListResourceInstanceDetailedParams</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#page">page</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#perpage">perPage</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#resource">resource</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#search">search</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tenant">tenant</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="2133">
+<section class="tsd-panel tsd-hierarchy" data-refl="2225">
 <h4>Hierarchy (<a href="../hierarchy.html#IListResourceInstanceDetailedParams">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="IListResourceInstanceParams.html" class="tsd-signature-type tsd-kind-interface">IListResourceInstanceParams</a>
@@ -55,9 +55,10 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="search"><code class="tsd-tag">Optional</code><span>search</span><a href="#search" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">search</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
-<div class="tsd-comment tsd-typography"><p>Exact resource instance keys or IDs to match; each value is sent as a repeated <code>search</code>
-parameter (at most 100 per request).</p>
-</div></section>
+<div class="tsd-comment tsd-typography"><p>Exact resource instance keys, without the resource type, or IDs to match; each value is sent as
+a repeated <code>search</code> parameter (at most 100 per request).</p>
+</div><aside class="tsd-sources">
+<p>Overrides <a href="IListResourceInstanceParams.html">IListResourceInstanceParams</a>.<a href="IListResourceInstanceParams.html#search">search</a></p></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="tenant"><code class="tsd-tag">Optional</code><span>tenant</span><a href="#tenant" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">tenant</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">

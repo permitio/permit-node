@@ -151,7 +151,7 @@ register an unused transform. Two additional removed root exports are covered un
 - Flat `syncUser()` returned the record; grouped `users.sync()` returns `{ user, created }`.
 - Flat `assignConditionSetRule()` returned an array; grouped `conditionSetRules.create()` returns
   one record. Existing grouped create already had this shape; it now rejects an empty success body
-  instead of returning `undefined`.
+  instead of returning `undefined`. From 3.1.0 every GET, POST, PUT and PATCH call does so.
 - Every grouped method typed `Promise<void>` resolves `undefined`. Five of them returned the
   response body in 2.x, although their type said void: `users.unassignRole()`,
   `roleAssignments.unassign()`, `relationshipTuples.delete()`, `conditionSetRules.delete()` and
@@ -182,7 +182,10 @@ register an unused transform. Two additional removed root exports are covered un
   `envId`. URL parsing drops such a segment, and `..` the one before it too, so 2.x sent
   `environments.delete('proj', '..')` as `DELETE /v2/projects/proj/`. Facts requests proxied
   through the PDP are checked the same way. Keys that only contain dots, such as `v1.2` or `...`,
-  are sent as before.
+  are sent as before. From 3.1.0 an empty key and a key with a `/` are refused too, and so are
+  `?`, `#`, `%`, `\` and control characters in every key but a user key. A user key with `?`, `#`,
+  `%2F`, a tab or a line break is refused only when the call goes through the PDP. Pass keys as
+  they are, not percent-encoded.
 
 ### A4 — Condition filters
 
@@ -217,9 +220,9 @@ form helpers and interceptor `clear()` methods, which axios 0.27 and earlier do 
 Explicit `undefined` is permitted for constructor options.
 
 TypeScript accepts an instance from any axios 1.x version, not only from the 1.22.0 that the SDK
-pins. `permit.config.axiosInstance` and `permit.config.opaAxiosInstance` always have axios 1.22.0
-types, so TypeScript rejects them where the `AxiosInstance` of another version is expected. Use your
-own reference to the instance there.
+pins. `permit.config.axiosInstance`, `permit.config.pdpAxiosInstance` and
+`permit.config.opaAxiosInstance` always have axios 1.22.0 types, so TypeScript rejects them where
+the `AxiosInstance` of another version is expected. Use your own reference to the instance there.
 
 Unset `PERMIT_LOG_JSON` still selects JSON lines. Explicit `log.json: false` produced JSON in 2.x
 and now selects pretty output. Environment value `false` also selects pretty output; case and
@@ -328,7 +331,8 @@ A `checks` value that is not an array rejects with `PermitError` in either mode.
 
 `PermitApiError` is named and non-generic. `originalError` is a detached bounded Axios snapshot,
 not the caller's thrown object. `request` is `undefined`; response data and formatted error bodies
-are `unknown`. Narrow them before reading fields. Use `status`, `code` and safe cause metadata.
+are `unknown`. Narrow them before reading fields. Use `status`, `code` and safe cause metadata, and
+from 3.1.0 `errorCode`, the API's own code.
 Do not rely on sockets, hooks, raw headers/bodies, identity, stacks or private server messages.
 Descriptions remove credentials at any length, and request values shorter than 8 characters where
 they stand as a whole word, except in a connection failure's own description. Tests and alerts
@@ -515,23 +519,26 @@ timeout. Caller adapters must honor it; arbitrary hooks are not interrupted by a
 A request that used up its timeout is not retried, even when `retryCondition` returns `true`;
 2.7.6 and 2.7.7 gave each attempt the full timeout, so they retried such a request.
 Per-call timeout `0` disables that timeout instead of falling through to the configured value.
-SDK timeout applies to PDP/OPA; REST/Elements use the caller transport's timeout defaults.
+SDK timeout applies to PDP/OPA; REST/Elements use the caller transport's timeout defaults or, from
+3.1.0, `apiTimeout`.
 When less than 1 ms of the budget remains, no further retry is sent and the last error is thrown.
 A `Retry-After` longer than `maxDelay` also stops retrying and throws that response's error;
 2.7.6 and 2.7.7 retried after `maxDelay`, before the server allowed it. Raise `maxDelay` to wait
 longer. A shorter `Retry-After` on any retried response is waited exactly.
 
-Timeouts are whole milliseconds from 0 to 2147483647. A supplied `axiosInstance` or
-`opaAxiosInstance` whose default `timeout` is fractional, such as `0.5`, fails each request that
-uses that default before sending it, so set a whole value. An SDK or per-call `timeout` replaces the
-`opaAxiosInstance` default.
+Timeouts are whole milliseconds from 0 to 2147483647. A supplied `axiosInstance`,
+`pdpAxiosInstance` or `opaAxiosInstance` whose default `timeout` is fractional, such as `0.5`, fails
+each request that uses that default before sending it, so set a whole value. An SDK or per-call
+`timeout` replaces the `pdpAxiosInstance` and `opaAxiosInstance` defaults, and `apiTimeout` the
+`axiosInstance` default.
 
 ### W5 — Injected Axios ownership
 
 REST/Elements use `axiosInstance`; PDP has an internal transport; OPA uses `opaAxiosInstance`.
 npm 2.7.5 sent PDP calls through `axiosInstance`, so its proxy, agents and interceptors applied
 to them. 2.7.6 and 2.7.7 already used an internal Axios instance, so upgrades from 2.7.6 or
-later see no change there.
+later see no change there. From 3.1.0, pass `pdpAxiosInstance` to use your own proxy, agents and
+interceptors for PDP calls; it can be the same instance as `axiosInstance`.
 The SDK no longer registers handlers or rewrites caller defaults. Direct caller requests get no
 SDK retries/logging. Current adapters, transforms, interceptors and default headers stay live on
 every SDK attempt, including both Axios module entries. Explicit SDK Bearer credentials/routes
@@ -709,6 +716,8 @@ the flat methods (A1) and gains `apiKeys`, `auditLogs`, `proxyConfigs`, `userAtt
 `ITenantsApi.addUser`, `IRolesApi.bulkCreateOrReplace`, `IEnvironmentsApi.copyAsync` and
 `getCopyResult`, and `listDetailed` on `IRoleAssignmentsApi`, `IResourceInstancesApi` and
 `IRelationshipTuplesApi` (in 2.x the last two were reachable only as `IPermitApi` property types).
+Version 3.1.0 adds `bulkCreate` and `bulkDelete` to `ITenantsApi`, and `bulkReplace` and
+`bulkDelete` to `IResourceInstancesApi`.
 A typed test double such as `const tenants: ITenantsApi = { ... }` needs the new members as well.
 Prefer wrapping a real `Permit` instance to reimplementing these interfaces.
 
@@ -726,16 +735,18 @@ parameter defaults to `object`.
 
 ### N1 — Groups
 
-Eight GA Groups wrappers preserve full envelopes and typed key/ID behavior. Group-to-group routes
-remain deferred. Adopt these operations only when needed; they are not replacements for every role.
+Ten GA Groups wrappers preserve full envelopes and typed key/ID behavior. `assignGroup()` and
+`removeGroup()`, which put one group's members in another group, need 3.1.0 or later. Adopt these
+operations only when needed; they are not replacements for every role.
 
 ### N2 — Membership, detailed reads and refresh
 
 `tenants.addUser()` creates a new user; an existing user is a duplicate error, not a generic
 membership association. Three `listDetailed()` methods preserve their full detailed envelopes.
 These operations always use the control plane even with facts proxying or waitForSync enabled.
-`pdps.refresh({ reason })` is an environment refresh acknowledgement, not reload completion or an
-individual-PDP refresh API. Do not treat acknowledgements as synchronization guarantees.
+`pdps.refresh({ reason })` refreshes every PDP of the environment, and from 3.1.0
+`pdps.refreshPdp(pdpId)` refreshes one. Both return an acknowledgement, not reload completion. Do
+not treat acknowledgements as synchronization guarantees.
 
 ### N3 — Permission context, discovery and filtering
 

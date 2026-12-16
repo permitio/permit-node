@@ -13,7 +13,7 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Interface for interacting with the Permit Elements API.</p>
 </div></section>
-<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IPermitElementsApi</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-call-signature" href="#loginas-1">loginAs</a><span class="tsd-signature-symbol">(</span><br/>        <span class="tsd-kind-parameter">loginData</span><span class="tsd-signature-symbol">:</span> <a href="loginAsSchema.html" class="tsd-signature-type tsd-kind-interface">loginAsSchema</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EmbeddedLoginRequestOutputWithContent.html" class="tsd-signature-type tsd-kind-interface">EmbeddedLoginRequestOutputWithContent</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IPermitElementsApi</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#accessrequests">accessRequests</a><span class="tsd-signature-symbol">:</span> <a href="IElementsAccessRequestsApi.html" class="tsd-signature-type tsd-kind-interface">IElementsAccessRequestsApi</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#operationapprovals">operationApprovals</a><span class="tsd-signature-symbol">:</span> <a href="IElementsOperationApprovalsApi.html" class="tsd-signature-type tsd-kind-interface">IElementsOperationApprovalsApi</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#loginas-1">loginAs</a><span class="tsd-signature-symbol">(</span><br/>        <span class="tsd-kind-parameter">loginData</span><span class="tsd-signature-symbol">:</span> <a href="loginAsSchema.html" class="tsd-signature-type tsd-kind-interface">loginAsSchema</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="EmbeddedLoginRequestOutputWithContent.html" class="tsd-signature-type tsd-kind-interface">EmbeddedLoginRequestOutputWithContent</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
 <section class="tsd-panel">
 <h4>Implemented by</h4>
 <ul class="tsd-hierarchy">
@@ -24,9 +24,30 @@
 <h5 class="tsd-index-heading uppercase">Index</h5></summary>
 <div class="tsd-accordion-details">
 <section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#accessrequests" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>access<wbr/>Requests</span></a>
+<a href="#operationapprovals" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>operation<wbr/>Approvals</span></a>
+</div></section>
+<section class="tsd-index-section">
 <h3 class="tsd-index-heading tsd-anchor-link" id="methods">Methods<a href="#methods" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-index-list"><a href="#loginas" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>login<wbr/>As</span></a>
 </div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="accessrequests"><code class="tsd-tag">Readonly</code><span>access<wbr/>Requests</span><a href="#accessrequests" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">accessRequests</span><span class="tsd-signature-symbol">:</span> <a href="IElementsAccessRequestsApi.html" class="tsd-signature-type tsd-kind-interface">IElementsAccessRequestsApi</a></div>
+<div class="tsd-comment tsd-typography"><p>Files and reviews access requests with the token of a user's Elements login. Use
+<code>permit.api.accessRequests</code> to do it with the API key alone.</p>
+<p>Early access: the API may change, and this client with it, also in a minor release.</p>
+</div></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="operationapprovals"><code class="tsd-tag">Readonly</code><span>operation<wbr/>Approvals</span><a href="#operationapprovals" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">operationApprovals</span><span class="tsd-signature-symbol">:</span> <a href="IElementsOperationApprovalsApi.html" class="tsd-signature-type tsd-kind-interface">IElementsOperationApprovalsApi</a></div>
+<div class="tsd-comment tsd-typography"><p>Files and reviews operation approvals with the token of a user's Elements login.</p>
+<p>Early access: the API may change, and this client with it, also in a minor release.</p>
+</div></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -64,6 +85,8 @@
 <details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h3>On This Page</h3></summary>
 <div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#accessrequests"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>access<wbr/>Requests</span></a><a href="#operationapprovals"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>operation<wbr/>Approvals</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
 <div><a href="#loginas"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>login<wbr/>As</span></a></div></details></div></details></div>
 <div class="site-menu">

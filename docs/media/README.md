@@ -1,8 +1,8 @@
 # Reviewed OpenAPI generation
 
 `permit-api.json` preserves the exact bytes of the public OpenAPI 3.1.0 document captured on
-2026-12-15 from <https://api.permit.io/v2/openapi.json>. `provenance.json` records its SHA-256,
-164 paths, 263 operations and 330 schemas. Regeneration reads this committed snapshot; it does
+2026-12-16 from <https://api.permit.io/v2/openapi.json>. `provenance.json` records its SHA-256,
+164 paths, 264 operations and 333 schemas. Regeneration reads this committed snapshot; it does
 not fetch a moving API definition. The generated API's `info.version` remains the backend's
 `2.0.0`; that value is separate from the OpenAPI document version `3.1.0`.
 
@@ -72,11 +72,12 @@ longer has the source name or already uses the new one.
 | `secret` of `ProxyConfigCreate`, `ProxyConfigRead` and `ProxyConfigUpdate`, titled `Secret` | `ProxyConfigSecret`      |
 
 `elements-login.json` supplements only the existing `POST /v2/auth/elements_login_as` wrapper route
-and its two request/response models. The contract was verified against the backend models on the
-capture date; its hash is recorded separately. This route is absent from the public document but
-is still used by `permit.elements.loginAs()`. Preparation fails if the route becomes published,
-so the exception must then be reviewed and removed. Other routes omitted by the public snapshot
-are accounted for in [migration notes](MIGRATION.md), without retaining obsolete generated files.
+and its two request/response models. The contract was verified against the backend models on
+2026-12-15; its date and hash are recorded separately. This route is absent from the public
+document but is still used by `permit.elements.loginAs()`. Preparation fails if the route becomes
+published, so the exception must then be reviewed and removed. Other routes omitted by the public
+snapshot are accounted for in [migration notes](MIGRATION.md), without retaining obsolete generated
+files.
 
 ## Generator adaptations and unresolved source contracts
 
@@ -106,11 +107,15 @@ instance default. Actual-request tests cover scope discovery, REST facts and pro
 The Axios request helper retains `ReturnType<typeof globalAxios.request<T, R>>`, removing the
 upstream generic Promise assertion so declarations preserve Axios's actual response type.
 A third checked repair routes every path parameter through `encodePathSegment` in `common.ts`,
-which throws `RequiredError` for `.` or `..` before any request. The generated path builder parses
-its path with `new URL()`, which drops such a segment, so `deleteEnvironment` with an `envId` of
-`..` would send `DELETE /v2/projects/{proj_id}/`, the project's route. The repair fails when a
-path parameter loses its encoding or its required-argument check, or when the helpers or imports
-change.
+which throws `RequiredError` before any request for a key that cannot stay one path segment. The
+generated path builder parses its path with `new URL()`, which drops a `..` segment, so
+`deleteEnvironment` with an `envId` of `..` would send `DELETE /v2/projects/{proj_id}/`, the
+project's route. An empty key reaches the collection's route, and the API decodes `%2F` before it
+routes. The helper also refuses `?`, `#`, `%`, `\` and control characters, which no key pattern in
+the schema allows. A `userId` is the exception: `RoleAssignmentCreate.user` has no pattern, and
+`missing_user_policy=create` creates a user with that key. `%3A` and one final newline stay
+allowed, because calls with them work. The repair fails when a path parameter loses its encoding
+or its required-argument check, or when the helpers or imports change.
 
 The checked `typeMappings` setting maps the generator's `set` representation to `Array`.
 `MonthlyUsage.monthly_tenants` is a JSON array; Axios does not construct a JavaScript `Set`.

@@ -170,3 +170,23 @@ are checked by the strict SDK build and packed-consumer checks.
 - `types/viewer.d.ts`
 - `types/webhook-create.d.ts`
 - `types/when.d.ts`
+
+## Refreshes after 3.0.0
+
+The numbers above describe 3.0.0. Each later refresh is listed here.
+
+### 2026-12-16
+
+The client generates 265 operations across 165 paths, with 335 source schemas and 407 TypeScript
+files. No operation, model or field is removed, and no existing field becomes required.
+
+- `ConditionSetRead.render_issue` is new, optional and nullable. The package root exports its type
+  `ConditionSetRenderIssueRead` and the `RenderIssueCode` enum.
+- `PATCH /v2/projects/{proj_id}/repos/{repo_id}` is new, with the `PolicyRepoUpdate` model. The SDK
+  has no method for policy repositories, so it is generated only.
+- `PolicyRepoCreate` and `PolicyRepoRead` gain the optional `delete_env_branch_on_env_delete`, and
+  `PolicyRepoRead` gains the optional `failure_reason`. The package root exports neither model.
+- `ProxyConfigUpdate.auth_mechanism` no longer has the documented default `Bearer`. Its type and the
+  request that the SDK sends are unchanged.
+- The document now says that user invites, access requests and operation approvals are found by ID
+  only, not by key.

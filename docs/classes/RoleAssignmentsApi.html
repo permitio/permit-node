@@ -13,7 +13,7 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>The RoleAssignmentsApi class provides methods for interacting with Role Assignments.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="781">
+<section class="tsd-panel tsd-hierarchy" data-refl="798">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">BaseFactsPermitAPI</span>
@@ -98,7 +98,7 @@ required endpoint context.</p>
 <h3 class="tsd-anchor-link" id="bulkassign"><span>bulk<wbr/>Assign</span><a href="#bulkassign" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="bulkassign-1"><span class="tsd-kind-call-signature">bulkAssign</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">assignments</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/RoleAssignmentCreate.html" class="tsd-signature-type tsd-kind-interface">RoleAssignmentCreate</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/BulkRoleAssignmentReport.html" class="tsd-signature-type tsd-kind-interface">BulkRoleAssignmentReport</a><span class="tsd-signature-symbol">&gt;</span><a href="#bulkassign-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="bulkassign-1"><span class="tsd-kind-call-signature">bulkAssign</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">assignments</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/RoleAssignmentCreate.html" class="tsd-signature-type tsd-kind-interface">RoleAssignmentCreate</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/IBulkAssignOptions.html" class="tsd-signature-type tsd-kind-interface">IBulkAssignOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/BulkRoleAssignmentReport.html" class="tsd-signature-type tsd-kind-interface">BulkRoleAssignmentReport</a><span class="tsd-signature-symbol">&gt;</span><a href="#bulkassign-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Assigns multiple roles in bulk using the provided role assignments data.
 Each role assignment is a tuple of (user, role, tenant).</p>
@@ -108,10 +108,16 @@ Each role assignment is a tuple of (user, role, tenant).</p>
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">assignments</span>: <a href="../interfaces/RoleAssignmentCreate.html" class="tsd-signature-type tsd-kind-interface">RoleAssignmentCreate</a><span class="tsd-signature-symbol">[]</span></span>
 <div class="tsd-comment tsd-typography"><p>The role assignments to be performed in bulk.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/IBulkAssignOptions.html" class="tsd-signature-type tsd-kind-interface">IBulkAssignOptions</a><span class="tsd-signature-symbol"> = {}</span></span>
+<div class="tsd-comment tsd-typography"><p>What to do with users that do not exist,</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/BulkRoleAssignmentReport.html" class="tsd-signature-type tsd-kind-interface">BulkRoleAssignmentReport</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves with the bulk assignment report.</p>
 
 <div class="tsd-comment tsd-typography">
+<div class="tsd-tag-see">
+<h4 class="tsd-anchor-link" id="see">See<a href="#see" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="../interfaces/IBulkAssignOptions.html" class="tsd-kind-interface">IBulkAssignOptions</a></p>
+</div>
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-2">Throws<a href="#throws-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a> If the API returns an error HTTP status code.</p>
 </div>
@@ -196,6 +202,8 @@ context level.</p>
 <div class="tsd-signature tsd-anchor-link" id="list-1"><span class="tsd-kind-call-signature">list</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a> <span class="tsd-signature-keyword">extends</span> <a href="../interfaces/IBaseListRoleAssignments.html" class="tsd-signature-type tsd-kind-interface">IBaseListRoleAssignments</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">params</span><span class="tsd-signature-symbol">:</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/ReturnListRoleAssignments.html" class="tsd-signature-type tsd-kind-type-alias">ReturnListRoleAssignments</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#listt">T</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#list-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Retrieves a list of role assignments based on the specified filters.</p>
+<p>With <code>proxyFactsViaPdp</code> on, a PDP older than 0.9.17 forwards only the last value of a list:
+<code>user: ['alice', 'bob']</code> lists only bob's assignments.</p>
 </div>
 <section class="tsd-panel">
 <h4>Type Parameters</h4>
@@ -275,24 +283,33 @@ required endpoint context.</p>
 <li class="tsd-is-inherited">
 <div class="tsd-signature tsd-anchor-link" id="waitforsync-1"><span class="tsd-kind-call-signature">waitForSync</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">timeout</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">policy</span><span class="tsd-signature-symbol">?:</span> <a href="../types/FactsSyncTimeoutPolicy.html" class="tsd-signature-type tsd-kind-type-alias">FactsSyncTimeoutPolicy</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">this</span><a href="#waitforsync-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Wait for the facts to be synchronized with the PDP. Available only when <code>proxyFactsViaPdp</code> is
-set to <code>true</code>.</p>
+<div class="tsd-comment tsd-typography"><p>Returns a copy of this API group whose writes wait until the PDP has the change, so that a
+check sent next to the same PDP sees it. Needs <code>proxyFactsViaPdp: true</code> and a container PDP.
+Without <code>proxyFactsViaPdp</code> it logs a warning and returns the same group.</p>
+<p>The PDP waits on these writes only: <code>create()</code> of users, tenants, resource instances and
+relationship tuples, <code>update()</code> of users and resource instances, <code>users.sync()</code>,
+<code>users.assignRole()</code>, <code>users.unassignRole()</code>, <code>roleAssignments.assign()</code> and
+<code>roleAssignments.unassign()</code>. Every other write, such as a delete, <code>tenants.update()</code> or a bulk
+write, returns before the PDP has the change.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">timeout</span>: <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></span>
-<div class="tsd-comment tsd-typography"><p>The maximum number of seconds to wait for the synchronization to complete.
-Set to null to wait indefinitely.</p>
+<div class="tsd-comment tsd-typography"><p>The maximum number of seconds to wait. 0 does not wait; null waits without a
+limit. Keep it shorter than <code>apiTimeout</code>, which is in milliseconds: a request that times out
+first throws, although the write can be done.</p>
 </div></li>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">policy</span>: <a href="../types/FactsSyncTimeoutPolicy.html" class="tsd-signature-type tsd-kind-type-alias">FactsSyncTimeoutPolicy</a></span>
-<div class="tsd-comment tsd-typography"><p>Controls what happens when the timeout is reached during synchronization.</p>
+<div class="tsd-comment tsd-typography"><p>What the PDP does when the time is up first; defaults to
+<code>factsSyncTimeoutPolicy</code>. The write itself is done either way.</p>
 <ul>
-<li>'ignore': Respond immediately when data update did not apply within the timeout period</li>
-<li>'fail': Respond with 424 status code when data update did not apply within the timeout period</li>
+<li>'ignore': Respond with the result of the write</li>
+<li>'fail': Respond with 424 status code, which the SDK throws as <a href="PermitApiError.html" class="tsd-kind-class">PermitApiError</a></li>
 </ul>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">this</span></h4>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">this</span></h4><p>A copy of this API group that sends the timeout and the policy with each call.</p>
+
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws-14">Throws<a href="#throws-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>TypeError When <code>timeout</code> is neither null nor a finite nonnegative number.</p>
