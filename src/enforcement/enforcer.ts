@@ -465,6 +465,7 @@ export class Enforcer implements IEnforcer {
       retry,
       name: 'PDP',
       defaults: { baseURL: `${this.config.pdp}/`, headers },
+      answeredSockets: new WeakMap(),
     });
     this.client.interceptors.request.use((request) => {
       // Read for each request: a supplied instance's default headers stay live.

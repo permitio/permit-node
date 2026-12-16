@@ -116,7 +116,7 @@
       "src/api/user-attributes.ts:UserAttributesApi": "447bd33b45683bcfbb0f5a4530212ba7903f1f36300830811ecbda51e39a8851",
       "src/api/user-invites.ts:UserInvitesApi": "3e6c51bc779b96f6dc4979900877e483d51d483abdb9731de17cc323cafe4267",
       "src/api/users.ts:UsersApi": "ebb0a0891585ddb5a95b823b015c20717c07cb3dce713b6f50ebb761d1212cdd",
-      "src/enforcement/enforcer.ts:Enforcer": "881bdac6ad507f8603a46c907987b0b780aff0198828aa76e0e6291be5eebd5f",
+      "src/enforcement/enforcer.ts:Enforcer": "631ed298dd318d2e9ca52bf24f77fb8075bc8073bf198e87edbb6b7bd39c1247",
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
       "src/enforcement/enforcer.ts:PermitError": "93daac3739a0e4feefad07b32fd3817ddfd0682880874c0783c9ffd8d528e8c9",
       "src/enforcement/enforcer.ts:PermitPDPStatusError": "25fff480295bb4b4afaca85625891e5ea3e98c8767a68333a2a246f3a4acd82a",
@@ -1157,6 +1157,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
+          "answeredSockets?: WeakMap<object, number>;",
           "apiKey?: string;",
           "caller: AxiosInstance;",
           "defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers' | 'timeout'>;",
@@ -3343,7 +3344,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "92a56c6a28f6216a0a0de87caf2b7ad28187cd07aecfd9ac628c7df959c204d1",
+        "implementationSha256": "1213e915a01f0f2da193dd37ad8d0d632580c6a1c0ccb5b2376840e2c65be950",
         "signature": {
           "generics": [],
           "parameters": [
@@ -3430,6 +3431,48 @@
             }
           ],
           "returns": "string"
+        }
+      },
+      "src/utils/http-transport.ts:socketOf": {
+        "implementationSha256": "a9bf7a347ccce8e940ec3ac767b3043709e74453e1af6e3b5feb596320715dcc",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "request",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "{\n    socket: object;\n    bytesRead: number;\n} | undefined"
+        }
+      },
+      "src/utils/http-transport.ts:takeStaleSocket": {
+        "implementationSha256": "ec2d7e19beb3c7f19d73a2d859257584b839eea8b6384f1e338cb7e716d25eb2",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "unknown"
+            },
+            {
+              "initializer": null,
+              "name": "method",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "answered",
+              "optional": false,
+              "type": "WeakMap<object, number>"
+            }
+          ],
+          "returns": "boolean"
         }
       },
       "src/utils/http-transport.ts:throwIfCancelled": {
@@ -22883,7 +22926,7 @@
       "src/api/users.ts:UsersApi.constructor": "c3f53ff93453caac14ceb493c097cdf551654434a54b8c4ebea2ed01db1d620f",
       "src/config.ts:ConfigFactory": "a39864b2e04bc779b652392d4324035872a0fe19be2cf3cc1c3ec7cc49b2a7c3",
       "src/config.ts:REDACTED": "cbc83d74db05dc5da1d6bdfb77e4df00b57567f6272844f3f5efe0b7afd50d73",
-      "src/enforcement/enforcer.ts:Enforcer.constructor": "d42f0ecb4031563b8a334f895675b3fda2fcafecb7be5e913b14670a6cd919f1",
+      "src/enforcement/enforcer.ts:Enforcer.constructor": "27dbf182476be07388181c289420d0ca31e47e074e11ea996f8db8a83144bd96",
       "src/enforcement/enforcer.ts:PermitConnectionError.constructor": "b281f839d10bd89f178407d6e5d76256d0bd614f4655d75632ef416d4e269042",
       "src/enforcement/enforcer.ts:PermitError.constructor": "a8d51a5d6e781bfaf7dfadcafcd82b022e184ae22cb292b7f348b17813484b39",
       "src/enforcement/enforcer.ts:PermitPDPStatusError.constructor": "ce81b6aa208ad9ce0f3d6a6f4387135ac18dcd04f718163f6d119f990058f54f",

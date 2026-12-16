@@ -195,7 +195,8 @@ export interface IPermitConfig {
   /**
    * Optional separate retry configuration for PDP (enforcement) calls.
    * If not provided, uses the main `retry` configuration.
-   * Set to false to disable retries for PDP calls only.
+   * Set to false to disable retries for PDP calls only. A query that fails because the server had
+   * closed its idle connection is sent again in any case; that is not a retry.
    *
    * @see {@link IRetryConfig}
    */

@@ -40,6 +40,12 @@ interface TransportOptions {
   requireJson?: boolean;
   /** The SDK's API key. A request that the SDK sends with another credential never carries it. */
   apiKey?: string;
+  /**
+   * The sockets that have answered this transport, with the bytes each had received by then. With
+   * it, a request is sent again when it fails because such a connection was closed while idle, so
+   * give it only to read-only requests.
+   */
+  answeredSockets?: WeakMap<object, number>;
 }
 
 /**
@@ -165,6 +171,41 @@ function withholdApiKey(apiKey: string): AxiosRequestTransformer {
   };
 }
 
+/** Reads a Node.js request's socket and what it has received; undefined when an adapter has none. */
+function socketOf(request: unknown): { socket: object; bytesRead: number } | undefined {
+  if (typeof request !== 'object' || request === null || !('socket' in request)) return undefined;
+  const { socket } = request;
+  if (typeof socket !== 'object' || socket === null || !('bytesRead' in socket)) return undefined;
+  return typeof socket.bytesRead === 'number' ? { socket, bytesRead: socket.bytesRead } : undefined;
+}
+
+/**
+ * Whether a request failed, before any answer, on a connection that had answered before: the server
+ * or a proxy closed it while it was idle. A new connection that is reset does not count.
+ *
+ * The socket is forgotten, so each one allows a single resend and the resends of a call end.
+ *
+ * @param error - The failure.
+ * @param method - Upper-case method of the SDK's request. A caller's hook may have changed it.
+ * @param answered - The sockets that have answered this transport, with the bytes received by then.
+ * @returns Whether the request can be sent again.
+ */
+function takeStaleSocket(
+  error: unknown,
+  method: string,
+  answered: WeakMap<object, number>,
+): boolean {
+  if (!isAxiosError(error) || error.response) return false;
+  if (error.code !== 'ECONNRESET' && error.code !== 'EPIPE') return false;
+  if ((error.config?.method ?? method).toUpperCase() !== method) return false;
+  const used = socketOf(error.request);
+  if (!used) return false;
+  const bytesAtLastAnswer = answered.get(used.socket);
+  answered.delete(used.socket);
+  // Axios reports a reset part way through an answer without a response, as it does this failure.
+  return used.bytesRead === bytesAtLastAnswer;
+}
+
 async function dispatch(
   options: TransportOptions,
   config: InternalAxiosRequestConfig,
@@ -206,13 +247,31 @@ async function dispatch(
   const timeLimit = timeout || Infinity;
   // Axios sets the method before it calls an adapter.
   const method = String(forward.method).toUpperCase();
-  const { apiKey, retry } = options;
+  const { answeredSockets, apiKey, retry } = options;
   const sendsApiKey =
     apiKey === undefined || String(forward.headers.get('Authorization')).includes(apiKey);
   const canRetry = retry.enabled && retry.retryMethods.includes(method);
   let retries = 0;
   let cancellationConfig = forward;
   let sentBody: unknown;
+  const rememberSocket = (response: AxiosResponse | undefined) => {
+    const used = answeredSockets && socketOf(response?.request);
+    if (used) answeredSockets.set(used.socket, used.bytesRead);
+  };
+  const limitToRemainingTime = () => {
+    // Whole milliseconds: Axios parseInt()s the timeout, and 0 would turn it off.
+    const remaining = Math.floor(timeLimit - (performance.now() - started));
+    if (remaining < 1) return false;
+    if (remaining !== Infinity) forward.timeout = remaining;
+    return true;
+  };
+  const logResend = () => {
+    if (!debug) return;
+    options.logger.debug(
+      { transport: options.name, method, url: requestUrl() },
+      `Idle connection was closed, sending again: ${method} ${requestUrl()}`,
+    );
+  };
   const keepSentBody = (body: unknown) => {
     sentBody = body;
     return body;
@@ -253,6 +312,15 @@ async function dispatch(
         throwIfCancelled(forward);
         if (isAxiosError(error) && error.config) cancellationConfig = error.config;
         throwIfCancelled(cancellationConfig);
+        if (isAxiosError(error)) rememberSocket(error.response);
+        if (
+          answeredSockets &&
+          takeStaleSocket(error, method, answeredSockets) &&
+          limitToRemainingTime()
+        ) {
+          logResend();
+          continue;
+        }
         if (
           !canRetry ||
           retries >= retry.maxRetries ||
@@ -281,12 +349,10 @@ async function dispatch(
         );
         await waitForRetry(delay, [forward, cancellationConfig]);
         throwIfCancelled(cancellationConfig);
-        // Whole milliseconds: Axios parseInt()s the timeout, and 0 would turn it off.
-        const remaining = Math.floor(timeLimit - (performance.now() - started));
-        if (remaining < 1) throw error;
-        if (remaining !== Infinity) forward.timeout = remaining;
+        if (!limitToRemainingTime()) throw error;
         continue;
       }
+      rememberSocket(response);
       if (debug) {
         const status = diagnosticStatus(response.status);
         options.logger.debug(

@@ -137,6 +137,8 @@ replies preserve explicit context changes.
 Both options are whole milliseconds, and `0` turns the timeout off:
 
 ```typescript
+import { Permit } from 'permitio';
+
 const permit = new Permit({
   token: process.env.PERMIT_API_KEY,
   timeout: 1000, // permission checks and other PDP or OPA requests
@@ -191,6 +193,11 @@ up to 4 total requests.
 >   retry replays it. A replayed `DELETE` then throws a `404` `PermitApiError` for a delete that
 >   succeeded, and a replayed `PUT` reports an object an earlier attempt created as replaced.
 >   Leave `PUT` and `DELETE` out of `retry.retryMethods` when the outcome must be exact.
+> - Without `pdpRetry` too, a PDP request is sent again at once, within its `timeout`, when it
+>   fails with `ECONNRESET` or `EPIPE` before any answer because the server had closed the idle
+>   connection. This is not a retry: `maxRetries` and `retryCondition` do not apply. There is no
+>   second send on a connection that other code used last, such as a facts request sent through the
+>   PDP, with an adapter that has no Node.js socket, or for `useOpa` checks and REST calls.
 > - Cancellation and invalid request configuration are never retried, even with a custom
 >   predicate. Other response-less errors, such as `ENOTFOUND` when a host name does not
 >   resolve, or an error with no code, are not retried by the default predicate; 2.7.6 and 2.7.7
