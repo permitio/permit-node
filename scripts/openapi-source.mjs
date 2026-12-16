@@ -226,7 +226,14 @@ export function prepareOpenApi(source, supplement) {
       'The email of the user that being invited',
       'The email of the user that is being invited',
     ],
-    ...['GroupAssignment', 'GroupCreate', 'GroupReadSchema'].map((groupModel) => [
+    [
+      'GroupAssignment',
+      'group_instance_key',
+      groupDescription,
+      'Either the unique id of the group, or its resource instance key alone,\n' +
+        'such as `support`, not `team:support`.',
+    ],
+    ...['GroupCreate', 'GroupReadSchema'].map((groupModel) => [
       groupModel,
       'group_instance_key',
       groupDescription,

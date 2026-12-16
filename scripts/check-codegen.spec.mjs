@@ -31,7 +31,14 @@ const correctedComments = Object.fromEntries(
       'If True, the derived role is superseded by a direct role. Meaning role derivation is ' +
         'not considered if the user has a direct role.',
     ],
-    ...['group-assignment', 'group-create', 'group-read-schema'].map((file) => [
+    [
+      'group-assignment',
+      'group_instance_key',
+      'string',
+      'Either the unique id of the group, or its resource instance key alone, ' +
+        'such as `support`, not `team:support`.',
+    ],
+    ...['group-create', 'group-read-schema'].map((file) => [
       file,
       'group_instance_key',
       'string',
