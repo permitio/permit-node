@@ -401,6 +401,12 @@ detached safe `cause` retain failure metadata. API-key scope failures use `Permi
 with the same safe metadata. When `status` is undefined, no answer arrived, so a write may or may
 not have been done.
 
+A method that puts a key in the URL path, such as `users.get(key)`, throws an error named
+`RequiredError` when the key is empty, `.` or `..`, or has a character that is refused there, such
+as `/`. Its `field` names the path parameter, such as `userId`. The class is not exported, so
+compare `error.name`. Pass keys as they are, not percent-encoded: the SDK encodes them. The access
+request methods throw a `TypeError` instead.
+
 `PermitApiError` also has what the API says about the failure: `errorCode` (compare it with
 `ApiErrorCode`), `errorId` to quote to Permit support, `title`, `supportLink`, `additionalInfo` and,
 for a request the API could not validate, `validationErrors` with the `loc`, `msg` and `type` of the

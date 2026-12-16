@@ -140,6 +140,7 @@ export interface IUsersApi extends IWaitForSync {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the key is empty, `.` or `..`, or has a refused character such as `/`.
    */
   get<Attributes extends object = object>(userKey: string): Promise<UserRead<Attributes>>;
 
@@ -152,6 +153,7 @@ export interface IUsersApi extends IWaitForSync {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the key is empty, `.` or `..`, or has a refused character such as `/`.
    */
   getByKey<Attributes extends object = object>(userKey: string): Promise<UserRead<Attributes>>;
 
@@ -164,6 +166,7 @@ export interface IUsersApi extends IWaitForSync {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the ID is empty, `.` or `..`, or has a refused character such as `/`.
    */
   getById<Attributes extends object = object>(userId: string): Promise<UserRead<Attributes>>;
 
@@ -187,6 +190,7 @@ export interface IUsersApi extends IWaitForSync {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the key is empty, `.` or `..`, or has a refused character such as `/`.
    */
   update<Attributes extends object = object>(
     userKey: string,
@@ -205,6 +209,7 @@ export interface IUsersApi extends IWaitForSync {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the key is empty, `.` or `..`, or has a refused character such as `/`.
    */
   sync<Attributes extends object = object>(
     userData: UserCreate,
@@ -218,6 +223,7 @@ export interface IUsersApi extends IWaitForSync {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the key is empty, `.` or `..`, or has a refused character such as `/`.
    */
   delete(userKey: string): Promise<void>;
 
@@ -362,6 +368,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the key is empty, `.` or `..`, or has a refused character such as `/`.
    */
   public async get<Attributes extends object = object>(
     userKey: string,
@@ -389,6 +396,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the key is empty, `.` or `..`, or has a refused character such as `/`.
    */
   public async getByKey<Attributes extends object = object>(
     userKey: string,
@@ -405,6 +413,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the ID is empty, `.` or `..`, or has a refused character such as `/`.
    */
   public async getById<Attributes extends object = object>(
     userId: string,
@@ -447,6 +456,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the key is empty, `.` or `..`, or has a refused character such as `/`.
    */
   public async update<Attributes extends object = object>(
     userKey: string,
@@ -479,6 +489,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the key is empty, `.` or `..`, or has a refused character such as `/`.
    */
   public async sync<Attributes extends object = object>(
     userData: UserCreate,
@@ -508,6 +519,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
+   * @throws RequiredError If the key is empty, `.` or `..`, or has a refused character such as `/`.
    */
   public async delete(userKey: string): Promise<void> {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
