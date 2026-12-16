@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 const projectScope = {
   variable: 'PROJECT_PDP_API_KEY',
   level: 'PROJECT_LEVEL_API_KEY',
-  // ci.yaml and backend-e2e.yaml pass this key, except to a pull request, whose code could read it.
+  // ci.yaml and backend-e2e.yaml pass this key, except to a pull request.
   mayBeAbsent: (env) =>
     env['GITHUB_ACTIONS'] !== 'true' || env['GITHUB_EVENT_NAME'] === 'pull_request',
 };
