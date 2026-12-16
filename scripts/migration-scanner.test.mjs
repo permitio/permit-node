@@ -54,6 +54,43 @@ async function stubCompiler(skill) {
   await writeFile(join(directory, 'index.js'), "module.exports = { version: '6.0.3' };\n");
 }
 
+/**
+ * Copies the skill with its installed prerequisites behind packages of the same name and version,
+ * where the compiler counts the files it parses in `parsed`. The real compiler's exports are
+ * read-only, so its createSourceFile cannot be replaced in place.
+ */
+async function countingSkill() {
+  const skill = join(decoyRoot, 'counting');
+  await copySkill(skill);
+  const installed = createRequire(join(toolDirectory, 'package.json'));
+  const sources = {
+    semver: 'module.exports = real;\n',
+    typescript: `module.exports = {
+  ...real,
+  parsed: 0,
+  createSourceFile(...args) {
+    module.exports.parsed += 1;
+    return real.createSourceFile(...args);
+  },
+};
+`,
+  };
+  for (const [name, source] of Object.entries(sources)) {
+    const directory = join(skill, 'node_modules', name);
+    await mkdir(directory, { recursive: true });
+    const { version } = installed(`${name}/package.json`);
+    await writeFile(
+      join(directory, 'package.json'),
+      JSON.stringify({ name, version, main: 'index.js' }),
+    );
+    const real = JSON.stringify(installed.resolve(name));
+    await writeFile(join(directory, 'index.js'), `const real = require(${real});\n${source}`);
+  }
+  const compiler = createRequire(join(skill, 'package.json'))('typescript');
+  const scanner = await import(pathToFileURL(join(skill, 'scripts/scan.mjs')).href);
+  return { compiler, scan: scanner.scan };
+}
+
 beforeAll(async () => {
   decoyRoot = await mkdtemp(join(tmpdir(), 'permit-migration-scanner-root-'));
   await plantDecoys(decoyRoot);
@@ -1277,21 +1314,18 @@ describe('customer migration scanner false-clean and missed-file cases', () => {
   });
 
   it('ends a scan whose deadline passes during parsing before the rest is parsed', async () => {
-    const files = {};
-    for (let index = 0; index < 24; index++) {
-      files[`src/file-${index}.ts`] = `export const values = [${'0,'.repeat(60_000)}];\n`;
+    const { compiler, scan: countingScan } = await countingSkill();
+    const files = Array.from({ length: 8 }, (_, index) => [`file-${index}.ts`, 'export {};\n']);
+    const path = await project(Object.fromEntries(files));
+    // The clock passes the 1 s deadline while the third file is parsed.
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => (compiler.parsed < 3 ? 0 : 2000));
+    let report;
+    try {
+      report = await countingScan(path, { deadlineMs: 1000 });
+    } finally {
+      clock.mockRestore();
     }
-    const path = await project(files);
-    // The skill's own compiler times parsing every file once, the work a deadline should cut.
-    const ts = createRequire(join(toolDirectory, 'package.json'))('typescript');
-    let started = performance.now();
-    for (const text of Object.values(files)) {
-      ts.createSourceFile('file.ts', text, ts.ScriptTarget.Latest, true);
-    }
-    const parseMs = performance.now() - started;
-    started = performance.now();
-    const report = await scan(path, { deadlineMs: Math.max(1, Math.round(parseMs / 4)) });
-    expect(performance.now() - started).toBeLessThan(parseMs * 0.75);
+    expect(compiler.parsed).toBe(3);
     expect(report.status).toBe('INCOMPLETE');
     expect(report.failures).toContainEqual(
       expect.objectContaining({ reason: expect.stringContaining('deadline') }),
