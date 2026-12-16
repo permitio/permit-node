@@ -210,6 +210,9 @@ export class Permit implements IPermitClient {
             ),
           },
           name: 'API',
+          ...(this.config.apiTimeout !== undefined && {
+            defaults: { timeout: this.config.apiTimeout },
+          }),
           requireJson: true,
         }),
       },

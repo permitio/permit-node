@@ -117,7 +117,7 @@
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
       "src/enforcement/enforcer.ts:PermitError": "93daac3739a0e4feefad07b32fd3817ddfd0682880874c0783c9ffd8d528e8c9",
       "src/enforcement/enforcer.ts:PermitPDPStatusError": "25fff480295bb4b4afaca85625891e5ea3e98c8767a68333a2a246f3a4acd82a",
-      "src/index.ts:Permit": "d01f052a41d094fff5255ec4a8bb49e2c6ca14b47f146d2a68650452cd40cd6d",
+      "src/index.ts:Permit": "a6d650ffd75bba74c851c8c17b4e2a2b48d6b367e05034ceaafd9fe470011928",
       "src/utils/context.ts:ContextStore": "0a94c1379b87bea55588ee5624ef329a97befe0e32988588dce84847798c2d09"
     },
     "authoredShapes": {
@@ -825,6 +825,7 @@
         "kind": "interface",
         "members": [
           "readonly apiContext: ApiContext;",
+          "readonly apiTimeout?: number | undefined;",
           "readonly apiUrl: string;",
           "readonly axiosInstance: AxiosInstance;",
           "readonly factsSyncTimeout: number | null;",
@@ -846,6 +847,7 @@
         "kind": "interface",
         "members": [
           "apiContext?: ApiContext | undefined;",
+          "apiTimeout?: number | undefined;",
           "apiUrl?: string | undefined;",
           "axiosInstance?: AxiosInstance | undefined;",
           "factsSyncTimeout?: number | null | undefined;",
@@ -1103,7 +1105,7 @@
         "kind": "interface",
         "members": [
           "caller: AxiosInstance;",
-          "defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers'>;",
+          "defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers' | 'timeout'>;",
           "logger: Logger;",
           "name: string;",
           "requireJson?: boolean;",
@@ -1701,6 +1703,14 @@
           "returns": "void"
         }
       },
+      "src/config.ts:apiTimeoutFromEnv": {
+        "implementationSha256": "b1f55c85a4a567bb3e01bb2c789ad457d35307bc59ab1f2a6edcbf1ba9ccb31f",
+        "signature": {
+          "generics": [],
+          "parameters": [],
+          "returns": "number | undefined"
+        }
+      },
       "src/config.ts:axiosOption": {
         "implementationSha256": "60ec71e73fccfaa6963fc21c1c501d5d81bfeca036bf62c3f55738225c162190",
         "signature": {
@@ -1744,11 +1754,11 @@
         }
       },
       "src/config.ts:defaultSettings": {
-        "implementationSha256": "72975b47e1df7ee1ba549b876711307b5fb55f7011ed2814a31245a10e7d5339",
+        "implementationSha256": "77c30012fb4a55977b9eedcfd17559f7ffcfa54221b2431f148f57f724c5bd97",
         "signature": {
           "generics": [],
           "parameters": [],
-          "returns": "{ token: string; pdp: string; apiUrl: string; log: { level: string; label: string; json: boolean; }; multiTenancy: { defaultTenant: string; useDefaultTenantIfEmpty: boolean; }; timeout: undefined; throwOnError: boolean; proxyFactsViaPdp: boolean; factsSyncTimeout: null; factsSyncTimeoutPolicy: null; }"
+          "returns": "{ token: string; pdp: string; apiUrl: string; log: { level: string; label: string; json: boolean; }; multiTenancy: { defaultTenant: string; useDefaultTenantIfEmpty: boolean; }; timeout: undefined; apiTimeout: number | undefined; throwOnError: boolean; proxyFactsViaPdp: boolean; factsSyncTimeout: null; factsSyncTimeoutPolicy: null; }"
         }
       },
       "src/config.ts:definedEntries": {
@@ -2645,7 +2655,7 @@
         }
       },
       "src/utils/diagnostics.ts:failureDescription": {
-        "implementationSha256": "3f0c16ffd4519950ad05eabbd6e33cb4ec791e87695cfb5d4dc9cfc813678327",
+        "implementationSha256": "49e6d900f3a47053b1cd695baa2fbbda14d4740aa00218cb9dd4a72fed13c4b8",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2755,27 +2765,6 @@
             }
           ],
           "returns": "boolean"
-        }
-      },
-      "src/utils/diagnostics.ts:isInvalidJsonError": {
-        "implementationSha256": "947bcb789708030823ceca7b2870b706b649d4e683c1e39f31ec864d9cd585cd",
-        "signature": {
-          "generics": [],
-          "parameters": [
-            {
-              "initializer": null,
-              "name": "error",
-              "optional": false,
-              "type": "AxiosError<unknown>"
-            },
-            {
-              "initializer": null,
-              "name": "status",
-              "optional": false,
-              "type": "number | undefined"
-            }
-          ],
-          "returns": "status is number"
         }
       },
       "src/utils/diagnostics.ts:isSystemCallFailure": {
@@ -22675,12 +22664,11 @@
       "src/utils/diagnostics.ts:.diagnosticSummary": "f51a5f96c8792b53492b20c26969e27574cb8566148ee308e3b2e4c2eb94a113",
       "src/utils/diagnostics.ts:.diagnosticText": "73cc126ee80a3619ca4aef69873c866c4a879dad897f54241002ddbc3acb505f",
       "src/utils/diagnostics.ts:.diagnosticUrl": "db4271bf3c37b4f41cf42d52a9390947eb06373e2ca0e00141388a7a44267b9c",
-      "src/utils/diagnostics.ts:.failureDescription": "75dbbc598e1dc5eaf42c428c796eaed4336a96cd9360a1b8b7265f5c47db953a",
+      "src/utils/diagnostics.ts:.failureDescription": "b062407165380b3a60f99c964dd01905ec76264632c82de3fdc83caaa7a3fd21",
       "src/utils/diagnostics.ts:.headerSecrets": "58267a8533b56436aa8e0713b73eb622b2e1f614c5dbbf8abac51e72c3b2a3f2",
       "src/utils/diagnostics.ts:.incompleteSecrets": "3260baf6019df3a6a91d500b8cfe90d27923c937aa3aaf0b88e0cacbd9044b6a",
       "src/utils/diagnostics.ts:.invalidJsonMessage": "1ebac0bdcb217a5eaa53a54e8d948c2dcbfbd88f64ec0b9e6bfbec107f05f00d",
       "src/utils/diagnostics.ts:.isInsideMarker": "ac6ce1d60ea99890a51f2b3adcae8da7265ddf70d742bc3736e020638178521a",
-      "src/utils/diagnostics.ts:.isInvalidJsonError": "4d76adf689b554be153955ea566b678d1fd640cf7e016b1f73dac8a4316f170d",
       "src/utils/diagnostics.ts:.isSystemCallFailure": "0a948cb04a0380c413d8b54270635d4378c797fc73dcbea884f6c95b778808ee",
       "src/utils/diagnostics.ts:.isSystemError": "9036d7d7beb761cc5146ff703ee3c63945ca40ac5c685d9a5566ab9b285c6172",
       "src/utils/diagnostics.ts:.isWholeToken": "302b1c2bf716bfec06a0744320313fcf6874cc2be2d580d680e6540dfaae2105",
@@ -22742,7 +22730,7 @@
       "src/api/user-attributes.ts:UserAttributesApi.constructor": "9df99cd50dfd82a45b3f497d9888e06f489097b81de4a68018270e3845eefa73",
       "src/api/user-invites.ts:UserInvitesApi.constructor": "b7d9171211725879e89c774ff6da0010d46415896fde5e569ce82ba4a15d4861",
       "src/api/users.ts:UsersApi.constructor": "c3f53ff93453caac14ceb493c097cdf551654434a54b8c4ebea2ed01db1d620f",
-      "src/config.ts:ConfigFactory": "d92b677bfba0620078789ba7c76ba10c659450f0f659f167d7cb815a5c3d882c",
+      "src/config.ts:ConfigFactory": "d8df0b5892693206220b7e9297cd9a13d687f64e8b620f87adc8d1905e97aeb6",
       "src/config.ts:REDACTED": "cbc83d74db05dc5da1d6bdfb77e4df00b57567f6272844f3f5efe0b7afd50d73",
       "src/enforcement/enforcer.ts:Enforcer.constructor": "6b245cba5a692f962503258a695d3ee631cf619b79c96a2b7922f4702e3ffd9c",
       "src/enforcement/enforcer.ts:PermitConnectionError.constructor": "b281f839d10bd89f178407d6e5d76256d0bd614f4655d75632ef416d4e269042",
@@ -22750,7 +22738,7 @@
       "src/enforcement/enforcer.ts:PermitPDPStatusError.constructor": "ce81b6aa208ad9ce0f3d6a6f4387135ac18dcd04f718163f6d119f990058f54f",
       "src/enforcement/enforcer.ts:RESOURCE_DELIMITER": "84621939eae999affeb1c6c48d23371c99a953b6c56aa67ebd94e3b541a3cfd1",
       "src/index.ts:CLOUD_PDP_HOST": "a80bd2bd6ab2650ec0e891b1089d2de651d17404c1e612d2b94d676319f12a18",
-      "src/index.ts:Permit.constructor": "d9aa299e0840bbb79c64b618c0c0b1e0d44e65185fed969773ca41a2e0065ff3",
+      "src/index.ts:Permit.constructor": "4f5c0dffdcef1d2dbc2312b16e3b5fefba45ee079cbb5900093ff29110bdf20a",
       "src/logger.ts:LoggerFactory": "70a944511ccad9bc481902fb864e7c5de4687b5c4a78f6d720a7a1cb6a68cd73",
       "src/utils/context.ts:ContextStore.baseContext": "e55a3d84c22b3b144eb4ab9b68731dd74c2e3e92b54db022740dfdcfd3c5cd96",
       "src/utils/diagnostics.ts:API_ERROR_CODES": "b0d127388fa521af6be9097b42b20f4869edb79fc0da33d03f975ca45ef506e7",

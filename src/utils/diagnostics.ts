@@ -738,21 +738,6 @@ function invalidJsonMessage(status: number): string {
   );
 }
 
-/** Whether a failure is an {@link invalidJsonError}, or a snapshot of one. */
-function isInvalidJsonError(
-  error: AxiosError<unknown>,
-  status: number | undefined,
-): status is number {
-  return (
-    status !== undefined &&
-    status >= 200 &&
-    status <= 299 &&
-    error.code === AxiosError.ERR_BAD_RESPONSE &&
-    error.response !== undefined &&
-    error.response.data === undefined
-  );
-}
-
 /**
  * Accepts only actual HTTP status values for errors and structured request logs.
  *
@@ -838,8 +823,12 @@ function failureDescription(error: unknown, secrets: SecretContext): string | un
     const description = bodyMessage(diagnosticBody(error.response?.data, secrets));
     if (description && description !== REDACTED) return diagnosticText(description, secrets);
     const { status } = diagnosticMetadata(error, secrets);
-    if (isInvalidJsonError(error, status)) return invalidJsonMessage(status);
-    if (status !== undefined) return `Permit API request failed with HTTP ${status}.`;
+    if (status !== undefined) {
+      // Axios gives an answer that stopped part way the same code, also without a body.
+      const invalidJson = invalidJsonMessage(status);
+      if (error.message === invalidJson) return invalidJson;
+      return `Permit API request failed with HTTP ${status}.`;
+    }
   }
   if (error instanceof Error && typeof error.message === 'string' && error.message.trim()) {
     // Node describes a failed system call by address, port and call, not by request data.

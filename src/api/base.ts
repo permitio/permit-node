@@ -372,7 +372,8 @@ export interface IWaitForSync {
    * write, returns before the PDP has the change.
    *
    * @param timeout - The maximum number of seconds to wait. 0 does not wait; null waits without a
-   *   limit.
+   *   limit. Keep it shorter than `apiTimeout`, which is in milliseconds: a request that times out
+   *   first throws, although the write can be done.
    * @param policy - What the PDP does when the time is up first; defaults to
    *   `factsSyncTimeoutPolicy`. The write itself is done either way.
    * - 'ignore': Respond with the result of the write

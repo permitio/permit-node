@@ -519,7 +519,8 @@ timeout. Caller adapters must honor it; arbitrary hooks are not interrupted by a
 A request that used up its timeout is not retried, even when `retryCondition` returns `true`;
 2.7.6 and 2.7.7 gave each attempt the full timeout, so they retried such a request.
 Per-call timeout `0` disables that timeout instead of falling through to the configured value.
-SDK timeout applies to PDP/OPA; REST/Elements use the caller transport's timeout defaults.
+SDK timeout applies to PDP/OPA; REST/Elements use the caller transport's timeout defaults or, from
+3.1.0, `apiTimeout`.
 When less than 1 ms of the budget remains, no further retry is sent and the last error is thrown.
 A `Retry-After` longer than `maxDelay` also stops retrying and throws that response's error;
 2.7.6 and 2.7.7 retried after `maxDelay`, before the server allowed it. Raise `maxDelay` to wait
@@ -528,7 +529,7 @@ longer. A shorter `Retry-After` on any retried response is waited exactly.
 Timeouts are whole milliseconds from 0 to 2147483647. A supplied `axiosInstance` or
 `opaAxiosInstance` whose default `timeout` is fractional, such as `0.5`, fails each request that
 uses that default before sending it, so set a whole value. An SDK or per-call `timeout` replaces the
-`opaAxiosInstance` default.
+`opaAxiosInstance` default, and `apiTimeout` the `axiosInstance` default.
 
 ### W5 — Injected Axios ownership
 

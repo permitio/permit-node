@@ -133,6 +133,33 @@ first REST calls share one scope lookup per SDK. A failed initial lookup rejects
 and allows a later retry. Invalid hierarchical scope replies are rejected atomically, and late
 replies preserve explicit context changes.
 
+### Timeouts
+
+Both options are whole milliseconds, and `0` turns the timeout off:
+
+```typescript
+const permit = new Permit({
+  token: process.env.PERMIT_API_KEY,
+  timeout: 1000, // permission checks and other PDP or OPA requests
+  apiTimeout: 15_000, // REST, Elements and the facts requests sent through the PDP
+});
+```
+
+`apiTimeout` can also come from `PERMIT_API_TIMEOUT`; the option wins. Without either, a request to
+the Permit API has no limit, unless your `axiosInstance` has a default `timeout`. `apiTimeout`
+replaces that default, as `timeout` replaces the one of `opaAxiosInstance`.
+
+The limit is on the wait for the answer, and then for more of it: an answer that keeps arriving is
+not cut off. It applies to each request, retries included, and the first REST call can make one
+more request, to look up the scope of the API key. A REST call that gets no answer in time throws
+`PermitApiError` with the code `ECONNABORTED` and an undefined `status`. When the answer started
+but stopped part way, the error has the `status` of that answer.
+
+Keep every wait that the server does for you shorter than `apiTimeout`. `factsSyncTimeout`,
+`waitForSync()` and the `wait` of `environments.copyAsync()` and `getCopyResult()` are in seconds,
+and a PDP without a facts timeout waits up to 10 seconds on its own. When the request times out
+first, the call throws, although the write can be done.
+
 ## Retry Configuration
 
 The SDK includes built-in retry support for transient failures. Retries are **opt-in**:
@@ -177,7 +204,7 @@ an actionable error instead of silently accepting a malformed policy.
 
 Since 3.0, failed attempts and backoff consume **one Axios timeout budget**. Each retry gets the
 remaining timeout, and a delay that exhausts the budget prevents another attempt. The SDK `timeout`
-option applies to PDP/OPA; REST and Elements use the supplied Axios instance's timeout. A timeout
+option applies to PDP/OPA; REST and Elements use `apiTimeout`. A timeout
 of 0 disables the deadline; omitted SDK timeouts preserve caller defaults. This changes the earlier
 behavior that reset the full timeout for every retry. Axios adapters must honor the timeout;
 arbitrary caller interceptors or adapters are not interrupted by an SDK wall-clock deadline.
@@ -623,7 +650,8 @@ group itself use the `factsSyncTimeout` and `factsSyncTimeoutPolicy` options. Wi
 The timeout is in seconds:
 
 - `0` does not wait. A successful answer does not mean that the PDP has the change.
-- `waitForSync(null)` waits without a limit. Only a timeout on your `axiosInstance` ends the call.
+- `waitForSync(null)` waits without a limit. Only `apiTimeout`, or a timeout on your
+  `axiosInstance`, ends the call.
 - `factsSyncTimeout: null`, the default, sends no timeout, so the PDP uses its own: 10 seconds,
   unless its `PDP_LOCAL_FACTS_WAIT_TIMEOUT` setting says otherwise.
 

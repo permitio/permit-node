@@ -12,6 +12,7 @@ const configured = new Permit({
   token: 'typecheck-only',
   axiosInstance: create(),
   opaAxiosInstance: create(),
+  apiTimeout: 5000,
 });
 const rest: AxiosInstance = configured.config.axiosInstance;
 const opa: AxiosInstance | undefined = configured.config.opaAxiosInstance;

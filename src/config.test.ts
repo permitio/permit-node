@@ -46,6 +46,13 @@ const invalidOptions: [string, unknown][] = [
   ['fractional timeout above 1 ms', { timeout: 1.5 }],
   ['string timeout', { timeout: marker }],
   ['null timeout', { timeout: null }],
+  ['negative API timeout', { apiTimeout: -1 }],
+  ['nonfinite API timeout', { apiTimeout: Infinity }],
+  ['NaN API timeout', { apiTimeout: NaN }],
+  ['oversized API timeout', { apiTimeout: 2_147_483_648 }],
+  ['fractional API timeout', { apiTimeout: 1.5 }],
+  ['string API timeout', { apiTimeout: marker }],
+  ['null API timeout', { apiTimeout: null }],
   ['string error policy', { throwOnError: marker }],
   ['null error policy', { throwOnError: null }],
   ['string PDP proxy flag', { proxyFactsViaPdp: marker }],
@@ -272,6 +279,37 @@ test.each([0.5, 1.5])('rejects a %d ms timeout, which Axios would truncate', (ti
     'Invalid timeout: expected whole milliseconds from 0 to 2147483647.',
   );
 });
+
+test('reads apiTimeout from the option, then from the environment, and has no default', () => {
+  const base = { token: 'test-token' };
+  expect(ConfigFactory.build(base)).not.toHaveProperty('apiTimeout');
+  expect(ConfigFactory.build({ ...base, apiTimeout: 0 }).apiTimeout).toBe(0);
+  for (const [value, expected] of [
+    ['250', 250],
+    [' 250\n', 250],
+    ['0', 0],
+    ['2147483647', 2_147_483_647],
+  ] as const) {
+    vi.stubEnv('PERMIT_API_TIMEOUT', value);
+    expect(ConfigFactory.build(base).apiTimeout).toBe(expected);
+    expect(ConfigFactory.build({ ...base, apiTimeout: undefined }).apiTimeout).toBe(expected);
+    expect(ConfigFactory.build({ ...base, apiTimeout: 70 }).apiTimeout).toBe(70);
+    expect(() => Reflect.construct(Permit, [{ ...base, apiTimeout: null }])).toThrow(
+      'Invalid apiTimeout',
+    );
+  }
+});
+
+test.each(['', ' ', marker, '10s', '1.5', '-1', '1e3', '0x10', '2147483648'])(
+  'rejects PERMIT_API_TIMEOUT=%j, unless the option replaces it',
+  (value) => {
+    vi.stubEnv('PERMIT_API_TIMEOUT', value);
+    expect(() => ConfigFactory.build({ token: 'test-token' })).toThrow(
+      new TypeError('Invalid apiTimeout: expected whole milliseconds from 0 to 2147483647.'),
+    );
+    expect(ConfigFactory.build({ token: 'test-token', apiTimeout: 70 }).apiTimeout).toBe(70);
+  },
+);
 
 test('preserves zero/undefined timeout and nullable facts options', () => {
   const base = { token: 'test-token' };

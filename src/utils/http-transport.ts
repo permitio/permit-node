@@ -35,7 +35,7 @@ interface TransportOptions {
   logger: Logger;
   retry: IResolvedRetryConfig;
   name: string;
-  defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers'>;
+  defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers' | 'timeout'>;
   /** Rejects a 2xx answer that is not JSON. A transport without it leaves that to its caller. */
   requireJson?: boolean;
 }
