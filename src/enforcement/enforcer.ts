@@ -86,6 +86,52 @@ function isCheckQuery(slot: unknown): slot is ICheckQuery {
   );
 }
 
+/** Copies default headers without an `X-Request-ID` of `false`. */
+function withoutLockedRequestId(headers: object): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(headers).filter(
+      ([key, value]) => key.toLowerCase() !== 'x-request-id' || value !== false,
+    ),
+  );
+}
+
+/**
+ * Makes the Axios instance for PDP calls when none is supplied. It starts from the global
+ * `axios.defaults`, without a default `X-Request-ID` of `false`: Axios treats that as a locked
+ * header, so the SDK could not send an ID.
+ */
+function createPdpCaller(): AxiosInstance {
+  const caller = axios.create();
+  const headers = withoutLockedRequestId(caller.defaults.headers);
+  for (const method of ['common', 'get', 'post', 'put', 'patch', 'delete', 'head'] as const) {
+    headers[method] = withoutLockedRequestId(caller.defaults.headers[method]);
+  }
+  Object.assign(caller.defaults, { headers });
+  return caller;
+}
+
+/**
+ * Returns the `X-Request-ID` that an Axios instance's default headers would add to a request.
+ *
+ * @param headers - The instance's current default headers.
+ * @param method - The request's method; Axios sets it, in lower case, before it runs interceptors.
+ * @returns The default ID as Axios would send it; undefined when there is none.
+ */
+function defaultRequestId(
+  headers: AxiosInstance['defaults']['headers'],
+  method: string | undefined,
+): unknown {
+  const inherited = new AxiosHeaders();
+  for (const group of [headers.common, method && headers[method], headers]) {
+    for (const [key, value] of Object.entries(group ?? {})) {
+      if (key.toLowerCase() === 'x-request-id' && value !== undefined) {
+        inherited.set('X-Request-ID', value);
+      }
+    }
+  }
+  return inherited.get('X-Request-ID');
+}
+
 /**
  * Rejects a per-call timeout that the SDK transport would reject, so it never surfaces as a
  * connection failure.
@@ -412,21 +458,7 @@ export class Enforcer implements IEnforcer {
       'X-Permit-SDK-Version': `node:${SDK_VERSION}`,
       'Content-Type': 'application/json',
     };
-    const pdpCaller = axios.create();
-    pdpCaller.defaults.headers = { ...pdpCaller.defaults.headers };
-    for (const key of Object.keys(pdpCaller.defaults.headers)) {
-      if (key.toLowerCase() === 'x-request-id' && pdpCaller.defaults.headers[key] === false) {
-        delete pdpCaller.defaults.headers[key];
-      }
-    }
-    // Axios treats false as a locked header. Clear unusable IDs only in our private copies.
-    for (const method of ['common', 'get', 'post', 'put', 'patch', 'delete', 'head'] as const) {
-      const inherited = { ...pdpCaller.defaults.headers[method] };
-      for (const key of Object.keys(inherited)) {
-        if (key.toLowerCase() === 'x-request-id' && inherited[key] === false) delete inherited[key];
-      }
-      pdpCaller.defaults.headers[method] = inherited;
-    }
+    const pdpCaller = config.pdpAxiosInstance ?? createPdpCaller();
     this.client = createOwnedTransport({
       caller: pdpCaller,
       logger: this.logger,
@@ -434,28 +466,11 @@ export class Enforcer implements IEnforcer {
       name: 'PDP',
       defaults: { baseURL: `${this.config.pdp}/`, headers },
     });
-    // pdpCaller is private and never changes after this, so the X-Request-ID it would add
-    // to each method is worked out once here.
-    const methods = ['get', 'post', 'put', 'patch', 'delete', 'head'] as const;
-    const inheritedIds = new Map<string | undefined, unknown>();
-    for (const method of methods) {
-      const inherited = new AxiosHeaders();
-      for (const group of [pdpCaller.defaults.headers.common, pdpCaller.defaults.headers[method]]) {
-        for (const [key, value] of Object.entries(group)) {
-          if (value !== undefined) inherited.set(key, value);
-        }
-      }
-      const topLevelId = Object.keys(pdpCaller.defaults.headers).find(
-        (key) => key.toLowerCase() === 'x-request-id',
-      );
-      if (topLevelId && pdpCaller.defaults.headers[topLevelId] !== undefined) {
-        inherited.set('X-Request-ID', pdpCaller.defaults.headers[topLevelId]);
-      }
-      inheritedIds.set(method, inherited.get('X-Request-ID'));
-    }
-    // Axios sets request.method, in lower case, before it runs request interceptors.
     this.client.interceptors.request.use((request) => {
-      const id = request.headers.get('X-Request-ID') ?? inheritedIds.get(request.method);
+      // Read for each request: a supplied instance's default headers stay live.
+      const id =
+        request.headers.get('X-Request-ID') ??
+        defaultRequestId(pdpCaller.defaults.headers, request.method);
       request.headers.set(
         'X-Request-ID',
         typeof id === 'string' && id.trim().length > 0 ? id : randomUUID(),

@@ -147,7 +147,7 @@ const permit = new Permit({
 
 `apiTimeout` can also come from `PERMIT_API_TIMEOUT`; the option wins. Without either, a request to
 the Permit API has no limit, unless your `axiosInstance` has a default `timeout`. `apiTimeout`
-replaces that default, as `timeout` replaces the one of `opaAxiosInstance`.
+replaces that default, as `timeout` replaces the one of `pdpAxiosInstance` and `opaAxiosInstance`.
 
 The limit is on the wait for the answer, and then for more of it: an answer that keeps arriving is
 not cut off. It applies to each request, retries included, and the first REST call can make one
@@ -209,7 +209,8 @@ of 0 disables the deadline; omitted SDK timeouts preserve caller defaults. This 
 behavior that reset the full timeout for every retry. Axios adapters must honor the timeout;
 arbitrary caller interceptors or adapters are not interrupted by an SDK wall-clock deadline.
 
-A supplied `axiosInstance` serves REST and Elements; `opaAxiosInstance` serves OPA. The SDK keeps
+A supplied `axiosInstance` serves REST and Elements; `pdpAxiosInstance` serves the PDP and
+`opaAxiosInstance` serves OPA, which answers `useOpa` checks. The SDK keeps
 these caller instances unchanged and delegates every attempt through their live adapters,
 transforms and interceptors, including when the SDK and supplied Axios client use different
 CommonJS/ESM entry points. Caller default headers remain live on every attempt. Two SDK instances
@@ -221,16 +222,39 @@ Default Basic credentials cannot replace an explicit
 SDK Bearer token. Intentional caller hooks can still rewrite request configuration, including
 headers and transforms; caller-owned retry or redirect behavior remains the caller's responsibility.
 Since 3.0, the SDK serializes enforcement request bodies before dispatch so legal JSON dictionary
-keys such as `__proto__` and `constructor` survive Axios merging. A supplied OPA request
-interceptor or transform receives **JSON text**, including the `{ input: ... }` envelope.
+keys such as `__proto__` and `constructor` survive Axios merging. A request interceptor or
+transform of a supplied PDP or OPA instance receives **JSON text**. For OPA it includes the
+`{ input: ... }` envelope.
 To edit it, parse the text, update the parsed object, and return serialized JSON. Earlier hooks
 that expected a raw object must be updated. Direct caller requests retain their own data shape.
 Circular references and unsupported JSON values raise a contextual `PermitError` before HTTP;
 explicit non-throwing authorization mode retains its deny result. The raw serialization exception
 and input are omitted from diagnostics.
 
-PDP requests use a separate internal transport. There are no SDK registrations on supplied
-instances to dispose of.
+There are no SDK registrations on supplied instances to dispose of.
+
+To reach the PDP through a proxy, or with a private CA, an agent or interceptors, supply
+`pdpAxiosInstance`. Without it, PDP requests use an internal Axios instance:
+
+```typescript
+import { readFileSync } from 'node:fs';
+import { Agent } from 'node:https';
+
+import axios from 'axios';
+import { Permit } from 'permitio';
+
+const httpsAgent = new Agent({ ca: readFileSync('/etc/ssl/private-ca.pem'), keepAlive: true });
+
+const permit = new Permit({
+  token: process.env.PERMIT_API_KEY,
+  pdp: 'https://pdp.example.com',
+  pdpAxiosInstance: axios.create({ httpsAgent }),
+});
+```
+
+It serves `check()` and every other query to the PDP. Facts requests sent through the PDP with
+`proxyFactsViaPdp` use `axiosInstance`, so set the proxy or the CA there too. An `X-Request-ID`
+in its default headers is sent as is, instead of an ID for each call.
 
 ### Customizing Retry Behavior
 
@@ -438,22 +462,19 @@ Each permission check or query that the SDK sends to the PDP has an `X-Request-I
 generates a new UUID for each call and sends the same ID again when it retries that call. You do not
 need to configure anything.
 
-To send your own ID, set it in the global Axios defaults before you create the client:
+To send your own ID, set it in the default headers of a `pdpAxiosInstance`:
 
 ```typescript
 import axios from 'axios';
 import { Permit } from 'permitio';
 
-axios.defaults.headers.common['X-Request-ID'] = 'nightly-report';
-const permit = new Permit({ token: 'your-api-key' });
+const pdpAxiosInstance = axios.create({ headers: { 'X-Request-ID': 'nightly-report' } });
+const permit = new Permit({ token: 'your-api-key', pdpAxiosInstance });
 ```
 
-The client reads the ID once, when it is created, and sends it with every PDP call; there is no
-option to set an ID per call. If the ID is blank, the SDK generates one as usual. This default also
-applies to your own Axios requests and to the SDK's REST requests.
-
-Each copy of Axios has its own defaults, so this works only on the copy that `permitio` uses. Install
-the Axios version that `permitio` depends on, and load both with `import` or both with `require`.
+The SDK reads the default for each request, so every PDP call has that ID until you change it. If it
+is blank, the SDK generates an ID as usual. Without a `pdpAxiosInstance`, the client uses the ID that
+the global Axios defaults had when the client was created.
 
 The SDK does not add an ID to `useOpa` checks, REST requests or the facts requests that
 `proxyFactsViaPdp` sends to the PDP. It does not write the ID to its logs or errors.

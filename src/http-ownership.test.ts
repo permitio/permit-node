@@ -1,4 +1,4 @@
-import { createServer, type IncomingHttpHeaders } from 'node:http';
+import { Agent, createServer, type IncomingHttpHeaders } from 'node:http';
 
 import axios, { type AxiosInstance } from 'axios';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -123,6 +123,91 @@ test('sharing an OPA transport keeps the caller destination, routes SDKs separat
   expect(caller.defaults.headers.common['X-Permit-SDK-Version']).toBeUndefined();
   expect(caller.interceptors.request.handlers).toHaveLength(1);
   expect(caller.interceptors.response.handlers).toHaveLength(0);
+});
+
+test('sharing a PDP transport uses its agent and hooks, and keeps the SDK URL and token', async () => {
+  const first = await wire();
+  const second = await wire();
+  const httpAgent = new Agent();
+  const connect = vi.spyOn(httpAgent, 'createConnection');
+  const caller = axios.create({
+    baseURL: 'https://caller.invalid/original',
+    allowAbsoluteUrls: false,
+    httpAgent,
+    auth: { username: 'caller', password: 'owned' },
+    headers: { 'X-Caller': 'kept' },
+  });
+  caller.interceptors.request.use((config) => {
+    config.headers.set('X-Hook', 'ran');
+    return config;
+  });
+  const defaults = { ...caller.defaults, headers: structuredClone(caller.defaults.headers) };
+  const options = { pdpAxiosInstance: caller };
+  const firstClient = permit(axios.create(), { ...options, pdp: first.url, token: 'first' });
+  const secondClient = permit(axios.create(), { ...options, pdp: second.url, token: 'second' });
+  expect(firstClient.config.pdpAxiosInstance).toBe(caller);
+  expect(await firstClient.check('alice', 'read', 'document')).toBe(true);
+  expect(await secondClient.check('alice', 'read', 'document')).toBe(true);
+  for (const [server, token] of [
+    [first, 'first'],
+    [second, 'second'],
+  ] as const) {
+    expect(server.calls).toHaveLength(1);
+    expect(server.calls[0]).toMatchObject({
+      method: 'POST',
+      path: '/allowed',
+      headers: { authorization: `Bearer ${token}`, 'x-caller': 'kept', 'x-hook': 'ran' },
+    });
+  }
+  expect(connect).toHaveBeenCalledTimes(2);
+  expect(caller.defaults).toEqual(defaults);
+  expect(caller.interceptors.request.handlers).toHaveLength(1);
+  expect(caller.interceptors.response.handlers).toHaveLength(0);
+});
+
+test('each supplied instance serves its own requests only', async () => {
+  const server = await wire();
+  const tagged = (name: string) => {
+    const caller = axios.create();
+    caller.interceptors.request.use((config) => {
+      config.headers.set('X-Instance', name);
+      // OPA has a port of its own, so send its requests to this server too.
+      if (name === 'opa') config.baseURL = `${server.url}/opa`;
+      return config;
+    });
+    return caller;
+  };
+  const client = permit(tagged('rest'), {
+    apiUrl: `${server.url}/api`,
+    pdp: server.url,
+    pdpAxiosInstance: tagged('pdp'),
+    opaAxiosInstance: tagged('opa'),
+    proxyFactsViaPdp: true,
+  });
+  await client.check('alice', 'read', 'document');
+  await client.check('alice', 'read', 'document', {}, { useOpa: true });
+  await client.api.users.create({ key: 'alice' });
+  await client.api.roles.get('editor');
+  expect(server.calls.map((call) => [call.path, call.headers['x-instance']])).toEqual([
+    ['/allowed', 'pdp'],
+    ['/opa/root', 'opa'],
+    ['/v2/facts/project/environment/users', 'rest'],
+    ['/api/v2/schema/project/environment/roles/editor', 'rest'],
+  ]);
+});
+
+test('pdpRetry applies to a supplied PDP transport, and not to its direct requests', async () => {
+  const server = await wire(503);
+  const caller = axios.create();
+  const options = { pdp: server.url, pdpAxiosInstance: caller };
+  const enabled = permit(axios.create(), { ...options, pdpRetry: retry });
+  const disabled = permit(axios.create(), { ...options, retry, pdpRetry: false });
+  await expect(disabled.check('alice', 'read', 'document')).rejects.toThrow();
+  expect(server.calls).toHaveLength(1);
+  await expect(enabled.check('alice', 'read', 'document')).rejects.toThrow();
+  expect(server.calls).toHaveLength(3);
+  await expect(caller.post(`${server.url}/direct`)).rejects.toThrow();
+  expect(server.calls).toHaveLength(4);
 });
 
 test('one SDK retry policy cannot affect another SDK or direct caller requests', async () => {

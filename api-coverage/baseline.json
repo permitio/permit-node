@@ -113,7 +113,7 @@
       "src/api/user-attributes.ts:UserAttributesApi": "447bd33b45683bcfbb0f5a4530212ba7903f1f36300830811ecbda51e39a8851",
       "src/api/user-invites.ts:UserInvitesApi": "3e6c51bc779b96f6dc4979900877e483d51d483abdb9731de17cc323cafe4267",
       "src/api/users.ts:UsersApi": "ebb0a0891585ddb5a95b823b015c20717c07cb3dce713b6f50ebb761d1212cdd",
-      "src/enforcement/enforcer.ts:Enforcer": "9d6e175024ec7a226d64a17c9ed94d5745b1b106480b1f0731fd40f2030694e9",
+      "src/enforcement/enforcer.ts:Enforcer": "881bdac6ad507f8603a46c907987b0b780aff0198828aa76e0e6291be5eebd5f",
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
       "src/enforcement/enforcer.ts:PermitError": "93daac3739a0e4feefad07b32fd3817ddfd0682880874c0783c9ffd8d528e8c9",
       "src/enforcement/enforcer.ts:PermitPDPStatusError": "25fff480295bb4b4afaca85625891e5ea3e98c8767a68333a2a246f3a4acd82a",
@@ -834,6 +834,7 @@
           "readonly multiTenancy: Readonly<IMultiTenancyConfig>;",
           "readonly opaAxiosInstance?: AxiosInstance;",
           "readonly pdp: string;",
+          "readonly pdpAxiosInstance?: AxiosInstance;",
           "readonly pdpRetry?: Readonly<IRetryConfig> | false;",
           "readonly proxyFactsViaPdp: boolean;",
           "readonly retry?: Readonly<IRetryConfig> | false;",
@@ -856,6 +857,7 @@
           "multiTenancy?: OptionalFields<IMultiTenancyConfig> | undefined;",
           "opaAxiosInstance?: AxiosInstance | undefined;",
           "pdp?: string | undefined;",
+          "pdpAxiosInstance?: AxiosInstance | undefined;",
           "pdpRetry?: IRetryConfig | false | undefined;",
           "proxyFactsViaPdp?: boolean | undefined;",
           "retry?: IRetryConfig | false | undefined;",
@@ -1931,6 +1933,35 @@
           "returns": "string"
         }
       },
+      "src/enforcement/enforcer.ts:createPdpCaller": {
+        "implementationSha256": "2b22f51edef053c7572aed5a5fa9fbe5bb83f318d87693aea275137e8f27bb80",
+        "signature": {
+          "generics": [],
+          "parameters": [],
+          "returns": "AxiosInstance"
+        }
+      },
+      "src/enforcement/enforcer.ts:defaultRequestId": {
+        "implementationSha256": "c78ec1543fae788a4c8909bc1af46ce95e2325564596ae9fa8e546bf06f4633c",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "headers",
+              "optional": false,
+              "type": "AxiosInstance['defaults']['headers']"
+            },
+            {
+              "initializer": null,
+              "name": "method",
+              "optional": false,
+              "type": "string | undefined"
+            }
+          ],
+          "returns": "unknown"
+        }
+      },
       "src/enforcement/enforcer.ts:isCheckQuery": {
         "implementationSha256": "4b81d163f9a8d6e0ea42047ffb12cb2f1776a6a04f6e555b518ac253ebc89158",
         "signature": {
@@ -2037,6 +2068,21 @@
             }
           ],
           "returns": "void"
+        }
+      },
+      "src/enforcement/enforcer.ts:withoutLockedRequestId": {
+        "implementationSha256": "25a7bfdea29efe2af91a99cfc962719ba279a483d9b8b69d8d0f397488ba12c6",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "headers",
+              "optional": false,
+              "type": "object"
+            }
+          ],
+          "returns": "Record<string, unknown>"
         }
       },
       "src/enforcement/responses.ts:decisionEnvelope": {
@@ -22730,9 +22776,9 @@
       "src/api/user-attributes.ts:UserAttributesApi.constructor": "9df99cd50dfd82a45b3f497d9888e06f489097b81de4a68018270e3845eefa73",
       "src/api/user-invites.ts:UserInvitesApi.constructor": "b7d9171211725879e89c774ff6da0010d46415896fde5e569ce82ba4a15d4861",
       "src/api/users.ts:UsersApi.constructor": "c3f53ff93453caac14ceb493c097cdf551654434a54b8c4ebea2ed01db1d620f",
-      "src/config.ts:ConfigFactory": "d8df0b5892693206220b7e9297cd9a13d687f64e8b620f87adc8d1905e97aeb6",
+      "src/config.ts:ConfigFactory": "a39864b2e04bc779b652392d4324035872a0fe19be2cf3cc1c3ec7cc49b2a7c3",
       "src/config.ts:REDACTED": "cbc83d74db05dc5da1d6bdfb77e4df00b57567f6272844f3f5efe0b7afd50d73",
-      "src/enforcement/enforcer.ts:Enforcer.constructor": "6b245cba5a692f962503258a695d3ee631cf619b79c96a2b7922f4702e3ffd9c",
+      "src/enforcement/enforcer.ts:Enforcer.constructor": "d42f0ecb4031563b8a334f895675b3fda2fcafecb7be5e913b14670a6cd919f1",
       "src/enforcement/enforcer.ts:PermitConnectionError.constructor": "b281f839d10bd89f178407d6e5d76256d0bd614f4655d75632ef416d4e269042",
       "src/enforcement/enforcer.ts:PermitError.constructor": "a8d51a5d6e781bfaf7dfadcafcd82b022e184ae22cb292b7f348b17813484b39",
       "src/enforcement/enforcer.ts:PermitPDPStatusError.constructor": "ce81b6aa208ad9ce0f3d6a6f4387135ac18dcd04f718163f6d119f990058f54f",

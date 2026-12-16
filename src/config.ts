@@ -61,8 +61,9 @@ export interface IPermitConfig {
    * 401. Only `useOpa` checks can use one, for an OPA server behind Basic auth.
    *
    * Each permission check or query sent to it has an `X-Request-ID` header: a new UUID for each
-   * call, kept when the SDK retries that call. An ID that the global Axios defaults hold when the
-   * client is created is sent with every call instead.
+   * call, kept when the SDK retries that call. An ID in the default headers of
+   * {@link pdpAxiosInstance}, or without one in the global Axios defaults when the client is
+   * created, is sent with every call instead.
    */
   readonly pdp: string;
 
@@ -129,7 +130,8 @@ export interface IPermitConfig {
    * SDK requests explicitly set allowAbsoluteUrls:true so caller base URLs cannot prefix
    * an SDK destination. Direct caller requests retain the caller's own setting.
    * SDK retry/logging policies stay private; caller-owned retries and redirects remain
-   * the caller's responsibility. PDP uses an internal transport; OPA has its own option.
+   * the caller's responsibility. PDP and OPA calls have their own options, but facts calls sent
+   * through the PDP with `proxyFactsViaPdp` use this instance.
    *
    * @see https://axios-http.com/docs/instance
    * @see https://axios-http.com/docs/req_config
@@ -155,9 +157,23 @@ export interface IPermitConfig {
    */
   readonly factsSyncTimeoutPolicy: FactsSyncTimeoutPolicy | null;
   /**
+   * An optional custom axios instance for the PDP, such as one with a proxy, a private CA, an agent
+   * or interceptors. It serves `check()` and every other query to the PDP, but not `useOpa` checks,
+   * which use {@link opaAxiosInstance}, nor facts calls sent through the PDP, which use
+   * {@link axiosInstance}. When omitted, the SDK uses an internal instance.
+   *
+   * Its defaults and interceptors remain unchanged. SDK routing, headers and retry policy
+   * are applied privately; intentional caller hooks still run for each attempt. {@link timeout} or
+   * the timeout of a call replaces its default timeout.
+   *
+   * @see https://axios-http.com/docs/instance
+   * @see https://axios-http.com/docs/req_config
+   */
+  readonly pdpAxiosInstance?: AxiosInstance;
+  /**
    * an optional custom axios instance for OPA, to control the behavior of the HTTP
    * client used to connect to OPA. This applies to OPA calls only and is separate
-   * from `axiosInstance` (REST API) and the dedicated internal PDP instance.
+   * from `axiosInstance` (REST API) and `pdpAxiosInstance` (PDP).
    * Its defaults and interceptors remain unchanged. SDK routing, headers and retry policy
    * are applied privately; intentional caller hooks still run for each attempt.
    *
@@ -250,6 +266,11 @@ export interface IPermitOptions {
   factsSyncTimeout?: number | null | undefined;
   /** `ignore`, `fail` or `null`; see {@link IPermitConfig.factsSyncTimeoutPolicy}. */
   factsSyncTimeoutPolicy?: FactsSyncTimeoutPolicy | null | undefined;
+  /**
+   * An instance from `axios.create()` for PDP requests; see
+   * {@link IPermitConfig.pdpAxiosInstance}.
+   */
+  pdpAxiosInstance?: AxiosInstance | undefined;
   /**
    * An instance from `axios.create()` for OPA requests; see
    * {@link IPermitConfig.opaAxiosInstance}.
@@ -363,6 +384,9 @@ export const ConfigFactory = {
       throw new TypeError('Invalid factsSyncTimeoutPolicy: use ignore, fail or null.');
     }
     if (options.axiosInstance !== undefined) axiosOption(options.axiosInstance, 'axiosInstance');
+    if (options.pdpAxiosInstance !== undefined) {
+      axiosOption(options.pdpAxiosInstance, 'pdpAxiosInstance');
+    }
     if (options.opaAxiosInstance !== undefined) {
       axiosOption(options.opaAxiosInstance, 'opaAxiosInstance');
     }
@@ -379,6 +403,9 @@ export const ConfigFactory = {
           multiTenancy: Object.freeze(settings.multiTenancy),
           apiContext,
           axiosInstance: options.axiosInstance ?? globalAxios.create(),
+          ...(options.pdpAxiosInstance !== undefined && {
+            pdpAxiosInstance: options.pdpAxiosInstance,
+          }),
           ...(options.opaAxiosInstance !== undefined && {
             opaAxiosInstance: options.opaAxiosInstance,
           }),

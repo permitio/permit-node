@@ -1087,16 +1087,22 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     assertShortValuesHidden([...lines, ...representations(error)]);
   });
 
-  it('redacts an OPA caller default auth and params from errors and logs', async () => {
-    const { permit, lines } = fixture({ opaAxiosInstance: rejectingCaller({ detail: authEcho }) });
-    const error = await rejectionOf(permit.check(subject, 'read', resource, {}, { useOpa: true }));
-    assert(error instanceof PermitPDPStatusError);
-    expect(error.statusCode).toBe(400);
-    expect(error.responseBody).toEqual({ detail: authRedacted });
-    expect(error.cause).toMatchObject({ message: authRedacted });
-    expect(lines.join('')).toContain(authRedacted);
-    assertShortValuesHidden([...lines, ...representations(error)]);
-  });
+  it.each([
+    ['an OPA', 'opaAxiosInstance', true],
+    ['a PDP', 'pdpAxiosInstance', false],
+  ])(
+    'redacts %s caller default auth and params from errors and logs',
+    async (_, option, useOpa) => {
+      const { permit, lines } = fixture({ [option]: rejectingCaller({ detail: authEcho }) });
+      const error = await rejectionOf(permit.check(subject, 'read', resource, {}, { useOpa }));
+      assert(error instanceof PermitPDPStatusError);
+      expect(error.statusCode).toBe(400);
+      expect(error.responseBody).toEqual({ detail: authRedacted });
+      expect(error.cause).toMatchObject({ message: authRedacted });
+      expect(lines.join('')).toContain(authRedacted);
+      assertShortValuesHidden([...lines, ...representations(error)]);
+    },
+  );
 
   // The caller's request resolves here, so the SDK builds the error from the response.
   it.each([

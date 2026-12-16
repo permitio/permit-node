@@ -220,9 +220,9 @@ form helpers and interceptor `clear()` methods, which axios 0.27 and earlier do 
 Explicit `undefined` is permitted for constructor options.
 
 TypeScript accepts an instance from any axios 1.x version, not only from the 1.22.0 that the SDK
-pins. `permit.config.axiosInstance` and `permit.config.opaAxiosInstance` always have axios 1.22.0
-types, so TypeScript rejects them where the `AxiosInstance` of another version is expected. Use your
-own reference to the instance there.
+pins. `permit.config.axiosInstance`, `permit.config.pdpAxiosInstance` and
+`permit.config.opaAxiosInstance` always have axios 1.22.0 types, so TypeScript rejects them where
+the `AxiosInstance` of another version is expected. Use your own reference to the instance there.
 
 Unset `PERMIT_LOG_JSON` still selects JSON lines. Explicit `log.json: false` produced JSON in 2.x
 and now selects pretty output. Environment value `false` also selects pretty output; case and
@@ -526,17 +526,19 @@ A `Retry-After` longer than `maxDelay` also stops retrying and throws that respo
 2.7.6 and 2.7.7 retried after `maxDelay`, before the server allowed it. Raise `maxDelay` to wait
 longer. A shorter `Retry-After` on any retried response is waited exactly.
 
-Timeouts are whole milliseconds from 0 to 2147483647. A supplied `axiosInstance` or
-`opaAxiosInstance` whose default `timeout` is fractional, such as `0.5`, fails each request that
-uses that default before sending it, so set a whole value. An SDK or per-call `timeout` replaces the
-`opaAxiosInstance` default, and `apiTimeout` the `axiosInstance` default.
+Timeouts are whole milliseconds from 0 to 2147483647. A supplied `axiosInstance`,
+`pdpAxiosInstance` or `opaAxiosInstance` whose default `timeout` is fractional, such as `0.5`, fails
+each request that uses that default before sending it, so set a whole value. An SDK or per-call
+`timeout` replaces the `pdpAxiosInstance` and `opaAxiosInstance` defaults, and `apiTimeout` the
+`axiosInstance` default.
 
 ### W5 — Injected Axios ownership
 
 REST/Elements use `axiosInstance`; PDP has an internal transport; OPA uses `opaAxiosInstance`.
 npm 2.7.5 sent PDP calls through `axiosInstance`, so its proxy, agents and interceptors applied
 to them. 2.7.6 and 2.7.7 already used an internal Axios instance, so upgrades from 2.7.6 or
-later see no change there.
+later see no change there. From 3.1.0, pass `pdpAxiosInstance` to use your own proxy, agents and
+interceptors for PDP calls; it can be the same instance as `axiosInstance`.
 The SDK no longer registers handlers or rewrites caller defaults. Direct caller requests get no
 SDK retries/logging. Current adapters, transforms, interceptors and default headers stay live on
 every SDK attempt, including both Axios module entries. Explicit SDK Bearer credentials/routes

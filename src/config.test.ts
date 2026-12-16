@@ -73,6 +73,8 @@ const invalidOptions: [string, unknown][] = [
   ['nonnumeric tenant flag', { multiTenancy: { useDefaultTenantIfEmpty: marker } }],
   ['incomplete REST client', { axiosInstance: {} }],
   ['null REST client', { axiosInstance: null }],
+  ['incomplete PDP client', { pdpAxiosInstance: {} }],
+  ['null PDP client', { pdpAxiosInstance: null }],
   ['incomplete OPA client', { opaAxiosInstance: {} }],
   ['invalid context', { apiContext: {} }],
   ['null context', { apiContext: null }],
@@ -332,6 +334,7 @@ test('snapshots and freezes owned settings while keeping clients and callbacks l
   const options: IPermitOptions = {
     token: 'original',
     axiosInstance: caller,
+    pdpAxiosInstance: caller,
     opaAxiosInstance: caller,
     log: { level: 'silent' },
     multiTenancy: { defaultTenant: 'original-tenant' },
@@ -355,6 +358,7 @@ test('snapshots and freezes owned settings while keeping clients and callbacks l
   expect(config.retry && Object.isFrozen(config.retry.retryMethods)).toBe(true);
   expect(config.pdpRetry && Object.isFrozen(config.pdpRetry.retryMethods)).toBe(true);
   expect(config.axiosInstance).toBe(caller);
+  expect(config.pdpAxiosInstance).toBe(caller);
   expect(config.opaAxiosInstance).toBe(caller);
   expect(config.retry && config.retry.retryCondition).toBe(condition);
   expect(Object.isFrozen(caller)).toBe(false);
@@ -373,9 +377,18 @@ test('rejects malformed callable Axios facades', () => {
   );
   const missingManager = axios.create();
   Reflect.set(missingManager.interceptors, 'response', null);
-  expect(() =>
-    Reflect.construct(Permit, [{ token: 'test', opaAxiosInstance: missingManager }]),
-  ).toThrow('Invalid opaAxiosInstance');
+  for (const option of ['pdpAxiosInstance', 'opaAxiosInstance']) {
+    expect(() => Reflect.construct(Permit, [{ token: 'test', [option]: missingManager }])).toThrow(
+      `Invalid ${option}`,
+    );
+  }
+});
+
+test('adds no pdpAxiosInstance to the settings when none is supplied', () => {
+  expect(ConfigFactory.build({ token: 'test' })).not.toHaveProperty('pdpAxiosInstance');
+  expect(ConfigFactory.build({ token: 'test', pdpAxiosInstance: undefined })).not.toHaveProperty(
+    'pdpAxiosInstance',
+  );
 });
 
 test('owns independent snapshots of a supplied context and preserves its permissions', () => {
@@ -704,6 +717,8 @@ function constructorTypeChecks(): void {
   void new Permit({ token: 'test', axiosInstance: caller, retry: { retryCondition: () => true } });
   // @ts-expect-error An incomplete object is not an AxiosInstance.
   void new Permit({ token: 'test', axiosInstance: { defaults: {} } });
+  // @ts-expect-error The PDP also requires an intact AxiosInstance.
+  void new Permit({ token: 'test', pdpAxiosInstance: { request: () => {} } });
   // @ts-expect-error OPA also requires an intact AxiosInstance.
   void new Permit({ token: 'test', opaAxiosInstance: { request: () => {} } });
   // @ts-expect-error A retry callback must be callable.

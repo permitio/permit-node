@@ -140,6 +140,51 @@ test('facts requests through the PDP get no request ID', async () => {
   expect(pdp.requests[0]!.headers['x-request-id']).toBeUndefined();
 });
 
+test.each([
+  ['common', (id: unknown) => ({ common: { 'x-request-id': id } })],
+  ['method', (id: unknown) => ({ post: { 'x-request-id': id } })],
+  ['top-level', (id: unknown) => ({ 'x-request-id': id })],
+])('reads the %s default ID of a supplied instance for each request', async (_group, headers) => {
+  const pdp = await startPdp({ status: 200, body: { allow: true } });
+  const pdpAxiosInstance = axios.create();
+  const permit = new Permit({ ...options, pdp: pdp.url, pdpAxiosInstance });
+  const check = async () => {
+    await permit.check('alice', 'read', resource);
+    return pdp.requests.at(-1)!.headers['x-request-id'];
+  };
+  expect(await check()).toMatch(uuid);
+  const original = pdpAxiosInstance.defaults.headers;
+  for (const id of ['first-id', 'second-id']) {
+    Reflect.set(pdpAxiosInstance.defaults, 'headers', { ...original, ...headers(id) });
+    expect(await check()).toBe(id);
+  }
+  Reflect.set(pdpAxiosInstance.defaults, 'headers', { ...original, ...headers(' ') });
+  expect(await check()).toMatch(uuid);
+  expect(pdpAxiosInstance.defaults.headers).toStrictEqual({ ...original, ...headers(' ') });
+});
+
+test.each([
+  ['common', { common: { 'X-Request-ID': false } }],
+  ['method', { post: { 'X-Request-ID': false } }],
+])('a supplied instance whose %s default ID is false sends no ID', async (_group, headers) => {
+  const pdp = await startPdp({ status: 200, body: { allow: true } });
+  const pdpAxiosInstance = axios.create({ headers });
+  const before = structuredClone(pdpAxiosInstance.defaults.headers);
+  await new Permit({ ...options, pdp: pdp.url, pdpAxiosInstance }).check('alice', 'read', resource);
+  expect(pdp.requests).toHaveLength(1);
+  expect(pdp.requests[0]!.headers).not.toHaveProperty('x-request-id');
+  expect(pdpAxiosInstance.defaults.headers).toStrictEqual(before);
+});
+
+test('a supplied instance whose default headers were replaced gets a generated ID', async () => {
+  const pdp = await startPdp({ status: 200, body: { allow: true } });
+  const pdpAxiosInstance = axios.create();
+  Reflect.set(pdpAxiosInstance.defaults, 'headers', { 'X-Caller': 'kept' });
+  await new Permit({ ...options, pdp: pdp.url, pdpAxiosInstance }).check('alice', 'read', resource);
+  expect(pdp.requests[0]!.headers['x-request-id']).toMatch(uuid);
+  expect(pdp.requests[0]!.headers['x-caller']).toBe('kept');
+});
+
 test('PDP request IDs remain private in failure diagnostics', async () => {
   const canary = 'CALLER_REQUEST_ID_PRIVATE_CANARY';
   inherited(canary);
