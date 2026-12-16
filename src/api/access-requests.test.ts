@@ -160,54 +160,76 @@ describe.each(operations)('accessRequests.$name', ({ request, response, call }) 
     expect(rest.requests).toStrictEqual([]);
   });
 
-  it.each(['elementsConfig', 'user', 'tenant'] as const)(
-    'refuses a path in %s and sends nothing',
-    async (field) => {
-      const { permit, rest } = createMockPermit();
-      const error = await rejectionOf(
-        call(permit.api.accessRequests, { ...scope, [field]: 'a/../b' }),
-      );
-      expect(error).toStrictEqual(
-        new TypeError(
-          `Invalid ${field}: expected a key or ID of only letters, digits and the characters ` +
-            '|@+-._, other than . and ..',
-        ),
-      );
-      expect(rest.requests).toStrictEqual([]);
-    },
-  );
+  const strict =
+    'a key or ID of only letters, digits and the characters |@+-._, other than . and ..';
+  it.each([
+    ['elementsConfig', strict],
+    ['user', 'a key or ID without a /, other than . and ..'],
+    ['tenant', strict],
+  ] as const)('refuses a path in %s and sends nothing', async (field, expected) => {
+    const { permit, rest } = createMockPermit();
+    const error = await rejectionOf(
+      call(permit.api.accessRequests, { ...scope, [field]: 'a/../b' }),
+    );
+    expect(error).toStrictEqual(new TypeError(`Invalid ${field}: expected ${expected}`));
+    expect(rest.requests).toStrictEqual([]);
+  });
+
+  it('sends a user key that has other characters than a tenant key', async () => {
+    const { permit, rest } = createMockPermit();
+    for (const [user, sent] of [
+      ['org:alice', 'org%3Aalice'],
+      ['Ada Lovelace', 'Ada%20Lovelace'],
+      ['josé', 'jos%C3%A9'],
+      [String.raw`a?b#c%2Fd\e`, 'a%3Fb%23c%252Fd%5Ce'],
+      ['alice\n', 'alice%0A'],
+    ] as const) {
+      rest.resolveWith(response);
+      await call(permit.api.accessRequests, { ...scope, user });
+      expect(rest.last?.path).toBe(request.path.replace('reviewer-1', () => sent));
+    }
+  });
 });
 
 describe('the arguments of an access request call', () => {
-  // The API decodes the path before it routes, so each of these could name another user or route.
-  const notAKey: unknown[] = [
-    'acme/../../../../user/reviewer-1/tenant/acme',
-    'a/b',
+  const notAUserKey: unknown[] = ['a/b', 'a/', '.', '..', '', '\n', '..\n', undefined, null, 42];
+  const notAKey = [
+    ...notAUserKey,
     'acme#',
     'acme?x=',
-    '.',
-    '..',
-    '',
     'a%2Fb',
     String.raw`a\b`,
     'a b',
+    'org:acme',
     'acme\n',
-    undefined,
-    null,
-    42,
   ];
 
-  it.each(notAKey)('refuses %j as a user before it looks up the API key scope', async (user) => {
-    const api = await startApi();
-    const permit = new Permit({ token: 'test-token', apiUrl: api.url, log: { level: 'silent' } });
+  it.each(notAUserKey)(
+    'refuses %j as a user before it looks up the API key scope',
+    async (user) => {
+      const api = await startApi();
+      const permit = new Permit({ token: 'test-token', apiUrl: api.url, log: { level: 'silent' } });
 
-    const error = await rejectionOf(
-      permit.api.accessRequests.approve({ ...scope, user: user as string }, ID),
-    );
+      const error = await rejectionOf(
+        permit.api.accessRequests.approve({ ...scope, user: user as string }, ID),
+      );
 
-    expect(error).toBeInstanceOf(TypeError);
-    expect(error.message).toContain('Invalid user:');
-    expect(api.requests).toStrictEqual([]);
+      expect(error).toBeInstanceOf(TypeError);
+      expect(error.message).toContain('Invalid user:');
+      expect(api.requests).toStrictEqual([]);
+    },
+  );
+
+  it.each(notAKey)('refuses %j as an element or a tenant', async (value) => {
+    const { permit, rest } = createMockPermit();
+    for (const field of ['elementsConfig', 'tenant'] as const) {
+      const error = await rejectionOf(
+        permit.api.accessRequests.list({ ...scope, [field]: value as string }),
+      );
+      expect(error).toBeInstanceOf(TypeError);
+      expect(error.message).toContain(`Invalid ${field}:`);
+    }
+    expect(rest.requests).toStrictEqual([]);
   });
 
   it.each<[string, (api: IAccessRequestsApi, id: string) => Promise<unknown>]>([
@@ -225,16 +247,16 @@ describe('the arguments of an access request call', () => {
     expect(rest.requests).toStrictEqual([]);
   });
 
-  it('accepts every character that a key may hold', async () => {
+  it('accepts every character that a tenant key may hold', async () => {
     const { permit, rest } = createMockPermit();
     rest.resolveWith(pending);
     await permit.api.accessRequests.get(
-      { elementsConfig: 'approvals_2', user: 'auth0|j.doe+admin@example.com', tenant: 'acme-eu_1' },
+      { elementsConfig: 'approvals_2', user: 'alice', tenant: 'auth0|acme-eu_1+a@b.c' },
       '6a1b2c3d-0000-4000-8000-00000000a001',
     );
     expect(decodeURIComponent(rest.last?.path ?? '')).toBe(
-      '/v2/facts/proj/env/access_requests/approvals_2/user/auth0|j.doe+admin@example.com' +
-        '/tenant/acme-eu_1/6a1b2c3d-0000-4000-8000-00000000a001',
+      '/v2/facts/proj/env/access_requests/approvals_2/user/alice' +
+        '/tenant/auth0|acme-eu_1+a@b.c/6a1b2c3d-0000-4000-8000-00000000a001',
     );
   });
 

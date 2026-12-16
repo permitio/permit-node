@@ -36,9 +36,9 @@ export {
 /**
  * Who an access request call acts as, in which tenant, and through which element.
  *
- * Each field is a key or ID of only letters, digits and the characters `|@+-._`, other than `.` and
- * `..`. The API takes the authority of a call from this user and tenant, so any other value, such
- * as one with a `/`, throws a `TypeError` and sends nothing.
+ * Each field is a key or ID, other than `.` and `..`. `elementsConfig` and `tenant` have only
+ * letters, digits and the characters `|@+-._`, and `user` has any character but `/`. Another value
+ * throws a `TypeError` and sends nothing.
  *
  * Early access: the API may change, and this type with it, also in a minor release.
  */
@@ -225,12 +225,11 @@ export interface IAccessRequestsApi {
   cancel(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestCanceled>;
 }
 
-// The characters of a user key, which include those of tenant and element keys and of IDs.
+// The characters of tenant and element keys and of IDs.
 const KEY_OR_ID = /^(?!\.{1,2}$)[A-Za-z0-9|@+\-._]+$/u;
 
 /**
- * Returns a value that is safe as one segment of the path. Percent-encoding is not enough here: the
- * API decodes `%2F` to `/` before it routes a request, and the path says who the call acts as.
+ * Checks an element or tenant key, or an ID, that goes into the request path.
  *
  * @internal
  * @param name - The argument's name, for the error message.
@@ -246,10 +245,16 @@ export function keyOrId(name: string, value: string): string {
   );
 }
 
+/** Checks a user key or ID. A user key can have more characters than the other keys. */
+function userKeyOrId(value: string): string {
+  if (typeof value === 'string' && !/^\.{0,2}\n?$|\//u.test(value)) return value;
+  throw new TypeError('Invalid user: expected a key or ID without a /, other than . and ..');
+}
+
 function scopePath({ elementsConfig, user, tenant }: IAccessRequestScope) {
   return {
     elementsConfigId: keyOrId('elementsConfig', elementsConfig),
-    userId: keyOrId('user', user),
+    userId: userKeyOrId(user),
     tenantId: keyOrId('tenant', tenant),
   };
 }

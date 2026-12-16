@@ -1094,9 +1094,9 @@ await accessRequests.approve({ ...element, user: 'bob' }, filed.id, {
   the key of the instance alone, such as `readme`, or its ID; an element of resource instances
   requires it.
 - The API finds an access request by its `id` only.
-- `elementsConfig`, `user`, `tenant` and the request ID each take only letters, digits and `|@+-._`,
-  and not `.` or `..`. Another value, such as one with a `/`, could make the call act as another
-  user, so it throws a `TypeError` before anything is sent.
+- `elementsConfig`, `tenant` and the request ID each take only letters, digits and `|@+-._`, and
+  `user` takes any character but `/`. None of them can be empty, `.` or `..`. Another value throws a
+  `TypeError` before anything is sent.
 - The calls need an environment-level API key, or a broader key with a selected environment. They go
   to the Permit REST API, also with `proxyFactsViaPdp` on, and have no `waitForSync()` method.
 - With `retry` on, the SDK can repeat `approve`, `deny` and `cancel`, which are PUT requests. When
