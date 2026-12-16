@@ -83,27 +83,27 @@ export class PermitApiError extends Error {
    * The API's code for the failure, such as `NOT_FOUND`. Compare it with {@link ApiErrorCode}; the
    * API may also send a code that is newer than this SDK.
    */
-  public readonly errorCode: string | undefined;
+  public readonly errorCode?: string | undefined;
   /** The API's ID of this failure, to quote to Permit support. */
-  public readonly errorId: string | undefined;
+  public readonly errorId?: string | undefined;
   /** Where the API says to get help with the failure, without a query string or fragment. */
-  public readonly supportLink: string | undefined;
+  public readonly supportLink?: string | undefined;
   /**
    * The API's short summary of the failure. It can name an object of your environment, so the
    * error's JSON form and logs leave it out.
    */
-  declare public readonly title: string | undefined;
+  declare public readonly title?: string | undefined;
   /**
    * More about the failure, in a shape that depends on {@link errorCode}. It is bounded, and can
    * name objects and fields of your environment, so the error's JSON form and logs leave it out.
    */
-  declare public readonly additionalInfo: unknown;
+  declare public readonly additionalInfo?: unknown;
   /**
    * The first fields that the API refused in a request it could not validate, at most 8. The
    * refused values are not included. A location can hold an object key of the request, such as an
    * attribute name, so the error's JSON form and logs leave this out.
    */
-  declare public readonly validationErrors: readonly ApiValidationIssue[] | undefined;
+  declare public readonly validationErrors?: readonly ApiValidationIssue[] | undefined;
 
   /**
    * Creates a named REST failure from a detached, bounded request-error snapshot.
