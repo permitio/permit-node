@@ -240,7 +240,8 @@ and input are omitted from diagnostics.
 There are no SDK registrations on supplied instances to dispose of.
 
 To reach the PDP through a proxy, or with a private CA, an agent or interceptors, supply
-`pdpAxiosInstance`. Without it, PDP requests use an internal Axios instance:
+`pdpAxiosInstance`. Without it, PDP requests use an internal Axios instance. Add `axios` to your
+own dependencies for the import:
 
 ```typescript
 import { readFileSync } from 'node:fs';
