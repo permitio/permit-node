@@ -28,6 +28,8 @@ const BODY_FIELDS = new Set(['message', 'detail', 'error_code', 'code', 'msg', '
 // The codes the API contract lists. They are fixed constants, so they are kept even when request
 // privacy could not be collected completely.
 const API_ERROR_CODES = new Set<string>(Object.values(ApiErrorCode));
+// The fields of a validation issue's context that hold the API's own rule.
+const RULE_FIELDS = ['pattern', 'expected', 'enum_values', 'permitted'];
 // How many parts of a validation issue's location are kept.
 const MAX_LOCATION = 32;
 const REQUEST_HEADERS = new Set([
@@ -538,7 +540,9 @@ function omittedResponseSecrets(
       }
       if (BODY_FIELDS.has(key)) collectOmitted(descriptor.value, depth + 1);
       else {
-        const found = diagnosticSecrets(descriptor.value, 'response');
+        const isIssueContext = key === 'ctx' && Array.isArray(ownValue(item, 'loc'));
+        const omitted = isIssueContext ? withoutRule(descriptor.value) : descriptor.value;
+        const found = diagnosticSecrets(omitted, 'response');
         privacy.values.push(...found.values);
         privacy.complete &&= found.complete && privacy.values.length <= MAX_PRIVATE_VALUES;
       }
@@ -662,8 +666,18 @@ interface RawValidationIssue {
   loc: readonly unknown[];
   msg: string;
   type: string;
-  /** What the entry repeats from the request: the refused input and the failure's context. */
+  /** What the entry can repeat from the request: the refused input and the failure's context. */
   echoed: readonly unknown[];
+}
+
+/** Copies the context of a validation issue without the API's own rule, running no accessor. */
+function withoutRule(context: unknown): unknown {
+  if (context === null || typeof context !== 'object') return context;
+  const fields = Object.entries(Object.getOwnPropertyDescriptors(context));
+  return Object.defineProperties(
+    {},
+    Object.fromEntries(fields.filter(([name]) => !RULE_FIELDS.includes(name))),
+  );
 }
 
 function validationIssues(detail: unknown): RawValidationIssue[] {
@@ -674,13 +688,14 @@ function validationIssues(detail: unknown): RawValidationIssue[] {
     const msg = ownValue(entry, 'msg');
     const type = ownValue(entry, 'type');
     if (!Array.isArray(loc) || typeof msg !== 'string' || typeof type !== 'string') return [];
-    return [{ loc, msg, type, echoed: [ownValue(entry, 'input'), ownValue(entry, 'ctx')] }];
+    const context = withoutRule(ownValue(entry, 'ctx'));
+    return [{ loc, msg, type, echoed: [ownValue(entry, 'input'), context] }];
   }).flat();
 }
 
 /**
  * Keeps the contract's location, message and type of the first entries. The refused input and the
- * context are left out, and the kept texts do not repeat them.
+ * context are left out, and the kept texts do not repeat them, except the API's own rule.
  */
 function sanitizedIssues(
   issues: readonly RawValidationIssue[],

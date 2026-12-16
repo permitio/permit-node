@@ -371,6 +371,93 @@ describe('the validation errors of a PermitApiError', () => {
     ]);
   });
 
+  const pattern = String.raw`^[A-Za-z0-9\-_]+$`;
+  it.each([
+    [`String should match pattern '${pattern}'`, { pattern }],
+    ["Input should be 'userset' or 'resourceset'", { expected: "'userset' or 'resourceset'" }],
+    [
+      "value is not a valid enumeration member; permitted: 'resourceset', 'relationship'",
+      { enum_values: ['resourceset', 'relationship'] },
+    ],
+    [
+      "unexpected value; permitted: 'resourceset', 'relationship'",
+      { given: input, permitted: ['resourceset', 'relationship'] },
+    ],
+  ])('keep the rule of the API in: %s', async (msg, ctx) => {
+    const body = { detail: [{ loc: ['body', 'key'], msg, type: 'value_error', input, ctx }] };
+    const { error } = await failureOf(
+      (permit) => permit.api.users.create({ key: input }),
+      body,
+      422,
+    );
+    expect(error.validationErrors).toEqual([{ loc: ['body', 'key'], msg, type: 'value_error' }]);
+    expect(error.message).toBe(msg);
+  });
+
+  it('show a rule without the request values and credentials in the same message', async () => {
+    const email = 'alice-private@example.com';
+    const rule = `should match pattern '${pattern}'`;
+    const msg = `alice (${email}, ${TOKEN}) ${rule}`;
+    const entry = { loc: ['body', 'key'], msg, type: 'value_error', ctx: { pattern } };
+    const { error, logs } = await failureOf(createUser, { detail: [entry] }, 422);
+    const shown = `[REDACTED] ([REDACTED], [REDACTED]) ${rule}`;
+    expect(error.validationErrors?.[0]?.msg).toBe(shown);
+    expect(error.message).toBe(shown);
+    expectRenderingsExclude(error, [email, TOKEN]);
+    for (const secret of [email, TOKEN]) expect(logs).not.toContain(secret);
+  });
+
+  it('remove a request value that equals a part of the rule', async () => {
+    const expected = "'userset-kind' or 'resourceset-kind' or 'set'";
+    const entry = { loc: ['body'], msg: `Use ${expected}`, type: 'enum', ctx: { expected } };
+    const { error } = await failureOf(
+      (permit) => permit.api.users.create({ key: 'resourceset-kind', first_name: 'set' }),
+      { detail: [entry] },
+      422,
+    );
+    const shown = "Use 'userset-kind' or '[REDACTED]' or '[REDACTED]'";
+    expect(error.validationErrors?.[0]?.msg).toBe(shown);
+    expect(error.message).toBe(shown);
+  });
+
+  it('do not repeat the refused input or the other context next to a rule', () => {
+    const reason = 'a reason with stored data';
+    const body = {
+      detail: [
+        {
+          loc: ['body'],
+          msg: `${input} (${reason}) should match pattern '${pattern}'`,
+          type: 'value_error',
+          // A refused object can have a field with the name of a rule.
+          input: { pattern: input },
+          ctx: { pattern, reason },
+        },
+      ],
+    };
+    const error = new PermitApiError('', rawFailure(body, undefined, 422));
+    const shown = `[REDACTED] ([REDACTED]) should match pattern '${pattern}'`;
+    expect(error.validationErrors?.[0]?.msg).toBe(shown);
+    expect(error.message).toBe(shown);
+  });
+
+  it('are the only place where a ctx field holds a rule', () => {
+    const body = { detail: `Refused for ${PERSON}`, ctx: { expected: PERSON } };
+    const error = new PermitApiError('', rawFailure(body));
+    expect(error.message).toBe('Refused for [REDACTED]');
+  });
+
+  it('are withheld when the context has an accessor, which is not run', () => {
+    const getter = vi.fn(() => input);
+    const ctx = Object.defineProperty({ pattern }, 'reason', { enumerable: true, get: getter });
+    const body = { detail: [{ loc: ['body'], msg: 'Refused', type: 'value_error', ctx }] };
+    const error = new PermitApiError('', rawFailure(body, undefined, 422));
+    expect(error.validationErrors).toEqual([
+      { loc: ['[REDACTED]'], msg: '[REDACTED]', type: '[REDACTED]' },
+    ]);
+    expect(error.message).toBe('[REDACTED]');
+    expect(getter).not.toHaveBeenCalled();
+  });
+
   it('are the first 8 of a longer list, still readable', () => {
     const long = Array.from({ length: 20 }, (_, index) => ({
       loc: ['body', 'operations', index, 'key'],
