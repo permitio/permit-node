@@ -296,7 +296,7 @@ describe('TenantsApi (unit)', () => {
       expect(rest.last?.path).toBe(`${COLLECTION}/t1/users/u1`);
     });
 
-    it('refuses a user key only when the PDP would change it', async () => {
+    it("refuses a user key with a '?' only through the PDP", async () => {
       const proxied = createMockPermit({ proxyFactsViaPdp: true });
 
       const error = await rejectionOf(
@@ -307,7 +307,7 @@ describe('TenantsApi (unit)', () => {
       expect(error).toMatchObject({
         field: 'userId',
         message:
-          'Invalid userId when calling deleteTenantUser: a user key sent through the PDP must ' +
+          'Invalid userId when calling deleteTenantUser: a key sent through the PDP must ' +
           "not contain '?', '#', '%2F', a tab or a line break.",
       });
       expect(proxied.rest.requests).toHaveLength(0);
@@ -356,6 +356,87 @@ describe('TenantsApi (unit)', () => {
       expect(proxied.rest.last?.method).toBe('GET');
       expect(proxied.rest.last?.origin).toBe(MOCK_PDP_ORIGIN);
       expect(proxied.rest.last?.path).toBe(COLLECTION);
+    });
+
+    const keyedCalls: [string, (client: Permit, key: string) => Promise<unknown>][] = [
+      ['getTenant', (client, key) => client.api.tenants.get(key)],
+      ['updateTenant', (client, key) => client.api.tenants.update(key, {})],
+      ['deleteTenant', (client, key) => client.api.tenants.delete(key)],
+    ];
+    const tenantUserCalls: typeof keyedCalls = [
+      ['listTenantUsers', (client, key) => client.api.tenants.listTenantUsers({ tenantKey: key })],
+      ['addUserToTenant', (client, key) => client.api.tenants.addUser(key, { key: 'u1' })],
+      ['deleteTenantUser', (client, key) => client.api.tenants.deleteTenantUser(key, 'u1')],
+    ];
+
+    it.each(keyedCalls)(
+      "%s through the PDP refuses a tenant key that ends in its only ';' or starts with '..;'",
+      async (name, call) => {
+        const proxied = createMockPermit({ proxyFactsViaPdp: true });
+
+        for (const key of ['acme;', ';', '.;', '..;', '.;x', '..;x']) {
+          const error = await rejectionOf(call(proxied.permit, key));
+
+          expect(error).toBeInstanceOf(RequiredError);
+          expect(error).toMatchObject({
+            field: 'tenantId',
+            message:
+              `Invalid tenantId when calling ${name}: a key sent through the PDP must not ` +
+              "end in its only ';' or start with '.;' or '..;'.",
+          });
+        }
+        expect(proxied.rest.requests).toHaveLength(0);
+      },
+    );
+
+    it.each([...keyedCalls, ...tenantUserCalls])(
+      '%s through the PDP refuses a tenant key with a final newline',
+      async (name, call) => {
+        const proxied = createMockPermit({ proxyFactsViaPdp: true });
+
+        const error = await rejectionOf(call(proxied.permit, 'acme\n'));
+
+        expect(error).toBeInstanceOf(RequiredError);
+        expect(error).toMatchObject({
+          field: 'tenantId',
+          message:
+            `Invalid tenantId when calling ${name}: a key sent through the PDP must not ` +
+            "contain '?', '#', '%2F', a tab or a line break.",
+        });
+        expect(proxied.rest.requests).toHaveLength(0);
+      },
+    );
+
+    it.each([...keyedCalls, ...tenantUserCalls])(
+      "%s through the PDP sends a tenant key with a ';' inside",
+      async (_name, call) => {
+        const proxied = createMockPermit({ proxyFactsViaPdp: true });
+        proxied.rest.resolveWith({});
+        await call(proxied.permit, 'a;b');
+        expect(proxied.rest.last?.path).toMatch(/^\/v2\/facts\/proj\/env\/tenants\/a%3Bb(?:$|\/)/u);
+      },
+    );
+
+    it.each(tenantUserCalls)(
+      "%s through the PDP sends a tenant key that ends in ';'",
+      async (_name, call) => {
+        const proxied = createMockPermit({ proxyFactsViaPdp: true });
+        proxied.rest.resolveWith({});
+        await call(proxied.permit, 'acme;');
+        expect(proxied.rest.last?.path).toContain(`${COLLECTION}/acme%3B/users`);
+      },
+    );
+
+    it.each(keyedCalls)('%s sends these tenant keys straight to the API', async (_name, call) => {
+      for (const [key, sent] of [
+        ['acme\n', 'acme%0A'],
+        ['acme;', 'acme%3B'],
+        ['..;', '..%3B'],
+      ] as const) {
+        rest.resolveWith({});
+        await call(permit, key);
+        expect(rest.last?.path).toBe(`${COLLECTION}/${sent}`);
+      }
     });
   });
 

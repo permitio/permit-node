@@ -1,12 +1,14 @@
 import { PermitApiError } from '#src/api/base';
 import type { ResourceInstanceCreate, ResourceInstanceUpdate } from '#src/api/resource-instances';
 import type { Permit } from '#src/index';
+import { RequiredError } from '#src/openapi/base';
 import {
   createMockPermit,
   MOCK_API_ORIGIN,
   MOCK_PDP_ORIGIN,
   type MockTransport,
 } from '#src/tests/helpers/mock-api';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 
 // The mock seeds an environment-level context with these defaults, so every
 // resource-instance URL is scoped under `/v2/facts/{proj}/{env}/resource_instances`.
@@ -179,6 +181,46 @@ describe('ResourceInstancesApi (unit)', () => {
       expect(proxied.rest.last?.method).toBe('GET');
       expect(proxied.rest.last?.origin).toBe(MOCK_PDP_ORIGIN);
       expect(proxied.rest.last?.path).toBe(COLLECTION);
+    });
+
+    const keyedCalls: [string, (client: Permit, key: string) => Promise<unknown>][] = [
+      ['getResourceInstance', (client, key) => client.api.resourceInstances.get(key)],
+      ['updateResourceInstance', (client, key) => client.api.resourceInstances.update(key, {})],
+      ['deleteResourceInstance', (client, key) => client.api.resourceInstances.delete(key)],
+    ];
+
+    it.each(keyedCalls)('%s refuses these instance keys through the PDP', async (name, call) => {
+      const proxied = createMockPermit({ proxyFactsViaPdp: true });
+
+      for (const [key, reason] of [
+        ['document:readme\n', "contain '?', '#', '%2F', a tab or a line break"],
+        ['document:readme;', "end in its only ';' or start with '.;' or '..;'"],
+        ['..;', "end in its only ';' or start with '.;' or '..;'"],
+      ] as const) {
+        const error = await rejectionOf(call(proxied.permit, key));
+
+        expect(error).toBeInstanceOf(RequiredError);
+        expect(error).toMatchObject({
+          field: 'instanceId',
+          message:
+            `Invalid instanceId when calling ${name}: a key sent through the PDP must not ` +
+            `${reason}.`,
+        });
+      }
+      expect(proxied.rest.requests).toHaveLength(0);
+    });
+
+    it.each(keyedCalls)('%s sends these instance keys', async (_name, call) => {
+      const proxied = createMockPermit({ proxyFactsViaPdp: true });
+      for (const [target, key, sent] of [
+        [proxied, 'document:a;b', 'document%3Aa%3Bb'],
+        [{ permit, rest }, 'document:readme\n', 'document%3Areadme%0A'],
+        [{ permit, rest }, 'document:readme;', 'document%3Areadme%3B'],
+      ] as const) {
+        target.rest.resolveWith({});
+        await call(target.permit, key);
+        expect(target.rest.last?.path).toBe(`${COLLECTION}/${sent}`);
+      }
     });
   });
 

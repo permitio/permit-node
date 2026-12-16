@@ -328,7 +328,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
       return (
         await this.instances.getResourceInstance({
           ...this.config.apiContext.environmentContext,
-          instanceId: instanceKey,
+          instanceId: this.factsPathKey('getResourceInstance', 'instanceId', instanceKey),
         })
       ).data as ResourceInstanceRead<Attributes>;
     } catch (error) {
@@ -414,7 +414,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
       return (
         await this.instances.updateResourceInstance({
           ...this.config.apiContext.environmentContext,
-          instanceId: instanceKey,
+          instanceId: this.factsPathKey('updateResourceInstance', 'instanceId', instanceKey),
           resourceInstanceUpdate: instanceData,
         })
       ).data as ResourceInstanceRead<Attributes>;
@@ -439,7 +439,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
     try {
       await this.instances.deleteResourceInstance({
         ...this.config.apiContext.environmentContext,
-        instanceId: instanceKey,
+        instanceId: this.factsPathKey('deleteResourceInstance', 'instanceId', instanceKey),
       });
     } catch (error) {
       this.handleApiError(error);

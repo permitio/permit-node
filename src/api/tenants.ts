@@ -332,7 +332,7 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
       return (
         await this.membership.addUserToTenant({
           ...this.config.apiContext.environmentContext,
-          tenantId: tenantKey,
+          tenantId: this.factsPathKey('addUserToTenant', 'tenantId', tenantKey, false),
           userCreate: userData,
         })
       ).data as UserRead<Attributes>;
@@ -364,7 +364,7 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
         await this.tenants.listTenantUsers({
           ...params,
           ...this.config.apiContext.environmentContext,
-          tenantId: tenantKey,
+          tenantId: this.factsPathKey('listTenantUsers', 'tenantId', tenantKey, false),
           page,
           perPage,
         })
@@ -392,7 +392,7 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
       return (
         await this.tenants.getTenant({
           ...this.config.apiContext.environmentContext,
-          tenantId: tenantKey,
+          tenantId: this.factsPathKey('getTenant', 'tenantId', tenantKey),
         })
       ).data as TenantRead<Attributes>;
     } catch (error) {
@@ -478,7 +478,7 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
       return (
         await this.tenants.updateTenant({
           ...this.config.apiContext.environmentContext,
-          tenantId: tenantKey,
+          tenantId: this.factsPathKey('updateTenant', 'tenantId', tenantKey),
           tenantUpdate: tenantData,
         })
       ).data as TenantRead<Attributes>;
@@ -502,7 +502,7 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
     try {
       await this.tenants.deleteTenant({
         ...this.config.apiContext.environmentContext,
-        tenantId: tenantKey,
+        tenantId: this.factsPathKey('deleteTenant', 'tenantId', tenantKey),
       });
     } catch (error) {
       this.handleApiError(error);
@@ -525,8 +525,8 @@ export class TenantsApi extends BaseFactsPermitAPI implements ITenantsApi {
     try {
       await this.tenants.deleteTenantUser({
         ...this.config.apiContext.environmentContext,
-        tenantId: tenantKey,
-        userId: this.userPathKey('deleteTenantUser', userKey),
+        tenantId: this.factsPathKey('deleteTenantUser', 'tenantId', tenantKey, false),
+        userId: this.factsPathKey('deleteTenantUser', 'userId', userKey),
       });
     } catch (error) {
       this.handleApiError(error);

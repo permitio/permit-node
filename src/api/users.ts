@@ -372,7 +372,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
       return (
         await this.users.getUser({
           ...this.config.apiContext.environmentContext,
-          userId: this.userPathKey('getUser', userKey),
+          userId: this.factsPathKey('getUser', 'userId', userKey),
         })
       ).data as UserRead<Attributes>;
     } catch (error) {
@@ -458,7 +458,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
       return (
         await this.users.updateUser({
           ...this.config.apiContext.environmentContext,
-          userId: this.userPathKey('updateUser', userKey),
+          userId: this.factsPathKey('updateUser', 'userId', userKey),
           userUpdate: userData,
         })
       ).data as UserRead<Attributes>;
@@ -488,7 +488,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
     try {
       const response = await this.users.replaceUser({
         ...this.config.apiContext.environmentContext,
-        userId: this.userPathKey('replaceUser', userData.key),
+        userId: this.factsPathKey('replaceUser', 'userId', userData.key),
         userCreate: userData,
       });
       return {
@@ -515,7 +515,7 @@ export class UsersApi extends BaseFactsPermitAPI implements IUsersApi {
     try {
       await this.users.deleteUser({
         ...this.config.apiContext.environmentContext,
-        userId: this.userPathKey('deleteUser', userKey),
+        userId: this.factsPathKey('deleteUser', 'userId', userKey),
       });
     } catch (error) {
       this.handleApiError(error);

@@ -416,25 +416,39 @@ export abstract class BaseFactsPermitAPI extends BasePermitApi implements IWaitF
   }
 
   /**
-   * Returns a user key for a request path, unless the PDP would forward the request for another
-   * user. The PDP decodes the path and forwards what it decoded, so `alice?x` would reach `alice`.
-   * The API itself, which decodes the path once, gets every such key as it is.
+   * Checks a user, tenant or resource instance key that goes into a request path to the PDP. A key
+   * that goes straight to the API is returned unchecked.
    *
    * @param operation - The generated operation's name, for the error message.
-   * @param userKey - The user key or ID the caller passed.
+   * @param field - The name of the path parameter, for the error.
+   * @param key - The key or ID the caller passed.
+   * @param endsPath - Whether the key is the last segment of the path. The rule for `;` applies
+   *   only there.
    * @returns The same key.
-   * @throws RequiredError When facts go through the PDP and the key has a character it would lose.
+   * @throws RequiredError When facts go through the PDP and the key has a `?`, `#`, `%2F`, tab or
+   *   line break, ends in its only `;`, or starts with `.;` or `..;`.
    */
-  protected userPathKey(operation: string, userKey: string): string {
-    // One final newline stays, as in every other key.
-    if (this.config.proxyFactsViaPdp && /[?#\t\r]|\n(?!$)|%2F/iu.test(userKey)) {
+  protected factsPathKey(
+    operation: string,
+    field: 'userId' | 'tenantId' | 'instanceId',
+    key: string,
+    endsPath = true,
+  ): string {
+    if (!this.config.proxyFactsViaPdp) return key;
+    let refused;
+    if (/[?#\t\r\n]|%2F/iu.test(key)) {
+      refused = "contain '?', '#', '%2F', a tab or a line break";
+    } else if (endsPath && /^[^;]*;$|^\.{1,2};/u.test(key)) {
+      refused = "end in its only ';' or start with '.;' or '..;'";
+    }
+    if (refused) {
       throw new RequiredError(
-        'userId',
-        `Invalid userId when calling ${operation}: a user key sent through the PDP must not ` +
-          "contain '?', '#', '%2F', a tab or a line break.",
+        field,
+        `Invalid ${field} when calling ${operation}: a key sent through the PDP must not ` +
+          `${refused}.`,
       );
     }
-    return userKey;
+    return key;
   }
 
   public waitForSync(timeout: number | null, policy?: FactsSyncTimeoutPolicy): this {
