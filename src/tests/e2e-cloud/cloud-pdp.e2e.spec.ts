@@ -106,9 +106,11 @@ it('bulkCheck answers each check in order', async () => {
 it('getUserPermissions lists the tenant where the user has a role, and no other', async () => {
   const key = `__tenant:${TENANT}`;
   const permissions = await settled(
-    'getUserPermissions did not list the role in the tenant of the reader',
+    'getUserPermissions did not list the role and its permission in the tenant of the reader',
     () => permit.getUserPermissions(READER, [TENANT, OTHER_TENANT]),
-    (answer) => answer[key]?.roles?.includes(ROLE) === true,
+    (answer) =>
+      answer[key]?.roles?.includes(ROLE) === true &&
+      answer[key].permissions.includes(`${DOCUMENT}:read`),
   );
   expect(Object.keys(permissions)).toEqual([key]);
   const entry: TenantPermissions | undefined = permissions[key];
