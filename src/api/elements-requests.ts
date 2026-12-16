@@ -109,12 +109,10 @@ export interface IElementsAccessRequestsApi {
    *
    * Early access: the API may change, and this method with it, also in a minor release.
    *
-   * Pass the filters that fit the page you show, such as the `tenant` of the login.
-   *
    * @param scope - The element whose permission levels apply, and the user's login. The user's
    *   permission level decides which requests the API returns.
-   * @param params - Optional filters; page defaults to 1 and perPage to 100, the maximum. A request
-   *   filed through an element of tenants is stored on the built-in tenant resource, so a
+   * @param params - Optional filters, such as `tenant` to show the requests of one tenant; page
+   *   defaults to 1 and perPage to 100, the maximum. A request filed through an element of tenants is stored on the built-in tenant resource, so a
    *   `resource` filter that names another resource leaves it out.
    * @returns One page of access requests, with the total count. Each one names its requester, by
    *   `requesting_user_id`, email and names.
@@ -289,8 +287,6 @@ export interface IElementsOperationApprovalsApi {
    * Lists the operation approvals that the logged-in user may review, in the tenant of the login.
    *
    * Early access: the API may change, and this method with it, also in a minor release.
-   *
-   * Pass the filters that fit the page you show, such as the `resource`.
    *
    * @param scope - An operation approval element, and the reviewer's login.
    * @param params - Optional filters; page defaults to 1 and perPage to 100, the maximum.

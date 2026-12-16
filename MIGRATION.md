@@ -182,9 +182,8 @@ register an unused transform. Two additional removed root exports are covered un
   `envId`. Facts requests proxied through the PDP are checked the same way. Keys that only contain
   dots, such as `v1.2` or `...`, are sent as before. From 3.1.0 an empty key and a key with a `/`
   are refused too, and so are `?`, `#`, `%`, `\` and control characters in every key but a user
-  key. When the call goes through the PDP, a user, tenant or resource instance key with `?`, `#`,
-  `%2F`, a tab or a line break is refused, and so is a key at the end of the path that ends in its
-  only `;` or starts with `.;` or `..;`. Pass keys as they are, not percent-encoded.
+  key. With `proxyFactsViaPdp` on, some of these are refused in user keys too, and the error says
+  which. Pass keys as they are, not percent-encoded.
 
 ### A4 — Condition filters
 

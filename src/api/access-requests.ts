@@ -103,7 +103,7 @@ export interface IAccessRequestsApi {
    * @param params - Optional filters; page defaults to 1 and perPage to 100, the maximum.
    * @returns One page of access requests, with the total count. Each one names its requester, by
    *   `requesting_user_id`, email and names, and its tenant, by ID, in
-   *   `access_request_details.tenant`. A server that shows the list for one tenant filters on it.
+   *   `access_request_details.tenant`. Filter on that to show the requests of one tenant.
    * @throws TypeError If a scope field is not a key or ID. Nothing is sent.
    * @throws {@link PermitApiError} If the API rejects the request, such as with 401 when the user
    *   does not belong to the tenant, 403 when their permission level does not let them see

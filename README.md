@@ -1105,8 +1105,8 @@ await accessRequests.approve({ ...element, user: 'bob' }, filed.id, {
   complete page with `total_count`. The defaults are page 1 and perPage 100. `resourceInstance` is
   the key of the instance alone, such as `readme`, or its ID; an element of resource instances
   requires it.
-- In each request, `access_request_details.tenant` is the ID of its tenant. A server that shows the
-  list for one tenant filters on it.
+- To show the requests of one tenant, filter the list on `access_request_details.tenant`, which is
+  the ID of the tenant.
 - The API finds an access request by its `id` only.
 - `approve` grants the role that the request asks for. To grant another one, first change the
   request with `permit.elements.accessRequests.updateReviewer`, which takes the reviewer's Elements
@@ -1167,8 +1167,7 @@ argument of each names the element and the login.
   and errors. Keep it, and the answer of `loginAs()`, out of your own logs.
 - The API key only looks up the environment, which must be the one of the login: use an
   environment-level key, or select the environment of a broader key.
-- Pass `accessRequests.list` the filters that fit the page you show, such as the `tenant` of the
-  login.
+- `accessRequests.list` takes filters, such as `tenant` to show the requests of one tenant.
 - `operationApprovals.list` returns the approvals that the user may review. Page through its
   `total_count`: any page can hold fewer approvals than `perPage`, or none.
 - `updateReviewer` changes a pending request as its reviewer, and leaves it pending: the role of an
