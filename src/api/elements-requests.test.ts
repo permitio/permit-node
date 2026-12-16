@@ -513,6 +513,15 @@ describe("a call made with an Elements token that the caller's instance repeats"
     }
   });
 
+  it("sends only the user's token each time through an instance without an adapter", async () => {
+    const caller = axios.create({ headers: { 'X-API-Key': API_KEY } });
+    delete caller.defaults.adapter;
+    for (const headers of await approveTwice(caller)) {
+      expect(headers.authorization).toBe(`Bearer ${TOKEN}`);
+      expectNoApiKey(headers);
+    }
+  });
+
   it('sends no credential when an interceptor replaces the token with the API key', async () => {
     const caller = axios.create();
     caller.interceptors.request.use((config) => {
