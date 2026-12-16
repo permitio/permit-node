@@ -4,6 +4,7 @@ import type pino from 'pino';
 
 import type { IPermitClient } from '#src/index';
 import { cleanUp, createTestClient, describeApiErrors, expectNotFound } from '#src/tests/fixtures';
+import { type PdpDataPath, withPdpData } from '#src/tests/helpers/pdp-data';
 import { waitFor } from '#src/tests/helpers/wait-for';
 
 let permit: IPermitClient;
@@ -50,25 +51,38 @@ interface ExpectedRead {
   allowed: boolean;
 }
 
+/** What decides the reads: each user's groups, the groups' documents and the nested group. */
+function readData(reads: ExpectedRead[]): PdpDataPath[] {
+  const users = new Set(reads.map(({ user }) => `user:${user}`));
+  const instances = [`${DOCUMENT}:${PLAN}`, `${DOCUMENT}:${GUIDE}`, groupIdent(SUPPORT)];
+  return [
+    ...[...users].map((user) => ['role_assignments', user]),
+    ...instances.map((instance) => ['relationships', instance]),
+    ...[DOCUMENT, TEAM].map((type) => ['resource_types', type]),
+  ];
+}
+
 /** Waits until every user can read exactly the documents they should, and names the others. */
 async function expectReads(step: string, timeoutMs: number, reads: ExpectedRead[]): Promise<void> {
-  await waitFor(
-    () =>
-      Promise.all(
-        reads.map(({ user, document }) =>
-          permit.check(user, 'read', { type: DOCUMENT, key: document, tenant: TENANT }),
+  await withPdpData(permit, readData(reads), () =>
+    waitFor(
+      () =>
+        Promise.all(
+          reads.map(({ user, document }) =>
+            permit.check(user, 'read', { type: DOCUMENT, key: document, tenant: TENANT }),
+          ),
         ),
-      ),
-    (results) => results.every((allowed, index) => allowed === reads[index]?.allowed),
-    {
-      timeoutMs,
-      message: step,
-      describe: (results) =>
-        reads
-          .filter(({ allowed }, index) => allowed !== results[index])
-          .map(({ user, document, allowed }) => `${user} reads ${document}: expected ${allowed}`)
-          .join('; '),
-    },
+      (results) => results.every((allowed, index) => allowed === reads[index]?.allowed),
+      {
+        timeoutMs,
+        message: step,
+        describe: (results) =>
+          reads
+            .filter(({ allowed }, index) => allowed !== results[index])
+            .map(({ user, document, allowed }) => `${user} reads ${document}: expected ${allowed}`)
+            .join('; '),
+      },
+    ),
   );
 }
 
