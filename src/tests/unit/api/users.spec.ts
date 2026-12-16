@@ -161,12 +161,12 @@ describe('UsersApi (unit)', () => {
       expect(rest.last?.path).toBe(`${USERS}/user-1`);
     });
 
-    it('percent-encodes an identity-provider user key in the path', async () => {
-      rest.resolveWith({ key: 'auth0|bob' });
+    it('percent-encodes | and : once in the path of an identity-provider user key', async () => {
+      rest.resolveWith({ key: 'auth0|org:bob' });
 
-      await permit.api.users.get('auth0|bob');
+      await permit.api.users.get('auth0|org:bob');
 
-      expect(rest.last?.path).toBe(`${USERS}/auth0%7Cbob`);
+      expect(rest.last?.path).toBe(`${USERS}/auth0%7Corg%3Abob`);
     });
   });
 

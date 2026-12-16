@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 import type pino from 'pino';
 
-import type { IPermitClient } from '#src/index';
+import { ApiErrorCode, type IPermitClient } from '#src/index';
 import { cleanUp, createTestClient, describeApiErrors, expectNotFound } from '#src/tests/fixtures';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 
 let permit: IPermitClient;
 let logger: pino.Logger;
@@ -44,7 +45,12 @@ it.each([
   }),
 );
 
-it('asks the API for a key with | and :', () =>
-  describeApiErrors(logger, () =>
-    expectNotFound(() => permit.api.users.get(ABSENT_USER), `user ${ABSENT_USER}`),
-  ));
+it('asks the API for a key with | and :', async () => {
+  const error = await rejectionOf(permit.api.users.get(ABSENT_USER));
+  // A path without a route also answers 404, but has no error code.
+  expect(error).toMatchObject({
+    name: 'PermitApiError',
+    status: 404,
+    errorCode: ApiErrorCode.NotFound,
+  });
+});
