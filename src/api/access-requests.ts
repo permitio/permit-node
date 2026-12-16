@@ -164,7 +164,9 @@ export interface IAccessRequestsApi {
    * Early access: the API may change, and this method with it, also in a minor release.
    *
    * The API assigns the role to the requester, in the tenant of the request or, through an element
-   * of resource instances (ReBAC), on its resource instance.
+   * of resource instances (ReBAC), on its resource instance. To grant another role, first change
+   * the request with `permit.elements.accessRequests.updateReviewer()`, which takes the
+   * reviewer's Elements login.
    *
    * @param scope - The element the request was filed through, the user who reviews the request,
    *   and the tenant. No one may approve a request they filed.
@@ -181,7 +183,7 @@ export interface IAccessRequestsApi {
   approve(
     scope: IAccessRequestScope,
     accessRequestId: string,
-    review?: AccessRequestReview,
+    review?: Omit<AccessRequestReview, 'role'>,
   ): Promise<AccessRequestApproved>;
 
   /**
@@ -357,7 +359,7 @@ export class AccessRequestsApi extends BasePermitApi implements IAccessRequestsA
   public async approve(
     scope: IAccessRequestScope,
     accessRequestId: string,
-    review: AccessRequestReview = {},
+    review: Omit<AccessRequestReview, 'role'> = {},
   ): Promise<AccessRequestApproved> {
     const path = requestPath(scope, accessRequestId);
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);

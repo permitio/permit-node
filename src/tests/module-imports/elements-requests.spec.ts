@@ -108,6 +108,8 @@ requests.get({ elementsConfig: 'approvals' }, 'id');
 requests.get({ elementsConfig: 'approvals', elementsToken: undefined }, 'id');
 // @ts-expect-error The login says who the user is; the scope does not name one.
 requests.get({ ...scope, user: 'alice', tenant: 'acme' } satisfies sdk.IElementsScope, 'id');
+// @ts-expect-error An approval grants the role of the request.
+requests.approve(scope, 'id', { role: 'viewer' });
 // @ts-expect-error A change of the review needs the change.
 requests.updateReviewer(scope, 'id');
 // @ts-expect-error An operation approval names its resource.

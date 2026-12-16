@@ -1100,6 +1100,9 @@ await accessRequests.approve({ ...element, user: 'bob' }, filed.id, {
   the key of the instance alone, such as `readme`, or its ID; an element of resource instances
   requires it.
 - The API finds an access request by its `id` only.
+- `approve` grants the role that the request asks for. To grant another one, first change the
+  request with `permit.elements.accessRequests.updateReviewer`, which takes the reviewer's Elements
+  login.
 - `elementsConfig`, `tenant` and the request ID each take only letters, digits and `|@+-._`, and
   `user` takes any character but `/`. None of them can be empty, `.` or `..`. Another value throws a
   `TypeError` before anything is sent.

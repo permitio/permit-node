@@ -81,7 +81,7 @@
   "scope": "Reviewed Node AST evidence, not a shared target",
   "sdk": {
     "authoredClassShapes": {
-      "src/api/access-requests.ts:AccessRequestsApi": "28eb3644cac6b19ba3c7f96e72e7db651a4ba91a74c4480c03c06ece68f6292d",
+      "src/api/access-requests.ts:AccessRequestsApi": "fc878c9fb583b20f0ec8ec8d12a957069c913f3c9d7b3a650cb060019710daa8",
       "src/api/api-client.ts:ApiClient": "470ed0b9075abe4651b3a2b229bdb65bb41bf455c9aaf6f5305a85672960a5cf",
       "src/api/api-keys.ts:ApiKeysApi": "a13a80f5ea83d1bfc72637a995ea2989356f1b40854d1e87cd449ac275bb3707",
       "src/api/audit-logs.ts:AuditLogsApi": "720dd81102eafcb51dfb3ca17defd46660f48eab651235326efd72cdcd0c38e2",
@@ -93,7 +93,7 @@
       "src/api/context.ts:ApiContext": "6615adc35376c7368fc46e864ee3dcee30bdea3771470fe16e7e7fc21e560c1a",
       "src/api/context.ts:PermitContextChangeError": "15512e4e2f0e61c047c9b8ce2f2ea571b355649ffcb8e7849952f5a361191c40",
       "src/api/context.ts:PermitContextError": "bd676798f4c3b1eae37b00bd62c9116792f7db977899800e9d8dda4c0568b6ee",
-      "src/api/elements-requests.ts:ElementsAccessRequestsApi": "b73aac583a019db75002f6f660cd53cb8f3932cc8d567d04a970db6c3a9bb79f",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi": "c61feabdef5f02075333a4be16723a6a9e9a46d4441397bca570eec8155c1f3a",
       "src/api/elements-requests.ts:ElementsLoginApi": "e8399b0031e6b4160786123e2afb4b92a2e12128d610d94665dcaafaac57ab79",
       "src/api/elements-requests.ts:ElementsOperationApprovalsApi": "871c1ca11c110d6832f95d0d1d6bcd650d75b47204276f277a66e46dc6ddad4b",
       "src/api/elements.ts:ElementsClient": "f1c140a23718abb82bd5457ba34574d457b2b3b4147a8cefba320cd87fe1ba8f",
@@ -133,7 +133,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "approve(scope: IAccessRequestScope, accessRequestId: string, review?: AccessRequestReview): Promise<AccessRequestApproved>;",
+          "approve(scope: IAccessRequestScope, accessRequestId: string, review?: Omit<AccessRequestReview, 'role'>): Promise<AccessRequestApproved>;",
           "cancel(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestCanceled>;",
           "create(scope: IAccessRequestScope, accessRequest: AccessRequestUserCreate): Promise<AccessRequestRead>;",
           "deny(scope: IAccessRequestScope, accessRequestId: string, review?: AccessRequestReviewDeny): Promise<AccessRequestDenied>;",
@@ -330,7 +330,7 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "approve(scope: IElementsScope, accessRequestId: string, review?: AccessRequestReview): Promise<AccessRequestApproved>;",
+          "approve(scope: IElementsScope, accessRequestId: string, review?: Omit<AccessRequestReview, 'role'>): Promise<AccessRequestApproved>;",
           "cancel(scope: IElementsScope, accessRequestId: string): Promise<AccessRequestCanceled>;",
           "create(scope: IElementsScope, accessRequest: AccessRequestUserCreate): Promise<AccessRequestRead>;",
           "deny(scope: IElementsScope, accessRequestId: string, review?: AccessRequestReviewDeny): Promise<AccessRequestDenied>;",
@@ -2017,7 +2017,7 @@
         }
       },
       "src/enforcement/enforcer.ts:createPdpCaller": {
-        "implementationSha256": "2b22f51edef053c7572aed5a5fa9fbe5bb83f318d87693aea275137e8f27bb80",
+        "implementationSha256": "9024ff69021c651e6698cb4e72dff12e0120ee90709924b14e4d7f3af29be764",
         "signature": {
           "generics": [],
           "parameters": [],
@@ -2154,7 +2154,7 @@
         }
       },
       "src/enforcement/enforcer.ts:withoutLockedRequestId": {
-        "implementationSha256": "25a7bfdea29efe2af91a99cfc962719ba279a483d9b8b69d8d0f397488ba12c6",
+        "implementationSha256": "8a3e19f670919ad217473d37ce8ab853910bc09d5c2ef1c76b8e2684632edebf",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2162,7 +2162,7 @@
               "initializer": null,
               "name": "headers",
               "optional": false,
-              "type": "object"
+              "type": "unknown"
             }
           ],
           "returns": "Record<string, unknown>"
@@ -3359,7 +3359,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "1213e915a01f0f2da193dd37ad8d0d632580c6a1c0ccb5b2376840e2c65be950",
+        "implementationSha256": "3f77f47df07d405bc60a41aa91585f49550c32fd8f0844c7dc8f10c10c4b80f0",
         "signature": {
           "generics": [],
           "parameters": [
@@ -3554,6 +3554,27 @@
             }
           ],
           "returns": "AxiosRequestTransformer"
+        }
+      },
+      "src/utils/http-transport.ts:withholdingAdapter": {
+        "implementationSha256": "6fefa09575c6f2a3a008bc90bda5d69f841b400316d269d355c60c58bfecfea8",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "caller",
+              "optional": false,
+              "type": "AxiosInstance"
+            },
+            {
+              "initializer": null,
+              "name": "withhold",
+              "optional": false,
+              "type": "AxiosRequestTransformer"
+            }
+          ],
+          "returns": "AxiosAdapter"
         }
       },
       "src/utils/retry.ts:calculateRetryDelay": {
@@ -22595,7 +22616,7 @@
       "src/api/access-requests.ts:.requestPath": "f494d19f718e2dde8130bf44f5abf685e83b22b9d30c52247fda68c390667ddd",
       "src/api/access-requests.ts:.scopePath": "6acbea8693d48966a64633175a60e931a12c0832d68301466d9359d7f0203cc0",
       "src/api/access-requests.ts:.userKeyOrId": "3519af92dff8341604b3364d56265919a5ea27130aaf45f55f127c17fc99f1a5",
-      "src/api/access-requests.ts:AccessRequestsApi.approve": "d6829a686c97ec9bf49925da04c29b640d6a0a17d3ae63accc17c5458628a7ab",
+      "src/api/access-requests.ts:AccessRequestsApi.approve": "918a3c9db022d3bcf49ec539d1c3771f402623ed795f24cdea2c3c25f913aa2f",
       "src/api/access-requests.ts:AccessRequestsApi.cancel": "ff7604f6cec53f74e26827273a9690418ea9ed6a3d815308bec4b0a5de550450",
       "src/api/access-requests.ts:AccessRequestsApi.create": "2713df0392280371867c9eee2aeff99506d40bc92dec76cd93f4538d89aeaa39",
       "src/api/access-requests.ts:AccessRequestsApi.deny": "781a769d4a923625597e188b986916ec5e8b2dc632787139935c7770924fd007",
@@ -22632,7 +22653,7 @@
       "src/api/context.ts:.initializeApiContext": "3fa003f2e6047bb61b5da671db1e73093cf2122eb547ef670ace7f544e856751",
       "src/api/context.ts:.parseScope": "457f59b9729498d92b5019b11f4d5fa48409479799a117a53b1847c7007c9326",
       "src/api/context.ts:.stateOf": "4711b172517c99a05d4919f90d475b9139ff2c0ba62a12cbbee06e47c91f2a84",
-      "src/api/elements-requests.ts:ElementsAccessRequestsApi.approve": "a9d3626edabda5a7d7231751a48894c6b6b329beed0e2ab3131b932f3945ad03",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi.approve": "f601f8f6f2cfe780e6c57dda9c8b68a8222481b3f24e1db43687e2b37fbd56b3",
       "src/api/elements-requests.ts:ElementsAccessRequestsApi.cancel": "2455d9cc851c3078797f66d73f4542d67c9b632f016420f7bbeac43dc432cfec",
       "src/api/elements-requests.ts:ElementsAccessRequestsApi.create": "33d563cd33eede8986e1f0c83fadfc065b917557862109f564a601ef31dc9414",
       "src/api/elements-requests.ts:ElementsAccessRequestsApi.deny": "21ffa484bd741c11e9d1e634848000b69a12af4878ab1afb6e03a4e34aeeefa0",
@@ -22987,7 +23008,7 @@
         "deprecated": false,
         "factsProxy": false,
         "publicSignatures": [
-          "(scope: IAccessRequestScope, accessRequestId: string, review?: AccessRequestReview | undefined): Promise<AccessRequestApproved>"
+          "(scope: IAccessRequestScope, accessRequestId: string, review?: Omit<AccessRequestReview, \"role\"> | undefined): Promise<AccessRequestApproved>"
         ],
         "routes": [
           {
@@ -23022,7 +23043,7 @@
               "initializer": "{}",
               "name": "review",
               "optional": true,
-              "type": "AccessRequestReview"
+              "type": "Omit<AccessRequestReview, 'role'>"
             }
           ],
           "returns": "Promise<AccessRequestApproved>"
@@ -29532,7 +29553,7 @@
         "deprecated": false,
         "factsProxy": false,
         "publicSignatures": [
-          "(scope: IElementsScope, accessRequestId: string, review?: AccessRequestReview | undefined): Promise<AccessRequestApproved>"
+          "(scope: IElementsScope, accessRequestId: string, review?: Omit<AccessRequestReview, \"role\"> | undefined): Promise<AccessRequestApproved>"
         ],
         "routes": [
           {
@@ -29567,7 +29588,7 @@
               "initializer": "{}",
               "name": "review",
               "optional": true,
-              "type": "AccessRequestReview"
+              "type": "Omit<AccessRequestReview, 'role'>"
             }
           ],
           "returns": "Promise<AccessRequestApproved>"

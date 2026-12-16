@@ -52,7 +52,7 @@ const scope: sdk.IAccessRequestScope = {
 };
 const details: sdk.AccessRequestCreateDetails = { tenant: 'acme', role: 'auditor' };
 const request: sdk.AccessRequestUserCreate = { access_request_details: details, reason: 'Audit' };
-const review: sdk.AccessRequestReview = { reviewer_comment: 'Welcome' };
+const review = { reviewer_comment: 'Welcome' };
 const refusal: sdk.AccessRequestReviewDeny = { reviewer_comment: 'Ask your manager' };
 const filters: sdk.IListAccessRequests = {
   status: sdk.RequestStatus.Pending, role: 'auditor', resource: 'document',
@@ -83,6 +83,8 @@ api.get({ elementsConfig: 'approvals', user: 'alice' }, 'id');
 api.get('approvals', 'alice', 'acme', 'id');
 // @ts-expect-error A request names the role it asks for.
 api.create(scope, { access_request_details: { tenant: 'acme' } });
+// @ts-expect-error An approval grants the role of the request.
+api.approve(scope, 'id', { role: 'viewer' });
 // @ts-expect-error A denial has no role.
 api.deny(scope, 'id', { role: 'viewer' });
 // @ts-expect-error Statuses are the published enum.
