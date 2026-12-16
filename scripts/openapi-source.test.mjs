@@ -18,7 +18,7 @@ test('preserves the reviewed source and prepares only the documented corrections
   expect(source).toEqual(original);
   expect(prepared.openapi).toBe('3.1.0');
   expect(Object.keys(prepared.paths)).toHaveLength(165);
-  expect(Object.keys(prepared.components.schemas)).toHaveLength(332);
+  expect(Object.keys(prepared.components.schemas)).toHaveLength(335);
   expect(prepared.tags.filter((tag) => tag.name === 'Bulk Operations')).toHaveLength(1);
   expect(prepared.paths['/v2/auth/elements_login_as']).toEqual(
     supplement.paths['/v2/auth/elements_login_as'],
@@ -138,7 +138,13 @@ const reviewedDescriptions = [
       'Meaning role derivation is not considered if the user has a direct role.',
   ],
   ['ElementsUserInviteApprove', 'email', 'The email of the user that is being invited'],
-  ...['GroupAssignment', 'GroupCreate', 'GroupReadSchema'].map((model) => [
+  [
+    'GroupAssignment',
+    'group_instance_key',
+    'Either the unique id of the group, or its resource instance key alone,\n' +
+      'such as `support`, not `team:support`.',
+  ],
+  ...['GroupCreate', 'GroupReadSchema'].map((model) => [
     model,
     'group_instance_key',
     'Either the unique id of the resource instance that the group belongs to, or the\n' +

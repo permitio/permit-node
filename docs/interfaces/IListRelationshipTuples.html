@@ -14,7 +14,7 @@
 <div class="tsd-comment tsd-typography"><p>Represents the parameters for listing relationship tuples.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IListRelationshipTuples</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#object">object</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#objecttype">objectType</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#page">page</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#perpage">perPage</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#relation">relation</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#subject">subject</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#subjecttype">subjectType</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tenant">tenant</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="2050">
+<section class="tsd-panel tsd-hierarchy" data-refl="2165">
 <h4>Hierarchy (<a href="../hierarchy.html#IListRelationshipTuples">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="IPagination.html" class="tsd-signature-type tsd-kind-interface">IPagination</a>
@@ -42,7 +42,8 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="object"><code class="tsd-tag">Optional</code><span>object</span><a href="#object" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">object</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
-<div class="tsd-comment tsd-typography"><p>optional object filter, will only return relationship tuples with this object.</p>
+<div class="tsd-comment tsd-typography"><p>optional object filter, will only return relationship tuples with this object. It is a resource
+instance: <code>type:key</code>, such as <code>document:budget</code>, or the instance ID.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="objecttype"><code class="tsd-tag">Optional</code><span>object<wbr/>Type</span><a href="#objecttype" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
@@ -69,7 +70,8 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="subject"><code class="tsd-tag">Optional</code><span>subject</span><a href="#subject" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">subject</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
-<div class="tsd-comment tsd-typography"><p>optional subject filter, will only return relationship tuples with this subject.</p>
+<div class="tsd-comment tsd-typography"><p>optional subject filter, will only return relationship tuples with this subject. It is a
+resource instance: <code>type:key</code>, such as <code>folder:finance</code>, or the instance ID.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="subjecttype"><code class="tsd-tag">Optional</code><span>subject<wbr/>Type</span><a href="#subjecttype" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>

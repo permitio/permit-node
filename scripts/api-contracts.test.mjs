@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { beforeAll, expect, onTestFinished, test, vi } from 'vitest';
+import { parse, stringify } from 'yaml';
 
 import { extractSdk } from '#scripts/api-contracts.mjs';
 import {
@@ -53,6 +54,13 @@ function sourceCopy() {
   return path;
 }
 
+/** Adds the reviewed evidence and the workflows that pin the PDP image to a copied root. */
+function copyEvidence(copy) {
+  for (const folder of ['api-coverage', 'openapi', '.github/workflows']) {
+    cpSync(join(root, folder), join(copy, folder), { recursive: true });
+  }
+}
+
 function replace(path, before, after) {
   const original = readFileSync(path, 'utf8');
   expect(original.includes(before), `Fixture ${path} must contain the mutation target`).toBe(true);
@@ -62,18 +70,18 @@ function replace(path, before, after) {
 test('counts complete source denominators while leaving parity and backend gaps visible', () => {
   const report = coverageReport(evidence());
   expect(report.integrity).toBe('PASS');
-  expect(report.coverage).toBe('GAPS');
+  expect(report.coverage).toBe('DECISIONS_ACCOUNTED_FOR');
   expect(report.sharedTarget.status).toBe('UNAVAILABLE');
   expect(report.capabilityLimits.futurePdp).toMatchObject({
     status: 'NOT_ADOPTED',
     owner: 'PER-20914',
   });
   expect(report.realBackend.status).toBe('NOT_MEASURED');
-  expect(report.operations).toHaveLength(308);
-  expect(report.counts.publicHttpMethods).toBe(175);
-  expect(report.counts.generatedMethods).toBe(266);
-  expect(report.counts.generatedModels).toBe(412);
-  expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(263);
+  expect(report.operations).toHaveLength(309);
+  expect(report.counts.publicHttpMethods).toBe(202);
+  expect(report.counts.generatedMethods).toBe(267);
+  expect(report.counts.generatedModels).toBe(416);
+  expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(264);
   expect(report.operations.filter((op) => op.source === 'pdp-container')).toHaveLength(34);
   expect(report.operations.filter((op) => op.source === 'pdp-cloud')).toHaveLength(11);
   const scope = report.operations.find((op) => op.id === 'get_api_key_scope');
@@ -88,6 +96,12 @@ test('counts complete source denominators while leaving parity and backend gaps 
       .routes.map((route) => route.target)
       .toSorted(),
   ).toEqual(['opa', 'pdp']);
+});
+
+test('reports coverage GAPS while an operation decided as add has no public method', () => {
+  const changed = evidence();
+  changed.decisions.operations['control-plane GET /v2/projects/{proj_id}/repos'].action = 'add';
+  expect(coverageReport(changed)).toMatchObject({ integrity: 'PASS', coverage: 'GAPS' });
 });
 
 test('exposes both audit reads directly with supporting scope discovery and finite filters', () => {
@@ -149,6 +163,61 @@ test('exposes six direct invite operations, one method each', () => {
     expect(operation.coverage).toBe('exposed');
     expect(operation.methods).toHaveLength(1);
     expect(operation.decision).toMatchObject({ action: 'add', owner: 'PER-12882' });
+  }
+});
+
+test('exposes six direct early access request operations and defers the reviewer route', () => {
+  const report = coverageReport(evidence());
+  const names = ['approve', 'cancel', 'create', 'deny', 'get', 'list'];
+  const methods = sdk.methods.filter((method) =>
+    method.name.startsWith('permit.api.accessRequests.'),
+  );
+  expect(methods.map((method) => method.name)).toEqual(
+    names.map((name) => `permit.api.accessRequests.${name}`),
+  );
+  expect(methods.every((method) => !method.factsProxy && !method.deprecated)).toBe(true);
+  const operations = report.operations.filter(
+    (operation) =>
+      operation.source === 'control-plane' && operation.path.includes('/{env_id}/access_requests/'),
+  );
+  expect(operations).toHaveLength(7);
+  expect(operations.every((operation) => operation.lifecycle === 'EAP')).toBe(true);
+  const exposed = operations.filter((operation) => operation.coverage === 'exposed');
+  expect(exposed).toHaveLength(6);
+  for (const operation of exposed) {
+    expect(operation.methods).toHaveLength(1);
+    expect(operation.decision.action).toBe('add');
+  }
+  const [reviewer] = operations.filter((operation) => operation.coverage !== 'exposed');
+  expect(reviewer.path.endsWith('/reviewer')).toBe(true);
+  expect(reviewer.methods).toEqual([]);
+  expect(reviewer.decision.action).toBe('defer');
+});
+
+test.each([
+  ['accessRequests', 'access_requests'],
+  ['operationApprovals', 'operation_approval'],
+])('exposes the seven early access permit.elements.%s operations', (group, collection) => {
+  const report = coverageReport(evidence());
+  const names = ['approve', 'cancel', 'create', 'deny', 'get', 'list', 'updateReviewer'];
+  const methods = sdk.methods.filter((method) =>
+    method.name.startsWith(`permit.elements.${group}.`),
+  );
+  expect(methods.map((method) => method.name)).toEqual(
+    names.map((name) => `permit.elements.${group}.${name}`),
+  );
+  expect(methods.every((method) => !method.factsProxy && !method.deprecated)).toBe(true);
+  const operations = report.operations.filter(
+    (operation) =>
+      operation.source === 'control-plane' &&
+      operation.path.includes(`/config/{elements_config_id}/${collection}`),
+  );
+  expect(operations).toHaveLength(7);
+  for (const operation of operations) {
+    expect(operation.lifecycle).toBe('EAP');
+    expect(operation.coverage).toBe('exposed');
+    expect(operation.methods).toHaveLength(1);
+    expect(operation.decision.action).toBe('add');
   }
 });
 
@@ -330,39 +399,42 @@ test('bypassing enforcement serialization remains a measured implementation chan
   );
 }, 20_000);
 
-test('exposes eight GA core Groups operations and keeps deferred and deprecated rows', () => {
+test('exposes ten GA Groups operations and keeps deferred and deprecated rows', () => {
   const report = coverageReport(evidence());
   const groups = report.operations.filter(
     (operation) => operation.source === 'control-plane' && operation.tags.includes('Groups'),
   );
   expect(groups).toHaveLength(16);
   const exposed = groups.filter((operation) => operation.coverage === 'exposed');
-  expect(exposed).toHaveLength(8);
+  expect(exposed).toHaveLength(10);
   expect(exposed.every((operation) => operation.lifecycle === 'GA')).toBe(true);
   expect(
     exposed.flatMap((operation) => operation.methods.map((method) => method.name)).toSorted(),
   ).toEqual([
+    'permit.api.groups.assignGroup',
     'permit.api.groups.assignRole',
     'permit.api.groups.assignUser',
     'permit.api.groups.create',
     'permit.api.groups.delete',
     'permit.api.groups.get',
     'permit.api.groups.list',
+    'permit.api.groups.removeGroup',
     'permit.api.groups.removeRole',
     'permit.api.groups.removeUser',
   ]);
   const groupMembership = groups.filter((operation) => operation.path.endsWith('/assign_group'));
-  expect(groupMembership).toHaveLength(2);
-  for (const operation of groupMembership) {
-    expect(operation.decision.action).toBe('defer');
-    expect(operation.methods).toEqual([]);
-  }
+  expect(
+    groupMembership.map((operation) => [operation.method, operation.methods[0].name]).toSorted(),
+  ).toEqual([
+    ['DELETE', 'permit.api.groups.removeGroup'],
+    ['PUT', 'permit.api.groups.assignGroup'],
+  ]);
   expect(groups.filter((operation) => operation.lifecycle === 'EAP')).toHaveLength(4);
   expect(groups.filter((operation) => operation.lifecycle === 'deprecated')).toHaveLength(2);
-  expect(groups.filter((operation) => operation.coverage !== 'exposed')).toHaveLength(8);
+  expect(groups.filter((operation) => operation.coverage !== 'exposed')).toHaveLength(6);
 });
 
-test('exposes five P1 operations and defers individual PDP refresh', () => {
+test('exposes five P1 operations and the refresh of one PDP', () => {
   const report = coverageReport(evidence());
   const planned = report.operations.filter(
     (operation) => operation.decision?.owner === 'PER-16567',
@@ -384,9 +456,30 @@ test('exposes five P1 operations and defers individual PDP refresh', () => {
     (operation) => operation.path === '/v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/refresh',
   );
   expect(individual.lifecycle).toBe('GA');
-  expect(individual.decision.action).toBe('defer');
-  expect(individual.decision.reason).toContain('P2');
-  expect(individual.methods).toEqual([]);
+  expect(individual.decision.action).toBe('add');
+  expect(individual.methods.map((method) => method.name)).toEqual(['permit.api.pdps.refreshPdp']);
+});
+
+test('exposes the bulk tenant and resource instance operations as proxied facts calls', () => {
+  const report = coverageReport(evidence());
+  const exposed = report.operations
+    .filter(
+      (operation) =>
+        operation.source === 'control-plane' &&
+        /\/bulk\/(?:tenants|resource_instances)$/u.test(operation.path),
+    )
+    .flatMap((operation) =>
+      operation.methods.map((method) => [method.name, operation.method, operation.decision.action]),
+    );
+  expect(exposed.toSorted()).toEqual([
+    ['permit.api.resourceInstances.bulkDelete', 'DELETE', 'add'],
+    ['permit.api.resourceInstances.bulkReplace', 'PUT', 'add'],
+    ['permit.api.tenants.bulkCreate', 'POST', 'add'],
+    ['permit.api.tenants.bulkDelete', 'DELETE', 'add'],
+  ]);
+  for (const [name] of exposed) {
+    expect(sdk.methods.find((method) => method.name === name).factsProxy, name).toBe(true);
+  }
 });
 
 test('extracts explicit control-plane calls while preserving older facts proxy routes', () => {
@@ -435,6 +528,13 @@ for (const [name, mutate, kind] of [
         tags: [],
         contract: {},
       }),
+    'undecided-operation',
+  ],
+  [
+    'undecided operation',
+    (changed) => {
+      changed.decisions.operations['pdp-cloud POST /allowed'].action = 'undecided';
+    },
     'undecided-operation',
   ],
   [
@@ -722,13 +822,32 @@ for (const [name, mutate, pattern] of [
 for (const name of ['containerFactsAlias', 'unmeasuredCapabilities']) {
   test(`rejects unexplained ${name} provenance changes`, async () => {
     const copy = temporaryRoot();
-    for (const folder of ['api-coverage', 'openapi']) {
-      cpSync(join(root, folder), join(copy, folder), { recursive: true });
-    }
+    copyEvidence(copy);
     const changed = readJson(join(copy, 'api-coverage/sources.json'));
     changed[name] = {};
     writeFileSync(join(copy, 'api-coverage/sources.json'), JSON.stringify(changed));
     await expect(inspectContracts({ root: copy })).rejects.toThrow(/provenance changed/u);
+  });
+}
+
+for (const [file, variable] of [
+  ['ci.yaml', 'PDP_IMAGE'],
+  ['backend-e2e.yaml', 'PINNED_PDP_IMAGE'],
+]) {
+  test(`rejects a container contract of another PDP image than ${file} runs`, async () => {
+    const copy = temporaryRoot();
+    copyEvidence(copy);
+    const path = join(copy, '.github/workflows', file);
+    const workflow = parse(readFileSync(path, 'utf8'));
+    const { image } = provenance.sources.find((record) => record.name === 'pdp-container');
+    expect(workflow.env[variable]).toBe(image);
+    const moved = `permitio/pdp-v2:99.0.0@sha256:${'0'.repeat(64)}`;
+    workflow.env[variable] = moved;
+    writeFileSync(path, stringify(workflow));
+    await expect(inspectContracts({ root: copy })).rejects.toThrow(
+      `.github/workflows/${file} sets ${variable} to ${moved}, but api-coverage/sources.json ` +
+        `records the container contract of ${image}.`,
+    );
   });
 }
 
@@ -912,9 +1031,7 @@ test('the command returns 0 for local consistency without claiming parity', asyn
 
 test('the command returns 1 and retained evidence for a changed declared shape', async () => {
   const copy = sourceCopy();
-  for (const folder of ['api-coverage', 'openapi']) {
-    cpSync(join(root, folder), join(copy, folder), { recursive: true });
-  }
+  copyEvidence(copy);
   replace(join(copy, 'src/enforcement/interfaces.ts'), '  key: string;', '  key: number;');
   const output = temporaryRoot();
   expect(await main(['--output', output], copy)).toBe(1);
@@ -925,9 +1042,7 @@ test('the command returns 1 and retained evidence for a changed declared shape',
 
 test('labels removed exports, members and overloads BREAKING, not internal removals', async () => {
   const copy = sourceCopy();
-  for (const folder of ['api-coverage', 'openapi']) {
-    cpSync(join(root, folder), join(copy, folder), { recursive: true });
-  }
+  copyEvidence(copy);
   replace(
     join(copy, 'src/index.ts'),
     '  type RetryConditionFn,\n  RETRYABLE_STATUS_CODES,\n',

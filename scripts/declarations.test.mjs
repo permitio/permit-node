@@ -210,11 +210,12 @@ test.each(callerCompilers)(
     const consumer = `import axios, { type AxiosInstance } from 'axios';
 import { Permit } from 'permitio';
 const permit = new Permit({ token: 'typecheck-only', axiosInstance: axios.create(),
-  opaAxiosInstance: axios.create() });
+  pdpAxiosInstance: axios.create(), opaAxiosInstance: axios.create() });
 const rest: AxiosInstance = permit.config.axiosInstance;
+const pdp: AxiosInstance | undefined = permit.config.pdpAxiosInstance;
 const opa: AxiosInstance | undefined = permit.config.opaAxiosInstance;
 new Permit({ ...permit.config, pdp: 'http://localhost:7000' });
-void [rest, opa];`;
+void [rest, pdp, opa];`;
     compileCallers(root, compiler, consumer);
   },
   60_000,
@@ -276,7 +277,7 @@ test.each(callerCompilers)(
       'new Axios()',
       '{ ...create() }',
     ].flatMap((value) =>
-      ['axiosInstance', 'opaAxiosInstance'].map(
+      ['axiosInstance', 'pdpAxiosInstance', 'opaAxiosInstance'].map(
         (option) =>
           `// @ts-expect-error Not an instance from axios.create().
 new Permit({ token: 'typecheck-only', ${option}: ${value} });`,
@@ -288,7 +289,8 @@ new Permit({ token: 'typecheck-only', ${option}: ${value} });`,
       `import { Axios, create, type AxiosInstance } from 'axios';
 import { Permit } from 'permitio';
 const own: AxiosInstance = create();
-new Permit({ token: 'typecheck-only', axiosInstance: own, opaAxiosInstance: own });
+new Permit({ token: 'typecheck-only', axiosInstance: own, pdpAxiosInstance: own,
+  opaAxiosInstance: own });
 ${rejected.join('\n')}`,
     );
   },

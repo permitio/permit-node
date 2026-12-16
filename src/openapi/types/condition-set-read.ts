@@ -11,6 +11,8 @@
  */
 
 // May contain unused imports in some cases
+import type { ConditionSetRenderIssueRead } from './condition-set-render-issue-read';
+// May contain unused imports in some cases
 import type { ConditionSetType } from './condition-set-type';
 // May contain unused imports in some cases
 import type { ParentId } from './parent-id';
@@ -58,6 +60,10 @@ export interface ConditionSetRead {
    */
   updated_at: string;
   resource?: ResourceRead | null;
+  /**
+   * Set when the policy of this version of the condition set cannot be generated. Until it is fixed, PDPs keep the policy they last received for the set, if any; a set that was never applied has none. Null when there is no known issue.
+   */
+  render_issue?: ConditionSetRenderIssueRead | null;
   /**
    * A descriptive name for the set, i.e: \'US based employees\' or \'Users behind VPN\'
    */

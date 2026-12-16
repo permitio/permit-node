@@ -11,9 +11,12 @@ new Permit({ token: 'typecheck-only', apiContext: {} });
 const configured = new Permit({
   token: 'typecheck-only',
   axiosInstance: create(),
+  pdpAxiosInstance: create(),
   opaAxiosInstance: create(),
+  apiTimeout: 5000,
 });
 const rest: AxiosInstance = configured.config.axiosInstance;
+const pdp: AxiosInstance | undefined = configured.config.pdpAxiosInstance;
 const opa: AxiosInstance | undefined = configured.config.opaAxiosInstance;
 
 declare const api: IPermitApi;
@@ -38,4 +41,4 @@ async function results() {
 
 declare const error: PermitApiError;
 const status: number | undefined = error.status;
-void [results, status, rest, opa];
+void [results, status, rest, pdp, opa];

@@ -3,6 +3,76 @@
 Versions before 3.0.0 are described on the
 [GitHub releases page](https://github.com/permitio/permit-node/releases).
 
+## 3.1.0
+
+This release adds nested groups, bulk calls, access requests and two request options. Most code
+written for 3.0.0 needs no change. Read Changed below for the types and calls that differ.
+
+### Added
+
+#### Management APIs
+
+- `permit.api.groups.assignGroup()` and `removeGroup()` put the members of one group in another.
+  ([README](README.md#groups))
+- `permit.api.tenants.bulkCreate()` and `bulkDelete()`, and
+  `permit.api.resourceInstances.bulkReplace()` and `bulkDelete()`.
+  ([README](README.md#bulk-tenants-and-resource-instances))
+- `permit.api.pdps.refreshPdp()` asks one PDP to reload its data.
+  ([README](README.md#tenant-membership-detailed-lists-and-pdp-refresh))
+- `missingUserPolicy` on `roleAssignments.bulkAssign()` says what happens to a user that does not
+  exist. ([README](README.md#users-that-do-not-exist-in-a-bulk-role-assignment))
+- `permit.api.accessRequests` files and reviews access requests with the API key. Early access: it
+  can change in a minor release. ([README](README.md#access-requests-early-access))
+- `permit.elements.accessRequests` and `permit.elements.operationApprovals` do the same as a user
+  who is logged in to Permit Elements. Early access: they can change in a minor release.
+  ([README](README.md#access-requests-and-operation-approvals-as-an-elements-login-early-access))
+- New list filters: several users, roles or tenants and a resource type on role assignments,
+  `search` on resource instances, roles, resources and condition sets, `includeBuiltIn` on
+  resources, and `includeResourceInstanceRoles` on tenant users. The types of role assignment
+  filters with lists are `IFilterRoleAssignments` and `IFilterRoleAssignmentsDetailed`.
+  ([README](README.md#list-filters))
+
+#### Requests
+
+- `apiTimeout`, or `PERMIT_API_TIMEOUT`, limits each Permit API call, retries included, in
+  milliseconds. There is no limit by default, as before. ([README](README.md#timeouts))
+- `pdpAxiosInstance` sends PDP requests through your own Axios instance, for a proxy, a private CA,
+  an agent or interceptors. ([README](README.md#timeouts))
+
+#### Errors and types
+
+- `PermitApiError` has the details that the API sends: `errorCode`, `errorId`, `title`,
+  `supportLink`, `additionalInfo` and `validationErrors`.
+  ([README](README.md#logging-and-errors))
+- Condition sets have the API's new field `render_issue`.
+
+### Changed
+
+- A typed test double of `IPermitApi`, `IPermitElementsApi`, `IGroupsApi`, `IPdpsApi`,
+  `ITenantsApi` or `IResourceInstancesApi` needs the new members.
+  ([T3](MIGRATION.md#t3--strict-consumer-types))
+- The `user`, `role` and `tenant` that `roleAssignments.list()` and `listDetailed()` take can be
+  lists. If a test double reads them as single values, type its `params` as `IListRoleAssignments`
+  or `IListRoleAssignmentsDetailed`, which still have single values.
+- A subclass of `PermitApiError` that already has a property named like one of the new details,
+  such as `title`, needs `override` on it when `noImplicitOverride` is on.
+- An empty key, and a key with a character that a URL path cannot hold as it is, throws
+  `RequiredError` before a request is sent. Pass keys as they are, not percent-encoded.
+  ([A3](MIGRATION.md#a3--returned-values-and-runtime-corrections))
+- `resource` and other role assignment filters that 3.0.0 ignored in JavaScript now apply.
+- The SDK logs a warning when `apiUrl` has a user name or password, because the API then answers
+  401, and when `proxyFactsViaPdp` is on with the cloud PDP, which does not serve it.
+- A call that the cloud PDP does not serve says in its error that it needs a container PDP.
+
+### Fixed
+
+- A PDP query no longer fails with `ECONNRESET` or `EPIPE` because the server had closed the idle
+  connection. The SDK sends it again at once, within its timeout.
+- A successful answer of the Permit API that is not JSON, or is empty where a value is expected,
+  throws `PermitApiError`. Check test mocks that answer with plain text or an empty body.
+- With `throwOnError: false`, a failed PDP call is logged once, not twice. Its second line,
+  `Permit authorization failed`, is gone, so update alerts that match it.
+
 ## 3.0.0
 
 This major release adds Groups, object filtering and five management APIs. It checks every PDP
@@ -151,8 +221,8 @@ Retries are still off by default. ([W4](MIGRATION.md#w4--retries-and-shared-time
 
 #### Requests and types
 
-- Every PDP request carries an `X-Request-ID`, which stays the same when the SDK retries. An ID set
-  in your Axios defaults is kept.
+- Each permission check or query that the SDK sends to the PDP has an `X-Request-ID`, which stays
+  the same when the SDK retries. An ID set in your Axios defaults is kept.
 - Your own attribute types work on users, tenants and resource instances, as in
   `permit.api.users.get<MyAttributes>('alice')`. ([T3](MIGRATION.md#t3--strict-consumer-types))
 - A user read from the API can be passed straight to `permit.check()`.

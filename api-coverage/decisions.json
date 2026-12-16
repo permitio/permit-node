@@ -1,6 +1,6 @@
 {
   "scope": "Node-local evidence; not the unpublished shared parity target",
-  "reviewedAt": "2026-10-08",
+  "reviewedAt": "2026-12-16",
   "operations": {
     "control-plane DELETE /v2/api-key/{api_key_id}": {
       "action": "add",
@@ -19,28 +19,28 @@
     "control-plane DELETE /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/users/{user_id}": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.users and permit.api.roleAssignments.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane DELETE /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/users/{user_id}/roles": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.users and permit.api.roleAssignments.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane DELETE /v2/facts/{proj_id}/{env_id}/bulk/resource_instances": {
-      "action": "undecided",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "Expose the generated bulk operation for deleting resource instances, through the PDP when proxyFactsViaPdp is on. The result stays an untyped object because the API schema gives it no fields.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
     "control-plane DELETE /v2/facts/{proj_id}/{env_id}/bulk/tenants": {
-      "action": "undecided",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "Expose the generated bulk operation for deleting tenants, through the PDP when proxyFactsViaPdp is on. The result stays an untyped object because the API schema gives it no fields.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -129,9 +129,9 @@
       "lifecycle": "GA"
     },
     "control-plane DELETE /v2/facts/{proj_id}/{env_id}/users/{user_id}/roles": {
-      "action": "undecided",
+      "action": "exclude",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "permit.api.roleAssignments.unassign does the same. It sends the user key in the request body instead of the path.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -194,7 +194,7 @@
     "control-plane DELETE /v2/projects/{proj_id}/{env_id}/opal_scope": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "OPAL scope setup belongs to CLI/Terraform workflows.",
+      "reason": "OPAL scope setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -208,7 +208,7 @@
     "control-plane DELETE /v2/projects/{proj_id}/repos/{repo_id}": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -227,9 +227,9 @@
       "lifecycle": "GA"
     },
     "control-plane DELETE /v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/assign_group": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16566",
-      "reason": "Group-to-group membership is P2 for a later 3.x release in PER-16337 and is explicitly outside the eight GA core operations approved for PER-16566.",
+      "reason": "Expose the GA operation that ends the membership of one group in another.",
       "source": "https://linear.app/permit/issue/PER-16566",
       "lifecycle": "GA"
     },
@@ -430,58 +430,58 @@
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/audit_logs": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.auditLogs.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/roles": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.roles and permit.api.resourceRoles.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/user-invites": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.userInvites.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/users": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.users and permit.api.roleAssignments.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -493,16 +493,16 @@
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -789,7 +789,7 @@
     "control-plane GET /v2/pdps/{proj_id}/{env_id}/configs": {
       "action": "defer",
       "owner": "PER-14243",
-      "reason": "Adoption depends on the PDP-config security issue being resolved and reviewed.",
+      "reason": "The published response model includes the API key of each PDP. A list method needs a result type without it.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -838,7 +838,7 @@
     "control-plane GET /v2/projects/{proj_id}/{env_id}/opal_scope": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "OPAL scope setup belongs to CLI/Terraform workflows.",
+      "reason": "OPAL scope setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -873,21 +873,21 @@
     "control-plane GET /v2/projects/{proj_id}/repos": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/projects/{proj_id}/repos/{repo_id}": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/projects/{proj_id}/repos/active": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -1123,23 +1123,23 @@
       "lifecycle": "EAP"
     },
     "control-plane PATCH /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/reviewer": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PATCH /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/reviewer": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PATCH /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/reviewer": {
       "action": "defer",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "The API refuses every caller on this route today; add the method when the route works.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -1204,6 +1204,13 @@
       "owner": "PER-16561",
       "reason": "An existing public SDK method reaches this operation; route presence does not prove complete parameters, response fidelity, or backend success.",
       "source": "https://linear.app/permit/issue/PER-16561",
+      "lifecycle": "GA"
+    },
+    "control-plane PATCH /v2/projects/{proj_id}/repos/{repo_id}": {
+      "action": "exclude",
+      "owner": "PER-16345",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
+      "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane PATCH /v2/schema/{proj_id}/{env_id}/condition_sets/{condition_set_id}": {
@@ -1298,51 +1305,51 @@
       "lifecycle": "EAP"
     },
     "control-plane POST /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane POST /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/active": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route lets a logged-in Elements user mark an element as active. Elements setup is outside the backend SDK target.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane POST /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/users": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.users and permit.api.roleAssignments.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane POST /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/users/{user_id}/roles": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.users and permit.api.roleAssignments.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane POST /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane POST /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane POST /v2/facts/{proj_id}/{env_id}/bulk/tenants": {
-      "action": "undecided",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "Expose the generated bulk operation for creating tenants, through the PDP when proxyFactsViaPdp is on. The result stays an untyped object because the API schema gives it no fields.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -1466,9 +1473,9 @@
       "lifecycle": "GA"
     },
     "control-plane POST /v2/facts/{proj_id}/{env_id}/users/{user_id}/roles": {
-      "action": "undecided",
+      "action": "exclude",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "permit.api.roleAssignments.assign does the same. It sends the user key in the request body instead of the path.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -1501,9 +1508,9 @@
       "lifecycle": "GA"
     },
     "control-plane POST /v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/refresh": {
-      "action": "defer",
-      "owner": "PER-16337",
-      "reason": "Individual-PDP data refresh is P2 for a later 3.x release; only environment-wide refresh is approved for PER-16567.",
+      "action": "add",
+      "owner": "PER-16345",
+      "reason": "Expose the GA refresh of one PDP configuration, with its optional reason and shard.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -1587,7 +1594,7 @@
     "control-plane POST /v2/projects/{proj_id}/repos": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -1690,72 +1697,72 @@
       "lifecycle": "GA"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/approve": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/cancel": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/deny": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/approve": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/cancel": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/deny": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/approve": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/cancel": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/deny": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Facts Access Requests are deferred until GA.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.api.accessRequests exposes the API-key access request operations, as the Python SDK does, directly on the control plane, also when proxyFactsViaPdp is on.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/facts/{proj_id}/{env_id}/bulk/resource_instances": {
-      "action": "undecided",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "No adopted shared decision or approved Node feature owner resolves this omission.",
+      "reason": "Expose the generated bulk operation for creating or replacing resource instances, through the PDP when proxyFactsViaPdp is on. The result stays an untyped object because the API schema gives it no fields.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -1790,21 +1797,21 @@
     "control-plane PUT /v2/projects/{proj_id}/{env_id}/opal_scope": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "OPAL scope setup belongs to CLI/Terraform workflows.",
+      "reason": "OPAL scope setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane PUT /v2/projects/{proj_id}/repos/{repo_id}/activate": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane PUT /v2/projects/{proj_id}/repos/disable": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Policy repository setup belongs to CLI/Terraform workflows.",
+      "reason": "Policy repository setup is one-time project setup, not application code.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -1816,9 +1823,9 @@
       "lifecycle": "GA"
     },
     "control-plane PUT /v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/assign_group": {
-      "action": "defer",
+      "action": "add",
       "owner": "PER-16566",
-      "reason": "Group-to-group membership is P2 for a later 3.x release in PER-16337 and is explicitly outside the eight GA core operations approved for PER-16566.",
+      "reason": "Expose the GA operation that makes the members of one group members of another.",
       "source": "https://linear.app/permit/issue/PER-16566",
       "lifecycle": "GA"
     },
@@ -1858,9 +1865,9 @@
       "lifecycle": "GA"
     },
     "pdp-container DELETE /facts/users/{user_id}/roles": {
-      "action": "undecided",
+      "action": "exclude",
       "owner": "PER-16345",
-      "reason": "No exposed matching typed method or adopted target decision for this PDP-local facts route.",
+      "reason": "permit.api.roleAssignments.unassign does the same through the PDP when proxyFactsViaPdp is on. It sends the user key in the request body instead of the path.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -2019,9 +2026,9 @@
       "lifecycle": "GA"
     },
     "pdp-container POST /facts/users/{user_id}/roles": {
-      "action": "undecided",
+      "action": "exclude",
       "owner": "PER-16345",
-      "reason": "No exposed matching typed method or adopted target decision for this PDP-local facts route.",
+      "reason": "permit.api.roleAssignments.assign does the same through the PDP when proxyFactsViaPdp is on. It sends the user key in the request body instead of the path.",
       "source": "https://linear.app/permit/issue/PER-16345",
       "lifecycle": "GA"
     },
@@ -2153,7 +2160,7 @@
     },
     "pdp-cloud POST /user-tenants": {
       "action": "defer",
-      "owner": "PER-16568",
+      "owner": "PER-16345",
       "reason": "The cloud contract captured on 2026-12-13 publishes this route and the existing getUserTenants posts to it. Cloud support is not claimed: no reviewed cloud test covers getUserTenants yet.",
       "source": "https://linear.app/permit/issue/PER-16568",
       "lifecycle": "GA"
@@ -2258,6 +2265,26 @@
       "source": "https://linear.app/permit/issue/PER-16568"
     },
     "pdp-forwarding PUT /v2/facts/{proj_id}/{env_id}/bulk/users": {
+      "reason": "SDK proxy routing forwards this control-plane path to the PDP; no matching operation is published by the pinned PDP. No local-handler or backend support is claimed.",
+      "owner": "PER-16568",
+      "source": "https://linear.app/permit/issue/PER-16568"
+    },
+    "pdp-forwarding POST /v2/facts/{proj_id}/{env_id}/bulk/tenants": {
+      "reason": "SDK proxy routing forwards this control-plane path to the PDP; no matching operation is published by the pinned PDP. No local-handler or backend support is claimed.",
+      "owner": "PER-16568",
+      "source": "https://linear.app/permit/issue/PER-16568"
+    },
+    "pdp-forwarding DELETE /v2/facts/{proj_id}/{env_id}/bulk/tenants": {
+      "reason": "SDK proxy routing forwards this control-plane path to the PDP; no matching operation is published by the pinned PDP. No local-handler or backend support is claimed.",
+      "owner": "PER-16568",
+      "source": "https://linear.app/permit/issue/PER-16568"
+    },
+    "pdp-forwarding PUT /v2/facts/{proj_id}/{env_id}/bulk/resource_instances": {
+      "reason": "SDK proxy routing forwards this control-plane path to the PDP; no matching operation is published by the pinned PDP. No local-handler or backend support is claimed.",
+      "owner": "PER-16568",
+      "source": "https://linear.app/permit/issue/PER-16568"
+    },
+    "pdp-forwarding DELETE /v2/facts/{proj_id}/{env_id}/bulk/resource_instances": {
       "reason": "SDK proxy routing forwards this control-plane path to the PDP; no matching operation is published by the pinned PDP. No local-handler or backend support is claimed.",
       "owner": "PER-16568",
       "source": "https://linear.app/permit/issue/PER-16568"

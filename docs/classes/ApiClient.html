@@ -10,7 +10,7 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">ApiClient</a></li></ul>
 <h1>Class ApiClient</h1></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="1275">
+<section class="tsd-panel tsd-hierarchy" data-refl="1352">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">BasePermitApi</span>
@@ -31,7 +31,8 @@
 </div></section>
 <section class="tsd-index-section">
 <h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-index-list"><a href="#actiongroups" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>action<wbr/>Groups</span></a>
+<div class="tsd-index-list"><a href="#accessrequests" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>access<wbr/>Requests</span></a>
+<a href="#actiongroups" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>action<wbr/>Groups</span></a>
 <a href="#apikeys" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>api<wbr/>Keys</span></a>
 <a href="#auditlogs" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>audit<wbr/>Logs</span></a>
 <a href="#conditionsetrules" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>condition<wbr/>Set<wbr/>Rules</span></a>
@@ -86,13 +87,24 @@
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
 <section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="accessrequests"><code class="tsd-tag">Readonly</code><span>access<wbr/>Requests</span><a href="#accessrequests" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">accessRequests</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/IAccessRequestsApi.html" class="tsd-signature-type tsd-kind-interface">IAccessRequestsApi</a></div>
+<div class="tsd-comment tsd-typography"><p>API for filing and reviewing access requests, through a Permit Elements element.
+Early access: the API may change, and this client with it, also in a minor release.</p>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-see">
+<h4 class="tsd-anchor-link" id="see">See<a href="#see" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Access-Requests-(EAP)">https://api.permit.io/v2/redoc#tag/Access-Requests-(EAP)</a></p>
+</div></div><aside class="tsd-sources">
+<p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#accessrequests">accessRequests</a></p></aside></section>
+<section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="actiongroups"><code class="tsd-tag">Readonly</code><span>action<wbr/>Groups</span><a href="#actiongroups" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">actionGroups</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/IResourceActionGroupsApi.html" class="tsd-signature-type tsd-kind-interface">IResourceActionGroupsApi</a></div>
 <div class="tsd-comment tsd-typography"><p>API for managing resource action groups.</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see">See<a href="#see" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Action-Groups">https://api.permit.io/v2/redoc#tag/Resource-Action-Groups</a></p>
+<h4 class="tsd-anchor-link" id="see-1">See<a href="#see-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Action-Groups">https://api.permit.io/v2/redoc#tag/Resource-Action-Groups</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#actiongroups">actionGroups</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -114,7 +126,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-1">See<a href="#see-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Condition-Set-Rules">https://api.permit.io/v2/redoc#tag/Condition-Set-Rules</a></p>
+<h4 class="tsd-anchor-link" id="see-2">See<a href="#see-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Condition-Set-Rules">https://api.permit.io/v2/redoc#tag/Condition-Set-Rules</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#conditionsetrules">conditionSetRules</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -124,7 +136,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-2">See<a href="#see-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Condition-Sets">https://api.permit.io/v2/redoc#tag/Condition-Sets</a></p>
+<h4 class="tsd-anchor-link" id="see-3">See<a href="#see-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Condition-Sets">https://api.permit.io/v2/redoc#tag/Condition-Sets</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#conditionsets">conditionSets</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -134,19 +146,19 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-3">See<a href="#see-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Environments">https://api.permit.io/v2/redoc#tag/Environments</a></p>
+<h4 class="tsd-anchor-link" id="see-4">See<a href="#see-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Environments">https://api.permit.io/v2/redoc#tag/Environments</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#environments">environments</a></p></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="groups"><code class="tsd-tag">Readonly</code><span>groups</span><a href="#groups" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">groups</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/IGroupsApi.html" class="tsd-signature-type tsd-kind-interface">IGroupsApi</a></div>
-<div class="tsd-comment tsd-typography"><p>API for managing groups, user membership, and resource role grants.</p>
+<div class="tsd-comment tsd-typography"><p>API for managing groups, their user and group membership, and resource role grants.</p>
 </div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#groups">groups</a></p></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="pdps"><code class="tsd-tag">Readonly</code><span>pdps</span><a href="#pdps" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">pdps</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/IPdpsApi.html" class="tsd-signature-type tsd-kind-interface">IPdpsApi</a></div>
-<div class="tsd-comment tsd-typography"><p>API for requesting environment-wide PDP data refreshes.</p>
+<div class="tsd-comment tsd-typography"><p>API for requesting data refreshes of one PDP or of every PDP in an environment.</p>
 </div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#pdps">pdps</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -156,7 +168,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-4">See<a href="#see-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Projects">https://api.permit.io/v2/redoc#tag/Projects</a></p>
+<h4 class="tsd-anchor-link" id="see-5">See<a href="#see-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Projects">https://api.permit.io/v2/redoc#tag/Projects</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#projects">projects</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -172,7 +184,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-5">See<a href="#see-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Relationship-Tuples">https://api.permit.io/v2/redoc#tag/Relationship-Tuples</a></p>
+<h4 class="tsd-anchor-link" id="see-6">See<a href="#see-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Relationship-Tuples">https://api.permit.io/v2/redoc#tag/Relationship-Tuples</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#relationshiptuples">relationshipTuples</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -182,7 +194,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-6">See<a href="#see-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Actions">https://api.permit.io/v2/redoc#tag/Resource-Actions</a></p>
+<h4 class="tsd-anchor-link" id="see-7">See<a href="#see-7" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Actions">https://api.permit.io/v2/redoc#tag/Resource-Actions</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#resourceactions">resourceActions</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -192,7 +204,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-7">See<a href="#see-7" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Attributes">https://api.permit.io/v2/redoc#tag/Resource-Attributes</a></p>
+<h4 class="tsd-anchor-link" id="see-8">See<a href="#see-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Attributes">https://api.permit.io/v2/redoc#tag/Resource-Attributes</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#resourceattributes">resourceAttributes</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -202,7 +214,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-8">See<a href="#see-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Instances">https://api.permit.io/v2/redoc#tag/Resource-Instances</a></p>
+<h4 class="tsd-anchor-link" id="see-9">See<a href="#see-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Instances">https://api.permit.io/v2/redoc#tag/Resource-Instances</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#resourceinstances">resourceInstances</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -212,7 +224,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-9">See<a href="#see-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Relations">https://api.permit.io/v2/redoc#tag/Resource-Relations</a></p>
+<h4 class="tsd-anchor-link" id="see-10">See<a href="#see-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Relations">https://api.permit.io/v2/redoc#tag/Resource-Relations</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#resourcerelations">resourceRelations</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -222,7 +234,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-10">See<a href="#see-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Roles">https://api.permit.io/v2/redoc#tag/Resource-Roles</a></p>
+<h4 class="tsd-anchor-link" id="see-11">See<a href="#see-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resource-Roles">https://api.permit.io/v2/redoc#tag/Resource-Roles</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#resourceroles">resourceRoles</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -232,7 +244,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-11">See<a href="#see-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resources">https://api.permit.io/v2/redoc#tag/Resources</a></p>
+<h4 class="tsd-anchor-link" id="see-12">See<a href="#see-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Resources">https://api.permit.io/v2/redoc#tag/Resources</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#resources">resources</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -242,7 +254,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-12">See<a href="#see-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Role-Assignments">https://api.permit.io/v2/redoc#tag/Role-Assignments</a></p>
+<h4 class="tsd-anchor-link" id="see-13">See<a href="#see-13" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Role-Assignments">https://api.permit.io/v2/redoc#tag/Role-Assignments</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#roleassignments">roleAssignments</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -252,7 +264,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-13">See<a href="#see-13" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Roles">https://api.permit.io/v2/redoc#tag/Roles</a></p>
+<h4 class="tsd-anchor-link" id="see-14">See<a href="#see-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Roles">https://api.permit.io/v2/redoc#tag/Roles</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#roles">roles</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -262,7 +274,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-14">See<a href="#see-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Tenants">https://api.permit.io/v2/redoc#tag/Tenants</a></p>
+<h4 class="tsd-anchor-link" id="see-15">See<a href="#see-15" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Tenants">https://api.permit.io/v2/redoc#tag/Tenants</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#tenants">tenants</a></p></aside></section>
 <section class="tsd-panel tsd-member">
@@ -284,7 +296,7 @@
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-see">
-<h4 class="tsd-anchor-link" id="see-15">See<a href="#see-15" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Users">https://api.permit.io/v2/redoc#tag/Users</a></p>
+<h4 class="tsd-anchor-link" id="see-16">See<a href="#see-16" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p><a href="https://api.permit.io/v2/redoc#tag/Users">https://api.permit.io/v2/redoc#tag/Users</a></p>
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/IPermitApi.html">IPermitApi</a>.<a href="../interfaces/IPermitApi.html#users">users</a></p></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -352,7 +364,7 @@ context level.</p>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Constructors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Constructors</summary>
 <div><a href="#constructor"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Constructor"><use href="../assets/icons.svg#icon-512"></use></svg><span>constructor</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
-<div><a href="#actiongroups"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>action<wbr/>Groups</span></a><a href="#apikeys"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>api<wbr/>Keys</span></a><a href="#auditlogs"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>audit<wbr/>Logs</span></a><a href="#conditionsetrules"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>condition<wbr/>Set<wbr/>Rules</span></a><a href="#conditionsets"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>condition<wbr/>Sets</span></a><a href="#environments"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>environments</span></a><a href="#groups"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>groups</span></a><a href="#pdps"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pdps</span></a><a href="#projects"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>projects</span></a><a href="#proxyconfigs"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>proxy<wbr/>Configs</span></a><a href="#relationshiptuples"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>relationship<wbr/>Tuples</span></a><a href="#resourceactions"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resource<wbr/>Actions</span></a><a href="#resourceattributes"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resource<wbr/>Attributes</span></a><a href="#resourceinstances"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resource<wbr/>Instances</span></a><a href="#resourcerelations"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resource<wbr/>Relations</span></a><a href="#resourceroles"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resource<wbr/>Roles</span></a><a href="#resources"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resources</span></a><a href="#roleassignments"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>role<wbr/>Assignments</span></a><a href="#roles"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>roles</span></a><a href="#tenants"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tenants</span></a><a href="#userattributes"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>user<wbr/>Attributes</span></a><a href="#userinvites"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>user<wbr/>Invites</span></a><a href="#users"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>users</span></a></div></details>
+<div><a href="#accessrequests"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>access<wbr/>Requests</span></a><a href="#actiongroups"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>action<wbr/>Groups</span></a><a href="#apikeys"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>api<wbr/>Keys</span></a><a href="#auditlogs"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>audit<wbr/>Logs</span></a><a href="#conditionsetrules"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>condition<wbr/>Set<wbr/>Rules</span></a><a href="#conditionsets"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>condition<wbr/>Sets</span></a><a href="#environments"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>environments</span></a><a href="#groups"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>groups</span></a><a href="#pdps"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pdps</span></a><a href="#projects"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>projects</span></a><a href="#proxyconfigs"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>proxy<wbr/>Configs</span></a><a href="#relationshiptuples"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>relationship<wbr/>Tuples</span></a><a href="#resourceactions"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resource<wbr/>Actions</span></a><a href="#resourceattributes"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resource<wbr/>Attributes</span></a><a href="#resourceinstances"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resource<wbr/>Instances</span></a><a href="#resourcerelations"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resource<wbr/>Relations</span></a><a href="#resourceroles"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resource<wbr/>Roles</span></a><a href="#resources"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resources</span></a><a href="#roleassignments"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>role<wbr/>Assignments</span></a><a href="#roles"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>roles</span></a><a href="#tenants"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>tenants</span></a><a href="#userattributes"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>user<wbr/>Attributes</span></a><a href="#userinvites"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>user<wbr/>Invites</span></a><a href="#users"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>users</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
 <div><a href="#ensureaccesslevel" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>ensure<wbr/>Access<wbr/>Level</span></a><a href="#ensurecontext" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>ensure<wbr/>Context</span></a></div></details></div></details></div>
 <div class="site-menu">

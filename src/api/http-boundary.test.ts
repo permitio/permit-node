@@ -95,8 +95,8 @@ test('scope cancellation stops dependent traffic and a new caller signal can rec
 test('CRUD keeps encoded paths, JSON null values, omitted fields and actual statuses', async () => {
   const api = await startApi();
   api.enqueue({ method: 'GET', path: SCOPE_PATH }, { body: scope });
-  const key = 'identity / #?';
-  const path = `${USERS}/identity%20%2F%20%23%3F`;
+  const key = 'identity | #?';
+  const path = `${USERS}/identity%20%7C%20%23%3F`;
   const payload = { key, attributes: { retained: null, omitted: undefined } };
   const wire = { key, attributes: { retained: null } };
   api.enqueue({ method: 'POST', path: USERS, body: wire }, { status: 201, body: wire });

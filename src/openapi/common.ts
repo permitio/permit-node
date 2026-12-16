@@ -35,10 +35,13 @@ export const assertParamExists = function (
 };
 
 /**
- * Encodes a path parameter. URL parsing drops a `.` segment, and a `..` segment with the one
- * before it, so either would send the request to another resource.
+ * Encodes a path parameter as one path segment, after checking that it can be a key or an ID.
  *
- * @throws If the parameter is `.` or `..`.
+ * A user key may have any character but `/`: the schema has no pattern for the key of a user that
+ * bulk role assignment creates. No other key or ID has `/ ? # % \` or a control character, but
+ * `%3A` and one final newline are accepted.
+ *
+ * @throws If the parameter is empty, `.` or `..`, or has a refused character.
  */
 export const encodePathSegment = function (
   functionName: string,
@@ -46,11 +49,18 @@ export const encodePathSegment = function (
   paramValue: unknown,
 ) {
   const segment = String(paramValue);
-  if (segment === '.' || segment === '..') {
+  let reason;
+  if (/^\.{0,2}\n?$/u.test(segment)) {
+    reason = "a key or ID must not be empty, '.' or '..'.";
+  } else if (paramName === 'userId') {
+    if (segment.includes('/')) reason = "a user key or ID must not contain '/'.";
+  } else if (/[/?#\\]|%(?!3A)|(?!\n$)\p{Cc}/iu.test(segment)) {
+    reason = "a key or ID must not contain '/', '?', '#', '%', a backslash or a control character.";
+  }
+  if (reason) {
     throw new RequiredError(
       paramName,
-      `Invalid ${paramName} when calling ${functionName}: ` +
-        `path segment '${segment}' is not a valid identifier.`,
+      `Invalid ${paramName} when calling ${functionName}: ${reason}`,
     );
   }
   return encodeURIComponent(segment);

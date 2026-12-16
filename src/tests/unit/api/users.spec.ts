@@ -161,12 +161,12 @@ describe('UsersApi (unit)', () => {
       expect(rest.last?.path).toBe(`${USERS}/user-1`);
     });
 
-    it('percent-encodes an identity-provider user key in the path', async () => {
-      rest.resolveWith({ key: 'auth0|bob' });
+    it('percent-encodes | and : once in the path of an identity-provider user key', async () => {
+      rest.resolveWith({ key: 'auth0|org:bob' });
 
-      await permit.api.users.get('auth0|bob');
+      await permit.api.users.get('auth0|org:bob');
 
-      expect(rest.last?.path).toBe(`${USERS}/auth0%7Cbob`);
+      expect(rest.last?.path).toBe(`${USERS}/auth0%7Corg%3Abob`);
     });
   });
 
@@ -414,7 +414,7 @@ describe('UsersApi (unit)', () => {
       expect(proxied.rest.last?.path).toBe(`${USERS}/bob`);
     });
 
-    it("refuses a '.' user key before any PDP request, not deleting from users", async () => {
+    it("refuses a '.' user key before any PDP request", async () => {
       const proxied = createMockPermit({ proxyFactsViaPdp: true });
 
       const error = await rejectionOf(proxied.permit.api.users.delete('.'));
@@ -423,9 +423,79 @@ describe('UsersApi (unit)', () => {
       expect(error).toMatchObject({
         field: 'userId',
         message:
-          "Invalid userId when calling deleteUser: path segment '.' is not a valid identifier.",
+          'Invalid userId when calling deleteUser: ' +
+          "a key or ID must not be empty, '.' or '..'.",
       });
       expect(proxied.rest.requests).toHaveLength(0);
+    });
+
+    const userCalls: [string, (client: Permit, key: string) => Promise<unknown>][] = [
+      ['getUser', (client, key) => client.api.users.get(key)],
+      ['updateUser', (client, key) => client.api.users.update(key, {})],
+      ['replaceUser', (client, key) => client.api.users.sync({ key })],
+      ['deleteUser', (client, key) => client.api.users.delete(key)],
+    ];
+
+    const refusedKeys: [string, string[]][] = [
+      [
+        "contain '?', '#', '%2F', a tab or a line break",
+        ['a?b', 'a#b', 'a\tb', 'a\rb', 'a\nb', 'a%2Fb', 'a%2fb', 'bob\n'],
+      ],
+      [
+        "end in its only ';' or start with '.;' or '..;'",
+        ['bob;', 'type:bob;', ';', '.;', '..;', '.;x', '..;x'],
+      ],
+    ];
+
+    it.each(userCalls)('%s refuses these user keys through the PDP', async (name, call) => {
+      const proxied = createMockPermit({ proxyFactsViaPdp: true });
+
+      for (const [reason, keys] of refusedKeys) {
+        for (const key of keys) {
+          const error = await rejectionOf(call(proxied.permit, key));
+
+          expect(error).toBeInstanceOf(RequiredError);
+          expect(error).toMatchObject({
+            field: 'userId',
+            message:
+              `Invalid userId when calling ${name}: a key sent through the PDP must not ` +
+              `${reason}.`,
+          });
+        }
+      }
+      expect(proxied.rest.requests).toHaveLength(0);
+    });
+
+    it.each(userCalls)('%s sends these user keys through the PDP', async (_name, call) => {
+      const proxied = createMockPermit({ proxyFactsViaPdp: true });
+
+      for (const [key, sent] of [
+        ['auth0|bob', 'auth0%7Cbob'],
+        ['auth0%7Cbob', 'auth0%257Cbob'],
+        ['50%', '50%25'],
+        [String.raw`a\b`, 'a%5Cb'],
+        ['a;b', 'a%3Bb'],
+        ['a;b;', 'a%3Bb%3B'],
+        [';bob', '%3Bbob'],
+        ['...;x', '...%3Bx'],
+      ] as const) {
+        proxied.rest.resolveWith({});
+        await call(proxied.permit, key);
+        expect(proxied.rest.last?.path).toBe(`${USERS}/${sent}`);
+      }
+    });
+
+    it.each(userCalls)('%s sends any user key straight to the API', async (_name, call) => {
+      for (const [key, sent] of [
+        ['a?b#c%2Fd\te', 'a%3Fb%23c%252Fd%09e'],
+        ['bob\n', 'bob%0A'],
+        ['bob;', 'bob%3B'],
+        ['..;', '..%3B'],
+      ] as const) {
+        rest.resolveWith({});
+        await call(permit, key);
+        expect(rest.last?.path).toBe(`${USERS}/${sent}`);
+      }
     });
   });
 

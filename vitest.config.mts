@@ -12,13 +12,13 @@ type ProjectOptions = NonNullable<TestProjectInlineConfiguration['test']>;
 // The SDK version src/version.ts reports, as scripts/build.mjs injects it.
 const { version } = JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8'));
 
-// The integration and e2e suites share one Permit environment. A project with `isolate: true`,
-// `maxWorkers: 1` and the default `sequence.groupOrder` has its files placed in Vitest's single
-// sequential group, which runs one file at a time, so the backend files never overlap, even when
-// both projects run in the same `vitest run`. `bail: 1` stops the run at the first failing test, so
-// later files don't wait out their propagation budgets against an environment left in an
-// unknown state. A failing beforeAll hook fails the run but does not stop it: the later files still
-// run. afterAll hooks still run after a bail or a test timeout.
+// The integration and e2e suites share one Permit environment; e2e-cloud has its own in CI. A
+// project with `isolate: true`, `maxWorkers: 1` and the default `sequence.groupOrder` has its files
+// placed in Vitest's single sequential group, which runs one file at a time, so the backend files
+// never overlap, even when these projects run in the same `vitest run`. `bail: 1` stops the run at
+// the first failing test, so later files don't wait out their propagation budgets against an
+// environment left in an unknown state. A failing beforeAll hook fails the run but does not stop
+// it: the later files still run. afterAll hooks still run after a bail or a test timeout.
 const serialBackend: ProjectOptions = {
   globals: true,
   pool: 'forks',
@@ -50,6 +50,14 @@ const projects: TestProjectInlineConfiguration[] = [
     test: { name: 'integration', include: ['src/tests/endpoints/**/*.spec.ts'], ...serialBackend },
   },
   { test: { name: 'e2e', include: ['src/tests/e2e/**/*.spec.ts'], ...serialBackend } },
+  // Apart from e2e, which needs a container PDP: these tests need the cloud PDP.
+  {
+    test: {
+      name: 'e2e-cloud',
+      include: ['src/tests/e2e-cloud/**/*.spec.ts'],
+      ...serialBackend,
+    },
+  },
 ];
 
 // Inline projects don't inherit root test options, so only run-wide settings belong here.

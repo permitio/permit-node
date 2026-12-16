@@ -6,6 +6,7 @@ import { ConditionSetRulesApi, type IConditionSetRulesApi } from '#src/api/condi
 import { ConditionSetsApi, type IConditionSetsApi } from '#src/api/condition-sets';
 import type { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
 import { BasePermitApi } from '#src/api/base';
+import { AccessRequestsApi, type IAccessRequestsApi } from '#src/api/access-requests';
 import { ApiKeysApi, type IApiKeysApi } from '#src/api/api-keys';
 import { EnvironmentsApi, type IEnvironmentsApi } from '#src/api/environments';
 import { GroupsApi, type IGroupsApi } from '#src/api/groups';
@@ -47,10 +48,17 @@ export interface IPermitApi {
   /** Direct API for stored user invites and their approval; no mail delivery or PDP sync. */
   userInvites: IUserInvitesApi;
 
-  /** API for managing groups, user membership, and resource role grants. */
+  /**
+   * API for filing and reviewing access requests, through a Permit Elements element.
+   * Early access: the API may change, and this client with it, also in a minor release.
+   * @see {@link https://api.permit.io/v2/redoc#tag/Access-Requests-(EAP)}
+   */
+  accessRequests: IAccessRequestsApi;
+
+  /** API for managing groups, their user and group membership, and resource role grants. */
   groups: IGroupsApi;
 
-  /** API for requesting environment-wide PDP data refreshes. */
+  /** API for requesting data refreshes of one PDP or of every PDP in an environment. */
   pdps: IPdpsApi;
 
   /**
@@ -183,10 +191,17 @@ export class ApiClient extends BasePermitApi implements IPermitApi {
   /** Direct API for stored user invites and their approval; no mail delivery or PDP sync. */
   public readonly userInvites: IUserInvitesApi;
 
-  /** API for managing groups, user membership, and resource role grants. */
+  /**
+   * API for filing and reviewing access requests, through a Permit Elements element.
+   * Early access: the API may change, and this client with it, also in a minor release.
+   * @see {@link https://api.permit.io/v2/redoc#tag/Access-Requests-(EAP)}
+   */
+  public readonly accessRequests: IAccessRequestsApi;
+
+  /** API for managing groups, their user and group membership, and resource role grants. */
   public readonly groups: IGroupsApi;
 
-  /** API for requesting environment-wide PDP data refreshes. */
+  /** API for requesting data refreshes of one PDP or of every PDP in an environment. */
   public readonly pdps: IPdpsApi;
 
   /**
@@ -299,6 +314,7 @@ export class ApiClient extends BasePermitApi implements IPermitApi {
     this.proxyConfigs = new ProxyConfigsApi(config, logger);
     this.userAttributes = new UserAttributesApi(config, logger);
     this.userInvites = new UserInvitesApi(config, logger);
+    this.accessRequests = new AccessRequestsApi(config, logger);
     this.groups = new GroupsApi(config, logger);
     this.pdps = new PdpsApi(config, logger);
     this.conditionSetRules = new ConditionSetRulesApi(config, logger);

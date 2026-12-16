@@ -1,8 +1,17 @@
 {
   "name": "permitio",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Node.js client library for the Permit.io full-stack permissions platform",
-  "keywords": [],
+  "keywords": [
+    "abac",
+    "access-control",
+    "authorization",
+    "permissions",
+    "permit",
+    "rbac",
+    "rebac",
+    "sdk"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -53,6 +62,7 @@
     "test:module-imports": "pnpm run build && node scripts/run-tests.mjs module-imports",
     "test:integration": "node scripts/run-tests.mjs integration",
     "test:e2e": "node scripts/run-tests.mjs e2e",
+    "test:e2e-cloud": "node scripts/run-tests.mjs e2e-cloud",
     "watch": "vitest --project unit",
     "coverage": "node scripts/run-tests.mjs coverage",
     "docs": "node tools/compiler/docs.mjs",

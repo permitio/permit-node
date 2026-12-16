@@ -46,6 +46,13 @@ const invalidOptions: [string, unknown][] = [
   ['fractional timeout above 1 ms', { timeout: 1.5 }],
   ['string timeout', { timeout: marker }],
   ['null timeout', { timeout: null }],
+  ['negative API timeout', { apiTimeout: -1 }],
+  ['nonfinite API timeout', { apiTimeout: Infinity }],
+  ['NaN API timeout', { apiTimeout: NaN }],
+  ['oversized API timeout', { apiTimeout: 2_147_483_648 }],
+  ['fractional API timeout', { apiTimeout: 1.5 }],
+  ['string API timeout', { apiTimeout: marker }],
+  ['null API timeout', { apiTimeout: null }],
   ['string error policy', { throwOnError: marker }],
   ['null error policy', { throwOnError: null }],
   ['string PDP proxy flag', { proxyFactsViaPdp: marker }],
@@ -66,6 +73,8 @@ const invalidOptions: [string, unknown][] = [
   ['nonnumeric tenant flag', { multiTenancy: { useDefaultTenantIfEmpty: marker } }],
   ['incomplete REST client', { axiosInstance: {} }],
   ['null REST client', { axiosInstance: null }],
+  ['incomplete PDP client', { pdpAxiosInstance: {} }],
+  ['null PDP client', { pdpAxiosInstance: null }],
   ['incomplete OPA client', { opaAxiosInstance: {} }],
   ['invalid context', { apiContext: {} }],
   ['null context', { apiContext: null }],
@@ -184,6 +193,47 @@ test.each(baseUrlOptions)('preserves supported %s origins and encoded prefixes',
   }
 });
 
+/** The records the SDK logs at `warn` and above while it creates a client. */
+function creationWarnings(options: IPermitOptions) {
+  const records: unknown[] = [];
+  const logger = pino(
+    { level: 'warn', base: null, timestamp: false },
+    { write: (line: string) => records.push(JSON.parse(line)) },
+  );
+  vi.spyOn(LoggerFactory, 'createLogger').mockReturnValue(logger);
+  const permit = new Permit({ token: 'test-token', ...options });
+  return { permit, records };
+}
+
+test.each([
+  `https://user:${marker}@api.invalid`,
+  `https://${marker}@api.invalid/prefix`,
+  `https://:${marker}@api.invalid`,
+])('warns once that credentials in apiUrl replace the API key, without them: %#', (apiUrl) => {
+  const warning = {
+    level: 40,
+    apiUrl: 'https://api.invalid',
+    msg:
+      'apiUrl has a user name or password, which replaces the API key: every REST API call ' +
+      'will fail with HTTP 401. Remove the user name and password from apiUrl.',
+  };
+  const { permit, records } = creationWarnings({ apiUrl });
+  expect(permit.config.apiUrl).toBe(apiUrl);
+  expect(records).toStrictEqual([warning]);
+  vi.stubEnv('PERMIT_API_URL', apiUrl);
+  expect(creationWarnings({}).records).toStrictEqual([warning]);
+});
+
+test.each<IPermitOptions>([
+  { apiUrl: 'https://api.invalid/a@b' },
+  { apiUrl: 'https://@api.invalid' },
+  { apiUrl: 'https://:@api.invalid' },
+  // An OPA server behind Basic auth answers useOpa checks with these.
+  { pdp: 'http://user:password@localhost:7766' },
+])('does not warn when a client is created with %j', (options) => {
+  expect(creationWarnings(options).records).toStrictEqual([]);
+});
+
 test('requires a nonempty effective token, keeps opaque tokens and undefined fallback', () => {
   vi.stubEnv('PERMIT_API_KEY', 'environment-key');
   expect(ConfigFactory.build({ token: undefined }).token).toBe('environment-key');
@@ -232,6 +282,37 @@ test.each([0.5, 1.5])('rejects a %d ms timeout, which Axios would truncate', (ti
   );
 });
 
+test('reads apiTimeout from the option, then from the environment, and has no default', () => {
+  const base = { token: 'test-token' };
+  expect(ConfigFactory.build(base)).not.toHaveProperty('apiTimeout');
+  expect(ConfigFactory.build({ ...base, apiTimeout: 0 }).apiTimeout).toBe(0);
+  for (const [value, expected] of [
+    ['250', 250],
+    [' 250\n', 250],
+    ['0', 0],
+    ['2147483647', 2_147_483_647],
+  ] as const) {
+    vi.stubEnv('PERMIT_API_TIMEOUT', value);
+    expect(ConfigFactory.build(base).apiTimeout).toBe(expected);
+    expect(ConfigFactory.build({ ...base, apiTimeout: undefined }).apiTimeout).toBe(expected);
+    expect(ConfigFactory.build({ ...base, apiTimeout: 70 }).apiTimeout).toBe(70);
+    expect(() => Reflect.construct(Permit, [{ ...base, apiTimeout: null }])).toThrow(
+      'Invalid apiTimeout',
+    );
+  }
+});
+
+test.each(['', ' ', marker, '10s', '1.5', '-1', '1e3', '0x10', '2147483648'])(
+  'rejects PERMIT_API_TIMEOUT=%j, unless the option replaces it',
+  (value) => {
+    vi.stubEnv('PERMIT_API_TIMEOUT', value);
+    expect(() => ConfigFactory.build({ token: 'test-token' })).toThrow(
+      new TypeError('Invalid apiTimeout: expected whole milliseconds from 0 to 2147483647.'),
+    );
+    expect(ConfigFactory.build({ token: 'test-token', apiTimeout: 70 }).apiTimeout).toBe(70);
+  },
+);
+
 test('preserves zero/undefined timeout and nullable facts options', () => {
   const base = { token: 'test-token' };
   expect(ConfigFactory.build({ ...base, timeout: 0 }).timeout).toBe(0);
@@ -253,6 +334,7 @@ test('snapshots and freezes owned settings while keeping clients and callbacks l
   const options: IPermitOptions = {
     token: 'original',
     axiosInstance: caller,
+    pdpAxiosInstance: caller,
     opaAxiosInstance: caller,
     log: { level: 'silent' },
     multiTenancy: { defaultTenant: 'original-tenant' },
@@ -276,6 +358,7 @@ test('snapshots and freezes owned settings while keeping clients and callbacks l
   expect(config.retry && Object.isFrozen(config.retry.retryMethods)).toBe(true);
   expect(config.pdpRetry && Object.isFrozen(config.pdpRetry.retryMethods)).toBe(true);
   expect(config.axiosInstance).toBe(caller);
+  expect(config.pdpAxiosInstance).toBe(caller);
   expect(config.opaAxiosInstance).toBe(caller);
   expect(config.retry && config.retry.retryCondition).toBe(condition);
   expect(Object.isFrozen(caller)).toBe(false);
@@ -294,9 +377,18 @@ test('rejects malformed callable Axios facades', () => {
   );
   const missingManager = axios.create();
   Reflect.set(missingManager.interceptors, 'response', null);
-  expect(() =>
-    Reflect.construct(Permit, [{ token: 'test', opaAxiosInstance: missingManager }]),
-  ).toThrow('Invalid opaAxiosInstance');
+  for (const option of ['pdpAxiosInstance', 'opaAxiosInstance']) {
+    expect(() => Reflect.construct(Permit, [{ token: 'test', [option]: missingManager }])).toThrow(
+      `Invalid ${option}`,
+    );
+  }
+});
+
+test('adds no pdpAxiosInstance to the settings when none is supplied', () => {
+  expect(ConfigFactory.build({ token: 'test' })).not.toHaveProperty('pdpAxiosInstance');
+  expect(ConfigFactory.build({ token: 'test', pdpAxiosInstance: undefined })).not.toHaveProperty(
+    'pdpAxiosInstance',
+  );
 });
 
 test('owns independent snapshots of a supplied context and preserves its permissions', () => {
@@ -625,6 +717,8 @@ function constructorTypeChecks(): void {
   void new Permit({ token: 'test', axiosInstance: caller, retry: { retryCondition: () => true } });
   // @ts-expect-error An incomplete object is not an AxiosInstance.
   void new Permit({ token: 'test', axiosInstance: { defaults: {} } });
+  // @ts-expect-error The PDP also requires an intact AxiosInstance.
+  void new Permit({ token: 'test', pdpAxiosInstance: { request: () => {} } });
   // @ts-expect-error OPA also requires an intact AxiosInstance.
   void new Permit({ token: 'test', opaAxiosInstance: { request: () => {} } });
   // @ts-expect-error A retry callback must be callable.

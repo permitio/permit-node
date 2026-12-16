@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { expect, onTestFinished, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 
 import { discoverTestFiles, evaluateTestReport } from '#scripts/test-report.mjs';
 
@@ -127,19 +127,53 @@ test('reports an absent optional scope as UNAVAILABLE alongside actual execution
   ]);
 });
 
-test('the project level api key allowance is accepted only with its PER- ticket', () => {
-  const title = 'environment creation with project level api key';
-  const reason =
-    'PER-16569: PROJECT_PDP_API_KEY is not set; PROJECT_LEVEL_API_KEY coverage unavailable';
+const projectReason =
+  'PER-16569: PROJECT_PDP_API_KEY is not set; PROJECT_LEVEL_API_KEY coverage unavailable';
+const actionsRun = (event) => ({ GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: event });
+
+/** Evaluates a run that skipped one test for want of a key, beside a test that passed. */
+function evaluateScopeSkip(title, reason, env) {
   const raw = report([
     result(boundary, [{ title: 'boundary', status: 'passed' }]),
     result(scopeFile, [{ title, status: 'skipped', meta: { coverageUnavailable: reason } }]),
   ]);
-  const summary = evaluate(raw, { integration: [boundary, scopeFile] });
-  expect(summary.errors).toStrictEqual([]);
-  expect(summary.limitations).toStrictEqual([
-    { file: scopeFile, test: title, status: 'UNAVAILABLE', reason },
-  ]);
+  return evaluate(raw, { integration: [boundary, scopeFile] }, env);
+}
+
+describe.each([
+  'environment creation with project level api key',
+  'environment copy with project level api key',
+])('the skip of "%s"', (title) => {
+  test.each([
+    ['a local run', {}],
+    ['a pull request', actionsRun('pull_request')],
+  ])('is UNAVAILABLE coverage in %s, which has no project key', (_name, env) => {
+    const summary = evaluateScopeSkip(title, projectReason, env);
+    expect(summary).toMatchObject({ status: 'PARTIAL', errors: [] });
+    expect(summary.limitations).toStrictEqual([
+      { file: scopeFile, test: title, status: 'UNAVAILABLE', reason: projectReason },
+    ]);
+  });
+
+  test.each(['push', 'release', 'schedule', 'workflow_dispatch'])(
+    'fails a %s run, which must pass the project key',
+    (event) => {
+      const summary = evaluateScopeSkip(title, projectReason, actionsRun(event));
+      expect(summary.errors).toStrictEqual([
+        `Unexpected or unreasoned skip: ${scopeFile}: ${title}`,
+      ]);
+    },
+  );
+
+  test('fails a run that has the project key', () => {
+    const env = { PROJECT_PDP_API_KEY: 'supplied-key' };
+    expect(evaluateScopeSkip(title, projectReason, env).status).toBe('FAIL');
+  });
+});
+
+test('the skip of the organization key test is UNAVAILABLE coverage in every workflow', () => {
+  const summary = evaluateScopeSkip(scopeTitle, scopeReason, actionsRun('push'));
+  expect(summary).toMatchObject({ status: 'PARTIAL', errors: [] });
 });
 
 test('rejects all-skipped projects even when every skip has a known reason', () => {
@@ -209,21 +243,11 @@ test.each([
   expect(evaluate(raw, { integration: [...new Set([boundary, file])] }, env).status).toBe('FAIL');
 });
 
-test('keeps PER-16553 blocked and OPA availability distinct from passed coverage', () => {
-  const abac = 'src/tests/e2e/condition-sets.e2e.spec.ts';
+test('keeps OPA availability distinct from passed coverage', () => {
   const rbac = 'src/tests/e2e/rbac.e2e.spec.ts';
   const raw = report([
-    result(abac, [
-      { title: 'condition set persistence', status: 'passed' },
-      {
-        title: 'ABAC decisions (pending PER-16553)',
-        status: 'skipped',
-        meta: {
-          coverageUnavailable: 'PER-16553: condition-set policy does not reliably reach the PDP',
-        },
-      },
-    ]),
     result(rbac, [
+      { title: 'Permission check e2e test', status: 'passed' },
       {
         title: 'useOpa checks go to OPA directly (PERMIT_RUN_OPA_E2E=true)',
         status: 'skipped',
@@ -233,11 +257,10 @@ test('keeps PER-16553 blocked and OPA availability distinct from passed coverage
       },
     ]),
   ]);
-  const expected = { e2e: [abac, rbac] };
-  expect(evaluate(raw, expected).limitations.map((entry) => entry.status)).toStrictEqual([
-    'BLOCKED',
-    'UNAVAILABLE',
-  ]);
+  const expected = { e2e: [rbac] };
+  const { status, limitations } = evaluate(raw, expected);
+  expect(status).toBe('PARTIAL');
+  expect(limitations.map((entry) => entry.status)).toStrictEqual(['UNAVAILABLE']);
   expect(evaluate(raw, expected, { PERMIT_RUN_OPA_E2E: 'true' }).status).toBe('FAIL');
 });
 
@@ -271,8 +294,10 @@ test('discovery groups the configured test files by project', () => {
     'src/tests/unit/a.spec.ts': '',
     'src/api/b.test.ts': '',
     'src/tests/helpers/c.ts': '',
+    'src/tests/e2e/d.e2e.spec.ts': '',
+    'src/tests/e2e-cloud/e.e2e.spec.ts': '',
   });
-  const files = discoverTestFiles(directory, ['unit', 'codegen']);
+  const files = discoverTestFiles(directory, ['unit', 'codegen', 'e2e', 'e2e-cloud']);
   expect(files['unit']?.toSorted()).toStrictEqual([
     'src/api/b.test.ts',
     'src/tests/unit/a.spec.ts',
@@ -281,6 +306,8 @@ test('discovery groups the configured test files by project', () => {
     'scripts/check-codegen.spec.mjs',
     'scripts/run.test.mjs',
   ]);
+  expect(files['e2e']).toStrictEqual(['src/tests/e2e/d.e2e.spec.ts']);
+  expect(files['e2e-cloud']).toStrictEqual(['src/tests/e2e-cloud/e.e2e.spec.ts']);
 });
 
 test.each(['src/api/users.spec.ts', 'src/a.test.mts', 'scripts/fixtures/x.test.mjs'])(
@@ -327,15 +354,18 @@ function runTests(directory, selection, env = process.env) {
   return { run, summary: JSON.parse(saved) };
 }
 
-test('missing primary credentials exit nonzero without starting any backend tests', () => {
-  const env = { ...process.env };
-  delete env['PDP_API_KEY'];
-  const { run, summary } = runTests(runnerRoot({}), 'integration', env);
-  expect(run.status, run.stderr).toBe(2);
-  expect(JSON.parse(run.stdout)).toStrictEqual(summary);
-  expect(summary).toMatchObject({ status: 'UNAVAILABLE', executed: 0 });
-  expect(run.stdout).not.toContain('RUN ');
-});
+test.each(['integration', 'e2e', 'e2e-cloud'])(
+  'missing primary credentials exit nonzero without starting any %s tests',
+  (selection) => {
+    const env = { ...process.env };
+    delete env['PDP_API_KEY'];
+    const { run, summary } = runTests(runnerRoot({}), selection, env);
+    expect(run.status, run.stderr).toBe(2);
+    expect(JSON.parse(run.stdout)).toStrictEqual(summary);
+    expect(summary).toMatchObject({ status: 'UNAVAILABLE', executed: 0 });
+    expect(run.stdout).not.toContain('RUN ');
+  },
+);
 
 test('a Vitest failure that the native report does not show fails the run', () => {
   const directory = runnerRoot({

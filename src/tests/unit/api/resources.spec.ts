@@ -90,11 +90,11 @@ describe('ResourcesApi (unit)', () => {
     });
 
     it('percent-encodes a key that is not URL-safe', async () => {
-      rest.resolveWith({ key: 'folder/doc #1' });
+      rest.resolveWith({ key: 'folder|doc &1' });
 
-      await permit.api.resources.get('folder/doc #1');
+      await permit.api.resources.get('folder|doc &1');
 
-      expect(rest.last?.path).toBe(`${COLLECTION}/folder%2Fdoc%20%231`);
+      expect(rest.last?.path).toBe(`${COLLECTION}/folder%7Cdoc%20%261`);
     });
   });
 

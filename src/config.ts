@@ -56,12 +56,23 @@ export interface IPermitConfig {
   /**
    * Configures the absolute HTTP(S) PDP base URL. It starts with `http://` or `https://` (any
    * case) and has no whitespace, control character, backslash, query or fragment component.
+   *
+   * A user name or password in it is sent as Basic auth in place of the API key, so a PDP answers
+   * 401. Only `useOpa` checks can use one, for an OPA server behind Basic auth.
+   *
+   * Each permission check or query sent to it has an `X-Request-ID` header: a new UUID for each
+   * call, kept when the SDK retries that call. An ID in the default headers of
+   * {@link pdpAxiosInstance}, or without one in the global Axios defaults when the client is
+   * created, is sent with every call instead.
    */
   readonly pdp: string;
 
   /**
    * Configures the absolute HTTP(S) REST base URL. It starts with `http://` or `https://` (any
    * case) and has no whitespace, control character, backslash, query or fragment component.
+   *
+   * A user name or password in it is sent as Basic auth in place of the API key, so REST calls
+   * fail with 401. The SDK logs a warning when such a client is created.
    */
   readonly apiUrl: string;
 
@@ -78,12 +89,25 @@ export interface IPermitConfig {
   /**
    * PDP/OPA request timeout in whole milliseconds from 0 to 2147483647; 0 disables it. A fraction
    * such as 0.5 throws a `TypeError`, since Axios would truncate it. REST and Elements use
-   * the supplied Axios instance timeout instead. When retries are enabled,
+   * {@link apiTimeout} instead. When retries are enabled,
    * failed attempts and backoff consume one shared timeout budget. Each retry receives
    * the remaining Axios timeout. Caller adapters must honor it; arbitrary caller hooks
    * are not interrupted. When omitted, supplied transport timeout defaults are preserved.
    */
   readonly timeout: number | undefined;
+
+  /**
+   * Timeout of REST, Elements and proxied facts requests, in whole milliseconds from 0 to
+   * 2147483647; 0 disables it. It limits how long a request waits for its answer, and then for more
+   * of the answer, with the shared retry budget of {@link timeout}. It replaces the default timeout
+   * of a supplied `axiosInstance`. When omitted, that default applies, and without one there is no
+   * limit.
+   *
+   * Keep every facts wait shorter: `factsSyncTimeout` and `waitForSync()` count in seconds, and
+   * without either the PDP waits up to 10 seconds by default. When the request times out first, the
+   * call throws, although the write can be done.
+   */
+  readonly apiTimeout?: number | undefined;
 
   /**
    * whether or not permit.check() will throw on error, or return a default denied decision.
@@ -106,19 +130,23 @@ export interface IPermitConfig {
    * SDK requests explicitly set allowAbsoluteUrls:true so caller base URLs cannot prefix
    * an SDK destination. Direct caller requests retain the caller's own setting.
    * SDK retry/logging policies stay private; caller-owned retries and redirects remain
-   * the caller's responsibility. PDP uses an internal transport; OPA has its own option.
+   * the caller's responsibility. PDP and OPA calls have their own options, but facts calls sent
+   * through the PDP with `proxyFactsViaPdp` use this instance.
    *
    * @see https://axios-http.com/docs/instance
    * @see https://axios-http.com/docs/req_config
    */
   readonly axiosInstance: AxiosInstance;
   /**
-   * Create facts via the PDP API instead of using the default Permit REST API.
+   * Create facts via the PDP API instead of using the default Permit REST API. This needs a
+   * container PDP: the cloud PDP does not serve the facts routes.
    */
   readonly proxyFactsViaPdp: boolean;
   /**
    * The amount of time in seconds to wait for facts to be available
-   * in the PDP cache before returning the response.
+   * in the PDP cache before returning the response. 0 does not wait; null sends no timeout, so
+   * the PDP uses its own, 10 seconds unless it is configured otherwise. `waitForSync()` names the
+   * writes that wait. Keep it shorter than {@link apiTimeout}, which is in milliseconds.
    */
   readonly factsSyncTimeout: number | null;
   /**
@@ -129,9 +157,23 @@ export interface IPermitConfig {
    */
   readonly factsSyncTimeoutPolicy: FactsSyncTimeoutPolicy | null;
   /**
+   * An optional custom axios instance for the PDP, such as one with a proxy, a private CA, an agent
+   * or interceptors. It serves `check()` and every other query to the PDP, but not `useOpa` checks,
+   * which use {@link opaAxiosInstance}, nor facts calls sent through the PDP, which use
+   * {@link axiosInstance}. When omitted, the SDK uses an internal instance.
+   *
+   * Its defaults and interceptors remain unchanged. SDK routing, headers and retry policy
+   * are applied privately; intentional caller hooks still run for each attempt. {@link timeout} or
+   * the timeout of a call replaces its default timeout.
+   *
+   * @see https://axios-http.com/docs/instance
+   * @see https://axios-http.com/docs/req_config
+   */
+  readonly pdpAxiosInstance?: AxiosInstance;
+  /**
    * an optional custom axios instance for OPA, to control the behavior of the HTTP
    * client used to connect to OPA. This applies to OPA calls only and is separate
-   * from `axiosInstance` (REST API) and the dedicated internal PDP instance.
+   * from `axiosInstance` (REST API) and `pdpAxiosInstance` (PDP).
    * Its defaults and interceptors remain unchanged. SDK routing, headers and retry policy
    * are applied privately; intentional caller hooks still run for each attempt.
    *
@@ -153,7 +195,8 @@ export interface IPermitConfig {
   /**
    * Optional separate retry configuration for PDP (enforcement) calls.
    * If not provided, uses the main `retry` configuration.
-   * Set to false to disable retries for PDP calls only.
+   * Set to false to disable retries for PDP calls only. A query that fails because the server had
+   * closed its idle connection is sent again in any case; that is not a retry.
    *
    * @see {@link IRetryConfig}
    */
@@ -197,6 +240,12 @@ export interface IPermitOptions {
   multiTenancy?: OptionalFields<IMultiTenancyConfig> | undefined;
   /** PDP/OPA request timeout in whole milliseconds; see {@link IPermitConfig.timeout}. */
   timeout?: number | undefined;
+  /**
+   * Timeout of REST, Elements and proxied facts requests in whole milliseconds; defaults to
+   * `PERMIT_API_TIMEOUT`, then to the timeout of `axiosInstance`. See
+   * {@link IPermitConfig.apiTimeout}.
+   */
+  apiTimeout?: number | undefined;
   /** Whether `permit.check()` throws on PDP errors (`true`, the default) or returns a denial. */
   throwOnError?: boolean | undefined;
   /** Initial permissions and selection are copied; edit permit.config.apiContext afterward. */
@@ -206,7 +255,10 @@ export interface IPermitOptions {
    * {@link IPermitConfig.axiosInstance}.
    */
   axiosInstance?: AxiosInstance | undefined;
-  /** Whether facts writes go through the PDP; defaults to `false`. */
+  /**
+   * Whether facts calls go through the PDP; defaults to `false`. See
+   * {@link IPermitConfig.proxyFactsViaPdp}.
+   */
   proxyFactsViaPdp?: boolean | undefined;
   /**
    * Seconds a proxied facts write waits for the PDP cache: a finite number of at least 0, or
@@ -215,6 +267,11 @@ export interface IPermitOptions {
   factsSyncTimeout?: number | null | undefined;
   /** `ignore`, `fail` or `null`; see {@link IPermitConfig.factsSyncTimeoutPolicy}. */
   factsSyncTimeoutPolicy?: FactsSyncTimeoutPolicy | null | undefined;
+  /**
+   * An instance from `axios.create()` for PDP requests; see
+   * {@link IPermitConfig.pdpAxiosInstance}.
+   */
+  pdpAxiosInstance?: AxiosInstance | undefined;
   /**
    * An instance from `axios.create()` for OPA requests; see
    * {@link IPermitConfig.opaAxiosInstance}.
@@ -235,6 +292,16 @@ function logJsonFromEnv(): boolean {
 }
 
 /**
+ * Reads PERMIT_API_TIMEOUT, ignoring surrounding whitespace. Anything but decimal digits gives NaN,
+ * which the validation rejects: an empty value must not read as 0, which turns the timeout off.
+ */
+function apiTimeoutFromEnv(): number | undefined {
+  const value = process.env['PERMIT_API_TIMEOUT']?.trim();
+  if (value === undefined) return undefined;
+  return /^\d+$/u.test(value) ? Number(value) : NaN;
+}
+
+/**
  * A factory for the Permit SDK configuration
  */
 export const ConfigFactory = {
@@ -245,13 +312,14 @@ export const ConfigFactory = {
    * @param options - Constructor options, using environment/default values when omitted.
    * @returns Frozen SDK-owned settings with a mutable SDK-owned API context.
    * @throws TypeError When an effective option is invalid, including a `[REDACTED]` token or a
-   * fractional `timeout`; errors never echo caller values.
+   * fractional `timeout` or `apiTimeout`; errors never echo caller values.
    */
   build(options: IPermitOptions = {}): IPermitConfig {
     objectOption(options, 'options');
     if (options.log !== undefined) objectOption(options.log, 'log');
     if (options.multiTenancy !== undefined) objectOption(options.multiTenancy, 'multiTenancy');
     const defaults = defaultSettings();
+    const apiTimeout = options.apiTimeout === undefined ? defaults.apiTimeout : options.apiTimeout;
     const settings = {
       token: options.token ?? defaults.token,
       pdp: options.pdp ?? defaults.pdp,
@@ -304,6 +372,9 @@ export const ConfigFactory = {
     if (settings.timeout !== undefined && !isWholeMilliseconds(settings.timeout)) {
       throw new TypeError('Invalid timeout: expected whole milliseconds from 0 to 2147483647.');
     }
+    if (apiTimeout !== undefined && !isWholeMilliseconds(apiTimeout)) {
+      throw new TypeError('Invalid apiTimeout: expected whole milliseconds from 0 to 2147483647.');
+    }
     if (settings.factsSyncTimeout !== null) {
       nonnegativeOption(settings.factsSyncTimeout, 'factsSyncTimeout');
     }
@@ -314,6 +385,9 @@ export const ConfigFactory = {
       throw new TypeError('Invalid factsSyncTimeoutPolicy: use ignore, fail or null.');
     }
     if (options.axiosInstance !== undefined) axiosOption(options.axiosInstance, 'axiosInstance');
+    if (options.pdpAxiosInstance !== undefined) {
+      axiosOption(options.pdpAxiosInstance, 'pdpAxiosInstance');
+    }
     if (options.opaAxiosInstance !== undefined) {
       axiosOption(options.opaAxiosInstance, 'opaAxiosInstance');
     }
@@ -325,10 +399,14 @@ export const ConfigFactory = {
       withRedactedField(
         {
           ...settings,
+          ...(apiTimeout !== undefined && { apiTimeout }),
           log: Object.freeze(settings.log),
           multiTenancy: Object.freeze(settings.multiTenancy),
           apiContext,
           axiosInstance: options.axiosInstance ?? globalAxios.create(),
+          ...(options.pdpAxiosInstance !== undefined && {
+            pdpAxiosInstance: options.pdpAxiosInstance,
+          }),
           ...(options.opaAxiosInstance !== undefined && {
             opaAxiosInstance: options.opaAxiosInstance,
           }),
@@ -377,6 +455,7 @@ function defaultSettings() {
     },
     multiTenancy: { defaultTenant: 'default', useDefaultTenantIfEmpty: true },
     timeout: undefined,
+    apiTimeout: apiTimeoutFromEnv(),
     throwOnError: true,
     proxyFactsViaPdp: false,
     factsSyncTimeout: null,

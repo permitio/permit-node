@@ -11,14 +11,14 @@ save them elsewhere.
 
 The report deliberately has separate results:
 
-| Result                        | Meaning                                                                      |
-| ----------------------------- | ---------------------------------------------------------------------------- |
-| Local integrity PASS          | Current extraction, source provenance and reviewed decisions are consistent. |
-| Coverage GAPS                 | Planned additions or existing undecided omissions remain.                    |
-| Shared target UNAVAILABLE     | PER-16345 has not published an adopted machine-readable cross-SDK target.    |
-| Backend NOT_MEASURED          | This command performs no real-backend tests.                                 |
-| Latest container NOT_MEASURED | The retained container schema comes from the pinned image only.              |
-| Future PDP NOT_ADOPTED        | No approved future-PDP contract snapshot is adopted yet; PER-20914 owns it.  |
+| Result                           | Meaning                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| Local integrity PASS             | Current extraction, source provenance and reviewed decisions are consistent. |
+| Coverage DECISIONS_ACCOUNTED_FOR | Every `add` or `retain` operation has a public SDK method; otherwise GAPS.   |
+| Shared target UNAVAILABLE        | PER-16345 has not published an adopted machine-readable cross-SDK target.    |
+| Backend NOT_MEASURED             | This command performs no real-backend tests.                                 |
+| Latest container NOT_MEASURED    | The retained container schema comes from the pinned image only.              |
+| Future PDP NOT_ADOPTED           | No approved future-PDP contract snapshot is adopted yet; PER-20914 owns it.  |
 
 Exit **0** means local integrity, not complete coverage or parity. Exit **1** means changed
 contracts, new/unexplained operations or stale decisions. Exit **2** means incomplete or invalid
@@ -27,7 +27,7 @@ inventories, unresolved references or a failed source fetch. Structural checks c
 response, parameter, server and local-reference forms this inventory consumes; they are not an
 exhaustive OpenAPI specification validator. A network error cannot produce a clean drift result.
 
-The reviewed denominator is 263 control-plane operations, 34 pinned-container PDP
+The reviewed denominator is 264 control-plane operations, 34 pinned-container PDP
 operations and 11 cloud-PDP operations. Every published operation remains visible, including
 GA, EAP, deprecated, generated-only and excluded operations. There is no coverage percentage
 that silently removes exclusions from the denominator.
@@ -35,8 +35,9 @@ that silently removes exclusions from the denominator.
 `decisions.json` contains exact **Node-local** decisions and reasons, with issue ownership and
 source links. Its prose sources are [PER-16337](https://linear.app/permit/issue/PER-16337) and
 [PER-16345](https://linear.app/permit/issue/PER-16345); it is not their unpublished shared target.
-Existing undecided entries remain gaps. A newly published operation without an exact reviewed
-entry fails the gate, as does a decision whose operation disappeared or changed lifecycle.
+Each entry decides `add`, `retain`, `defer` or `exclude`; any other action fails the gate. A newly
+published operation without an exact reviewed entry fails too, as does a decision whose operation
+disappeared or changed lifecycle. An operation the SDK leaves out needs an owner that is still open.
 An exclusion fails when a public method begins exposing that operation. Local decisions must
 be reconciled with the shared artifact when its owner publishes it; adoption is not complete.
 
@@ -96,6 +97,37 @@ reference. The full provenance, including alias proof and unavailable capability
 also pinned in `baseline.json`. Reviewed schema repairs and unspecified bulk-result limitations
 remain documented in [the OpenAPI guide](../openapi/README.md), with source defects tracked by
 PER-16342.
+
+The check fails when `sources.json` records another PDP image than the one the CI and backend e2e
+workflows pin. Whoever moves that pin captures the container contract again, as below.
+
+A running PDP serves its contract at `/openapi.json`, but it starts only with an API key. This
+command builds the same document inside the image, without a real key or a network. It replaces only
+the PDP's request for its remote configuration:
+
+```sh
+image='permitio/pdp-v2:VERSION@sha256:DIGEST'
+docker run --name pdp-contract --network none --memory 1g \
+  --env PDP_API_KEY=placeholder-not-a-key "$image" python3 -c '
+import json
+
+import horizon.pdp
+from horizon.startup.schemas import RemoteConfig
+
+horizon.pdp.get_remote_config = RemoteConfig
+document = horizon.pdp.PermitPDP().app.openapi()
+with open("/tmp/container.json", "w", encoding="utf-8") as file:
+    json.dump(document, file, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+'
+docker cp pdp-contract:/tmp/container.json container.json
+```
+
+1. Run it on the image that `sources.json` still names. The file must have the `sha256` recorded
+   there. If it does not, stop: the command no longer gives the contract of that image.
+2. Run it on the new image, with another container name, and review what changed.
+3. Replace `openapi/pdp/container.json`, then update `image`, `capturedAt`, `sha256` and `counts` in
+   `sources.json`, and `containerFactsAlias.sourceSha256`, the hash of `/app/horizon/pdp.py` in the
+   image. Copy the result to `provenance` in `baseline.json`.
 
 The pinned image mounts the same facts router under `/facts` and the hidden compatibility
 prefix `/v2/facts/{proj_id}/{env_id}`. Only exact method/suffix matches receive container alias

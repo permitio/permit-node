@@ -145,24 +145,44 @@ test.each([
   ['the schedule of a fork', false, run({ event_name: 'schedule', repository: 'a/permit-node' })],
 ])('%s starts the tests: %s', (_name, expected, context) => {
   expect(starts(backend.jobs.test, context)).toBe(expected);
+  expect(starts(backend.jobs.cloud, context)).toBe(expected);
 });
 
 test.each([
-  ['success', 'success', { cleanup: true, alert: false }],
-  ['failure', 'success', { cleanup: true, alert: true }],
-  ['cancelled', 'success', { cleanup: true, alert: true }],
-  ['success', 'failure', { cleanup: true, alert: true }],
-  ['success', 'cancelled', { cleanup: true, alert: true }],
-  ['skipped', 'skipped', { cleanup: false, alert: false }],
-])('after tests that end in %s and a cleanup in %s: %j', (tests, cleanup, expected) => {
-  const { jobs } = backend;
-  expect(jobs.cleanup.needs).toBe('test');
-  expect(jobs.alert.needs).toStrictEqual(['test', 'cleanup']);
-  const needs = { test: { result: tests }, cleanup: { result: cleanup } };
-  expect({
-    cleanup: starts(jobs.cleanup, { ...release, needs: { test: needs.test } }),
-    alert: starts(jobs.alert, { ...release, needs }),
-  }).toStrictEqual(expected);
+  ['success', 'success', 'success', { cleanup: true, alert: false }],
+  ['failure', 'success', 'success', { cleanup: true, alert: true }],
+  ['success', 'failure', 'success', { cleanup: true, alert: true }],
+  ['cancelled', 'success', 'success', { cleanup: true, alert: true }],
+  ['success', 'cancelled', 'success', { cleanup: true, alert: true }],
+  ['success', 'skipped', 'success', { cleanup: true, alert: true }],
+  ['skipped', 'success', 'success', { cleanup: true, alert: true }],
+  ['success', 'success', 'failure', { cleanup: true, alert: true }],
+  ['success', 'success', 'cancelled', { cleanup: true, alert: true }],
+  ['skipped', 'skipped', 'skipped', { cleanup: false, alert: false }],
+])(
+  'after tests in %s, cloud PDP tests in %s and a cleanup in %s: %j',
+  (tests, cloud, cleanup, expected) => {
+    const { jobs } = backend;
+    expect(jobs.cleanup.needs).toStrictEqual(['test', 'cloud']);
+    expect(jobs.alert.needs).toStrictEqual(['test', 'cloud', 'cleanup']);
+    const tested = { test: { result: tests }, cloud: { result: cloud } };
+    expect({
+      cleanup: starts(jobs.cleanup, { ...release, needs: tested }),
+      alert: starts(jobs.alert, { ...release, needs: { ...tested, cleanup: { result: cleanup } } }),
+    }).toStrictEqual(expected);
+  },
+);
+
+test('the cloud PDP tests get the same setup as the others, and no PDP of their own', () => {
+  const { test: tests, cloud } = backend.jobs;
+  const startPdp = tests.steps.findIndex(({ name }) => name === 'Start local PDP');
+  expect(startPdp).toBeGreaterThan(0);
+  expect(cloud.steps.slice(0, -1)).toStrictEqual(tests.steps.slice(0, startPdp));
+  expect(cloud.steps.at(-1).env).toStrictEqual({
+    PDP_API_KEY: '${{ steps.env_api_key.outputs.api_key }}',
+    API_TIER: 'prod',
+    CLOUD_PDP: 'true',
+  });
 });
 
 const onBackendRuns = "env.BACKEND_REQUIRED == 'true'";
@@ -182,10 +202,13 @@ test.each([
     [
       ['pnpm test:integration', undefined],
       ['pnpm test:e2e', undefined],
+      ['pnpm test:e2e-cloud', undefined],
     ],
   ],
 ])('a failing test fails %s', (_file, { jobs }, commands) => {
-  const testSteps = jobs.test.steps.filter((step) => step.run?.startsWith('pnpm test'));
+  const testSteps = [jobs.test, jobs.cloud]
+    .flatMap((job) => job?.steps ?? [])
+    .filter((step) => step.run?.startsWith('pnpm test'));
   expect(testSteps.map((step) => [step.run, step.if])).toStrictEqual(commands);
 
   const jobsAndSteps = Object.values(jobs).flatMap((job) => [job, ...(job.steps ?? [])]);
@@ -258,17 +281,18 @@ test.each([
 });
 
 test('the run deletes every environment it may have made, and none that CI makes', () => {
-  const { test: tests, cleanup } = backend.jobs;
-  const key = 'node-sdk-ci-77-e2e-2-n24';
-  expect(runStep(tests, 'Provision temp Permit env', release)).toStrictEqual([`POST ${key}`]);
-  expect(runStep(tests, 'Fetch env API key', release)).toStrictEqual(['GET env-id']);
+  const { test: tests, cloud, cleanup } = backend.jobs;
+  const keys = ['node-sdk-ci-77-e2e-2-n24', 'node-sdk-ci-77-e2e-2-ncloud'];
+  for (const [index, job] of [tests, cloud].entries()) {
+    expect(runStep(job, 'Provision temp Permit env', release)).toStrictEqual([
+      `POST ${keys[index]}`,
+    ]);
+    expect(runStep(job, 'Fetch env API key', release)).toStrictEqual(['GET env-id']);
+  }
 
   // The integration suite makes two more from ENV_KEY. Attempt 1 is an earlier one of this run.
-  const made = [key.replace('-e2e-2-', '-e2e-1-'), key].flatMap((lane) => [
-    lane,
-    `${lane}-env-1`,
-    `${lane}-env-2`,
-  ]);
+  const earlier = keys.map((key) => key.replace('-e2e-2-', '-e2e-1-'));
+  const made = [...earlier, ...keys].flatMap((lane) => [lane, `${lane}-env-1`, `${lane}-env-2`]);
   const requests = runStep(cleanup, 'Delete temp Permit env', release);
   const deleted = requests
     .filter((request) => request.startsWith('DELETE '))
@@ -290,6 +314,7 @@ test('the run deletes every environment it may have made, and none that CI makes
 test('every job runs the Node.js version of the publish job', () => {
   const [published] = nodeVersions(parse(publishText).jobs.publish_node_sdk);
   expect(Object.values(backend.jobs).flatMap((job) => nodeVersions(job))).toStrictEqual([
+    published,
     published,
     published,
   ]);

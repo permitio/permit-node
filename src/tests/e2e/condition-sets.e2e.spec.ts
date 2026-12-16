@@ -2,6 +2,7 @@ import type pino from 'pino';
 
 import type { IPermitClient } from '#src/index';
 import { cleanUp, createTestClient, expectNotFound } from '#src/tests/fixtures';
+import { withPdpData } from '#src/tests/helpers/pdp-data';
 import { waitForCheck } from '#src/tests/helpers/wait-for';
 
 let permit: IPermitClient;
@@ -23,6 +24,10 @@ const ACTION = 'read';
 const PERMISSION = `${RESOURCE_KEY}:${ACTION}`;
 const TENANT = 'default';
 const RULE = { user_set: USERSET_KEY, permission: PERMISSION, resource_set: RESOURCESET_KEY };
+
+// Condition sets compile to new policy (rego), which takes longer to reach the PDP than the roles
+// and facts that the other specs wait for.
+const POLICY_TIMEOUT_MS = 300_000;
 
 const documentInTenant = { type: RESOURCE_KEY, tenant: TENANT };
 const confidentialResource = { ...documentInTenant, attributes: { confidential: true } };
@@ -147,23 +152,20 @@ it('ABAC condition sets, rule and users are set up', async () => {
   expect(otherUser.key).toBe(OTHER_USER_KEY);
 });
 
-// New condition sets' policy doesn't reliably reach the PDP (PER-16553); remove .skip once fixed.
-it.skip(
-  'ABAC decisions (pending PER-16553)',
-  {
-    meta: {
-      coverageUnavailable: 'PER-16553: condition-set policy does not reliably reach the PDP',
-    },
-  },
+// Uses the condition sets, the rule and the users that the test above leaves behind.
+it(
+  'ABAC decisions follow the condition sets',
+  // Longer than the wait, so that a wait without success ends first and reports what it saw.
+  { timeout: POLICY_TIMEOUT_MS + 60_000 },
   async () => {
-    // Positive ABAC check: the matching user reads a confidential document. It is polled until
-    // the previous test's writes have propagated from the control plane to the PDP. Condition sets
-    // compile to new policy (rego), which takes longer to take effect than plain role/fact
-    // propagation, so allow a wider budget.
+    // The user's data tells a missing attribute from missing policy.
     logger.info('positive ABAC check: matching user reads a confidential document');
-    await waitForCheck(() => permit.check(MATCHING_USER_KEY, ACTION, confidentialResource), true, {
-      timeoutMs: 180_000,
-    });
+    await withPdpData(permit, [['users', MATCHING_USER_KEY]], () =>
+      waitForCheck(() => permit.check(MATCHING_USER_KEY, ACTION, confidentialResource), true, {
+        timeoutMs: POLICY_TIMEOUT_MS,
+        message: 'the condition set rule did not allow the matching user',
+      }),
+    );
 
     // The policy is in place now, so each half of the rule can be checked on its own.
     logger.info('negative ABAC check: non-matching user is denied');

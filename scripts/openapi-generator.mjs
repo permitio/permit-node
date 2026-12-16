@@ -125,10 +125,13 @@ export function repairRequestReturnType(output) {
 }
 
 const pathSegmentHelper = `/**
- * Encodes a path parameter. URL parsing drops a \`.\` segment, and a \`..\` segment with the one
- * before it, so either would send the request to another resource.
+ * Encodes a path parameter as one path segment, after checking that it can be a key or an ID.
  *
- * @throws If the parameter is \`.\` or \`..\`.
+ * A user key may have any character but \`/\`: the schema has no pattern for the key of a user that
+ * bulk role assignment creates. No other key or ID has \`/ ? # % \\\` or a control character, but
+ * \`%3A\` and one final newline are accepted.
+ *
+ * @throws If the parameter is empty, \`.\` or \`..\`, or has a refused character.
  */
 export const encodePathSegment = function (
   functionName: string,
@@ -136,11 +139,19 @@ export const encodePathSegment = function (
   paramValue: unknown,
 ) {
   const segment = String(paramValue);
-  if (segment === '.' || segment === '..') {
+  let reason;
+  if (/^\\.{0,2}\\n?$/u.test(segment)) {
+    reason = "a key or ID must not be empty, '.' or '..'.";
+  } else if (paramName === 'userId') {
+    if (segment.includes('/')) reason = "a user key or ID must not contain '/'.";
+  } else if (/[/?#\\\\]|%(?!3A)|(?!\\n$)\\p{Cc}/iu.test(segment)) {
+    reason =
+      "a key or ID must not contain '/', '?', '#', '%', a backslash or a control character.";
+  }
+  if (reason) {
     throw new RequiredError(
       paramName,
-      \`Invalid \${paramName} when calling \${functionName}: \` +
-        \`path segment '\${segment}' is not a valid identifier.\`,
+      \`Invalid \${paramName} when calling \${functionName}: \${reason}\`,
     );
   }
   return encodeURIComponent(segment);
@@ -149,9 +160,8 @@ export const encodePathSegment = function (
 `;
 
 /**
- * Routes every generated path parameter through `encodePathSegment`, which refuses `.` and `..`
- * before any request. URL parsing would collapse such a segment into a parent route, so
- * `environments.delete('proj', '..')` would send `DELETE /v2/projects/proj/`.
+ * Routes every generated path parameter through `encodePathSegment`, which checks the key before
+ * any request.
  *
  * @param output - Completed generator output directory.
  * @param apiDirectory - Checked API directory from the shared generator configuration.
@@ -163,7 +173,7 @@ export function repairPathSegments(output, apiDirectory) {
   const common = readFileSync(commonFile, 'utf8');
   const anchor = 'export const setApiKeyToObject';
   if (common.split(anchor).length !== 2 || common.includes('encodePathSegment')) {
-    throw new Error('Generated common helpers changed; review the dot-segment check.');
+    throw new Error('Generated common helpers changed; review the path-segment check.');
   }
   const requiredCheck = /assertParamExists\('(?<operation>\w+)', '(?<param>\w+)', \k<param>\)/gu;
   const pathStatement = /(?<path>const localVarPath = `[^`]*`)(?<calls>[^;]*);/gu;
@@ -172,7 +182,7 @@ export function repairPathSegments(output, apiDirectory) {
   const directory = join(output, apiDirectory);
   for (const name of readdirSync(directory).filter((file) => file.endsWith('.ts'))) {
     const changed = () =>
-      new Error(`Generated path parameters in ${name} changed; review the dot-segment check.`);
+      new Error(`Generated path parameters in ${name} changed; review the path-segment check.`);
     const text = readFileSync(join(directory, name), 'utf8');
     let operationStart = 0;
     let rewritten = 0;

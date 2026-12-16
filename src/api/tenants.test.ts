@@ -10,17 +10,17 @@ test.each([false, true])(
   async (proxyFactsViaPdp) => {
     const { permit, rest } = createMockPermit({
       proxyFactsViaPdp,
-      project: 'project / east',
+      project: 'project | east',
       environment: 'environment east',
     });
     const user = { key: 'alice', attributes: { region: null, nested: { active: true } } };
     const result = { ...user, id: 'user-id', tenants: ['east'], future_field: null };
     rest.resolveWith(result);
-    expect(await permit.api.tenants.addUser('tenant / east', user)).toEqual(result);
+    expect(await permit.api.tenants.addUser('tenant | east', user)).toEqual(result);
     expect(rest.last).toMatchObject({
       method: 'POST',
       origin: MOCK_API_ORIGIN,
-      path: '/v2/facts/project%20%2F%20east/environment%20east/tenants/tenant%20%2F%20east/users',
+      path: '/v2/facts/project%20%7C%20east/environment%20east/tenants/tenant%20%7C%20east/users',
       params: {},
       data: user,
     });

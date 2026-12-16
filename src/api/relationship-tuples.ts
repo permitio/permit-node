@@ -35,7 +35,8 @@ export interface IListRelationshipTuples extends IPagination {
    */
   tenant?: string;
   /**
-   * optional subject filter, will only return relationship tuples with this subject.
+   * optional subject filter, will only return relationship tuples with this subject. It is a
+   * resource instance: `type:key`, such as `folder:finance`, or the instance ID.
    */
   subject?: string;
 
@@ -45,7 +46,8 @@ export interface IListRelationshipTuples extends IPagination {
   relation?: string;
 
   /**
-   * optional object filter, will only return relationship tuples with this object.
+   * optional object filter, will only return relationship tuples with this object. It is a resource
+   * instance: `type:key`, such as `document:budget`, or the instance ID.
    */
   object?: string;
   /**

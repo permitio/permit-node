@@ -44,9 +44,9 @@ const stored: ProxyConfigRead = {
   updated_at: '2026-10-08T00:00:00Z',
   secret: 'received-mask',
 };
-const key = 'payments/a?b+c=%é';
-const encodedKey = 'payments%2Fa%3Fb%2Bc%3D%25%C3%A9';
-const prefix = 'https://control.example/v2/facts/project%2Fone/environment%20east/proxy_configs';
+const key = 'payments|a&b+c=é';
+const encodedKey = 'payments%7Ca%26b%2Bc%3D%C3%A9';
+const prefix = 'https://control.example/v2/facts/project%7Cone/environment%20east/proxy_configs';
 interface Request {
   method: string | undefined;
   url: string;
@@ -90,7 +90,7 @@ function wire(proxyFactsViaPdp = true) {
     }),
   });
   permit.config.apiContext._saveApiKeyAccessibleScope('org');
-  permit.config.apiContext.setEnvironmentLevelContext('org', 'project/one', 'environment east');
+  permit.config.apiContext.setEnvironmentLevelContext('org', 'project|one', 'environment east');
   return { permit, calls, reply };
 }
 

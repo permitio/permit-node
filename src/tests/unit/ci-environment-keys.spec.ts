@@ -65,6 +65,8 @@ describe('CI environment secrets', () => {
       'backend-e2e.yaml:test/Provision temp Permit env',
       'backend-e2e.yaml:test/Fetch env API key',
       'backend-e2e.yaml:test/Run integration tests',
+      'backend-e2e.yaml:cloud/Provision temp Permit env',
+      'backend-e2e.yaml:cloud/Fetch env API key',
       'backend-e2e.yaml:cleanup/Delete temp Permit env',
       'ci.yaml:test/Require the CI project key on same-repo runs',
       'ci.yaml:test/Provision temp Permit env',

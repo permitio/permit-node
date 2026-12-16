@@ -103,7 +103,7 @@ describe('per-call timeout validation', () => {
  * Axios would truncate the 0.5 default to 0. The adapter records each request that reaches it
  * and allows it.
  */
-function fractionalOpaAxios(sent: InternalAxiosRequestConfig[]): AxiosInstance {
+function fractionalAxios(sent: InternalAxiosRequestConfig[]): AxiosInstance {
   return axios.create({
     timeout: 0.5,
     adapter: async (config) => {
@@ -113,12 +113,49 @@ function fractionalOpaAxios(sent: InternalAxiosRequestConfig[]): AxiosInstance {
   });
 }
 
+describe('pdpAxiosInstance', () => {
+  for (const [name, call] of operations) {
+    it(`serves ${name}, and its default timeout yields to the SDK and per-call ones`, async () => {
+      const sent: InternalAxiosRequestConfig[] = [];
+      const pdpAxiosInstance = axios.create({
+        timeout: 700,
+        adapter: async (config) => {
+          sent.push(config);
+          return { status: 200, statusText: 'OK', headers: {}, config, data: replies[name] };
+        },
+      });
+      const options = { token: TEST_TOKEN, pdpAxiosInstance, log: { level: 'silent' } };
+      await call(new Permit(options), {});
+      await call(new Permit({ ...options, timeout: 1000 }), {});
+      await call(new Permit({ ...options, timeout: 1000 }), { timeout: 2000 });
+      await call(new Permit(options), { timeout: 0 });
+      expect(sent.map((config) => config.timeout)).toStrictEqual([700, 1000, 2000, 0]);
+      expect(pdpAxiosInstance.defaults.timeout).toBe(700);
+    });
+  }
+
+  it('fails a call before any request when its default timeout is fractional', async () => {
+    const sent: InternalAxiosRequestConfig[] = [];
+    const permit = new Permit({
+      token: TEST_TOKEN,
+      pdpAxiosInstance: fractionalAxios(sent),
+      log: { level: 'silent' },
+    });
+    const error = await rejectionOf(permit.check('user-1', 'read', 'document:one'));
+    expect(error).toBeInstanceOf(PermitConnectionError);
+    expect(error.message).toContain(
+      'Invalid HTTP timeout: expected whole milliseconds from 0 to 2147483647.',
+    );
+    expect(sent).toHaveLength(0);
+  });
+});
+
 describe('fractional opaAxiosInstance default timeout', () => {
   it('fails check() with useOpa before any request, in either error policy', async () => {
     const sent: InternalAxiosRequestConfig[] = [];
     const permit = new Permit({
       token: TEST_TOKEN,
-      opaAxiosInstance: fractionalOpaAxios(sent),
+      opaAxiosInstance: fractionalAxios(sent),
       retry: false,
       log: { level: 'silent' },
     });
@@ -144,7 +181,7 @@ describe('fractional opaAxiosInstance default timeout', () => {
     const sent: InternalAxiosRequestConfig[] = [];
     const permit = new Permit({
       token: TEST_TOKEN,
-      opaAxiosInstance: fractionalOpaAxios(sent),
+      opaAxiosInstance: fractionalAxios(sent),
       timeout: 1000,
       retry: false,
       log: { level: 'silent' },

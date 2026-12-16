@@ -16,12 +16,12 @@ import {
   TaskStatus,
 } from '#src/index';
 
-const project = 'project/one?é';
-const source = 'source east/#';
-const taskId = 'task/a?b+c=%é';
+const project = 'project|one&é';
+const source = 'source east|&';
+const taskId = 'task|a&b+c=é';
 const prefix =
-  'https://control.example/v2/projects/project%2Fone%3F%C3%A9/envs/source%20east%2F%23';
-const resultPath = `${prefix}/copy/async/task%2Fa%3Fb%2Bc%3D%25%C3%A9/result`;
+  'https://control.example/v2/projects/project%7Cone%26%C3%A9/envs/source%20east%7C%26';
+const resultPath = `${prefix}/copy/async/task%7Ca%26b%2Bc%3D%C3%A9/result`;
 const body: EnvironmentCopy = {
   target_env: {
     new: {

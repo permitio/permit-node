@@ -38,6 +38,7 @@ const dictionaries = new Set([
   'variables',
 ]);
 const literalValues = new Set(['default', 'const', 'enum', 'security']);
+const decisionActions = new Set(['add', 'defer', 'exclude', 'retain']);
 const isMap = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const nonempty = (value) => typeof value === 'string' && value.trim().length > 0;
 export const routeKey = (operation) => `${operation.method} ${operation.path}`;
@@ -467,7 +468,7 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
       usedDecisions.add(key);
       if (
         !decision ||
-        !['add', 'defer', 'exclude', 'undecided', 'retain'].includes(decision.action) ||
+        !decisionActions.has(decision.action) ||
         !nonempty(decision.reason) ||
         !nonempty(decision.owner) ||
         !nonempty(decision.source)
@@ -667,9 +668,8 @@ export function coverageReport({ sdk, sources, provenance, decisions, baseline }
     capabilityLimits: provenance.unmeasuredCapabilities,
     coverage: rows.some(
       (row) =>
-        !row.decision ||
-        row.decision.action === 'undecided' ||
-        (['add', 'retain'].includes(row.decision?.action) && row.coverage !== 'exposed'),
+        !decisionActions.has(row.decision?.action) ||
+        (['add', 'retain'].includes(row.decision.action) && row.coverage !== 'exposed'),
     )
       ? 'GAPS'
       : 'DECISIONS_ACCOUNTED_FOR',

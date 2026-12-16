@@ -94,19 +94,19 @@ already, so open a regular issue for one.
   in a secret store or the environment (`PERMIT_API_KEY`), not in source code. Without `pdp` or
   `PERMIT_PDP_URL`, the SDK uses `http://localhost:7766`, which is plain HTTP, and OPA calls use
   the same scheme: reach a PDP on another host over HTTPS.
-- The SDK doesn't turn off Node.js's HTTPS certificate checks. An `axiosInstance` or
-  `opaAxiosInstance` you supply keeps its own settings, and the Axios clients the SDK creates
-  start from the global `axios.defaults`. Don't turn certificate checks off in any of them, or
-  with `NODE_TLS_REJECT_UNAUTHORIZED=0`.
+- The SDK doesn't turn off Node.js's HTTPS certificate checks. An `axiosInstance`,
+  `pdpAxiosInstance` or `opaAxiosInstance` you supply keeps its own settings, and the Axios
+  clients the SDK creates start from the global `axios.defaults`. Don't turn certificate checks
+  off in any of them, or with `NODE_TLS_REJECT_UNAUTHORIZED=0`.
 - The SDK logs at `warn` by default; `log.level` or `PERMIT_LOG_LEVEL` changes it, and `silent`
   turns its logs off. Its logs leave out the API key, other credentials, and identity and
   permission attributes, and its errors don't show a known credential (see
   [Logging and errors][logging]). At `debug` it logs each request's URL, whose path can hold user,
   tenant and resource keys.
-- Interceptors, transforms and adapters on an `axiosInstance` or `opaAxiosInstance` you supply see
-  raw requests: their headers hold the API key, and their bodies and responses hold your data. Read
-  only what they need, and don't log or keep them. A custom `retryCondition` receives no header but
-  `Retry-After`, and no URL or body.
+- Interceptors, transforms and adapters on an `axiosInstance`, `pdpAxiosInstance` or
+  `opaAxiosInstance` you supply see raw requests: their headers hold the API key, and their bodies
+  and responses hold your data. Read only what they need, and don't log or keep them. A custom
+  `retryCondition` receives no header but `Retry-After`, and no URL or body.
 
 [migration]: https://github.com/permitio/permit-node/blob/main/MIGRATION.md
 [trusted]: https://docs.npmjs.com/trusted-publishers

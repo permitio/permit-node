@@ -170,15 +170,15 @@ describe('EnvironmentsApi (unit)', () => {
       expect(rest.last?.path).toBe(RESOURCE);
     });
 
-    it("refuses a '..' environment key before any request, not deleting the project", async () => {
+    it("refuses a '..' environment key before any request", async () => {
       const error = await rejectionOf(permit.api.environments.delete(PROJECT, '..'));
 
       expect(error).toBeInstanceOf(RequiredError);
       expect(error).toMatchObject({
         field: 'envId',
         message:
-          "Invalid envId when calling deleteEnvironment: path segment '..' is not a valid " +
-          'identifier.',
+          'Invalid envId when calling deleteEnvironment: ' +
+          "a key or ID must not be empty, '.' or '..'.",
       });
       expect(rest.requests).toHaveLength(0);
     });

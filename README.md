@@ -1,6 +1,6 @@
 ![Node.png](imgs/Node.png)
 
-Preparing for 3.0? Read the [2.x-to-3.0 migration guide](MIGRATION.md) and the
+Upgrading from 2.x? Read the [2.x-to-3.0 migration guide](MIGRATION.md) and the
 [customer agent skill](skills/permit-node-3-migration/SKILL.md).
 
 # Permit.io client for Node.js
@@ -50,11 +50,10 @@ Test commands save native Vitest reports and execution summaries in `.test-resul
 requires collected files and executed tests in every selected suite, and rejects unexpected skips.
 Backend commands exit with `UNAVAILABLE` and a nonzero status when `PDP_API_KEY` is absent.
 Absent optional organization/project keys and disabled direct OPA checks are named `UNAVAILABLE`
-limitations; a supplied key with the wrong scope fails. The known ABAC decision test remains
-`BLOCKED` because new condition-set policy does not reliably reach the PDP. A run with these
-limitations reports `PARTIAL`, with passed execution counted separately. CI runs backend checks
-against the cloud control plane and a pinned local PDP; fork and Dependabot runs explicitly report
-unavailable backend coverage.
+limitations; a supplied key with the wrong scope fails. A run with these limitations reports
+`PARTIAL`, with passed execution counted separately. CI runs backend checks against the cloud
+control plane and a pinned local PDP; fork and Dependabot runs explicitly report unavailable
+backend coverage.
 
 `pnpm coverage` measures all authored runtime TypeScript, including API wrappers, enforcement,
 configuration and utilities. Generated OpenAPI clients and test files are excluded. Text, HTML,
@@ -62,7 +61,7 @@ LCOV and JSON summaries are saved in `coverage/`; this measured scope has no per
 
 ## Release
 
-The shared candidate workflow builds `permitio@3.0.0` from the committed version, validates the
+The shared candidate workflow builds the package from the committed version, validates the
 package metadata and file allowlist, and records its archive hash and source identity. Required
 quality checks cover lint, strict types, local unit/tooling tests, generated contracts, workflow
 security, and external packed ESM/CommonJS customers on Node 22.13.0, 24.0.0, and current
@@ -96,11 +95,6 @@ verifies the provenance with `gh attestation verify`. To verify an archive yours
 gh attestation verify permitio-<version>.tgz --repo permitio/permit-node
 ```
 
-PDP requests generate a request ID for each logical call and preserve it through SDK retries.
-A usable inherited ID is kept; unusable or blank IDs receive a generated UUID. Other inherited
-headers and caller defaults remain unchanged. OPA and control-plane requests keep their existing
-header behavior. This requires no additional configuration.
-
 Repository check, production approval, release tag and npm publisher settings require the separate
 owner setup described in [Contributing](.github/CONTRIBUTING.md). Workflow
 source alone does not configure those protections. Actual merge, tag creation and publication
@@ -119,10 +113,13 @@ reads `http:/host`, `http:\\host` and `https:host` as `http(s)://host`, but Axio
 send them. Whitespace and control characters are rejected too, including the trailing newline a
 value read from a file can carry. Path prefixes and encoded path characters such as `%3F` and
 `%23` remain supported.
+A user name or password in `apiUrl` or `pdp` is sent as Basic auth in place of the API key. REST
+calls then fail with 401, and the SDK logs a warning for `apiUrl` when the client is created. In
+`pdp`, only `useOpa` checks can use them, for an OPA server behind Basic auth.
 Omitted `pdp` and `apiUrl` use the existing `PERMIT_PDP_URL` and `PERMIT_API_URL` defaults. Invalid
 settings throw before the SDK creates a logger or transport, with errors that omit caller values.
 
-In 3.0, `permit.config` settings and their SDK-owned nested objects are frozen. Configure tokens,
+Since 3.0, `permit.config` settings and their SDK-owned nested objects are frozen. Configure tokens,
 URLs, logging, tenancy and retry settings at construction time. Supplied Axios instances and
 retry callbacks remain caller-owned and live; their defaults, interceptors and mutable callback
 state can still change.
@@ -134,6 +131,36 @@ them against the key. Make later context changes through `permit.config.apiConte
 first REST calls share one scope lookup per SDK. A failed initial lookup rejects its waiting calls
 and allows a later retry. Invalid hierarchical scope replies are rejected atomically, and late
 replies preserve explicit context changes.
+
+### Timeouts
+
+Both options are whole milliseconds, and `0` turns the timeout off:
+
+```typescript
+import { Permit } from 'permitio';
+
+const permit = new Permit({
+  token: process.env.PERMIT_API_KEY,
+  timeout: 1000, // permission checks and other PDP or OPA requests
+  apiTimeout: 15_000, // REST, Elements and the facts requests sent through the PDP
+});
+```
+
+`apiTimeout` can also come from `PERMIT_API_TIMEOUT`; the option wins. Without either, a request to
+the Permit API has no limit, unless your `axiosInstance` has a default `timeout`. `apiTimeout`
+replaces that default, as `timeout` replaces the one of `pdpAxiosInstance` and `opaAxiosInstance`.
+
+The limit is on the wait for the answer, and then for more of it: an answer that keeps arriving is
+not cut off. It applies to each request, retries included, and the first REST call can make one
+more request, to look up the scope of the API key. A REST call that gets no answer in time throws
+`PermitApiError` with the code `ECONNABORTED` and an undefined `status`. When the answer started
+but stopped part way, the error has the `status` of that answer. When it is the scope lookup that
+gets no answer in time, the call throws `PermitContextError` with the same code.
+
+Keep every wait that the server does for you shorter than `apiTimeout`. `factsSyncTimeout`,
+`waitForSync()` and the `wait` of `environments.copyAsync()` and `getCopyResult()` are in seconds,
+and a PDP without a facts timeout waits up to 10 seconds on its own. When the request times out
+first, the call throws, although the write can be done.
 
 ## Retry Configuration
 
@@ -167,6 +194,11 @@ up to 4 total requests.
 >   retry replays it. A replayed `DELETE` then throws a `404` `PermitApiError` for a delete that
 >   succeeded, and a replayed `PUT` reports an object an earlier attempt created as replaced.
 >   Leave `PUT` and `DELETE` out of `retry.retryMethods` when the outcome must be exact.
+> - Without `pdpRetry` too, a PDP request is sent again at once, within its `timeout`, when it
+>   fails with `ECONNRESET` or `EPIPE` before any answer because the server had closed the idle
+>   connection. This is not a retry: `maxRetries` and `retryCondition` do not apply. There is no
+>   second send on a connection that other code used last, such as a facts request sent through the
+>   PDP, with an adapter that has no Node.js socket, or for `useOpa` checks and REST calls.
 > - Cancellation and invalid request configuration are never retried, even with a custom
 >   predicate. Other response-less errors, such as `ENOTFOUND` when a host name does not
 >   resolve, or an error with no code, are not retried by the default predicate; 2.7.6 and 2.7.7
@@ -177,14 +209,15 @@ delays must be finite milliseconds from 0 through 2,147,483,647; the backoff mul
 finite and at least 1. Retry predicates must return a boolean. Invalid configuration fails with
 an actionable error instead of silently accepting a malformed policy.
 
-For 3.0, failed attempts and backoff consume **one Axios timeout budget**. Each retry gets the
+Since 3.0, failed attempts and backoff consume **one Axios timeout budget**. Each retry gets the
 remaining timeout, and a delay that exhausts the budget prevents another attempt. The SDK `timeout`
-option applies to PDP/OPA; REST and Elements use the supplied Axios instance's timeout. A timeout
+option applies to PDP/OPA; REST and Elements use `apiTimeout`. A timeout
 of 0 disables the deadline; omitted SDK timeouts preserve caller defaults. This changes the earlier
 behavior that reset the full timeout for every retry. Axios adapters must honor the timeout;
 arbitrary caller interceptors or adapters are not interrupted by an SDK wall-clock deadline.
 
-A supplied `axiosInstance` serves REST and Elements; `opaAxiosInstance` serves OPA. The SDK keeps
+A supplied `axiosInstance` serves REST and Elements; `pdpAxiosInstance` serves the PDP and
+`opaAxiosInstance` serves OPA, which answers `useOpa` checks. The SDK keeps
 these caller instances unchanged and delegates every attempt through their live adapters,
 transforms and interceptors, including when the SDK and supplied Axios client use different
 CommonJS/ESM entry points. Caller default headers remain live on every attempt. Two SDK instances
@@ -195,17 +228,41 @@ Direct caller requests retain that caller restriction and remain usable and acqu
 Default Basic credentials cannot replace an explicit
 SDK Bearer token. Intentional caller hooks can still rewrite request configuration, including
 headers and transforms; caller-owned retry or redirect behavior remains the caller's responsibility.
-For 3.0, the SDK serializes enforcement request bodies before dispatch so legal JSON dictionary
-keys such as `__proto__` and `constructor` survive Axios merging. A supplied OPA request
-interceptor or transform receives **JSON text**, including the `{ input: ... }` envelope.
+Since 3.0, the SDK serializes enforcement request bodies before dispatch so legal JSON dictionary
+keys such as `__proto__` and `constructor` survive Axios merging. A request interceptor or
+transform of a supplied PDP or OPA instance receives **JSON text**. For OPA it includes the
+`{ input: ... }` envelope.
 To edit it, parse the text, update the parsed object, and return serialized JSON. Earlier hooks
 that expected a raw object must be updated. Direct caller requests retain their own data shape.
 Circular references and unsupported JSON values raise a contextual `PermitError` before HTTP;
 explicit non-throwing authorization mode retains its deny result. The raw serialization exception
 and input are omitted from diagnostics.
 
-PDP requests use a separate internal transport. There are no SDK registrations on supplied
-instances to dispose of.
+There are no SDK registrations on supplied instances to dispose of.
+
+To reach the PDP through a proxy, or with a private CA, an agent or interceptors, supply
+`pdpAxiosInstance`. Without it, PDP requests use an internal Axios instance. Add `axios` to your
+own dependencies for the import:
+
+```typescript
+import { readFileSync } from 'node:fs';
+import { Agent } from 'node:https';
+
+import axios from 'axios';
+import { Permit } from 'permitio';
+
+const httpsAgent = new Agent({ ca: readFileSync('/etc/ssl/private-ca.pem'), keepAlive: true });
+
+const permit = new Permit({
+  token: process.env.PERMIT_API_KEY,
+  pdp: 'https://pdp.example.com',
+  pdpAxiosInstance: axios.create({ httpsAgent }),
+});
+```
+
+It serves `check()` and every other query to the PDP. Facts requests sent through the PDP with
+`proxyFactsViaPdp` use `axiosInstance`, so set the proxy or the CA there too. An `X-Request-ID`
+in its default headers is sent as is, instead of an ID for each call.
 
 ### Customizing Retry Behavior
 
@@ -336,20 +393,44 @@ error class sets it to its own name (`PermitError`, `PermitConnectionError`,
 `PermitPDPStatusError`, `PermitApiError`, `PermitContextError` or `PermitContextChangeError`).
 The name is only the most specific class, so a connection-failure check must accept both
 `PermitConnectionError` and `PermitPDPStatusError`. `code` holds the Axios or transport failure
-code, not the error class.
+code, not the error class. The API's own code is `errorCode` on `PermitApiError`.
 
 REST failures throw named `PermitApiError` errors.
 The SDK accepts `message`, `detail` (including validation-error arrays), and text error bodies;
 missing descriptions fall back to the HTTP status or transport failure. `status`, `code` and a
 detached safe `cause` retain failure metadata. API-key scope failures use `PermitContextError`
-with the same safe metadata.
+with the same safe metadata. When `status` is undefined, no answer arrived, so a write may or may
+not have been done.
+
+A method that puts a key in the URL path, such as `users.get(key)`, throws an error named
+`RequiredError` when the key is empty, `.` or `..`, or has a character that is refused there, such
+as `/`. Its `field` names the path parameter, such as `userId`. The class is not exported, so
+compare `error.name`. Pass keys as they are, not percent-encoded: the SDK encodes them. The access
+request methods throw a `TypeError` instead.
+
+`PermitApiError` also has what the API says about the failure: `errorCode` (compare it with
+`ApiErrorCode`), `errorId` to quote to Permit support, `title`, `supportLink`, `additionalInfo` and,
+for a request the API could not validate, `validationErrors` with the `loc`, `msg` and `type` of the
+first 8 invalid fields. Each is undefined when the API did not send it, and for an HTTP 400 from
+`userInvites.approve()`. Some answers have only a `detail` text: then `errorCode` is `NOT_FOUND` for
+a 404 and `DUPLICATE_ENTITY` for a 409. A 404 that only says `Not Found` has no `errorCode`, because a
+route that does not exist gets the same answer. When the body has no ID, `errorId` is the answer's
+`X-Request-ID` header. `title`, `additionalInfo` and `validationErrors` can name objects of your
+environment, so the error's JSON form and the SDK's logs leave them out. All these fields of one
+error hold at most 2048 characters of text; a text that does not fit reads `[REDACTED]`.
+
+A successful answer that is not valid JSON, such as a proxy's HTML page, also throws
+`PermitApiError`, with the answer's `status` and the code `ERR_BAD_RESPONSE`. The body is not shown.
+A value that your own `axiosInstance` makes from the answer, with a transform, an interceptor or a
+binary `responseType`, is not checked. Text that it passes on unchanged, also with
+`responseType: 'text'`, is checked.
 
 These are deliberate 3.0 error-property changes. `PermitApiError.originalError` is a detached Axios
 snapshot; `response.data` and `formattedAxiosError.error` have type `unknown` after redaction.
 `PermitApiError` no longer takes a response-body type parameter; narrow the sanitized data
 before use.
 `request` is always undefined. Snapshots omit request bodies, parameters, socket objects, hooks,
-original stacks and raw causes. Response diagnostics keep only `message`, `detail`, `msg`,
+original stacks and raw causes. `response.data` keeps only `message`, `detail`, `msg`,
 `error_code`, `code` and `errors`; nested values, item counts and text lengths are bounded.
 Request header values remain redacted except known protocol/SDK headers. Response header values
 are redacted except content type, content length and retry timing. URLs lose their user
@@ -383,7 +464,7 @@ identifiers
 such as `result`, `permissions`, and `__proto__` remain valid; a valid direct map takes precedence
 over interpreting it as an OPA envelope.
 
-These are deliberate next-major response contract changes: malformed responses that previously
+These are deliberate 3.0 response contract changes: malformed responses that previously
 escaped as truthy values, incomplete bulk arrays, or unchecked permission/tenant objects now fail.
 `useOpa: true` is supported by `check()` only; bulk and permission calls reject it under the same
 error policy instead of ignoring it. Per-call `timeout: 0` disables the timeout.
@@ -391,7 +472,31 @@ error policy instead of ignoring it. Per-call `timeout: 0` disables the timeout.
 With `throwOnError: false`, failures, including an invalid resource string, return `false` for
 `check`, one `false` per input for `bulkCheck`, `{}` for `getUserPermissions`, and `[]` for
 `checkAllTenants`. The first three methods also accept per-call error-policy overrides;
-`checkAllTenants` uses the SDK setting.
+`checkAllTenants` uses the SDK setting. The SDK logs each of these failures once, at the `error`
+level.
+
+## PDP request IDs
+
+Each permission check or query that the SDK sends to the PDP has an `X-Request-ID` header. The SDK
+generates a new UUID for each call and sends the same ID again when it retries that call. You do not
+need to configure anything.
+
+To send your own ID, set it in the default headers of a `pdpAxiosInstance`:
+
+```typescript
+import axios from 'axios';
+import { Permit } from 'permitio';
+
+const pdpAxiosInstance = axios.create({ headers: { 'X-Request-ID': 'nightly-report' } });
+const permit = new Permit({ token: 'your-api-key', pdpAxiosInstance });
+```
+
+The SDK reads the default for each request, so every PDP call has that ID until you change it. If it
+is blank, the SDK generates an ID as usual. Without a `pdpAxiosInstance`, the client uses the ID that
+the global Axios defaults had when the client was created.
+
+The SDK does not add an ID to `useOpa` checks, REST requests or the facts requests that
+`proxyFactsViaPdp` sends to the PDP. It does not write the ID to its logs or errors.
 
 ## PDP discovery and object filtering
 
@@ -441,6 +546,11 @@ including an empty filtering call. Operational or malformed-response failures fo
 Existing permission-query and bulk OPA error policies remain unchanged. `checkAllTenants` is
 retained; future deprecation planning does not remove it here. AuthZEN remains deferred.
 Internal context transforms are not activated by these methods.
+
+`checkAllTenants` needs a container PDP: the cloud PDP does not publish `/allowed/all-tenants`.
+On HTTP 404, 405 or 501 its error says so; with `throwOnError: false` the call returns `[]`. On
+the cloud PDP, call `getUserPermissions` without a `tenants` filter instead: it returns the
+user's permissions in every tenant.
 
 ## Local role assignments
 
@@ -526,6 +636,73 @@ OPA-only envelope) and unavailable HTTP `404`, `405` or `501` always reject with
 `PermitPDPStatusError`. Ordinary HTTP, connection and timeout failures follow the per-call
 `throwOnError` override or SDK policy: throwing mode preserves typed sanitized errors, and
 non-throwing mode returns `false`.
+
+## Read your writes through the PDP
+
+By default, facts calls go to the Permit REST API, and the PDP gets each change a moment later. A
+check sent right after a write can still see the old data. With `proxyFactsViaPdp: true`, the
+`users`, `tenants`, `roleAssignments`, `resourceInstances` and `relationshipTuples` methods of
+`permit.api` go to the PDP, which forwards them to the REST API. Only `listDetailed()` and
+`tenants.addUser()` still go straight to the REST API. On some of the writes, the PDP also waits
+until it has the change before it answers:
+
+```typescript
+import { Permit } from 'permitio';
+
+const permit = new Permit({
+  token: process.env.PERMIT_API_KEY,
+  pdp: 'http://localhost:7766',
+  proxyFactsViaPdp: true,
+});
+
+await permit.api.users
+  .waitForSync(5, 'fail')
+  .assignRole({ user: 'alice', role: 'editor', tenant: 'default' });
+
+// true, if the editor role grants "edit" on documents
+const allowed = await permit.check('alice', 'edit', { type: 'document', tenant: 'default' });
+```
+
+This needs a container PDP. The cloud PDP does not serve the facts routes: the SDK logs a warning
+when you create such a client, and each call sent to the cloud PDP throws `PermitApiError` with
+status 404.
+
+The PDP waits on these writes only:
+
+- `users.create()`, `users.update()`, `users.sync()`, `users.assignRole()` and
+  `users.unassignRole()`
+- `tenants.create()`
+- `roleAssignments.assign()` and `roleAssignments.unassign()`
+- `resourceInstances.create()` and `resourceInstances.update()`
+- `relationshipTuples.create()`
+
+A PDP older than 0.9.1 does not wait on `users.unassignRole()` or `roleAssignments.unassign()`.
+
+Every other write returns before the PDP has the change, even after `waitForSync()`, so a check sent
+right after it can still see the old data. This is true for every `delete()`, `tenants.update()`,
+`tenants.deleteTenantUser()` and every bulk method. `tenants.addUser()` does not go through the
+PDP, so it does not wait either.
+
+`waitForSync(timeout, policy?)` returns a copy of the API group with these settings. Calls on the
+group itself use the `factsSyncTimeout` and `factsSyncTimeoutPolicy` options. Without
+`proxyFactsViaPdp`, `waitForSync()` logs a warning and changes nothing.
+
+The timeout is in seconds:
+
+- `0` does not wait. A successful answer does not mean that the PDP has the change.
+- `waitForSync(null)` waits without a limit. Only `apiTimeout`, or a timeout on your
+  `axiosInstance`, ends the call.
+- `factsSyncTimeout: null`, the default, sends no timeout, so the PDP uses its own: 10 seconds,
+  unless its `PDP_LOCAL_FACTS_WAIT_TIMEOUT` setting says otherwise.
+
+The policy says what the PDP does when the time is up first. The write itself is done either way:
+
+- `'ignore'` returns the result of the write, as if the PDP had the change. This is the PDP's
+  default.
+- `'fail'` answers HTTP 424, which the SDK throws as `PermitApiError` with `status` 424.
+
+The wait covers only the PDP that received the write. With several PDPs behind one address, the next
+check can reach a PDP that does not have the change yet.
 
 ## Proxy configurations
 
@@ -650,6 +827,37 @@ console.log(users.total_count, users.data[0]?.associated_tenants);
 appear in each associated tenant's `resource_instance_roles`, with `resource`,
 `resource_instance` and `role` fields. Both flag values retain the same paginated result.
 
+## List filters
+
+`roleAssignments.list` and `listDetailed` take one value or a list for `user`, `role` and `tenant`,
+and a resource type in `resource`. The other lists have these filters:
+
+```typescript
+const assignments = await permit.api.roleAssignments.list({
+  user: ['alice', 'bob'],
+  resource: 'document',
+});
+const instances = await permit.api.resourceInstances.list({ search: ['budget', 'readme'] });
+const roles = await permit.api.roles.list({ search: 'admin' });
+const resources = await permit.api.resources.list({ search: 'doc', includeBuiltIn: true });
+const conditionSets = await permit.api.conditionSets.list({ search: 'us_' });
+const members = await permit.api.tenants.listTenantUsers({
+  tenantKey: 'east',
+  includeResourceInstanceRoles: true,
+});
+```
+
+A list matches any of its values, and an empty list does not filter. `search` finds text in names
+and keys. For `resourceInstances.list` it is a list of instance keys, or parts of them, without the
+resource type; `resourceInstances.listDetailed` matches whole keys only. Both also take IDs.
+
+With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value of a list, so
+`user: ['alice', 'bob']` lists only bob's assignments. `listDetailed` does not go through the PDP.
+
+These name a resource instance by `type:key`, such as `document:readme`, or by its ID:
+`resourceInstances.get`, `update` and `delete`, the `resourceInstance` filter of `roleAssignments`,
+and the `subject` and `object` filters of `relationshipTuples`.
+
 ## Bulk roles
 
 `permit.api.roles.bulkCreateOrReplace` creates or replaces role definitions in the selected
@@ -675,6 +883,50 @@ atomicity or first-attempt classifications; existing PUT retries can replay a re
 definitions through `roles.get` or `resourceRoles.get` to verify persisted outcomes. These schema
 writes have no `waitForSync()` method. Context failures use `PermitContextError`; HTTP failures use
 `PermitApiError`.
+
+## Bulk tenants and resource instances
+
+Create or delete many tenants, and create, replace or delete many resource instances, in one
+request:
+
+```typescript
+await permit.api.tenants.bulkCreate([
+  { key: 'east', name: 'East' },
+  { key: 'west', name: 'West' },
+]);
+await permit.api.resourceInstances.bulkReplace([
+  { resource: 'document', key: 'budget', tenant: 'east', attributes: { private: true } },
+  { resource: 'document', key: 'readme', tenant: 'west' },
+]);
+
+await permit.api.resourceInstances.bulkDelete(['document:budget', 'document:readme']);
+await permit.api.tenants.bulkDelete(['east', 'west']);
+```
+
+`bulkReplace` creates the instances that do not exist and replaces the attributes of those that do,
+so attributes that you leave out are removed. An existing instance keeps its tenant, also when
+`tenant` names another one: to move an instance, delete it and create it again.
+
+`resourceInstances.bulkDelete` names each instance as `type:key`; `tenants.bulkDelete` takes tenant
+keys or IDs. The API rejects an empty array. The response object has no specified fields.
+
+With `proxyFactsViaPdp` on, these requests go through the PDP, which forwards them without waiting
+for the change: `waitForSync()` has no effect on them, and a check sent right after one can still
+see the old data.
+
+## Users that do not exist in a bulk role assignment
+
+`roleAssignments.bulkAssign` rejects the whole request when a user does not exist. Pass
+`missingUserPolicy: 'ignore'` to skip the assignments of that user, or `'create'` to create the
+user:
+
+```typescript
+const report = await permit.api.roleAssignments.bulkAssign(
+  [{ user: 'new-user', role: 'viewer', tenant: 'east' }],
+  { missingUserPolicy: 'create' },
+);
+console.log(report.assignments_created);
+```
 
 ## User attribute definitions
 
@@ -813,6 +1065,117 @@ server's text and response body.
 Other failures use the existing API diagnostics. Deleting an invite resolves to undefined and
 does not revoke membership or roles created by approval.
 
+## Access requests (early access)
+
+`permit.api.accessRequests` files and reviews access requests: a user asks for a role, and a
+reviewer approves the request, which assigns the role, or denies it. Early access: the API may
+change, and these methods and types with it, also in a minor release. These calls need only the API
+key; to act with the Elements login of a user, see the next section.
+
+Each request is filed through a Permit Elements element. Every call acts as one user in one tenant,
+which its first argument names, with the element, by key or ID:
+
+```typescript
+const { accessRequests } = permit.api;
+const element = { elementsConfig: 'approvals', tenant: 'acme' };
+
+const filed = await accessRequests.create(
+  { ...element, user: 'alice' },
+  { access_request_details: { tenant: 'acme', role: 'auditor' }, reason: 'Audit' },
+);
+
+// bob reviews in the same tenant; approving assigns alice the auditor role there.
+await accessRequests.approve({ ...element, user: 'bob' }, filed.id, {
+  reviewer_comment: 'Welcome',
+});
+```
+
+| Method                                     | `user` is                                                                         |
+| ------------------------------------------ | --------------------------------------------------------------------------------- |
+| `create(scope, accessRequest)`             | the one who asks for the role                                                     |
+| `cancel(scope, accessRequestId)`           | the one who filed the request, if their permission level in the element is 1 or 2 |
+| `list(scope, params?)`                     | the one who looks at the requests                                                 |
+| `get(scope, accessRequestId)`              | one who may review the request                                                    |
+| `approve(scope, accessRequestId, review?)` | the reviewer, who cannot be the one who filed it                                  |
+| `deny(scope, accessRequestId, review?)`    | the reviewer, who cannot be the one who filed it                                  |
+
+- The API decides what a call may do from the roles the user has in the tenant and the permission
+  levels the element gives those roles, as the element's own interface does.
+- `list` takes the filters `status`, `role`, `resource` and `resourceInstance`, and returns the
+  complete page with `total_count`. The defaults are page 1 and perPage 100. `resourceInstance` is
+  the key of the instance alone, such as `readme`, or its ID; an element of resource instances
+  requires it.
+- To show the requests of one tenant, filter the list on `access_request_details.tenant`, which is
+  the ID of the tenant.
+- The API finds an access request by its `id` only.
+- `approve` grants the role that the request asks for. To grant another one, first change the
+  request with `permit.elements.accessRequests.updateReviewer`, which takes the reviewer's Elements
+  login.
+- `elementsConfig`, `tenant` and the request ID each take only letters, digits and `|@+-._`, and
+  `user` takes any character but `/`. None of them can be empty, `.` or `..`. Another value throws a
+  `TypeError` before anything is sent.
+- The calls need an environment-level API key, or a broader key with a selected environment. They go
+  to the Permit REST API, also with `proxyFactsViaPdp` on, and have no `waitForSync()` method.
+- With `retry` on, the SDK can repeat `approve`, `deny` and `cancel`, which are PUT requests. When
+  the first answer is lost, the repeated call throws a 403 for a change that was made.
+
+## Access requests and operation approvals as an Elements login (early access)
+
+`permit.elements.accessRequests` and `permit.elements.operationApprovals` act as a user who is
+logged in to Permit Elements, as the element's own interface does. Early access: the API may change,
+and these methods and types with it, also in a minor release.
+
+| You have                                | Use                                                                          |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| only the API key, on your server        | `permit.api.accessRequests`, where each call names the user and the tenant   |
+| the Elements login of the user          | `permit.elements.accessRequests`, where the login says who the user is       |
+| an operation approval to file or review | `permit.elements.operationApprovals`; the API has no version without a login |
+
+`loginAs()` returns the user's token. The API answers a refused login without one:
+
+```typescript
+const login = await permit.elements.loginAs({ userId: 'alice', tenantId: 'acme' });
+if (!login.element_bearer_token) throw new Error(`Login refused: ${login.error}`);
+const elementsToken = login.element_bearer_token;
+
+const { accessRequests, operationApprovals } = permit.elements;
+
+// alice asks for the auditor role in the tenant of the login.
+await accessRequests.create(
+  { elementsConfig: 'approvals', elementsToken },
+  { access_request_details: { tenant: 'acme', role: 'auditor' }, reason: 'Audit' },
+);
+
+// alice asks to perform an operation on one document.
+await operationApprovals.create(
+  { elementsConfig: 'operations', elementsToken },
+  {
+    access_request_details: { tenant: 'acme', resource: 'document', resource_instance: 'readme' },
+    reason: 'Publish the release notes',
+  },
+);
+```
+
+Both groups have `list`, `get`, `create`, `updateReviewer`, `approve`, `deny` and `cancel`. The first
+argument of each names the element and the login.
+
+- The user's token is required, and goes in place of the API key. A missing or empty token throws a
+  `TypeError` before anything is sent; the SDK never uses the API key instead. It also leaves out
+  the default headers and `auth` of your `axiosInstance` that hold the API key, each time that
+  instance sends the request. It does not check default `params`, or what a custom adapter adds.
+- The token is a credential. The SDK does not keep it, and shows `[REDACTED]` in its place in logs
+  and errors. Keep it, and the answer of `loginAs()`, out of your own logs.
+- The API key only looks up the environment, which must be the one of the login: use an
+  environment-level key, or select the environment of a broader key.
+- `accessRequests.list` takes filters, such as `tenant` to show the requests of one tenant.
+- `operationApprovals.list` returns the approvals that the user may review. Page through its
+  `total_count`: any page can hold fewer approvals than `perPage`, or none.
+- `updateReviewer` changes a pending request as its reviewer, and leaves it pending: the role of an
+  access request, or the `reviewer_comment` of either kind. A comment that is left out is removed.
+- Approving an operation approval assigns the requester the approved role of the resource, on that
+  resource instance.
+- With `retry` on, the SDK can repeat `approve`, `deny` and `cancel`, as in the section above.
+
 ## Tenant lists and totals
 
 `permit.api.tenants.list()` returns a tenant array. Pass `includeTotalCount: true` to keep the
@@ -883,10 +1246,10 @@ attribute-data type parameter. Role assignment and other nested partial models a
 
 ## Groups
 
-`permit.api.groups` supports the eight GA core operations: `create`, `delete`, `list`, `get`,
-`assignUser`, `removeUser`, `assignRole`, and `removeRole`. `list` and `get` use the direct Groups
-endpoints. Pass a qualified resource:instance key (such as `team:support`) or an internal group
-instance ID to identify a group.
+`permit.api.groups` supports ten GA operations: `create`, `delete`, `list`, `get`, `assignUser`,
+`removeUser`, `assignRole`, `removeRole`, `assignGroup`, and `removeGroup`. `list` and `get` use
+the direct Groups endpoints. Pass a qualified resource:instance key (such as `team:support`) or an
+internal group instance ID to identify a group.
 
 Create and assignment calls return `GroupRead`, which contains the group and membership fields.
 Direct reads return `GroupReadSchema`, which also contains `id`. `list` always returns the full
@@ -924,6 +1287,18 @@ granted resource role; revoking the grant or removing membership removes that in
 policy and facts synchronization. Both adding and removing a user require the tenant JSON body.
 Role assignment and removal require `role`, `resource`, `resource_instance`, and `tenant`.
 
+`assignGroup` makes the members of one group members of another, and `removeGroup` undoes it:
+
+```typescript
+// The members of team:leads also get the roles granted to team:support.
+await permit.api.groups.assignGroup('team:leads', { group_instance_key: 'support' });
+await permit.api.groups.removeGroup('team:leads', { group_instance_key: 'support' });
+```
+
+It works in that direction only: the members of `support` get nothing from `leads`. Both groups
+must have the same resource type. The second argument names its group by instance key alone or by
+instance ID, not by the qualified `team:support` form.
+
 ## Tenant membership, detailed lists, and PDP refresh
 
 `permit.api.tenants.addUser(tenantKeyOrId, userData)` creates a new user and associates it
@@ -954,7 +1329,7 @@ envelope, including nested details, `total_count`, and optional `page_count`. Pa
 to page 1 with 100 rows. Relationship filters accept `tenant`, `subject`, `relation`, `object`,
 `objectType`, and `subjectType`. Instance filters accept `tenant`, `resource`, and `search`, a list
 of exact instance keys or IDs (at most 100 per request). Assignment filters accept `user`,
-`role`, `tenant`, `resource`, and `resourceInstance`.
+`role`, `tenant`, `resource`, and `resourceInstance`; the first three take one value or a list.
 Dedicated detailed lists have no `detailed` or `includeTotalCount` switches. The existing
 `roleAssignments.list` retains its query behavior; dynamic flags return the corresponding
 array/envelope and base/detailed type unions.
@@ -962,9 +1337,20 @@ array/envelope and base/detailed type unions.
 `permit.api.pdps.refresh` requests a data refresh for all PDP configurations in the selected
 environment through the control plane. It requires an API key with update access to those
 configurations and accepts an optional `reason`. The returned update ID and PDP IDs acknowledge
-the request; they do not signal completion. Environment refresh does not accept `shard_id`.
-Individual-PDP refresh remains deferred. All five methods require a selected environment and
-an environment-level API key or broader access.
+the request; they do not signal completion. Environment refresh does not accept a shard.
+
+`permit.api.pdps.refreshPdp` requests the same refresh for one PDP configuration, by its ID.
+`permit.api.environments.getStats` returns the PDP configurations of an environment:
+
+```typescript
+const { pdp_configs: pdps } = await permit.api.environments.getStats('my-project', 'production');
+for (const { id } of pdps) {
+  await permit.api.pdps.refreshPdp(id, { reason: 'Reload external data' });
+}
+```
+
+It accepts an optional `reason`, and a `shardId` to refresh one shard of a sharded PDP. All six
+methods require a selected environment and an environment-level API key or broader access.
 
 ## Documentation
 
@@ -1025,9 +1411,9 @@ Compare `error.error_code` with the exported `ApiErrorCode` values, and keep a d
 API can return a code that this SDK version does not list.
 
 The optional `wait` is a finite server wait in seconds from 0 through 60, including fractions.
-Omitting it omits the query parameter; explicit zero is forwarded. It is independent of the
-caller's Axios REST timeout in milliseconds. The constructor `timeout` option
-(`IPermitOptions.timeout`) configures PDP/OPA requests.
+Omitting it omits the query parameter; explicit zero is forwarded. Keep it shorter than
+`apiTimeout`, which is in milliseconds and ends the request when it runs out first. The constructor
+`timeout` option (`IPermitOptions.timeout`) configures PDP/OPA requests.
 Expiration of a wait or caller transport timeout does not cancel an accepted background task.
 Submission requires a project or organization API key in the SDK preflight. Result reads use the
 existing environment-read preflight; the server still determines permission for either request.

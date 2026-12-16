@@ -40,7 +40,7 @@ export const UserInvitesApiAxiosParamCreator = function (configuration?: Configu
     /**
      *
      * @summary Approve User Invite
-     * @param {string} userInviteId Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+     * @param {string} userInviteId The unique id of the user invite
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {ElementsUserInviteApprove} elementsUserInviteApprove
@@ -172,7 +172,7 @@ export const UserInvitesApiAxiosParamCreator = function (configuration?: Configu
     /**
      *
      * @summary Delete User Invite
-     * @param {string} userInviteId Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+     * @param {string} userInviteId The unique id of the user invite
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
@@ -230,7 +230,7 @@ export const UserInvitesApiAxiosParamCreator = function (configuration?: Configu
     /**
      *
      * @summary Get User Invite
-     * @param {string} userInviteId Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+     * @param {string} userInviteId The unique id of the user invite
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
@@ -368,7 +368,7 @@ export const UserInvitesApiAxiosParamCreator = function (configuration?: Configu
     /**
      *
      * @summary Update User Invite
-     * @param {string} userInviteId Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+     * @param {string} userInviteId The unique id of the user invite
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {ElementsUserInviteUpdate} elementsUserInviteUpdate
@@ -445,7 +445,7 @@ export const UserInvitesApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Approve User Invite
-     * @param {string} userInviteId Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+     * @param {string} userInviteId The unique id of the user invite
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {ElementsUserInviteApprove} elementsUserInviteApprove
@@ -512,7 +512,7 @@ export const UserInvitesApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Delete User Invite
-     * @param {string} userInviteId Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+     * @param {string} userInviteId The unique id of the user invite
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
@@ -544,7 +544,7 @@ export const UserInvitesApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Get User Invite
-     * @param {string} userInviteId Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+     * @param {string} userInviteId The unique id of the user invite
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {*} [options] Override http request option.
@@ -625,7 +625,7 @@ export const UserInvitesApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Update User Invite
-     * @param {string} userInviteId Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+     * @param {string} userInviteId The unique id of the user invite
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {ElementsUserInviteUpdate} elementsUserInviteUpdate
@@ -804,7 +804,7 @@ export const UserInvitesApiFactory = function (
  */
 export interface UserInvitesApiApproveUserInviteRequest {
   /**
-   * Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+   * The unique id of the user invite
    */
   readonly userInviteId: string;
 
@@ -843,7 +843,7 @@ export interface UserInvitesApiCreateUserInviteRequest {
  */
 export interface UserInvitesApiDeleteUserInviteRequest {
   /**
-   * Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+   * The unique id of the user invite
    */
   readonly userInviteId: string;
 
@@ -863,7 +863,7 @@ export interface UserInvitesApiDeleteUserInviteRequest {
  */
 export interface UserInvitesApiGetUserInviteRequest {
   /**
-   * Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+   * The unique id of the user invite
    */
   readonly userInviteId: string;
 
@@ -923,7 +923,7 @@ export interface UserInvitesApiListUserInvitesRequest {
  */
 export interface UserInvitesApiUpdateUserInviteRequest {
   /**
-   * Either the unique id of the user_invite, or the URL-friendly key of the user_invite (i.e: the \&quot;slug\&quot;).
+   * The unique id of the user invite
    */
   readonly userInviteId: string;
 

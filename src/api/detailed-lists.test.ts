@@ -93,7 +93,7 @@ const cases = [
 for (const { name, route, call, filtered, query, item } of cases) {
   test(`${name} use the dedicated route with defaults and keep all nested details`, async () => {
     const { permit, rest } = createMockPermit({
-      project: 'project / east',
+      project: 'project | east',
       environment: 'environment east',
     });
     const result = {
@@ -107,7 +107,7 @@ for (const { name, route, call, filtered, query, item } of cases) {
     expect(rest.last).toMatchObject({
       method: 'GET',
       origin: MOCK_API_ORIGIN,
-      path: `/v2/facts/project%20%2F%20east/environment%20east/${route}/detailed`,
+      path: `/v2/facts/project%20%7C%20east/environment%20east/${route}/detailed`,
       params: { page: '1', per_page: '100' },
     });
     expect(rest.last?.data).toBeUndefined();
@@ -248,7 +248,7 @@ test('new detailed reads honor selected scope, ignore sync headers on cloned cli
   });
   permit.config.apiContext.setEnvironmentLevelContext(
     'org',
-    'selected / project',
+    'selected | project',
     'selected environment',
   );
   rest.resolveWith(emptyPage);
@@ -260,9 +260,9 @@ test('new detailed reads honor selected scope, ignore sync headers on cloned cli
   rest.resolveWith(emptyPage);
   await permit.api.roleAssignments.waitForSync(7, 'ignore').listDetailed();
   expect(rest.requests.map((request) => request.path)).toEqual([
-    '/v2/facts/selected%20%2F%20project/selected%20environment/relationship_tuples/detailed',
-    '/v2/facts/selected%20%2F%20project/selected%20environment/resource_instances/detailed',
-    '/v2/facts/selected%20%2F%20project/selected%20environment/role_assignments/detailed',
+    '/v2/facts/selected%20%7C%20project/selected%20environment/relationship_tuples/detailed',
+    '/v2/facts/selected%20%7C%20project/selected%20environment/resource_instances/detailed',
+    '/v2/facts/selected%20%7C%20project/selected%20environment/role_assignments/detailed',
   ]);
   for (const request of rest.requests) {
     expect(request.origin).toBe(MOCK_API_ORIGIN);

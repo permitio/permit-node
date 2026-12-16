@@ -5,6 +5,12 @@ import { AuthenticationApi, type EmbeddedLoginRequestOutput } from '#src/openapi
 import { BASE_PATH } from '#src/openapi/base';
 
 import { BasePermitApi } from '#src/api/base';
+import {
+  ElementsAccessRequestsApi,
+  ElementsOperationApprovalsApi,
+  type IElementsAccessRequestsApi,
+  type IElementsOperationApprovalsApi,
+} from '#src/api/elements-requests';
 
 /**
  * Represents the response returned by the `loginAs` method of the `ElementsClient` class, with
@@ -25,6 +31,21 @@ export interface IPermitElementsApi {
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    */
   loginAs({ userId, tenantId }: loginAsSchema): Promise<EmbeddedLoginRequestOutputWithContent>;
+
+  /**
+   * Files and reviews access requests with the token of a user's Elements login. Use
+   * `permit.api.accessRequests` to do it with the API key alone.
+   *
+   * Early access: the API may change, and this client with it, also in a minor release.
+   */
+  readonly accessRequests: IElementsAccessRequestsApi;
+
+  /**
+   * Files and reviews operation approvals with the token of a user's Elements login.
+   *
+   * Early access: the API may change, and this client with it, also in a minor release.
+   */
+  readonly operationApprovals: IElementsOperationApprovalsApi;
 }
 
 /**
@@ -57,6 +78,10 @@ export interface loginAsSchema {
  */
 export class ElementsClient extends BasePermitApi implements IPermitElementsApi {
   private authApi: AuthenticationApi;
+  /** {@inheritDoc IPermitElementsApi.accessRequests} */
+  public readonly accessRequests: IElementsAccessRequestsApi;
+  /** {@inheritDoc IPermitElementsApi.operationApprovals} */
+  public readonly operationApprovals: IElementsOperationApprovalsApi;
 
   /**
    * Creates an instance of the ElementsClient.
@@ -70,6 +95,8 @@ export class ElementsClient extends BasePermitApi implements IPermitElementsApi 
       BASE_PATH,
       this.config.axiosInstance,
     );
+    this.accessRequests = new ElementsAccessRequestsApi(config, logger);
+    this.operationApprovals = new ElementsOperationApprovalsApi(config, logger);
   }
 
   /**

@@ -15,9 +15,9 @@ import {
   Permit,
 } from '#src/index';
 
-const prefix = 'https://control.example/v2/pdps/project%2Fone/environment%20east/audit_logs';
-const logId = 'log/a?b+c=%é';
-const encodedId = 'log%2Fa%3Fb%2Bc%3D%25%C3%A9';
+const prefix = 'https://control.example/v2/pdps/project%7Cone/environment%20east/audit_logs';
+const logId = 'log|a&b+c=é';
+const encodedId = 'log%7Ca%26b%2Bc%3D%C3%A9';
 const row: DetailedAuditLogModel = {
   id: 'log-id',
   timestamp: '2026-10-08T00:00:00Z',
@@ -72,7 +72,7 @@ function wire(proxyFactsViaPdp = true) {
     }),
   });
   permit.config.apiContext._saveApiKeyAccessibleScope('org');
-  permit.config.apiContext.setEnvironmentLevelContext('org', 'project/one', 'environment east');
+  permit.config.apiContext.setEnvironmentLevelContext('org', 'project|one', 'environment east');
   return { permit, calls, reply };
 }
 
@@ -303,7 +303,7 @@ test.each(['list', 'get'] as const)(
     const urls: string[] = [];
     const scope = {
       organization_id: 'org',
-      project_id: 'project/one',
+      project_id: 'project|one',
       environment_id: 'environment east',
     };
     const logs = method === 'list' ? { data: [], total_count: 0, pagination_count: 0 } : row;

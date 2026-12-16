@@ -25,19 +25,25 @@ export {
   type PaginatedResultRoleRead,
 } from '#src/openapi/index';
 
+/** Filters and pagination for role listing. */
+export interface IListRoles extends IPaginationExtended {
+  /** Text to find in the role name or key. */
+  search?: string;
+}
+
 export interface IRolesApi {
   /**
    * Retrieves a list of roles.
    *
-   * Accepts optional pagination settings; see {@link IPaginationExtended}.
+   * Accepts optional filters and pagination settings; see {@link IListRoles}.
    * @returns Role rows by default, or the counted page when includeTotalCount is true.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
   list(): Promise<RoleRead[]>;
-  list<T extends IPaginationExtended>(
-    pagination?: T,
+  list<T extends IListRoles>(
+    params?: T,
   ): Promise<ReturnPaginationType<T, PaginatedResultRoleRead, RoleRead[]>>;
 
   /**
@@ -175,26 +181,25 @@ export class RolesApi extends BasePermitApi implements IRolesApi {
   /**
    * Retrieves a list of roles.
    *
-   * Accepts optional pagination settings; see {@link IPaginationExtended}.
+   * Accepts optional filters and pagination settings; see {@link IListRoles}.
    * @returns Role rows by default, or the counted page when includeTotalCount is true.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
   public async list(): Promise<RoleRead[]>;
-  public async list<T extends IPaginationExtended>(
-    pagination?: T,
+  public async list<T extends IListRoles>(
+    params?: T,
   ): Promise<ReturnPaginationType<T, PaginatedResultRoleRead, RoleRead[]>>;
-  public async list(
-    pagination?: IPaginationExtended,
-  ): Promise<PaginatedResultRoleRead | RoleRead[]> {
-    const { page = 1, perPage = 100, includeTotalCount } = pagination ?? {};
+  public async list(params?: IListRoles): Promise<PaginatedResultRoleRead | RoleRead[]> {
+    const { search, page = 1, perPage = 100, includeTotalCount } = params ?? {};
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
       return (
         await this.roles.listRoles({
           ...this.config.apiContext.environmentContext,
+          ...(search !== undefined && { search }),
           page,
           perPage,
           ...(includeTotalCount !== undefined && { includeTotalCount }),

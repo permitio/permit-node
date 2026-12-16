@@ -2,7 +2,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import pino from 'pino';
 
 import { PermitApiError } from '#src/index';
-import { cleanUp, expectNotFound, handleApiError } from '#src/tests/fixtures';
+import { cleanUp, describeApiErrors, expectNotFound, handleApiError } from '#src/tests/fixtures';
 
 const FAILED_BODY = { message: 'failed' };
 
@@ -45,6 +45,25 @@ describe('handleApiError', () => {
     expect(() => handleApiError(apiError(), 'listing', silentLogger)).toThrow(
       'listing: DELETE https://api.test/v2/facts/users/u1 got no response: socket hang up',
     );
+  });
+});
+
+describe('describeApiErrors', () => {
+  it('passes the result of the step through', async () => {
+    await expect(describeApiErrors(silentLogger, async () => 'done')).resolves.toBe('done');
+  });
+
+  it('names the request and the reply of an API error', async () => {
+    await expect(
+      describeApiErrors(silentLogger, () => Promise.reject(apiError(500))),
+    ).rejects.toThrow(
+      'Got API Error: DELETE https://api.test/v2/facts/users/u1 returned 500: {"message":"failed"}',
+    );
+  });
+
+  it('throws any other error unchanged', async () => {
+    const error = new TypeError('a bug in the test');
+    await expect(describeApiErrors(silentLogger, () => Promise.reject(error))).rejects.toBe(error);
   });
 });
 

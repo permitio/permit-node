@@ -42,7 +42,7 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
     /**
      *
      * @summary Approve Operation Approval
-     * @param {string} operationApprovalId Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+     * @param {string} operationApprovalId The unique id of the operation approval
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -127,7 +127,7 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
     /**
      *
      * @summary Cancel Operation Approval
-     * @param {string} operationApprovalId Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+     * @param {string} operationApprovalId The unique id of the operation approval
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -271,7 +271,7 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
     /**
      *
      * @summary Deny Operation Approval
-     * @param {string} operationApprovalId Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+     * @param {string} operationApprovalId The unique id of the operation approval
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -352,7 +352,7 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
     /**
      *
      * @summary Get Operation Approval
-     * @param {string} operationApprovalId Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+     * @param {string} operationApprovalId The unique id of the operation approval
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -520,7 +520,7 @@ export const OperationApprovalEAPApiAxiosParamCreator = function (configuration?
     /**
      *
      * @summary Update Operation Approval Reviewer
-     * @param {string} operationApprovalId Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+     * @param {string} operationApprovalId The unique id of the operation approval
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -625,7 +625,7 @@ export const OperationApprovalEAPApiFp = function (configuration?: Configuration
     /**
      *
      * @summary Approve Operation Approval
-     * @param {string} operationApprovalId Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+     * @param {string} operationApprovalId The unique id of the operation approval
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -667,7 +667,7 @@ export const OperationApprovalEAPApiFp = function (configuration?: Configuration
     /**
      *
      * @summary Cancel Operation Approval
-     * @param {string} operationApprovalId Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+     * @param {string} operationApprovalId The unique id of the operation approval
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -743,7 +743,7 @@ export const OperationApprovalEAPApiFp = function (configuration?: Configuration
     /**
      *
      * @summary Deny Operation Approval
-     * @param {string} operationApprovalId Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+     * @param {string} operationApprovalId The unique id of the operation approval
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -785,7 +785,7 @@ export const OperationApprovalEAPApiFp = function (configuration?: Configuration
     /**
      *
      * @summary Get Operation Approval
-     * @param {string} operationApprovalId Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+     * @param {string} operationApprovalId The unique id of the operation approval
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -882,7 +882,7 @@ export const OperationApprovalEAPApiFp = function (configuration?: Configuration
     /**
      *
      * @summary Update Operation Approval Reviewer
-     * @param {string} operationApprovalId Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+     * @param {string} operationApprovalId The unique id of the operation approval
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -1096,7 +1096,7 @@ export const OperationApprovalEAPApiFactory = function (
  */
 export interface OperationApprovalEAPApiApproveOperationApprovalRequest {
   /**
-   * Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+   * The unique id of the operation approval
    */
   readonly operationApprovalId: string;
 
@@ -1123,7 +1123,7 @@ export interface OperationApprovalEAPApiApproveOperationApprovalRequest {
  */
 export interface OperationApprovalEAPApiCancelOperationApprovalRequest {
   /**
-   * Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+   * The unique id of the operation approval
    */
   readonly operationApprovalId: string;
 
@@ -1170,7 +1170,7 @@ export interface OperationApprovalEAPApiCreateOperationApprovalRequest {
  */
 export interface OperationApprovalEAPApiDenyOperationApprovalRequest {
   /**
-   * Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+   * The unique id of the operation approval
    */
   readonly operationApprovalId: string;
 
@@ -1197,7 +1197,7 @@ export interface OperationApprovalEAPApiDenyOperationApprovalRequest {
  */
 export interface OperationApprovalEAPApiGetOperationApprovalRequest {
   /**
-   * Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+   * The unique id of the operation approval
    */
   readonly operationApprovalId: string;
 
@@ -1277,7 +1277,7 @@ export interface OperationApprovalEAPApiListOperationApprovalsRequest {
  */
 export interface OperationApprovalEAPApiUpdateOperationApprovalReviewerRequest {
   /**
-   * Either the unique id of the operation_approval, or the URL-friendly key of the operation_approval (i.e: the \&quot;slug\&quot;).
+   * The unique id of the operation approval
    */
   readonly operationApprovalId: string;
 

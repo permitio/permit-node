@@ -31,7 +31,7 @@ const roles: RoleCreateBulk[] = [
 ];
 for (const role of roles) Object.freeze(role);
 Object.freeze(roles);
-const path = 'https://control.example/v2/schema/project%2Fone/environment%20east/bulk/roles';
+const path = 'https://control.example/v2/schema/project%7Cone/environment%20east/bulk/roles';
 
 interface Request {
   method: string | undefined;
@@ -78,7 +78,7 @@ function wire() {
     }),
   });
   permit.config.apiContext._saveApiKeyAccessibleScope('org');
-  permit.config.apiContext.setEnvironmentLevelContext('org', 'project/one', 'environment east');
+  permit.config.apiContext.setEnvironmentLevelContext('org', 'project|one', 'environment east');
   return { permit, calls, reply };
 }
 
@@ -154,7 +154,7 @@ test('bulk write refuses an organization or project context before dispatch', as
   await expect(permit.api.roles.bulkCreateOrReplace(roles)).rejects.toBeInstanceOf(
     PermitContextError,
   );
-  context.setProjectLevelContext('org', 'project/one');
+  context.setProjectLevelContext('org', 'project|one');
   await expect(permit.api.roles.bulkCreateOrReplace(roles)).rejects.toBeInstanceOf(
     PermitContextError,
   );

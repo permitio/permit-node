@@ -1,8 +1,8 @@
 # Reviewed OpenAPI generation
 
 `permit-api.json` preserves the exact bytes of the public OpenAPI 3.1.0 document captured on
-2026-12-15 from <https://api.permit.io/v2/openapi.json>. `provenance.json` records its SHA-256,
-164 paths, 263 operations and 330 schemas. Regeneration reads this committed snapshot; it does
+2026-12-16 from <https://api.permit.io/v2/openapi.json>. `provenance.json` records its SHA-256,
+164 paths, 264 operations and 333 schemas. Regeneration reads this committed snapshot; it does
 not fetch a moving API definition. The generated API's `info.version` remains the backend's
 `2.0.0`; that value is separate from the OpenAPI document version `3.1.0`.
 
@@ -48,7 +48,8 @@ backend schema fix for each row.
 | `/tags`                                                                                                                                                            | Remove the second identical `Bulk Operations` tag. OpenAPI requires unique tag names.                         |
 | `data_generator_lib__schemas__schema_opal_data__DerivationSettings.superseded_by_direct_role`                                                                      | Split two sentences that run together.                                                                        |
 | `ElementsUserInviteApprove.email`                                                                                                                                  | Fix the grammar of the description.                                                                           |
-| `group_instance_key` of `GroupAssignment`, `GroupCreate` and `GroupReadSchema`                                                                                     | Remove a repeated word.                                                                                       |
+| `GroupAssignment.group_instance_key`                                                                                                                               | Name the form that the operation takes: the instance key alone, or the ID.                                    |
+| `group_instance_key` of `GroupCreate` and `GroupReadSchema`                                                                                                        | Remove a repeated word.                                                                                       |
 | `data` of `PaginatedResult_RelationshipTupleDetailedRead_` and `PaginatedResult_ResourceInstanceDetailedRead_`                                                     | Name the detailed records correctly.                                                                          |
 | `TenantBlockRead.attributes`                                                                                                                                       | Fix a typo.                                                                                                   |
 | `RelationBlockRead.resource_id`                                                                                                                                    | Say that the ID belongs to the related resource, which is what the backend returns.                           |
@@ -72,11 +73,12 @@ longer has the source name or already uses the new one.
 | `secret` of `ProxyConfigCreate`, `ProxyConfigRead` and `ProxyConfigUpdate`, titled `Secret` | `ProxyConfigSecret`      |
 
 `elements-login.json` supplements only the existing `POST /v2/auth/elements_login_as` wrapper route
-and its two request/response models. The contract was verified against the backend models on the
-capture date; its hash is recorded separately. This route is absent from the public document but
-is still used by `permit.elements.loginAs()`. Preparation fails if the route becomes published,
-so the exception must then be reviewed and removed. Other routes omitted by the public snapshot
-are accounted for in [migration notes](MIGRATION.md), without retaining obsolete generated files.
+and its two request/response models. The contract was verified against the backend models on
+2026-12-15; its date and hash are recorded separately. This route is absent from the public
+document but is still used by `permit.elements.loginAs()`. Preparation fails if the route becomes
+published, so the exception must then be reviewed and removed. Other routes omitted by the public
+snapshot are accounted for in [migration notes](MIGRATION.md), without retaining obsolete generated
+files.
 
 ## Generator adaptations and unresolved source contracts
 
@@ -106,11 +108,12 @@ instance default. Actual-request tests cover scope discovery, REST facts and pro
 The Axios request helper retains `ReturnType<typeof globalAxios.request<T, R>>`, removing the
 upstream generic Promise assertion so declarations preserve Axios's actual response type.
 A third checked repair routes every path parameter through `encodePathSegment` in `common.ts`,
-which throws `RequiredError` for `.` or `..` before any request. The generated path builder parses
-its path with `new URL()`, which drops such a segment, so `deleteEnvironment` with an `envId` of
-`..` would send `DELETE /v2/projects/{proj_id}/`, the project's route. The repair fails when a
-path parameter loses its encoding or its required-argument check, or when the helpers or imports
-change.
+which throws `RequiredError` before any request for a key that is empty, `.` or `..`, or has a
+`/`. The helper also refuses `?`, `#`, `%`, `\` and control characters, which no key pattern in
+the schema allows. A `userId` is the exception: `RoleAssignmentCreate.user` has no pattern, and
+`missing_user_policy=create` creates a user with that key. `%3A` and one final newline stay
+allowed. The repair fails when a path parameter loses its encoding or its required-argument check,
+or when the helpers or imports change.
 
 The checked `typeMappings` setting maps the generator's `set` representation to `Array`.
 `MonthlyUsage.monthly_tenants` is a JSON array; Axios does not construct a JavaScript `Set`.
@@ -129,9 +132,9 @@ shape checks and strict compilation still apply to the whole output.
 
 Nine bulk-result schemas are empty source objects: create/delete relationship tuples, resource
 instances and tenants, plus create/delete/replace users. They remain unspecified objects in the
-generated API. The affected high-level user and tuple bulk methods return `Promise<object>`;
-they no longer claim that the request payload is the response. No success counts or result fields
-are invented. Backend result-schema completion remains outstanding.
+generated API. The high-level user, tuple, tenant and resource instance bulk methods return
+`Promise<object>`; they do not claim that the request payload is the response. No success counts or
+result fields are invented. Backend result-schema completion remains outstanding.
 
 The source explicitly permits unconstrained audit data, nested dictionaries and the untyped array
 branch of `DataSourceEntryWithPollingInterval.data`. The guard allows only those reviewed fields
@@ -139,7 +142,7 @@ and that exact union. It rejects whole-model `any` degradation and empty interfa
 
 The generated surface includes the published Groups, tenant-membership and PDP refresh routes.
 Groups includes four routes tagged EAP and two deprecated routes; their source annotations are
-preserved. This rebaseline does not add high-level wrappers for those features.
+preserved.
 
 ## Refreshing the snapshot
 

@@ -25,10 +25,10 @@ const read = {
   updated_at: '2026-10-08T00:00:00Z',
   built_in: false,
 } satisfies ResourceAttributeRead;
-const key = 'department/a?b+c=%é';
-const encodedKey = 'department%2Fa%3Fb%2Bc%3D%25%C3%A9';
+const key = 'department|a&b+c=é';
+const encodedKey = 'department%7Ca%26b%2Bc%3D%C3%A9';
 const prefix =
-  'https://control.example/v2/schema/project%2Fone/environment%20east/users/attributes';
+  'https://control.example/v2/schema/project%7Cone/environment%20east/users/attributes';
 
 interface Request {
   method: string | undefined;
@@ -74,7 +74,7 @@ function wire() {
     }),
   });
   permit.config.apiContext._saveApiKeyAccessibleScope('org');
-  permit.config.apiContext.setEnvironmentLevelContext('org', 'project/one', 'environment east');
+  permit.config.apiContext.setEnvironmentLevelContext('org', 'project|one', 'environment east');
   return { permit, calls, reply };
 }
 

@@ -91,7 +91,8 @@ test('raw role filters repeat array keys and omit missing filters', async () => 
   expect(url.searchParams.has('role')).toBe(false);
 });
 
-test('generated paths refuse . or .. before HTTP and keep other dotted keys', async () => {
+/** Records the URL of each generated users request, without a network call. */
+function recordingUsersApi() {
   const sent: (string | undefined)[] = [];
   const caller = axios.create({
     adapter: async (config) => {
@@ -99,27 +100,70 @@ test('generated paths refuse . or .. before HTTP and keep other dotted keys', as
       return { status: 200, statusText: 'OK', headers: {}, config, data: {} };
     },
   });
-  const users = new UsersApi(
-    new Configuration({ basePath: 'https://api.invalid' }),
-    undefined,
-    caller,
-  );
-  const keys = { projId: 'proj', envId: 'env', userId: 'user' };
+  const configuration = new Configuration({ basePath: 'https://api.invalid' });
+  return { users: new UsersApi(configuration, undefined, caller), sent };
+}
+
+const pathKeys = { projId: 'proj', envId: 'env', userId: 'user' };
+
+test('generated paths refuse an empty or dot key before HTTP, not other dotted keys', async () => {
+  const { users, sent } = recordingUsersApi();
+  const reason = "a key or ID must not be empty, '.' or '..'.";
   for (const field of ['projId', 'envId', 'userId'] as const) {
-    for (const segment of ['.', '..']) {
-      const error = await rejectionOf(users.getUser({ ...keys, [field]: segment }));
+    for (const key of ['', '.', '..', '\n', '.\n', '..\n']) {
+      const error = await rejectionOf(users.getUser({ ...pathKeys, [field]: key }));
       expect(error).toBeInstanceOf(RequiredError);
       expect(error).toMatchObject({
         field,
-        message:
-          `Invalid ${field} when calling getUser: ` +
-          `path segment '${segment}' is not a valid identifier.`,
+        message: `Invalid ${field} when calling getUser: ${reason}`,
       });
     }
   }
   expect(sent).toEqual([]);
   await users.getUser({ projId: '.proj', envId: 'env.', userId: '...' });
   expect(sent).toEqual(['https://api.invalid/v2/facts/.proj/env./users/...']);
+});
+
+test('generated paths refuse characters that no key has, without repeating the key', async () => {
+  const { users, sent } = recordingUsersApi();
+  for (const field of ['projId', 'envId'] as const) {
+    for (const unsafe of ['/', '?', '#', '%', '%2F', '\\', '\0', '\t', '\r', '\n', '\u007F']) {
+      const key = `private${unsafe}key`;
+      const error = await rejectionOf(users.getUser({ ...pathKeys, [field]: key }));
+      expect(error).toBeInstanceOf(RequiredError);
+      expect(error).toMatchObject({
+        field,
+        message:
+          `Invalid ${field} when calling getUser: a key or ID must not contain '/', '?', '#', ` +
+          "'%', a backslash or a control character.",
+      });
+    }
+  }
+  expect(sent).toEqual([]);
+});
+
+test('generated paths send a final newline, %3A and any user key without a slash', async () => {
+  const { users, sent } = recordingUsersApi();
+  await users.getUser({ ...pathKeys, envId: 'env\n' });
+  expect(sent.pop()).toBe('https://api.invalid/v2/facts/proj/env%0A/users/user');
+  await users.getUser({ ...pathKeys, envId: 'document%3Adoc-1' });
+  expect(sent.pop()).toBe('https://api.invalid/v2/facts/proj/document%253Adoc-1/users/user');
+  // Bulk role assignment can create a user with any key.
+  await users.getUser({ ...pathKeys, userId: 'auth0|a?b#c%d\\e\tf@é' });
+  expect(sent.pop()).toBe(
+    'https://api.invalid/v2/facts/proj/env/users/auth0%7Ca%3Fb%23c%25d%5Ce%09f%40%C3%A9',
+  );
+});
+
+test('generated paths refuse a user key with a slash', async () => {
+  const { users, sent } = recordingUsersApi();
+  const error = await rejectionOf(users.deleteUser({ ...pathKeys, userId: 'private/roles' }));
+  expect(error).toBeInstanceOf(RequiredError);
+  expect(error).toMatchObject({
+    field: 'userId',
+    message: "Invalid userId when calling deleteUser: a user key or ID must not contain '/'.",
+  });
+  expect(sent).toEqual([]);
 });
 
 test('high-level unassign methods retain their void contract despite response bodies', async () => {

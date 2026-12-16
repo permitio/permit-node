@@ -155,6 +155,9 @@ request to the PDP.</p>
 <div class="tsd-comment tsd-typography"><p>Returns the tenants in which the PDP allows <code>user</code> to perform <code>action</code> on <code>resource</code>, from one
 all-tenants query. The default tenant is not added to the resource. There are no per-call
 options: the SDK <code>throwOnError</code> and <code>timeout</code> settings apply.</p>
+<p>Needs a container PDP: the cloud PDP does not serve this query. There, call
+<a href="#getuserpermissions" class="tsd-kind-method">getUserPermissions</a> without a <code>tenants</code> filter, which returns the user's permissions
+in every tenant.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>

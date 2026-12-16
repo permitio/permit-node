@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 import type { IPermitConfig } from '#src/config';
 import {
   ResourceInstancesApi as AutogenResourceInstancesApi,
+  BulkOperationsApi,
   type PaginatedResultResourceInstanceDetailedRead as GeneratedDetailedPage,
   type ResourceInstanceDetailedRead as GeneratedResourceInstanceDetailedRead,
   type ResourceInstanceRead as GeneratedResourceInstanceRead,
@@ -47,13 +48,19 @@ export interface PaginatedResultResourceInstanceDetailedRead<
 export interface IListResourceInstanceParams extends IPagination {
   tenant?: string;
   resource?: string;
+  /**
+   * Instance keys without the resource type, such as `readme`, or instance IDs; at most 25. A key
+   * also matches every instance whose key contains it, in upper or lower case. To match whole keys
+   * only, use `listDetailed()`. An empty list does not filter.
+   */
+  search?: readonly string[];
 }
 
 /** Filters for the dedicated resource-instance detailed list. */
 export interface IListResourceInstanceDetailedParams extends IListResourceInstanceParams {
   /**
-   * Exact resource instance keys or IDs to match; each value is sent as a repeated `search`
-   * parameter (at most 100 per request).
+   * Exact resource instance keys, without the resource type, or IDs to match; each value is sent as
+   * a repeated `search` parameter (at most 100 per request).
    */
   search?: string[];
 }
@@ -61,6 +68,8 @@ export interface IListResourceInstanceDetailedParams extends IListResourceInstan
 export interface IResourceInstancesApi extends IWaitForSync {
   /**
    * Retrieves a list of resource instances.
+   *
+   * With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value of `search`.
    *
    * @param params Filtering and pagination options, @see {@link IListResourceInstanceParams}
    * @returns A promise that resolves to an array of resource instances.
@@ -87,7 +96,7 @@ export interface IResourceInstancesApi extends IWaitForSync {
   /**
    * Retrieves a instance by its key.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -101,7 +110,7 @@ export interface IResourceInstancesApi extends IWaitForSync {
    * Retrieves a instance by its key.
    * Alias for the {@link get} method.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -141,7 +150,7 @@ export interface IResourceInstancesApi extends IWaitForSync {
   /**
    * Updates a instance.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @param instanceData The updated data for the resource instance.
    * @returns A promise that resolves to the updated resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
@@ -156,13 +165,46 @@ export interface IResourceInstancesApi extends IWaitForSync {
   /**
    * Deletes a instance.
    *
-   * @param instanceKey The key of the resource instance to delete.
+   * @param instanceKey The resource instance to delete: `type:key`, such as `document:readme`, or
+   *   its ID.
    * @returns A promise that resolves when the resource instance is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
   delete(instanceKey: string): Promise<void>;
+
+  /**
+   * Creates or replaces resource instances in bulk.
+   *
+   * When an instance with the same `resource` and `key` exists, its attributes are replaced: those
+   * that you leave out are removed, and without `attributes` all of them are. It keeps its tenant,
+   * also when `tenant` names another one: to move it, delete it and create it again.
+   *
+   * With `proxyFactsViaPdp` on, the request goes through the PDP, which forwards it without waiting
+   * for the change, so `waitForSync()` has no effect on it.
+   *
+   * @param instances The resource instances to create or replace.
+   * @returns The response object. Its fields are unspecified by the current API schema.
+   * @throws {@link PermitApiError} If the API rejects the request, such as one with an empty array.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
+   */
+  bulkReplace(instances: ResourceInstanceCreate[]): Promise<object>;
+
+  /**
+   * Deletes resource instances in bulk.
+   *
+   * With `proxyFactsViaPdp` on, the request goes through the PDP, which forwards it without waiting
+   * for the change, so `waitForSync()` has no effect on it.
+   *
+   * @param instances The instances to delete, each as `type:key`, such as `document:readme`.
+   * @returns The response object. Its fields are unspecified by the current API schema.
+   * @throws {@link PermitApiError} If the API rejects the request, such as one with an empty array.
+   * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
+   *   required endpoint context.
+   */
+  bulkDelete(instances: string[]): Promise<object>;
 }
 
 /**
@@ -171,6 +213,7 @@ export interface IResourceInstancesApi extends IWaitForSync {
 export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourceInstancesApi {
   private instances: AutogenResourceInstancesApi;
   private detailedInstances: AutogenResourceInstancesApi;
+  private readonly bulkOperationsApi: BulkOperationsApi;
 
   /**
    * Creates an instance of the ResourceInstancesApi.
@@ -198,6 +241,11 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
       BASE_PATH,
       this.config.axiosInstance,
     );
+    this.bulkOperationsApi = new BulkOperationsApi(
+      this.openapiClientConfig,
+      BASE_PATH,
+      this.config.axiosInstance,
+    );
   }
 
   /**
@@ -211,7 +259,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   public async listDetailed<Attributes extends object = object>(
     params: IListResourceInstanceDetailedParams = {},
   ): Promise<PaginatedResultResourceInstanceDetailedRead<Attributes>> {
-    const { page = 1, perPage = 100, ...filters } = params;
+    const { page = 1, perPage = 100, search, ...rest } = params;
+    const filters = { ...rest, ...(search && { search: [search].flat() }) };
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
@@ -231,6 +280,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   /**
    * Retrieves a list of resource instances.
    *
+   * With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value of `search`.
+   *
    * @param params Filtering and pagination options, @see {@link IListResourceInstanceParams}
    * @returns A promise that resolves to an array of resource instances.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
@@ -240,7 +291,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   public async list<Attributes extends object = object>(
     params?: IListResourceInstanceParams,
   ): Promise<ResourceInstanceRead<Attributes>[]> {
-    const { page = 1, perPage = 100, ...filters } = { ...params };
+    const { page = 1, perPage = 100, search, ...rest } = { ...params };
+    const filters = { ...rest, ...(search && { search: [search].flat() }) };
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
@@ -263,7 +315,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   /**
    * Retrieves a instance by its key.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -278,7 +330,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
       return (
         await this.instances.getResourceInstance({
           ...this.config.apiContext.environmentContext,
-          instanceId: instanceKey,
+          instanceId: this.factsPathKey('getResourceInstance', 'instanceId', instanceKey),
         })
       ).data as ResourceInstanceRead<Attributes>;
     } catch (error) {
@@ -290,7 +342,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
    * Retrieves a instance by its key.
    * Alias for the {@link get} method.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @returns A promise that resolves to the resource instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -347,7 +399,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   /**
    * Updates a instance.
    *
-   * @param instanceKey The key of the resource instance.
+   * @param instanceKey The resource instance: `type:key`, such as `document:readme`, or its ID.
    * @param instanceData The updated data for the resource instance.
    * @returns A promise that resolves to the updated instance.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
@@ -364,7 +416,7 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
       return (
         await this.instances.updateResourceInstance({
           ...this.config.apiContext.environmentContext,
-          instanceId: instanceKey,
+          instanceId: this.factsPathKey('updateResourceInstance', 'instanceId', instanceKey),
           resourceInstanceUpdate: instanceData,
         })
       ).data as ResourceInstanceRead<Attributes>;
@@ -376,7 +428,8 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
   /**
    * Deletes a instance.
    *
-   * @param instanceKey The key of the resource instance to delete.
+   * @param instanceKey The resource instance to delete: `type:key`, such as `document:readme`, or
+   *   its ID.
    * @returns A promise that resolves when the resource instance is deleted.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
@@ -388,8 +441,40 @@ export class ResourceInstancesApi extends BaseFactsPermitAPI implements IResourc
     try {
       await this.instances.deleteResourceInstance({
         ...this.config.apiContext.environmentContext,
-        instanceId: instanceKey,
+        instanceId: this.factsPathKey('deleteResourceInstance', 'instanceId', instanceKey),
       });
+    } catch (error) {
+      this.handleApiError(error);
+    }
+  }
+
+  /** {@inheritDoc IResourceInstancesApi.bulkReplace} */
+  public async bulkReplace(instances: ResourceInstanceCreate[]): Promise<object> {
+    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
+    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
+    try {
+      return (
+        await this.bulkOperationsApi.bulkReplaceResourceInstances({
+          ...this.config.apiContext.environmentContext,
+          resourceInstanceCreateBulkOperation: { operations: instances },
+        })
+      ).data;
+    } catch (error) {
+      this.handleApiError(error);
+    }
+  }
+
+  /** {@inheritDoc IResourceInstancesApi.bulkDelete} */
+  public async bulkDelete(instances: string[]): Promise<object> {
+    await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
+    await this.ensureContext(ApiContextLevel.ENVIRONMENT);
+    try {
+      return (
+        await this.bulkOperationsApi.bulkDeleteResourceInstances({
+          ...this.config.apiContext.environmentContext,
+          resourceInstanceDeleteBulkOperation: { idents: instances },
+        })
+      ).data;
     } catch (error) {
       this.handleApiError(error);
     }

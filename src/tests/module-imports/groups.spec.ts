@@ -9,7 +9,7 @@ import {
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
-test('both published entry points register exactly the eight core Groups methods', async () => {
+test('both published entry points register exactly the ten Groups methods', async () => {
   const { stdout } = await promisify(execFile)(
     process.execPath,
     [
@@ -23,8 +23,8 @@ const cjs = createRequire(import.meta.url)('permitio');
 for (const sdk of [esm, cjs]) {
   const permit = new sdk.Permit({ token: 'fixture', log: { level: 'silent' } });
   assert.deepEqual(Object.getOwnPropertyNames(Object.getPrototypeOf(permit.api.groups)).sort(), [
-    'assignRole', 'assignUser', 'constructor', 'create', 'delete', 'get', 'list',
-    'removeRole', 'removeUser',
+    'assignGroup', 'assignRole', 'assignUser', 'constructor', 'create', 'delete', 'get', 'list',
+    'removeGroup', 'removeRole', 'removeUser',
   ]);
 }
 console.log('GROUPS_EXPORTS_OK');
@@ -45,6 +45,7 @@ const member: sdk.GroupAssignUser = { tenant: 'east' };
 const role: sdk.GroupAddRole = {
   role: 'reader', resource: 'document', resource_instance: 'report', tenant: 'east',
 };
+const other: sdk.GroupAssignment = { group_instance_key: 'sales' };
 const filters: sdk.IListGroups = {
   tenant: 'east', resource: 'team', search: 'support', page: 2, perPage: 10,
 };
@@ -57,6 +58,8 @@ const granted: Promise<sdk.GroupRead> = groups.assignRole('team:support', role);
 const removed: Promise<void> = groups.removeUser('team:support', 'alice', member);
 const revoked: Promise<void> = groups.removeRole('team:support', role);
 const deleted: Promise<void> = groups.delete('team:support');
+const joined: Promise<sdk.GroupRead> = groups.assignGroup('team:support', other);
+const left: Promise<void> = groups.removeGroup('team:support', other);
 // @ts-expect-error Create responses do not promise the internal ID returned by direct reads.
 const createdWithId: Promise<sdk.GroupReadSchema> = groups.create(create);
 // @ts-expect-error Direct pagination returns the full envelope rather than an array.
@@ -79,8 +82,10 @@ groups.list({ page: '2' });
 groups.list({ includeTotalCount: true });
 // @ts-expect-error Exact optional properties reject explicitly undefined filters.
 groups.list({ tenant: undefined });
-// @ts-expect-error Group-to-group membership remains deferred.
-groups.assignGroup('team:support', 'team:sales');
+// @ts-expect-error The other group is named in a body, not by a bare string.
+groups.assignGroup('team:support', 'sales');
+// @ts-expect-error DELETE group membership also requires the other group in its JSON body.
+groups.removeGroup('team:support', {});
 // @ts-expect-error EAP user listing remains deferred.
 groups.listUsers('team:support');
 // @ts-expect-error EAP role listing remains deferred.
@@ -90,6 +95,7 @@ groups.listParents('team:support');
 // @ts-expect-error EAP child listing remains deferred.
 groups.listChildren('team:support');
 void [created, got, listed, defaultList, assigned, granted, removed, revoked, deleted];
+void [joined, left];
 `;
 
 test(

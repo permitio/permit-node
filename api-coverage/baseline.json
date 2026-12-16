@@ -5,25 +5,26 @@
         "name": "control-plane",
         "file": "openapi/permit-api.json",
         "url": "https://api.permit.io/v2/openapi.json",
-        "capturedAt": "2026-12-15",
-        "sha256": "0d41007a1ba8a6f93642bf9ec7363e4596321013cf389096c585767913e1314d",
+        "capturedAt": "2026-12-16",
+        "sha256": "20dd9ffccc1f34111cc15b9e2655a758f7a59ff7611982349b526f22870920a5",
         "counts": {
           "paths": 164,
-          "operations": 263,
-          "schemas": 330
+          "operations": 264,
+          "schemas": 333
         }
       },
       {
         "name": "pdp-container",
         "file": "openapi/pdp/container.json",
-        "image": "permitio/pdp-v2:0.9.16@sha256:e3cf30794ec2d256636b4714641df46e51ee58a3f1f0d24c606e214e0bf8669a",
-        "capturedAt": "2026-09-30",
-        "sha256": "863635167e13483f21ccce5b3f38d93a2f8625c4e480d5fdea306c56a461b46f",
+        "image": "permitio/pdp-v2:0.9.17@sha256:8ff1c2ce4d568ece7d9651d3909106b853ffb02d1a2f09d3c9e48fef76dbe848",
+        "capturedAt": "2026-12-16",
+        "sha256": "d1c1cc2050fedc3cf0373d41236b5ed9678f02afd4b02d5cbafcb25a83c6408e",
         "counts": {
           "paths": 29,
           "operations": 34,
           "schemas": 39
-        }
+        },
+        "basis": "Built by the image's own code without an API key or a network, with the command in api-coverage/README.md."
       },
       {
         "name": "pdp-cloud",
@@ -41,7 +42,7 @@
     "containerFactsAlias": {
       "from": "/v2/facts/{proj_id}/{env_id}",
       "to": "/facts",
-      "sourceSha256": "8a5f22fd7e1e65f576716d73db9e58eb6801208c1d9f0ede89b581c7b892c5e8",
+      "sourceSha256": "0560cade381b8be73c752d8e4b8d2d79e0a33e13aea141b99e34191961a65fc4",
       "basis": "The pinned image mounts the same facts router at both prefixes; the compatibility mount is intentionally omitted from OpenAPI."
     },
     "factsSyncHeaders": {
@@ -80,49 +81,81 @@
   "scope": "Reviewed Node AST evidence, not a shared target",
   "sdk": {
     "authoredClassShapes": {
-      "src/api/api-client.ts:ApiClient": "df687bd8d749332a4f3b7ea096cf6d9147be47002e03c027c4a7b737dc130cd5",
+      "src/api/access-requests.ts:AccessRequestsApi": "fc878c9fb583b20f0ec8ec8d12a957069c913f3c9d7b3a650cb060019710daa8",
+      "src/api/api-client.ts:ApiClient": "470ed0b9075abe4651b3a2b229bdb65bb41bf455c9aaf6f5305a85672960a5cf",
       "src/api/api-keys.ts:ApiKeysApi": "a13a80f5ea83d1bfc72637a995ea2989356f1b40854d1e87cd449ac275bb3707",
       "src/api/audit-logs.ts:AuditLogsApi": "720dd81102eafcb51dfb3ca17defd46660f48eab651235326efd72cdcd0c38e2",
-      "src/api/base.ts:BaseFactsPermitAPI": "ca7393b4934bf7d09d773715dddc1fc23dc1505c5ef7f5827665826e3f5f6f8c",
-      "src/api/base.ts:BasePermitApi": "4189ab79b8a195c62d7d2975e355e86b3928ff3238caab10cac7acb910ac5099",
-      "src/api/base.ts:PermitApiError": "6aa8dbec715101edd3fe8b7835cc023149bf80f041964aa6f18783d1daa47f9a",
+      "src/api/base.ts:BaseFactsPermitAPI": "8fc17a35d3e73ca8dca6230a1681bae560d513bb1123fbcdc7aa55b53008ae69",
+      "src/api/base.ts:BasePermitApi": "700b60eec57c6b4822e1c315656f46e7dfaa6b1e8b242a7cc16947a48f84ad5b",
+      "src/api/base.ts:PermitApiError": "1432bb0f2b9bc3b1a06b1a5cc8a31e4a8426f13dad74d9a64e49bc37b3f9f309",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi": "ad23b57cb878461b52c1af1d01242bd36c23d9213ff9c2cf509b7bc257a7d775",
-      "src/api/condition-sets.ts:ConditionSetsApi": "8a19f562a555a3a502208dc6a319400c410b0266192c4607a362dba174148188",
+      "src/api/condition-sets.ts:ConditionSetsApi": "a2bc9ef246ea7bafcc442126f66008fa32c49128d04dd153180c15ca242ad338",
       "src/api/context.ts:ApiContext": "6615adc35376c7368fc46e864ee3dcee30bdea3771470fe16e7e7fc21e560c1a",
       "src/api/context.ts:PermitContextChangeError": "15512e4e2f0e61c047c9b8ce2f2ea571b355649ffcb8e7849952f5a361191c40",
       "src/api/context.ts:PermitContextError": "bd676798f4c3b1eae37b00bd62c9116792f7db977899800e9d8dda4c0568b6ee",
-      "src/api/elements.ts:ElementsClient": "597e3d94b8cff786ee9382a7e53fdfd3a36d2cf3232b6dae72c13dc94ea0ec8b",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi": "c61feabdef5f02075333a4be16723a6a9e9a46d4441397bca570eec8155c1f3a",
+      "src/api/elements-requests.ts:ElementsLoginApi": "e8399b0031e6b4160786123e2afb4b92a2e12128d610d94665dcaafaac57ab79",
+      "src/api/elements-requests.ts:ElementsOperationApprovalsApi": "871c1ca11c110d6832f95d0d1d6bcd650d75b47204276f277a66e46dc6ddad4b",
+      "src/api/elements.ts:ElementsClient": "f1c140a23718abb82bd5457ba34574d457b2b3b4147a8cefba320cd87fe1ba8f",
       "src/api/environments.ts:EnvironmentsApi": "8d9bc88fa6570e6736d41a688f06396a450fca426506b538d74cd3f98fb9d245",
-      "src/api/groups.ts:GroupsApi": "a9e08316f2218521e60d90aaa6a0e6b958b5292ad555177386ae65631a04842a",
-      "src/api/pdps.ts:PdpsApi": "059ec49444a7aa8811518affbfa51515824894fc662efad886d46d3b1bea0b0c",
+      "src/api/groups.ts:GroupsApi": "e8b36709545b7e1d44dd0fd278276519412b177a1b38f7f91f31f19133237da9",
+      "src/api/pdps.ts:PdpsApi": "af029c4396f80746e9897a29d3a820e7ce994c342385fb1d2e35c79893a60fc8",
       "src/api/projects.ts:ProjectsApi": "b25deff344f0173ddaba8d4ba14f8152049243c9a2f9dc694c225a9e2c452268",
       "src/api/proxy-configs.ts:ProxyConfigsApi": "ec444ae8e78c97716b5faa8e8a53abf68cf20b87d3dfd17afe44caf8e9ed670b",
       "src/api/relationship-tuples.ts:RelationshipTuplesApi": "92c5f6c6a01e1954c9e023ddc5e176ff4bb0b28f166a6cc06ad8aa145a37c286",
       "src/api/resource-action-groups.ts:ResourceActionGroupsApi": "16d59b23cc26db9d097b63ffd36d58fe16365c5224c35b187e67e8cddd2086fe",
       "src/api/resource-actions.ts:ResourceActionsApi": "13a8afee846bae50d687f04b8aaca65c76f1e0ea0eaa7a15028bc8d7a0b9a4b3",
       "src/api/resource-attributes.ts:ResourceAttributesApi": "1862415a48cdb3c6ca38ff879bd3ac9c3b5ff4d85b6fa8b8f0266cb405f93a7c",
-      "src/api/resource-instances.ts:ResourceInstancesApi": "81f94c3d51626c29fc4b4bc1f0acd75bbc5cfa4438af2cbc6e54dc9550a40c06",
+      "src/api/resource-instances.ts:ResourceInstancesApi": "40fbf3dafde2fd5e9f01fdad77442ddae8accd022a3b451864e100a1f96bc2b8",
       "src/api/resource-relations.ts:ResourceRelationsApi": "abe8d6dbc202821bde402cfe034c7d27e5172265cedbef6ffd4176d0f74124e3",
       "src/api/resource-roles.ts:ResourceRolesApi": "5deac32bd5073b82f9910ffb2f0387e248bd08da838a31f2f8a86d8440eb25b9",
-      "src/api/resources.ts:ResourcesApi": "683783d409e4c34e928afa3131a26715f0a854e195e53f9e2a41ff905b434124",
-      "src/api/role-assignments.ts:RoleAssignmentsApi": "e1ebafbc8d501800d2dabfbb85ec9ac3e4eda361429019fddd48f6d5a97b8943",
-      "src/api/roles.ts:RolesApi": "8c8b03f8e25f77eb20989e169af05d6b3c7faf69bdd05aeefe41eacb9055eb6c",
-      "src/api/tenants.ts:TenantsApi": "b46fef271ba93506c48375f8cd48e9d2095860bca2479911aa8a62827fdb8104",
+      "src/api/resources.ts:ResourcesApi": "91e9d49da0fcd706ef9cd4bde747b5b947ef78b3e02684ae29a42f8514c412cf",
+      "src/api/role-assignments.ts:RoleAssignmentsApi": "82a3b9c783af08b3ebff6937ef894e3faa95143c115f3114dee9588d9050b616",
+      "src/api/roles.ts:RolesApi": "8190f2a7d122180339c8115b3296254df094c250c06d6209b49a5a59f60acd82",
+      "src/api/tenants.ts:TenantsApi": "1714e807297293b0dbfcd20ea1f3b023609bd90aad7ccf714f1f7fafa41f6fa0",
       "src/api/user-attributes.ts:UserAttributesApi": "447bd33b45683bcfbb0f5a4530212ba7903f1f36300830811ecbda51e39a8851",
       "src/api/user-invites.ts:UserInvitesApi": "3e6c51bc779b96f6dc4979900877e483d51d483abdb9731de17cc323cafe4267",
-      "src/api/users.ts:UsersApi": "55812917272ced8b7b11be9d89636f290635a297d06292f263247067acb48108",
-      "src/enforcement/enforcer.ts:Enforcer": "e5c6e12e188eaaacaf59e8ca8c909480c7cc65ecdb164a61ae4da2d5b72daa16",
+      "src/api/users.ts:UsersApi": "acf084085ba04977d3e2d9ab9fd7051a9314ad76ddcf4fc6ab43d94f6d3f16ef",
+      "src/enforcement/enforcer.ts:Enforcer": "631ed298dd318d2e9ca52bf24f77fb8075bc8073bf198e87edbb6b7bd39c1247",
       "src/enforcement/enforcer.ts:PermitConnectionError": "86cd79f9aa748daf1d8324a63993215e2aa1d7b7a05fdb71229666d5ad98dffb",
       "src/enforcement/enforcer.ts:PermitError": "93daac3739a0e4feefad07b32fd3817ddfd0682880874c0783c9ffd8d528e8c9",
       "src/enforcement/enforcer.ts:PermitPDPStatusError": "25fff480295bb4b4afaca85625891e5ea3e98c8767a68333a2a246f3a4acd82a",
-      "src/index.ts:Permit": "3528cc9b774d6b987a16827e523455a45744791413d4c2e43c3c673ddd75f46e",
+      "src/index.ts:Permit": "2a688c5c658fb3214bcc14ec08dc8b0be1ad0156adb2674168a738fd76820ab4",
       "src/utils/context.ts:ContextStore": "0a94c1379b87bea55588ee5624ef329a97befe0e32988588dce84847798c2d09"
     },
     "authoredShapes": {
+      "src/api/access-requests.ts:IAccessRequestScope": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["elementsConfig: string;", "tenant: string;", "user: string;"]
+      },
+      "src/api/access-requests.ts:IAccessRequestsApi": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "approve(scope: IAccessRequestScope, accessRequestId: string, review?: Omit<AccessRequestReview, 'role'>): Promise<AccessRequestApproved>;",
+          "cancel(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestCanceled>;",
+          "create(scope: IAccessRequestScope, accessRequest: AccessRequestUserCreate): Promise<AccessRequestRead>;",
+          "deny(scope: IAccessRequestScope, accessRequestId: string, review?: AccessRequestReviewDeny): Promise<AccessRequestDenied>;",
+          "get(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestRead>;",
+          "list(scope: IAccessRequestScope, params?: IListAccessRequests): Promise<PaginatedResultAccessRequestList>;"
+        ]
+      },
+      "src/api/access-requests.ts:IListAccessRequests": {
+        "extends": [" extends IPagination"],
+        "kind": "interface",
+        "members": [
+          "resource?: string;",
+          "resourceInstance?: string;",
+          "role?: string;",
+          "status?: RequestStatus;"
+        ]
+      },
       "src/api/api-client.ts:IPermitApi": {
         "extends": [],
         "kind": "interface",
         "members": [
+          "accessRequests: IAccessRequestsApi;",
           "actionGroups: IResourceActionGroupsApi;",
           "apiKeys: IApiKeysApi;",
           "auditLogs: IAuditLogsApi;",
@@ -250,7 +283,7 @@
       "src/api/condition-sets.ts:IListConditionSets": {
         "extends": [" extends IPagination"],
         "kind": "interface",
-        "members": ["type?: ConditionSetType;"]
+        "members": ["search?: string;", "type?: ConditionSetType;"]
       },
       "src/api/context.ts:ApiContextLevel": {
         "kind": "enum",
@@ -288,6 +321,52 @@
         "kind": "type",
         "type": "{\n    level: ApiContextLevel.WAIT_FOR_INIT;\n    organization: null;\n    project: null;\n    environment: null;\n} | {\n    level: ApiContextLevel.ORGANIZATION;\n    organization: string;\n    project: null;\n    environment: null;\n} | {\n    level: ApiContextLevel.PROJECT;\n    organization: string;\n    project: string;\n    environment: null;\n} | {\n    level: ApiContextLevel.ENVIRONMENT;\n    organization: string;\n    project: string;\n    environment: string;\n}"
       },
+      "src/api/elements-requests.ts:ElementPath": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["elementsConfigId: string;", "envId: string;", "projId: string;"]
+      },
+      "src/api/elements-requests.ts:IElementsAccessRequestsApi": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "approve(scope: IElementsScope, accessRequestId: string, review?: Omit<AccessRequestReview, 'role'>): Promise<AccessRequestApproved>;",
+          "cancel(scope: IElementsScope, accessRequestId: string): Promise<AccessRequestCanceled>;",
+          "create(scope: IElementsScope, accessRequest: AccessRequestUserCreate): Promise<AccessRequestRead>;",
+          "deny(scope: IElementsScope, accessRequestId: string, review?: AccessRequestReviewDeny): Promise<AccessRequestDenied>;",
+          "get(scope: IElementsScope, accessRequestId: string): Promise<AccessRequestRead>;",
+          "list(scope: IElementsScope, params?: IListElementsAccessRequests): Promise<PaginatedResultAccessRequestList>;",
+          "updateReviewer(scope: IElementsScope, accessRequestId: string, review: AccessRequestReview): Promise<AccessRequestRead>;"
+        ]
+      },
+      "src/api/elements-requests.ts:IElementsOperationApprovalsApi": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "approve(scope: IElementsScope, operationApprovalId: string, review?: OperationApprovalReview): Promise<OperationApprovalApproved>;",
+          "cancel(scope: IElementsScope, operationApprovalId: string): Promise<OperationApprovalCanceled>;",
+          "create(scope: IElementsScope, operationApproval: OperationApprovalUserCreate): Promise<OperationApprovalRead>;",
+          "deny(scope: IElementsScope, operationApprovalId: string, review?: OperationApprovalReview): Promise<OperationApprovalDenied>;",
+          "get(scope: IElementsScope, operationApprovalId: string): Promise<OperationApprovalRead>;",
+          "list(scope: IElementsScope, params?: IListOperationApprovals): Promise<PaginatedResultOperationApprovalList>;",
+          "updateReviewer(scope: IElementsScope, operationApprovalId: string, review: OperationApprovalReview): Promise<OperationApprovalRead>;"
+        ]
+      },
+      "src/api/elements-requests.ts:IElementsScope": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["elementsConfig: string;", "elementsToken: string;"]
+      },
+      "src/api/elements-requests.ts:IListElementsAccessRequests": {
+        "extends": [" extends IListAccessRequests"],
+        "kind": "interface",
+        "members": ["tenant?: string;"]
+      },
+      "src/api/elements-requests.ts:IListOperationApprovals": {
+        "extends": [" extends IPagination"],
+        "kind": "interface",
+        "members": ["resource?: string;", "resourceInstance?: string;", "status?: RequestStatus;"]
+      },
       "src/api/elements.ts:ElementsApiErrors": {
         "kind": "enum",
         "members": [
@@ -306,7 +385,9 @@
         "extends": [],
         "kind": "interface",
         "members": [
-          "loginAs({ userId, tenantId }: loginAsSchema): Promise<EmbeddedLoginRequestOutputWithContent>;"
+          "loginAs({ userId, tenantId }: loginAsSchema): Promise<EmbeddedLoginRequestOutputWithContent>;",
+          "readonly accessRequests: IElementsAccessRequestsApi;",
+          "readonly operationApprovals: IElementsOperationApprovalsApi;"
         ]
       },
       "src/api/elements.ts:loginAsSchema": {
@@ -341,12 +422,14 @@
         "extends": [],
         "kind": "interface",
         "members": [
+          "assignGroup(groupKeyOrId: string, assignment: GroupAssignment): Promise<GroupRead>;",
           "assignRole(groupKeyOrId: string, assignment: GroupAddRole): Promise<GroupRead>;",
           "assignUser(groupKeyOrId: string, userKeyOrId: string, assignment: GroupAssignUser): Promise<GroupRead>;",
           "create(group: GroupCreate): Promise<GroupRead>;",
           "delete(groupKeyOrId: string): Promise<void>;",
           "get(groupKeyOrId: string): Promise<GroupReadSchema>;",
           "list(params?: IListGroups): Promise<PaginatedResultGroupReadSchema>;",
+          "removeGroup(groupKeyOrId: string, assignment: GroupAssignment): Promise<void>;",
           "removeRole(groupKeyOrId: string, assignment: GroupAddRole): Promise<void>;",
           "removeUser(groupKeyOrId: string, userKeyOrId: string, assignment: GroupAssignUser): Promise<void>;"
         ]
@@ -361,11 +444,17 @@
         "kind": "interface",
         "members": ["reason?: string;"]
       },
+      "src/api/pdps.ts:IPdpDataRefreshOptions": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["reason?: string;", "shardId?: number;"]
+      },
       "src/api/pdps.ts:IPdpsApi": {
         "extends": [],
         "kind": "interface",
         "members": [
-          "refresh(request?: IEnvironmentPdpDataRefreshRequest): Promise<PDPDataRefreshResponse>;"
+          "refresh(request?: IEnvironmentPdpDataRefreshRequest): Promise<PDPDataRefreshResponse>;",
+          "refreshPdp(pdpId: string, options?: IPdpDataRefreshOptions): Promise<PDPDataRefreshResponse>;"
         ]
       },
       "src/api/projects.ts:IProjectsApi": {
@@ -478,12 +567,14 @@
       "src/api/resource-instances.ts:IListResourceInstanceParams": {
         "extends": [" extends IPagination"],
         "kind": "interface",
-        "members": ["resource?: string;", "tenant?: string;"]
+        "members": ["resource?: string;", "search?: readonly string[];", "tenant?: string;"]
       },
       "src/api/resource-instances.ts:IResourceInstancesApi": {
         "extends": [" extends IWaitForSync"],
         "kind": "interface",
         "members": [
+          "bulkDelete(instances: string[]): Promise<object>;",
+          "bulkReplace(instances: ResourceInstanceCreate[]): Promise<object>;",
           "create<Attributes extends object = object>(instanceData: ResourceInstanceCreate): Promise<ResourceInstanceRead<Attributes>>;",
           "delete(instanceKey: string): Promise<void>;",
           "get<Attributes extends object = object>(instanceKey: string): Promise<ResourceInstanceRead<Attributes>>;",
@@ -549,6 +640,11 @@
           "updateRoleDerivationConditions(resourceKey: string, roleKey: string, conditions: RoleDerivationSettings): Promise<RoleDerivationSettings>;"
         ]
       },
+      "src/api/resources.ts:IListResources": {
+        "extends": [" extends IPaginationExtended"],
+        "kind": "interface",
+        "members": ["includeBuiltIn?: boolean;", "search?: string;"]
+      },
       "src/api/resources.ts:IResourcesApi": {
         "extends": [],
         "kind": "interface",
@@ -559,7 +655,7 @@
           "getById(resourceId: string): Promise<ResourceRead>;",
           "getByKey(resourceKey: string): Promise<ResourceRead>;",
           "list(): Promise<ResourceRead[]>;",
-          "list<T extends IPaginationExtended>(pagination?: T): Promise<ReturnPaginationType<T, PaginatedResultResourceRead, ResourceRead[]>>;",
+          "list<T extends IListResources>(params?: T): Promise<ReturnPaginationType<T, PaginatedResultResourceRead, ResourceRead[]>>;",
           "replace(resourceKey: string, resourceData: ResourceReplace): Promise<ResourceRead>;",
           "update(resourceKey: string, resourceData: ResourceUpdate): Promise<ResourceRead>;"
         ]
@@ -569,11 +665,30 @@
         "kind": "interface",
         "members": [
           "detailed?: boolean;",
+          "resource?: string;",
           "resourceInstance?: string;",
           "role?: string;",
           "tenant?: string;",
           "user?: string;"
         ]
+      },
+      "src/api/role-assignments.ts:IBulkAssignOptions": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["missingUserPolicy?: MissingUserPolicy;"]
+      },
+      "src/api/role-assignments.ts:IFilterRoleAssignments": {
+        "extends": [" extends Omit<IBaseListRoleAssignments, 'user' | 'role' | 'tenant'>"],
+        "kind": "interface",
+        "members": [
+          "role?: string | readonly string[];",
+          "tenant?: string | readonly string[];",
+          "user?: string | readonly string[];"
+        ]
+      },
+      "src/api/role-assignments.ts:IFilterRoleAssignmentsDetailed": {
+        "kind": "type",
+        "type": "Omit<IFilterRoleAssignments, 'detailed' | 'includeTotalCount'>"
       },
       "src/api/role-assignments.ts:IListRoleAssignments": {
         "kind": "type",
@@ -581,23 +696,29 @@
       },
       "src/api/role-assignments.ts:IListRoleAssignmentsDetailed": {
         "kind": "type",
-        "type": "Omit<IBaseListRoleAssignments, 'detailed' | 'includeTotalCount'> & {\n    resource?: string;\n}"
+        "type": "Omit<IBaseListRoleAssignments, 'detailed' | 'includeTotalCount'>"
       },
       "src/api/role-assignments.ts:IRoleAssignmentsApi": {
         "extends": [" extends IWaitForSync"],
         "kind": "interface",
         "members": [
           "assign(assignment: RoleAssignmentCreate): Promise<RoleAssignmentRead>;",
-          "bulkAssign(assignments: RoleAssignmentCreate[]): Promise<BulkRoleAssignmentReport>;",
+          "bulkAssign(assignments: RoleAssignmentCreate[], options?: IBulkAssignOptions): Promise<BulkRoleAssignmentReport>;",
           "bulkUnassign(unassignments: RoleAssignmentRemove[]): Promise<BulkRoleUnAssignmentReport>;",
-          "list<T extends IListRoleAssignments>(params: T): Promise<ReturnListRoleAssignments<T>>;",
-          "listDetailed(params?: IListRoleAssignmentsDetailed): Promise<PaginatedResultRoleAssignmentDetailedRead>;",
+          "list<T extends IFilterRoleAssignments>(params: T & IListRoleAssignments): Promise<ReturnListRoleAssignments<T>>;",
+          "list<T extends IFilterRoleAssignments>(params: T): Promise<ReturnListRoleAssignments<T>>;",
+          "listDetailed(params?: IFilterRoleAssignmentsDetailed): Promise<PaginatedResultRoleAssignmentDetailedRead>;",
           "unassign(unassignment: RoleAssignmentRemove): Promise<void>;"
         ]
       },
       "src/api/role-assignments.ts:ReturnListRoleAssignments": {
         "kind": "type",
         "type": "T extends unknown ? ('detailed' extends keyof T ? T['detailed'] : false) extends infer Detailed ? Detailed extends true ? ReturnPaginationType<T, PaginatedResultRoleAssignmentDetailedRead, RoleAssignmentDetailedRead[]> : ReturnPaginationType<T, PaginatedResultRoleAssignmentRead, RoleAssignmentRead[]> : never : never"
+      },
+      "src/api/roles.ts:IListRoles": {
+        "extends": [" extends IPaginationExtended"],
+        "kind": "interface",
+        "members": ["search?: string;"]
       },
       "src/api/roles.ts:IRolesApi": {
         "extends": [],
@@ -611,7 +732,7 @@
           "getById(roleId: string): Promise<RoleRead>;",
           "getByKey(roleKey: string): Promise<RoleRead>;",
           "list(): Promise<RoleRead[]>;",
-          "list<T extends IPaginationExtended>(pagination?: T): Promise<ReturnPaginationType<T, PaginatedResultRoleRead, RoleRead[]>>;",
+          "list<T extends IListRoles>(params?: T): Promise<ReturnPaginationType<T, PaginatedResultRoleRead, RoleRead[]>>;",
           "removePermissions(roleKey: string, permissions: string[]): Promise<RoleRead>;",
           "update(roleKey: string, roleData: RoleUpdate): Promise<RoleRead>;"
         ]
@@ -619,7 +740,12 @@
       "src/api/tenants.ts:IListTenantUsers": {
         "extends": [" extends IPagination"],
         "kind": "interface",
-        "members": ["role?: string;", "search?: string;", "tenantKey: string;"]
+        "members": [
+          "includeResourceInstanceRoles?: boolean;",
+          "role?: string;",
+          "search?: string;",
+          "tenantKey: string;"
+        ]
       },
       "src/api/tenants.ts:IListTenantsParams": {
         "extends": [" extends IPagination"],
@@ -631,6 +757,8 @@
         "kind": "interface",
         "members": [
           "addUser<Attributes extends object = object>(tenantKey: string, userData: UserCreate): Promise<UserRead<Attributes>>;",
+          "bulkCreate(tenants: TenantCreate[]): Promise<object>;",
+          "bulkDelete(tenantKeys: string[]): Promise<object>;",
           "create<Attributes extends object = object>(tenantData: TenantCreate): Promise<TenantRead<Attributes>>;",
           "delete(tenantKey: string): Promise<void>;",
           "deleteTenantUser(tenantKey: string, userKey: string): Promise<void>;",
@@ -762,6 +890,7 @@
         "kind": "interface",
         "members": [
           "readonly apiContext: ApiContext;",
+          "readonly apiTimeout?: number | undefined;",
           "readonly apiUrl: string;",
           "readonly axiosInstance: AxiosInstance;",
           "readonly factsSyncTimeout: number | null;",
@@ -770,6 +899,7 @@
           "readonly multiTenancy: Readonly<IMultiTenancyConfig>;",
           "readonly opaAxiosInstance?: AxiosInstance;",
           "readonly pdp: string;",
+          "readonly pdpAxiosInstance?: AxiosInstance;",
           "readonly pdpRetry?: Readonly<IRetryConfig> | false;",
           "readonly proxyFactsViaPdp: boolean;",
           "readonly retry?: Readonly<IRetryConfig> | false;",
@@ -783,6 +913,7 @@
         "kind": "interface",
         "members": [
           "apiContext?: ApiContext | undefined;",
+          "apiTimeout?: number | undefined;",
           "apiUrl?: string | undefined;",
           "axiosInstance?: AxiosInstance | undefined;",
           "factsSyncTimeout?: number | null | undefined;",
@@ -791,6 +922,7 @@
           "multiTenancy?: OptionalFields<IMultiTenancyConfig> | undefined;",
           "opaAxiosInstance?: AxiosInstance | undefined;",
           "pdp?: string | undefined;",
+          "pdpAxiosInstance?: AxiosInstance | undefined;",
           "pdpRetry?: IRetryConfig | false | undefined;",
           "proxyFactsViaPdp?: boolean | undefined;",
           "retry?: IRetryConfig | false | undefined;",
@@ -991,10 +1123,41 @@
         "kind": "interface",
         "members": ["context?: Context;"]
       },
+      "src/utils/diagnostics.ts:ApiErrorDetails": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "additionalInfo?: unknown;",
+          "errorCode?: string;",
+          "errorId?: string;",
+          "supportLink?: string;",
+          "title?: string;",
+          "validationErrors?: readonly ApiValidationIssue[];"
+        ]
+      },
+      "src/utils/diagnostics.ts:ApiValidationIssue": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "readonly loc: readonly (string | number)[];",
+          "readonly msg: string;",
+          "readonly type: string;"
+        ]
+      },
       "src/utils/diagnostics.ts:CollectedSecrets": {
         "extends": [],
         "kind": "interface",
         "members": ["complete: boolean;", "tokens: string[];", "values: string[];"]
+      },
+      "src/utils/diagnostics.ts:RawValidationIssue": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "echoed: readonly unknown[];",
+          "loc: readonly unknown[];",
+          "msg: string;",
+          "type: string;"
+        ]
       },
       "src/utils/diagnostics.ts:SecretContext": {
         "kind": "type",
@@ -1004,14 +1167,21 @@
         "kind": "type",
         "type": "'credential' | 'request' | 'response'"
       },
+      "src/utils/diagnostics.ts:TextSanitizer": {
+        "kind": "type",
+        "type": "(text: string, privacy: CollectedSecrets) => string"
+      },
       "src/utils/http-transport.ts:TransportOptions": {
         "extends": [],
         "kind": "interface",
         "members": [
+          "answeredSockets?: WeakMap<object, number>;",
+          "apiKey?: string;",
           "caller: AxiosInstance;",
-          "defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers'>;",
+          "defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers' | 'timeout'>;",
           "logger: Logger;",
           "name: string;",
+          "requireJson?: boolean;",
           "retry: IResolvedRetryConfig;"
         ]
       },
@@ -1063,6 +1233,16 @@
       "APIKeyRead": "APIKeyRead",
       "APIKeyScopeRead": "APIKeyScopeRead",
       "AVPEngineDecisionLog": "AVPEngineDecisionLog",
+      "AccessRequestApproved": "AccessRequestApproved",
+      "AccessRequestCanceled": "AccessRequestCanceled",
+      "AccessRequestCreateDetails": "AccessRequestCreateDetails",
+      "AccessRequestDenied": "AccessRequestDenied",
+      "AccessRequestDetails": "AccessRequestDetails",
+      "AccessRequestList": "AccessRequestList",
+      "AccessRequestRead": "AccessRequestRead",
+      "AccessRequestReview": "AccessRequestReview",
+      "AccessRequestReviewDeny": "AccessRequestReviewDeny",
+      "AccessRequestUserCreate": "AccessRequestUserCreate",
       "ActionBlockEditable": "ActionBlockEditable",
       "ActionBlockRead": "ActionBlockRead",
       "ApiClient": "src/api/api-client.ts:ApiClient",
@@ -1070,6 +1250,7 @@
       "ApiContextLevel": "src/api/context.ts:ApiContextLevel",
       "ApiErrorCode": "ApiErrorCode",
       "ApiKeyLevel": "src/api/context.ts:ApiKeyLevel",
+      "ApiValidationIssue": "src/utils/diagnostics.ts:ApiValidationIssue",
       "AttributeBlockEditable": "AttributeBlockEditable",
       "AttributeBlockRead": "AttributeBlockRead",
       "AttributeType": "AttributeType",
@@ -1085,6 +1266,7 @@
       "CheckUrlConfig": "src/utils/context.ts:CheckUrlConfig",
       "ConditionSetCreate": "ConditionSetCreate",
       "ConditionSetRead": "ConditionSetRead",
+      "ConditionSetRenderIssueRead": "ConditionSetRenderIssueRead",
       "ConditionSetRuleCreate": "ConditionSetRuleCreate",
       "ConditionSetRuleRead": "ConditionSetRuleRead",
       "ConditionSetRuleRemove": "ConditionSetRuleRemove",
@@ -1125,9 +1307,12 @@
       "GetUserPermissionsConfig": "src/utils/context.ts:GetUserPermissionsConfig",
       "GroupAddRole": "GroupAddRole",
       "GroupAssignUser": "GroupAssignUser",
+      "GroupAssignment": "GroupAssignment",
       "GroupCreate": "GroupCreate",
       "GroupRead": "GroupRead",
       "GroupReadSchema": "GroupReadSchema",
+      "IAccessRequestScope": "src/api/access-requests.ts:IAccessRequestScope",
+      "IAccessRequestsApi": "src/api/access-requests.ts:IAccessRequestsApi",
       "IAction": "src/enforcement/interfaces.ts:IAction",
       "IApiKeysApi": "src/api/api-keys.ts:IApiKeysApi",
       "IAuditLogsApi": "src/api/audit-logs.ts:IAuditLogsApi",
@@ -1135,14 +1320,21 @@
       "IAuthorizedUsersResult": "src/enforcement/interfaces.ts:IAuthorizedUsersResult",
       "IBaseGetUserRoles": "src/api/users.ts:IBaseGetUserRoles",
       "IBaseListRoleAssignments": "src/api/role-assignments.ts:IBaseListRoleAssignments",
+      "IBulkAssignOptions": "src/api/role-assignments.ts:IBulkAssignOptions",
       "ICheckQuery": "src/enforcement/interfaces.ts:ICheckQuery",
       "IConditionSetRulesApi": "src/api/condition-set-rules.ts:IConditionSetRulesApi",
       "IConditionSetsApi": "src/api/condition-sets.ts:IConditionSetsApi",
       "ICreateOrUpdateUserResult": "src/api/users.ts:ICreateOrUpdateUserResult",
+      "IElementsAccessRequestsApi": "src/api/elements-requests.ts:IElementsAccessRequestsApi",
+      "IElementsOperationApprovalsApi": "src/api/elements-requests.ts:IElementsOperationApprovalsApi",
+      "IElementsScope": "src/api/elements-requests.ts:IElementsScope",
       "IEnvironmentPdpDataRefreshRequest": "src/api/pdps.ts:IEnvironmentPdpDataRefreshRequest",
       "IEnvironmentsApi": "src/api/environments.ts:IEnvironmentsApi",
       "IFilterObject": "src/enforcement/interfaces.ts:IFilterObject",
+      "IFilterRoleAssignments": "src/api/role-assignments.ts:IFilterRoleAssignments",
+      "IFilterRoleAssignmentsDetailed": "src/api/role-assignments.ts:IFilterRoleAssignmentsDetailed",
       "IGroupsApi": "src/api/groups.ts:IGroupsApi",
+      "IListAccessRequests": "src/api/access-requests.ts:IListAccessRequests",
       "IListActionGroups": "src/api/resource-action-groups.ts:IListActionGroups",
       "IListActions": "src/api/resource-actions.ts:IListActions",
       "IListApiKeys": "src/api/api-keys.ts:IListApiKeys",
@@ -1150,15 +1342,19 @@
       "IListAuditLogs": "src/api/audit-logs.ts:IListAuditLogs",
       "IListConditionSetRules": "src/api/condition-set-rules.ts:IListConditionSetRules",
       "IListConditionSets": "src/api/condition-sets.ts:IListConditionSets",
+      "IListElementsAccessRequests": "src/api/elements-requests.ts:IListElementsAccessRequests",
       "IListEnvironments": "src/api/environments.ts:IListEnvironments",
       "IListGroups": "src/api/groups.ts:IListGroups",
+      "IListOperationApprovals": "src/api/elements-requests.ts:IListOperationApprovals",
       "IListRelations": "src/api/resource-relations.ts:IListRelations",
       "IListRelationshipTuples": "src/api/relationship-tuples.ts:IListRelationshipTuples",
       "IListResourceInstanceDetailedParams": "src/api/resource-instances.ts:IListResourceInstanceDetailedParams",
       "IListResourceInstanceParams": "src/api/resource-instances.ts:IListResourceInstanceParams",
       "IListResourceRoles": "src/api/resource-roles.ts:IListResourceRoles",
+      "IListResources": "src/api/resources.ts:IListResources",
       "IListRoleAssignments": "src/api/role-assignments.ts:IListRoleAssignments",
       "IListRoleAssignmentsDetailed": "src/api/role-assignments.ts:IListRoleAssignmentsDetailed",
+      "IListRoles": "src/api/roles.ts:IListRoles",
       "IListTenantUsers": "src/api/tenants.ts:IListTenantUsers",
       "IListTenantsParams": "src/api/tenants.ts:IListTenantsParams",
       "IListUserInvites": "src/api/user-invites.ts:IListUserInvites",
@@ -1168,6 +1364,7 @@
       "IMultiTenancyConfig": "src/config.ts:IMultiTenancyConfig",
       "IPagination": "src/api/base.ts:IPagination",
       "IPaginationExtended": "src/api/base.ts:IPaginationExtended",
+      "IPdpDataRefreshOptions": "src/api/pdps.ts:IPdpDataRefreshOptions",
       "IPdpsApi": "src/api/pdps.ts:IPdpsApi",
       "IPermitApi": "src/api/api-client.ts:IPermitApi",
       "IPermitClient": "src/index.ts:IPermitClient",
@@ -1205,16 +1402,28 @@
       "MappingRuleUrlTypeEnum": "MappingRuleUrlTypeEnum",
       "MemberAccessLevel": "MemberAccessLevel",
       "MemberAccessObj": "MemberAccessObj",
+      "MissingUserPolicy": "MissingUserPolicy",
       "OPAEngineDecisionLog": "OPAEngineDecisionLog",
       "OPAMetrics": "OPAMetrics",
+      "OperationApprovalApproved": "OperationApprovalApproved",
+      "OperationApprovalCanceled": "OperationApprovalCanceled",
+      "OperationApprovalCreateDetails": "OperationApprovalCreateDetails",
+      "OperationApprovalDenied": "OperationApprovalDenied",
+      "OperationApprovalDetails": "OperationApprovalDetails",
+      "OperationApprovalList": "OperationApprovalList",
+      "OperationApprovalRead": "OperationApprovalRead",
+      "OperationApprovalReview": "OperationApprovalReview",
+      "OperationApprovalUserCreate": "OperationApprovalUserCreate",
       "OrgMemberGrant": "OrgMemberGrant",
       "OrgMemberRead": "OrgMemberRead",
       "OrgMemberReadWithGrants": "OrgMemberReadWithGrants",
       "PDPConfigRead": "PDPConfigRead",
       "PDPDataRefreshResponse": "PDPDataRefreshResponse",
       "PaginatedResultAPIKeyRead": "PaginatedResultAPIKeyRead",
+      "PaginatedResultAccessRequestList": "PaginatedResultAccessRequestList",
       "PaginatedResultElementsUserInviteRead": "PaginatedResultElementsUserInviteRead",
       "PaginatedResultGroupReadSchema": "PaginatedResultGroupReadSchema",
+      "PaginatedResultOperationApprovalList": "PaginatedResultOperationApprovalList",
       "PaginatedResultRelationshipTupleDetailedRead": "PaginatedResultRelationshipTupleDetailedRead",
       "PaginatedResultResourceInstanceDetailedRead": "src/api/resource-instances.ts:PaginatedResultResourceInstanceDetailedRead",
       "PaginatedResultResourceRead": "PaginatedResultResourceRead",
@@ -1248,6 +1457,9 @@
       "RelationshipTupleDelete": "RelationshipTupleDelete",
       "RelationshipTupleDetailedRead": "RelationshipTupleDetailedRead",
       "RelationshipTupleRead": "RelationshipTupleRead",
+      "RenderIssueCode": "RenderIssueCode",
+      "RequestStatus": "RequestStatus",
+      "RequestType": "RequestType",
       "ResourceActionCreate": "ResourceActionCreate",
       "ResourceActionGroupCreate": "ResourceActionGroupCreate",
       "ResourceActionGroupRead": "ResourceActionGroupRead",
@@ -1320,6 +1532,99 @@
       "loginAsSchema": "src/api/elements.ts:loginAsSchema"
     },
     "functionShapes": {
+      "src/api/access-requests.ts:keyOrId": {
+        "implementationSha256": "2e671de4ee49806cde089914d5ae80cc756c194154aaccc0b402a44b9ce03a93",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "name",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "value",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        }
+      },
+      "src/api/access-requests.ts:requestPath": {
+        "implementationSha256": "72bf072899ef3d85b99a0cd4ccee36d17ef3ee50522a134f1bbebb5c6e13016a",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "{ accessRequestId: string; elementsConfigId: string; userId: string; tenantId: string; }"
+        }
+      },
+      "src/api/access-requests.ts:scopePath": {
+        "implementationSha256": "cbf0e52886875cbcef1547280b298b958998d91b5e19456a1e526d035d898700",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "{ elementsConfig, user, tenant }",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            }
+          ],
+          "returns": "{ elementsConfigId: string; userId: string; tenantId: string; }"
+        }
+      },
+      "src/api/access-requests.ts:userKeyOrId": {
+        "implementationSha256": "90f362f4bb5a591cd60afddca197faa7ca44b9cdd45c65c17f352d8dc438da8c",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "value",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        }
+      },
+      "src/api/base.ts:isFactsRouteUnavailable": {
+        "implementationSha256": "267d6a7721d2b59d787955f9ef8ee4fdbaf6d9865760e01517cd03daf4bdb02d",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "unknown"
+            },
+            {
+              "initializer": null,
+              "name": "config",
+              "optional": false,
+              "type": "IPermitConfig"
+            }
+          ],
+          "returns": "boolean"
+        }
+      },
       "src/api/base.ts:sdkConfiguration": {
         "implementationSha256": "f7a2085184ce0db023d16387d8c597278e3e6dfa73760b873035d35945fe2b0d",
         "signature": {
@@ -1503,6 +1808,14 @@
           "returns": "void"
         }
       },
+      "src/config.ts:apiTimeoutFromEnv": {
+        "implementationSha256": "b1f55c85a4a567bb3e01bb2c789ad457d35307bc59ab1f2a6edcbf1ba9ccb31f",
+        "signature": {
+          "generics": [],
+          "parameters": [],
+          "returns": "number | undefined"
+        }
+      },
       "src/config.ts:axiosOption": {
         "implementationSha256": "60ec71e73fccfaa6963fc21c1c501d5d81bfeca036bf62c3f55738225c162190",
         "signature": {
@@ -1546,11 +1859,11 @@
         }
       },
       "src/config.ts:defaultSettings": {
-        "implementationSha256": "72975b47e1df7ee1ba549b876711307b5fb55f7011ed2814a31245a10e7d5339",
+        "implementationSha256": "77c30012fb4a55977b9eedcfd17559f7ffcfa54221b2431f148f57f724c5bd97",
         "signature": {
           "generics": [],
           "parameters": [],
-          "returns": "{ token: string; pdp: string; apiUrl: string; log: { level: string; label: string; json: boolean; }; multiTenancy: { defaultTenant: string; useDefaultTenantIfEmpty: boolean; }; timeout: undefined; throwOnError: boolean; proxyFactsViaPdp: boolean; factsSyncTimeout: null; factsSyncTimeoutPolicy: null; }"
+          "returns": "{ token: string; pdp: string; apiUrl: string; log: { level: string; label: string; json: boolean; }; multiTenancy: { defaultTenant: string; useDefaultTenantIfEmpty: boolean; }; timeout: undefined; apiTimeout: number | undefined; throwOnError: boolean; proxyFactsViaPdp: boolean; factsSyncTimeout: null; factsSyncTimeoutPolicy: null; }"
         }
       },
       "src/config.ts:definedEntries": {
@@ -1723,6 +2036,35 @@
           "returns": "string"
         }
       },
+      "src/enforcement/enforcer.ts:createPdpCaller": {
+        "implementationSha256": "9024ff69021c651e6698cb4e72dff12e0120ee90709924b14e4d7f3af29be764",
+        "signature": {
+          "generics": [],
+          "parameters": [],
+          "returns": "AxiosInstance"
+        }
+      },
+      "src/enforcement/enforcer.ts:defaultRequestId": {
+        "implementationSha256": "c78ec1543fae788a4c8909bc1af46ce95e2325564596ae9fa8e546bf06f4633c",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "headers",
+              "optional": false,
+              "type": "AxiosInstance['defaults']['headers']"
+            },
+            {
+              "initializer": null,
+              "name": "method",
+              "optional": false,
+              "type": "string | undefined"
+            }
+          ],
+          "returns": "unknown"
+        }
+      },
       "src/enforcement/enforcer.ts:isCheckQuery": {
         "implementationSha256": "4b81d163f9a8d6e0ea42047ffb12cb2f1776a6a04f6e555b518ac253ebc89158",
         "signature": {
@@ -1769,7 +2111,7 @@
         }
       },
       "src/enforcement/enforcer.ts:pdpStatusMessage": {
-        "implementationSha256": "622ed5f989979d7a0aa9ba902ae29a1ccd2f52df17118806f206622023601ed9",
+        "implementationSha256": "f4bdd6e05bc766197020660c54b753cf5e693ebacf4e8f693bb714713db9690d",
         "signature": {
           "generics": [],
           "parameters": [
@@ -1829,6 +2171,21 @@
             }
           ],
           "returns": "void"
+        }
+      },
+      "src/enforcement/enforcer.ts:withoutLockedRequestId": {
+        "implementationSha256": "8a3e19f670919ad217473d37ce8ab853910bc09d5c2ef1c76b8e2684632edebf",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "headers",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "Record<string, unknown>"
         }
       },
       "src/enforcement/responses.ts:decisionEnvelope": {
@@ -2098,6 +2455,39 @@
           "returns": "string | undefined"
         }
       },
+      "src/utils/diagnostics.ts:boundedCopy": {
+        "implementationSha256": "344ceab39b6acef1eadf818dcc0c148b1a606d4b907e8f9628f0cc1836711328",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "value",
+              "optional": false,
+              "type": "unknown"
+            },
+            {
+              "initializer": null,
+              "name": "privacy",
+              "optional": false,
+              "type": "CollectedSecrets"
+            },
+            {
+              "initializer": null,
+              "name": "sanitize",
+              "optional": false,
+              "type": "TextSanitizer"
+            },
+            {
+              "initializer": null,
+              "name": "fields",
+              "optional": true,
+              "type": "ReadonlySet<string>"
+            }
+          ],
+          "returns": "unknown"
+        }
+      },
       "src/utils/diagnostics.ts:collectedSecrets": {
         "implementationSha256": "7ce02a7b00685ca0938232fb34cafb64740f1f331b003425f2e17fda559d4241",
         "signature": {
@@ -2111,6 +2501,27 @@
             }
           ],
           "returns": "Readonly<CollectedSecrets>"
+        }
+      },
+      "src/utils/diagnostics.ts:diagnosticApiError": {
+        "implementationSha256": "7ff773f5c3a3d8aca55661bf507b90b0b73b28dcb857019774c928e6bc836d01",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "AxiosError<unknown>"
+            },
+            {
+              "initializer": "[]",
+              "name": "secrets",
+              "optional": true,
+              "type": "SecretContext"
+            }
+          ],
+          "returns": "AxiosError<unknown>"
         }
       },
       "src/utils/diagnostics.ts:diagnosticAxiosError": {
@@ -2135,7 +2546,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticBody": {
-        "implementationSha256": "fe086a34090bc6abe8ec7f7b16fafa05ea3206baf5ada28df005ac8ad0e9fc98",
+        "implementationSha256": "f2b13feb5eb3bc5e5cb28e55d653c654cef527d67265dc374ff2f1f4c2fccf92",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2204,6 +2615,21 @@
             }
           ],
           "returns": "CollectedSecrets"
+        }
+      },
+      "src/utils/diagnostics.ts:diagnosticErrorDetails": {
+        "implementationSha256": "6389b712d803473877499106b4e7b64c039e4cf0506384d74a1d9e3a8686020a",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "snapshot",
+              "optional": false,
+              "type": "AxiosError<unknown>"
+            }
+          ],
+          "returns": "Readonly<ApiErrorDetails>"
         }
       },
       "src/utils/diagnostics.ts:diagnosticErrorSecrets": {
@@ -2285,7 +2711,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticRequestSecrets": {
-        "implementationSha256": "7220e70aa2fefa83465a6b1b417d3fe1cba7116f6bb3bc70daea97a47a7717ea",
+        "implementationSha256": "b67c41b6deaa143e4cebbe138bd7da8d3fbb7411e16f949729a8c8d6ec805f72",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2405,7 +2831,7 @@
         }
       },
       "src/utils/diagnostics.ts:failureDescription": {
-        "implementationSha256": "0a61401af8834312fdb68b9c4640a8bc48e5e0b051f8fefb1501f697dfbc6e20",
+        "implementationSha256": "49e6d900f3a47053b1cd695baa2fbbda14d4740aa00218cb9dd4a72fed13c4b8",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2425,12 +2851,69 @@
           "returns": "string | undefined"
         }
       },
+      "src/utils/diagnostics.ts:headerSecrets": {
+        "implementationSha256": "e538e7c5a22fe65f550ad291434f9da7f81743965711996fde2124602018527f",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "headers",
+              "optional": false,
+              "type": "unknown"
+            },
+            {
+              "initializer": null,
+              "name": "secrets",
+              "optional": false,
+              "type": "CollectedSecrets"
+            },
+            {
+              "initializer": null,
+              "name": "published",
+              "optional": true,
+              "type": "unknown"
+            }
+          ],
+          "returns": "CollectedSecrets"
+        }
+      },
       "src/utils/diagnostics.ts:incompleteSecrets": {
         "implementationSha256": "02b31eba18e0d157d851b59369eb366de5dcc9e84bff8b21967a41e3ce7f5fff",
         "signature": {
           "generics": [],
           "parameters": [],
           "returns": "CollectedSecrets"
+        }
+      },
+      "src/utils/diagnostics.ts:invalidJsonError": {
+        "implementationSha256": "5f9a2e1257607d270fa6ff5b8b4a2287b68a1c555ae51434a5d848d0f09ee023",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "response",
+              "optional": false,
+              "type": "AxiosResponse<unknown>"
+            }
+          ],
+          "returns": "AxiosError<unknown>"
+        }
+      },
+      "src/utils/diagnostics.ts:invalidJsonMessage": {
+        "implementationSha256": "79f3e9c93e767447cd094ae7af90505eac4a932f83a8a84fb1cd4355f0f54d6d",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "status",
+              "optional": false,
+              "type": "number"
+            }
+          ],
+          "returns": "string"
         }
       },
       "src/utils/diagnostics.ts:isInsideMarker": {
@@ -2532,6 +3015,33 @@
           "returns": "boolean"
         }
       },
+      "src/utils/diagnostics.ts:locationPart": {
+        "implementationSha256": "c144fd05498ebe48b7b5f9b0013e0bd9f1daca7f072c31bcf8bbbc24cb3e9ea8",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "part",
+              "optional": false,
+              "type": "unknown"
+            },
+            {
+              "initializer": null,
+              "name": "privacy",
+              "optional": false,
+              "type": "CollectedSecrets"
+            },
+            {
+              "initializer": null,
+              "name": "sanitize",
+              "optional": false,
+              "type": "TextSanitizer"
+            }
+          ],
+          "returns": "string | number"
+        }
+      },
       "src/utils/diagnostics.ts:mergeDiagnosticSecrets": {
         "implementationSha256": "8ded8774734051c872ce411211f7ced2ab68ee5818975488852777cc9f129f3b",
         "signature": {
@@ -2581,7 +3091,7 @@
         }
       },
       "src/utils/diagnostics.ts:omittedResponseSecrets": {
-        "implementationSha256": "d89ef4eeb30b6777efdb071787963743cdce5b865609272599c78b61a5df8cf1",
+        "implementationSha256": "55aadc34e41bd0deb348fcfa6ce83d17c2cdccb34c345515f60514f5aadfe4ed",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2596,9 +3106,36 @@
               "name": "secrets",
               "optional": false,
               "type": "SecretContext"
+            },
+            {
+              "initializer": "[]",
+              "name": "published",
+              "optional": true,
+              "type": "readonly string[]"
             }
           ],
           "returns": "CollectedSecrets"
+        }
+      },
+      "src/utils/diagnostics.ts:ownValue": {
+        "implementationSha256": "58560cefb31ff78ae95e2d01e3555467d9c433db24cdc54b9f42cc162dab34a4",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "item",
+              "optional": false,
+              "type": "unknown"
+            },
+            {
+              "initializer": null,
+              "name": "key",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "unknown"
         }
       },
       "src/utils/diagnostics.ts:parseRequestUrl": {
@@ -2631,6 +3168,27 @@
           "returns": "unknown"
         }
       },
+      "src/utils/diagnostics.ts:plainDetailCode": {
+        "implementationSha256": "e27da184975795c345c6e300c7453dfd034bee88a98ec74abf80eb7626faf007",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "status",
+              "optional": false,
+              "type": "number | undefined"
+            },
+            {
+              "initializer": null,
+              "name": "body",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "string | undefined"
+        }
+      },
       "src/utils/diagnostics.ts:queryValues": {
         "implementationSha256": "9927e87c7565c1e60d8e238dbfb8695ca27eb22ffdb4c355e76c662360770e27",
         "signature": {
@@ -2644,6 +3202,27 @@
             }
           ],
           "returns": "unknown"
+        }
+      },
+      "src/utils/diagnostics.ts:readErrorDetails": {
+        "implementationSha256": "de3c31340f144d55c015627d332d3155cdb26f5dbe6d30f1c53aab7c29ef34f2",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "AxiosError<unknown>"
+            },
+            {
+              "initializer": null,
+              "name": "secrets",
+              "optional": false,
+              "type": "SecretContext"
+            }
+          ],
+          "returns": "ApiErrorDetails"
         }
       },
       "src/utils/diagnostics.ts:recordDiagnosticSecrets": {
@@ -2730,6 +3309,69 @@
           "returns": "string"
         }
       },
+      "src/utils/diagnostics.ts:requestId": {
+        "implementationSha256": "1ba6d576911438f86a8ba261d381101861b9b34dafcb2f8eaadf64800990dac5",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "headers",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "string | undefined"
+        }
+      },
+      "src/utils/diagnostics.ts:requestSecrets": {
+        "implementationSha256": "bb4bd1ef48831962a2f439c263d2b3a75ec7f1444f66bdd17ab8e22f3d51a095",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "config",
+              "optional": false,
+              "type": "InternalAxiosRequestConfig | undefined"
+            },
+            {
+              "initializer": null,
+              "name": "secrets",
+              "optional": false,
+              "type": "CollectedSecrets"
+            }
+          ],
+          "returns": "CollectedSecrets"
+        }
+      },
+      "src/utils/diagnostics.ts:sanitizedIssues": {
+        "implementationSha256": "d3b532fd15356875703fce3c9e6a793b81228f9296f6141392473c49a05b8a41",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "issues",
+              "optional": false,
+              "type": "readonly RawValidationIssue[]"
+            },
+            {
+              "initializer": null,
+              "name": "secrets",
+              "optional": false,
+              "type": "CollectedSecrets"
+            },
+            {
+              "initializer": null,
+              "name": "sanitize",
+              "optional": false,
+              "type": "TextSanitizer"
+            }
+          ],
+          "returns": "ApiValidationIssue[]"
+        }
+      },
       "src/utils/diagnostics.ts:sharedFailurePrivacy": {
         "implementationSha256": "32b639511b109ba90d81759ea7df444a3d7c01764d2d47ed9f9b742337092abb",
         "signature": {
@@ -2743,6 +3385,36 @@
             }
           ],
           "returns": "WeakMap<object, CollectedSecrets>"
+        }
+      },
+      "src/utils/diagnostics.ts:validationIssues": {
+        "implementationSha256": "55f30f4d9af0020e8a58b3f4f96ea96abf39c5684d24dd7acf6b319f7f92081f",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "detail",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "RawValidationIssue[]"
+        }
+      },
+      "src/utils/diagnostics.ts:withoutRule": {
+        "implementationSha256": "4ffd066a7bf65c259f596c500441b10dc18ce264eb418d52394d5143934ceeb2",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "context",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "unknown"
         }
       },
       "src/utils/diagnostics.ts:withoutShortValues": {
@@ -2797,7 +3469,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "445c7d438d1ec8af55f67f577e37099c48e37a9683defbed612bb82b981e517b",
+        "implementationSha256": "3f77f47df07d405bc60a41aa91585f49550c32fd8f0844c7dc8f10c10c4b80f0",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2815,6 +3487,33 @@
             }
           ],
           "returns": "Promise<AxiosResponse>"
+        }
+      },
+      "src/utils/http-transport.ts:isInvalidJson": {
+        "implementationSha256": "562052d41fed0cc3db16056ca3673d5c318a0578c37fe387393e346d420768e0",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "response",
+              "optional": false,
+              "type": "AxiosResponse<unknown>"
+            },
+            {
+              "initializer": null,
+              "name": "sent",
+              "optional": false,
+              "type": "unknown"
+            },
+            {
+              "initializer": null,
+              "name": "method",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "boolean"
         }
       },
       "src/utils/http-transport.ts:isWholeMilliseconds": {
@@ -2859,6 +3558,48 @@
           "returns": "string"
         }
       },
+      "src/utils/http-transport.ts:socketOf": {
+        "implementationSha256": "a9bf7a347ccce8e940ec3ac767b3043709e74453e1af6e3b5feb596320715dcc",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "request",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "{\n    socket: object;\n    bytesRead: number;\n} | undefined"
+        }
+      },
+      "src/utils/http-transport.ts:takeStaleSocket": {
+        "implementationSha256": "ec2d7e19beb3c7f19d73a2d859257584b839eea8b6384f1e338cb7e716d25eb2",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "unknown"
+            },
+            {
+              "initializer": null,
+              "name": "method",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "answered",
+              "optional": false,
+              "type": "WeakMap<object, number>"
+            }
+          ],
+          "returns": "boolean"
+        }
+      },
       "src/utils/http-transport.ts:throwIfCancelled": {
         "implementationSha256": "cfecb5dd11985a9ecec8c07d8dee50302972a2c892f4824adc0116f3fec03c56",
         "signature": {
@@ -2877,16 +3618,16 @@
       "src/utils/http-transport.ts:transformList": {
         "implementationSha256": "081dd691424b3abc704626dfe1ef8c57ce0d00317113de4ec8bc59f8956ad9ee",
         "signature": {
-          "generics": [],
+          "generics": ["T extends AxiosRequestTransformer | AxiosResponseTransformer"],
           "parameters": [
             {
               "initializer": null,
               "name": "transforms",
               "optional": false,
-              "type": "AxiosRequestConfig['transformRequest']"
+              "type": "T | T[] | undefined"
             }
           ],
-          "returns": "AxiosRequestTransformer[]"
+          "returns": "T[]"
         }
       },
       "src/utils/http-transport.ts:waitForRetry": {
@@ -2908,6 +3649,42 @@
             }
           ],
           "returns": "Promise<void>"
+        }
+      },
+      "src/utils/http-transport.ts:withholdApiKey": {
+        "implementationSha256": "f419beeed8e99573cbbe417531b755b1bb65ae5a35e5b24bed44f7b272f28356",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "apiKey",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "AxiosRequestTransformer"
+        }
+      },
+      "src/utils/http-transport.ts:withholdingAdapter": {
+        "implementationSha256": "6fefa09575c6f2a3a008bc90bda5d69f841b400316d269d355c60c58bfecfea8",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "caller",
+              "optional": false,
+              "type": "AxiosInstance"
+            },
+            {
+              "initializer": null,
+              "name": "withhold",
+              "optional": false,
+              "type": "AxiosRequestTransformer"
+            }
+          ],
+          "returns": "AxiosAdapter"
         }
       },
       "src/utils/retry.ts:calculateRetryDelay": {
@@ -11965,6 +12742,62 @@
         },
         "path": "/v2/projects/{proj_id}/repos"
       },
+      "PolicyGitRepositoriesApi.updatePolicyRepo": {
+        "body": "policyRepoUpdate",
+        "dispatchSha256": "d20f1480b36aae1e7902fad830840cc7289a6b5e291845e4a130fbe84f2aadef",
+        "generatedMethod": "PolicyGitRepositoriesApi.updatePolicyRepo",
+        "implementationSha256": "ac51e203dd0b60dd7b5b4a6c723cb6f3992f575d3adcf518fcd9202c23a2a7dd",
+        "input": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "projId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "repoId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "policyRepoUpdate",
+              "optional": false,
+              "type": "PolicyRepoUpdate"
+            },
+            {
+              "initializer": "{}",
+              "name": "options",
+              "optional": true,
+              "type": "RawAxiosRequestConfig"
+            }
+          ],
+          "returns": "Promise<RequestArgs>"
+        },
+        "method": "PATCH",
+        "output": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "requestParameters",
+              "optional": false,
+              "type": "PolicyGitRepositoriesApiUpdatePolicyRepoRequest"
+            },
+            {
+              "initializer": null,
+              "name": "options",
+              "optional": true,
+              "type": "RawAxiosRequestConfig"
+            }
+          ],
+          "returns": "Promise<AxiosResponse<PolicyRepoRead, any, {}, any>>"
+        },
+        "path": "/v2/projects/{proj_id}/repos/{repo_id}"
+      },
       "PolicyGuardsEAPApi.associatePolicyGuardScope": {
         "body": "policyGuardScopeAssociate",
         "dispatchSha256": "f9f4455b616c537ee890519179df90f207533b5e27974c193eda02645231334b",
@@ -20701,6 +21534,15 @@
           "readonly projId: string;"
         ]
       },
+      "PolicyGitRepositoriesApiUpdatePolicyRepoRequest": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "readonly policyRepoUpdate: PolicyRepoUpdate;",
+          "readonly projId: string;",
+          "readonly repoId: string;"
+        ]
+      },
       "PolicyGuardsEAPApiAssociatePolicyGuardScopeRequest": {
         "extends": [],
         "kind": "interface",
@@ -21875,11 +22717,21 @@
     "generatedSupportShapes": {
       "src/openapi/api.ts": "a2687910e78687fe42d6788d99ba806144e97a8852b29aa037dc2db6784ecc8a",
       "src/openapi/base.ts": "79fb806cdaf7078d005caaf73a8407ae739ed2701b83ee86175c125f531040dd",
-      "src/openapi/common.ts": "57bbf501aba6deeab37d73e0d4adc0a09b2eca5b864f9608d86365253c851977",
+      "src/openapi/common.ts": "39af83f020def1a8bbdc1a846612086eae6e1180599c3641005ee2131310a2b5",
       "src/openapi/configuration.ts": "cba6596389bacca665348cc17a8daec9270ffc91238e142521b8c5392f0e0967",
       "src/openapi/index.ts": "98471e02cfe26a2700ae09063879ca6cd10204f31fd06c85ffbc8b665d357330"
     },
     "implementationShapes": {
+      "src/api/access-requests.ts:.keyOrId": "b1d0fe1b8d18317b9174b3753c64a31f40801f5fdf759ad8436e512e5e7f5d4a",
+      "src/api/access-requests.ts:.requestPath": "f494d19f718e2dde8130bf44f5abf685e83b22b9d30c52247fda68c390667ddd",
+      "src/api/access-requests.ts:.scopePath": "6acbea8693d48966a64633175a60e931a12c0832d68301466d9359d7f0203cc0",
+      "src/api/access-requests.ts:.userKeyOrId": "3519af92dff8341604b3364d56265919a5ea27130aaf45f55f127c17fc99f1a5",
+      "src/api/access-requests.ts:AccessRequestsApi.approve": "918a3c9db022d3bcf49ec539d1c3771f402623ed795f24cdea2c3c25f913aa2f",
+      "src/api/access-requests.ts:AccessRequestsApi.cancel": "ff7604f6cec53f74e26827273a9690418ea9ed6a3d815308bec4b0a5de550450",
+      "src/api/access-requests.ts:AccessRequestsApi.create": "2713df0392280371867c9eee2aeff99506d40bc92dec76cd93f4538d89aeaa39",
+      "src/api/access-requests.ts:AccessRequestsApi.deny": "781a769d4a923625597e188b986916ec5e8b2dc632787139935c7770924fd007",
+      "src/api/access-requests.ts:AccessRequestsApi.get": "f305a5b161b94daa88536166dee1023849acf8d15d43183e9bce614226ff58a0",
+      "src/api/access-requests.ts:AccessRequestsApi.list": "a8b62ee75fa41cd4c92035c4828fbc31c3b9903d9b0016bd186fdd364ae297da",
       "src/api/api-keys.ts:ApiKeysApi.create": "7e9d69127ae3d2d424350f952ca13530bd94fa8006491276d1a027ce7348ecdc",
       "src/api/api-keys.ts:ApiKeysApi.delete": "4ce86dd8c3b0d16ae011bc98cb5b9c8321eb70c06140522a3307e5fb5eed5be1",
       "src/api/api-keys.ts:ApiKeysApi.get": "8d2b595f03c4037eed1cd8a1382d5f505daf6e5673df658c6cb8248721c836f6",
@@ -21888,11 +22740,13 @@
       "src/api/api-keys.ts:ApiKeysApi.rotate": "41877f781bc78b49141a3564e541b9f571a7f79a98dab4f847240e05d42714e2",
       "src/api/audit-logs.ts:AuditLogsApi.get": "d67cea0791e796fd2c4e8a6f686bedaf74d0e262bad45530c2672242bb140075",
       "src/api/audit-logs.ts:AuditLogsApi.list": "2389bd3b4875ab3deb7b0bde69df640861bd2454e5c6654effedae6bf3eaaf55",
+      "src/api/base.ts:.isFactsRouteUnavailable": "c503cdc0809d34f9c7b253bc19054ee7b7aa230066f847f2ca0aab2a4fda8f04",
       "src/api/base.ts:BaseFactsPermitAPI.clone": "3b46132f3c954b259f0d3cbabd8ae38817c138bd74aeb5d79989f741b0f5bd8b",
+      "src/api/base.ts:BaseFactsPermitAPI.factsPathKey": "470664db9825fb8d268b8ccc589cce634517eb6091eddb925e31499e077aebd1",
       "src/api/base.ts:BaseFactsPermitAPI.waitForSync": "cb6889985380873df3d310785550a62fd4b5431c6578746cc8e59c94e35729e3",
       "src/api/base.ts:BasePermitApi.ensureAccessLevel": "9d097d6d9827a9e07d537b7ce9d1b9b2400bb922e184e4a03e8fc60b9756159e",
       "src/api/base.ts:BasePermitApi.ensureContext": "5c8d5313cc44ac97e0967587bed048eca29c2c91011cb7a59d13c8c2549ba7bb",
-      "src/api/base.ts:BasePermitApi.handleApiError": "5668e6078e96ee2069f8fad51692ec453bc34b1c7db32ca53cb623a57f37b0f4",
+      "src/api/base.ts:BasePermitApi.handleApiError": "c0199c9939bd185bd102bad59083bbbd532f19ef0576f0529bb047c726e70c6b",
       "src/api/base.ts:BasePermitApi.setContextFromApiKey": "2d8b2ee0048959b095b849e44311a1b17248ff5e1af3eded1dced1638666013e",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.create": "2ca6ba64c7b2fe3a6f9cd14accec2b0f166057f322f134fbb9603e365b00d14e",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.delete": "bfe195cb1f12d3c4a9b26706747e1233a68ac151dbb3ed86891aabcaf37339f1",
@@ -21902,13 +22756,29 @@
       "src/api/condition-sets.ts:ConditionSetsApi.get": "9e8840299e018b24319d982f903feac6f5e8b98452c65311e49f8c8d3205f4ae",
       "src/api/condition-sets.ts:ConditionSetsApi.getById": "dcbcd00110908b5a00ce0bdb6e7023e88e3af17d245c35f892782464c8453d32",
       "src/api/condition-sets.ts:ConditionSetsApi.getByKey": "91635673a69169b2fd6f10d0a7be607ab8a11a533de2a980bb4c6c6101ba9de0",
-      "src/api/condition-sets.ts:ConditionSetsApi.list": "bb5b6f8dc32fedf6585caf7c8f84c6cb2f5867cebab19c8d2bca177b1dc67dd3",
+      "src/api/condition-sets.ts:ConditionSetsApi.list": "0317084ac5de08d69ad576f402406ad07405105733963848a251fcaec940cabd",
       "src/api/condition-sets.ts:ConditionSetsApi.update": "d26da5ed1f6c89b9beb340d3addf9b13c2cba77b2a1dab79f4481407320d434d",
       "src/api/context.ts:.defaultSelection": "dad126b5779e6ca85114940671748e1bf08d014bb47f6eca66d434ff64f48dbe",
       "src/api/context.ts:.identifier": "e57a1a001d56c8488d75f0bf7e71faccf3af76a301dd98d5bce7d909f31ab40f",
       "src/api/context.ts:.initializeApiContext": "3fa003f2e6047bb61b5da671db1e73093cf2122eb547ef670ace7f544e856751",
       "src/api/context.ts:.parseScope": "457f59b9729498d92b5019b11f4d5fa48409479799a117a53b1847c7007c9326",
       "src/api/context.ts:.stateOf": "4711b172517c99a05d4919f90d475b9139ff2c0ba62a12cbbee06e47c91f2a84",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi.approve": "f601f8f6f2cfe780e6c57dda9c8b68a8222481b3f24e1db43687e2b37fbd56b3",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi.cancel": "2455d9cc851c3078797f66d73f4542d67c9b632f016420f7bbeac43dc432cfec",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi.create": "33d563cd33eede8986e1f0c83fadfc065b917557862109f564a601ef31dc9414",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi.deny": "21ffa484bd741c11e9d1e634848000b69a12af4878ab1afb6e03a4e34aeeefa0",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi.get": "ed3d511885a45b6b8758084161021413d2571bb3d03fa9d4c4610f1d7b285253",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi.list": "bedee008e60e62bf07dd8aad2f5cd5bba87c7d8fe951506a99f68ccba99ff0d5",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi.updateReviewer": "48c8cf172ed01e4aa8b2721ce68e5bd6c0a60066070c3f58c77f4a13cf8b7242",
+      "src/api/elements-requests.ts:ElementsLoginApi.sendAsUser": "579a1f07671cd18b90c70cec81337e0c66a31af942af8a850f802a1e1016b17d",
+      "src/api/elements-requests.ts:ElementsLoginApi.userToken": "90a4925973606b3c39aaece4eba6735d20969e9bc2c2a165207065f4f483c3f9",
+      "src/api/elements-requests.ts:ElementsOperationApprovalsApi.approve": "328861a382e198499c9e376818e3c427026317870f443d5aa46e791232502491",
+      "src/api/elements-requests.ts:ElementsOperationApprovalsApi.cancel": "6666bbe9a372415dca0e740c77aad5196a7d3a63a94a4d01aaa10fad3b4d1840",
+      "src/api/elements-requests.ts:ElementsOperationApprovalsApi.create": "05f49a34181ae0ec7186a64cdc3af9fb045f90a945672c59526c19cae3b59270",
+      "src/api/elements-requests.ts:ElementsOperationApprovalsApi.deny": "b8ba7329cfb2075dd687ba719b7aeff703323d3ff267d353ee3115785692c74a",
+      "src/api/elements-requests.ts:ElementsOperationApprovalsApi.get": "d76d3bd0489a18e6bc60a58b22adf0e8263eeec0d77a9b5686df44b26f78ccb0",
+      "src/api/elements-requests.ts:ElementsOperationApprovalsApi.list": "bbdae047e1e85662ebe2d5f7a8224db29af4a348f9fb42c92a66d5dace603c40",
+      "src/api/elements-requests.ts:ElementsOperationApprovalsApi.updateReviewer": "6cb1d2201339b446cbdbf3dac18f54b615e0a8d7739cf2814b9e313b4b5b2f76",
       "src/api/elements.ts:ElementsClient.loginAs": "2a776d6c7ec7ff421ecca55aded2ad8e1e1488a6f8112fadbcd23203c07e438d",
       "src/api/environments.ts:EnvironmentsApi.copy": "00ee1b2637ca7d5e7f2dfc831f462520dbe2a06816701345878f9fc1ab94454c",
       "src/api/environments.ts:EnvironmentsApi.copyAsync": "a9e22a1ad14193e97897c83412a2b065bc05d537ae98bc792dc822b6ea3aea1c",
@@ -21923,15 +22793,18 @@
       "src/api/environments.ts:EnvironmentsApi.list": "2b6644779890b6b0ee7cc7e23dfd8e5913b461f82f049356fecc5af8ba380c8d",
       "src/api/environments.ts:EnvironmentsApi.update": "de914e06b296c59ba5efe514ea1788db42db4de9bbe4d88e1a6e8d6210b06de6",
       "src/api/environments.ts:EnvironmentsApi.validateCopyWait": "2b95057e953b8031502c2fef1d2dd2c5e47c382a1f1c9744cac69eafa318afe4",
+      "src/api/groups.ts:GroupsApi.assignGroup": "6ea7951549b264a7bb0331f61104cb9b29439a927cf9e01a98cdfeb8ce21c3d5",
       "src/api/groups.ts:GroupsApi.assignRole": "3dbdbfa372b8adc7c9c947243e0d27a36424512a06015821b6dab3436a8308cf",
       "src/api/groups.ts:GroupsApi.assignUser": "0010e469cb31ab852f9ab8a68230c1b8f08559db610f2284d967088a0b323773",
       "src/api/groups.ts:GroupsApi.create": "b5dee047aa57f2776d2dc2843f79073acbf8fd16670eaae71b4dd968efbc4d11",
       "src/api/groups.ts:GroupsApi.delete": "fb96c6eeab566e0c8dbe0c722ba2f108db1d41419dc300fcb6f9e58a065f7018",
       "src/api/groups.ts:GroupsApi.get": "e174008193f427ba905a436898e7c2005c5f731b2e3756d3f4f3cd0398adc3a5",
       "src/api/groups.ts:GroupsApi.list": "f34fa405f3e0dcad51dc9e3fc901a4f3638b39b2e1c527722a1509699b2d9e81",
+      "src/api/groups.ts:GroupsApi.removeGroup": "30bac34d2422affbcc0d57e068fe83079d72d70648b5109cc2fcc7b8416f0e11",
       "src/api/groups.ts:GroupsApi.removeRole": "f4de00c83a4d02f3853330c5e7087c8c9f7e81e6995a22de236ed577bc00cb7c",
       "src/api/groups.ts:GroupsApi.removeUser": "6f86263b76d77c3916e643a9f38f2b4caae23f912512322e5d4a0c3dd8934f81",
       "src/api/pdps.ts:PdpsApi.refresh": "5ebb6d12d64aa0969c228292678e74d8a19d01c07110360790c05e9277655902",
+      "src/api/pdps.ts:PdpsApi.refreshPdp": "775f20d1cf801466ff17d591bf2ce501cc91aef2ef1dfdf19aca6219ec8228e0",
       "src/api/projects.ts:ProjectsApi.create": "291d4b863e0582d81b5bcabace3e4e43b9881d8d5bdfd7d28029b1b784fa2b1d",
       "src/api/projects.ts:ProjectsApi.delete": "99adffbb7db3024ea464fc071181853bd97d672e26092bb3adf558e4c50eafd6",
       "src/api/projects.ts:ProjectsApi.get": "a8c98a7d9d1be4886ed988086cdf4b140145e17b411a744a4b085787bc95a426",
@@ -21971,14 +22844,16 @@
       "src/api/resource-attributes.ts:ResourceAttributesApi.getByKey": "27909f16d6162aadad8a39e0d58e1131b254f0bf75fde089cf0af0306f9036a1",
       "src/api/resource-attributes.ts:ResourceAttributesApi.list": "d5f6335915b4ace7d036657a037009d41877cb14ecbebabdf852ec2b0860716b",
       "src/api/resource-attributes.ts:ResourceAttributesApi.update": "093923a58926dda9eeddc82f9ed00bb74d9c29dfce5e2b8165bfdd3073675ff5",
+      "src/api/resource-instances.ts:ResourceInstancesApi.bulkDelete": "2564177df85707b325bc6b117d673af34982aa51a9f3ccc840b4c63bb171c1bb",
+      "src/api/resource-instances.ts:ResourceInstancesApi.bulkReplace": "4a95249391dd838e9fe77c91ff606b1790897e4f29018a4bfaaed1a15222c0c1",
       "src/api/resource-instances.ts:ResourceInstancesApi.create": "f7462533661a78aa65ff6f2a46f1aadc80c105cf426fbfa9e1566aafa7adc805",
-      "src/api/resource-instances.ts:ResourceInstancesApi.delete": "58390193c1f7268c8fcd31c021017fcda19621fc459eb15fe1f263c4abc8f1e8",
-      "src/api/resource-instances.ts:ResourceInstancesApi.get": "ff1f4e65bd2cae504191358680e13a1a219ecd7c14b5510bba28f6d24c2e1bd5",
+      "src/api/resource-instances.ts:ResourceInstancesApi.delete": "34bd79b2122a681a40c6e1afd03a4cc436849ded05d6b44f3a6328116ca19eae",
+      "src/api/resource-instances.ts:ResourceInstancesApi.get": "a5488b18344afce854533c7087c232e4a674c16d9bf05db0a75cff92692d4571",
       "src/api/resource-instances.ts:ResourceInstancesApi.getById": "98ec3006093dcad5008aaed9bf622b2f55415f090a6552638718b0571c1e3227",
       "src/api/resource-instances.ts:ResourceInstancesApi.getByKey": "ee191491e083070238bd3a076acffc69f25815a0becb5ac19688d5b52c1b712a",
-      "src/api/resource-instances.ts:ResourceInstancesApi.list": "beab3e8522e3aa0fd71e6614617ddb2b2eb4683de95bf2a7c4664ec08d4f681b",
-      "src/api/resource-instances.ts:ResourceInstancesApi.listDetailed": "a56b4bb4cf870f1ef3528e70638be56cb59402592299449443a2a6d71c29f350",
-      "src/api/resource-instances.ts:ResourceInstancesApi.update": "00b9816dbe5d1fa34054df6b885f7f72779600c1e2d2d98214435e7199e0258e",
+      "src/api/resource-instances.ts:ResourceInstancesApi.list": "d06652ef8f692d5f9937e7522d71187148df4c50af3364165020eaf421ce4e14",
+      "src/api/resource-instances.ts:ResourceInstancesApi.listDetailed": "c3355cd95bef38a00e51a17359e5e91414747409849c24aaf615f07aef034a95",
+      "src/api/resource-instances.ts:ResourceInstancesApi.update": "f17bd6ac66d188495527fcdbb1ae1f63fed4f39201971d1689a4a657bcb3ade0",
       "src/api/resource-relations.ts:ResourceRelationsApi.create": "0645692f0ebc2f17c4cddccf191d4ecbed3d33e46f79a7f6f70c5750c67b1cae",
       "src/api/resource-relations.ts:ResourceRelationsApi.delete": "034c2e8bafcb8d9dd590e6571f3335ed26cfa08f722430e7b4b1138f75be58ae",
       "src/api/resource-relations.ts:ResourceRelationsApi.get": "433ddbe7d65bcfe1873bc8a5ff1a54b90d681cd1d19d084db9af3616c259d12c",
@@ -22002,14 +22877,14 @@
       "src/api/resources.ts:ResourcesApi.get": "3f6e62b6555d3521864cf72150b2158c722960b8676c80a98c0edccc0f8a690d",
       "src/api/resources.ts:ResourcesApi.getById": "5ac00e46c9275b37cada323e503caa3ba338518f9f7a462610828ca254d400bf",
       "src/api/resources.ts:ResourcesApi.getByKey": "22e2b0ba0c857a889307af951e75ce5c5c7b3188eaa142f64ee9a605af8e4b03",
-      "src/api/resources.ts:ResourcesApi.list": "96d35106332c6d5d330a201cfb81b0d046a72294afd51a1040cbcb9fe81027f8",
+      "src/api/resources.ts:ResourcesApi.list": "7ccbb25395db83e52383ae260d988a4a4eec8d98b82b90e51cfd984e53fabc41",
       "src/api/resources.ts:ResourcesApi.replace": "4b57c6c3a072e0401ce8c62a64ab9bca75823865c6d689cdce5217947b3933e0",
       "src/api/resources.ts:ResourcesApi.update": "f8b9ed9669229bea47c866d112ad71fe8e6d56a21ccdf4583a3a4bc16880d505",
       "src/api/role-assignments.ts:RoleAssignmentsApi.assign": "aee525b603bb90cc5e3e4c2f3b2b9f78602ec3826f2b1a7c7b09a32db80e0354",
-      "src/api/role-assignments.ts:RoleAssignmentsApi.bulkAssign": "a179459740dd9a7994d2a5e208e81eef629b035c383c516c4dc72e84ae5d9748",
+      "src/api/role-assignments.ts:RoleAssignmentsApi.bulkAssign": "6e9913c284b0392589fa36c14a786c0c76b96cd4e7d03665b6772831e431d77a",
       "src/api/role-assignments.ts:RoleAssignmentsApi.bulkUnassign": "93be53a183c0b4e86d36f6f40f26828a4ebd4b4aac567a57d5b72b44c8798b8f",
-      "src/api/role-assignments.ts:RoleAssignmentsApi.list": "3b8ee50637b8e3cf75b403d4d035061de065c34b3cf8ba1b4460fe544d84573d",
-      "src/api/role-assignments.ts:RoleAssignmentsApi.listDetailed": "2f6aaf12b4b329c7d1f7ef400223f26a4f26c9d3ac7a6961341952fcb1d91a3c",
+      "src/api/role-assignments.ts:RoleAssignmentsApi.list": "121c3b058f51676aa74133abfa49a09ea2047b9f682aa4f65e83fa545e133715",
+      "src/api/role-assignments.ts:RoleAssignmentsApi.listDetailed": "027ce69d6f8a6ba94334fe8ad6ea7ed31e218649f2065f04df5266566fc9dd8a",
       "src/api/role-assignments.ts:RoleAssignmentsApi.unassign": "73436b2bcc3d6e7ccb8b21adfcc025f5d45f44d4ecafbf9defd3a1600757ac3c",
       "src/api/roles.ts:RolesApi.assignPermissions": "81568859785bc79998b07119c616a348323dc5496d0f6e2f0646b10d72edc73e",
       "src/api/roles.ts:RolesApi.bulkCreateOrReplace": "31c40cea89e4195eb7f5af329799a9aaf3c5e234b61edf99e39a91623c2d1d3e",
@@ -22018,19 +22893,21 @@
       "src/api/roles.ts:RolesApi.get": "aca87e9accdb00996e3d7386e3ff236fbc58ea02c303c9518acd945d55c27800",
       "src/api/roles.ts:RolesApi.getById": "4525a9b7f43c325ab7fed10dcf1dd60616ac8817e41e3e5fe9057a48a4959821",
       "src/api/roles.ts:RolesApi.getByKey": "c5a68ad0f5f0ac7aee1790910eb43683b5e9834b7ccd489d64a6ff00972de21d",
-      "src/api/roles.ts:RolesApi.list": "3bbabc64d3407e3352f5d0deb499c4425735b1e02bc43cb22cf37eb214667a5d",
+      "src/api/roles.ts:RolesApi.list": "8cfdd037c3ac90ee2fa15b007a533a95ea5d8ab36113d22c5866774969f68a6c",
       "src/api/roles.ts:RolesApi.removePermissions": "ec1274c8597325d2874671522086b486f638b4c4c7501dff3eb7318c9da68e56",
       "src/api/roles.ts:RolesApi.update": "5d32c5ebcbfe116fb4c693713a827666b709e48ad35a0dee54ab2ff13e6d84a0",
-      "src/api/tenants.ts:TenantsApi.addUser": "a52920ad70dba484c2ba37697afc5decbdccdb9e7fb82c9a172b1e288541f7e0",
+      "src/api/tenants.ts:TenantsApi.addUser": "ba0c2d93f0d0d7aba11b1c8f6a2422259bf356b120ddf18604c5e21c7f62d4f4",
+      "src/api/tenants.ts:TenantsApi.bulkCreate": "3dc85b90b7718383c53b8bb76460fa5d42538eb7be340e9d18c528aafbfa506c",
+      "src/api/tenants.ts:TenantsApi.bulkDelete": "1014325241aee3e7de86bea603d11d64654bd4bb06e3072d3eaa3e898eeb2ca6",
       "src/api/tenants.ts:TenantsApi.create": "e15f0d59aba99c731b75cfb59cb3e47f150f2d18e97c1ab417f4e8cf93ea63a9",
-      "src/api/tenants.ts:TenantsApi.delete": "39fb501571da7a30529e6f578faa15a4da647c0e468b0bb74e1dbebf1c907514",
-      "src/api/tenants.ts:TenantsApi.deleteTenantUser": "23a502e60f4fd3d31b63b83d391ddbfc744102ba2dfe8967412f2f9f7bbd0861",
-      "src/api/tenants.ts:TenantsApi.get": "df1cbf9bf5aeba071887baa30272f533cd2b3ef6ce38fb795fb83aeea0919a94",
+      "src/api/tenants.ts:TenantsApi.delete": "28672a91fc859dbefa850cfd2ed3e9d7486076dcf10aa0371f90f1be2e24c8cc",
+      "src/api/tenants.ts:TenantsApi.deleteTenantUser": "90f17519b42a9d77faa934c6f367c9fd99693a7d3b714b908348a25152075852",
+      "src/api/tenants.ts:TenantsApi.get": "492fd808e2988981b0af29a872c3710464fc99c55f1590dbf2cd33a5745e5173",
       "src/api/tenants.ts:TenantsApi.getById": "eb5535113531bbd7e116607840e3876da89654290262105b4bd3b5847a45f4de",
       "src/api/tenants.ts:TenantsApi.getByKey": "7be9cebc6011a2c544a2c84653b33bda71b30c2b4f014cacc83f51add60e6658",
       "src/api/tenants.ts:TenantsApi.list": "3438e4f33694ba7588eb09b665c77104633df50d0825d37e3423148eb37f7ec1",
-      "src/api/tenants.ts:TenantsApi.listTenantUsers": "1bb6aa2c3478f66b6962085eab388306bb54e8c0d0fc977dcc9c39820be20fe2",
-      "src/api/tenants.ts:TenantsApi.update": "adcdda310a288906c4e79dd8fb7da8c526e9fc8f90994833d3dab39cdfe28d89",
+      "src/api/tenants.ts:TenantsApi.listTenantUsers": "159b9b4af42828a4d712a7feba25e5b483dd6ae0764d301c24cfe45ef2f7c74e",
+      "src/api/tenants.ts:TenantsApi.update": "07739309e7fff0d4c2bd0b833370cf985c2a0da71da71336e5fb3d3c0ed2985e",
       "src/api/user-attributes.ts:UserAttributesApi.create": "c96f707ea146823b1cd6faeecf296b8514e2207d34af259e35209a4ffa14adae",
       "src/api/user-attributes.ts:UserAttributesApi.delete": "34a2f39afc0d9d8f18cd006816aef9e7a3b79e1ac0bb0fce6b1eb69c62f70dd9",
       "src/api/user-attributes.ts:UserAttributesApi.get": "45a01a98f248a152162bf3600c27419381e39b6630f659f9211fa2363ea6d9bc",
@@ -22047,42 +22924,43 @@
       "src/api/users.ts:UsersApi.bulkUserDelete": "7494ee741e333709a82f535edd2d1d5b5b0152090f60c3ed4f58db704b023012",
       "src/api/users.ts:UsersApi.bulkUserReplace": "0ad7fff7e7f3363e934ea12309619ee64a20bb967e5a35765ffde895fd097eba",
       "src/api/users.ts:UsersApi.create": "beaa682c81e9063cb7a5fc36e91e53e05967064e119dc339aa29c4129f99a485",
-      "src/api/users.ts:UsersApi.delete": "7e2e0d3c6ae0e5d64e0f3f0ed2f6ff8dbc516b80100ef274beb5bac2bd8c021f",
-      "src/api/users.ts:UsersApi.get": "c64589b2f812b7a8856ba3f869a780981875ff5eedf95a780d7429287440af5a",
+      "src/api/users.ts:UsersApi.delete": "d80682cd5c1163e15cba280e9cf81ef6db28e8a4290dd3f57a8c54661df32e4b",
+      "src/api/users.ts:UsersApi.get": "7b38f85c9e6d4830f5560d16b160a57858557ced365f5ab91cc3031d5184010a",
       "src/api/users.ts:UsersApi.getAssignedRoles": "184e1caf26f1c4c8c3fd9ed8d5a787bb8283c32b5c112b3d78d853a707013178",
       "src/api/users.ts:UsersApi.getById": "89fea1104904f87ff35cf56726963288de0d4ea47b425454026140e0bca9dde6",
       "src/api/users.ts:UsersApi.getByKey": "3a7c29764360f841ccea9f9845b8813b259404180f704615184cfc9daa22b3e2",
       "src/api/users.ts:UsersApi.list": "b84bd3845623c31419775361f3b80c82709e7cf18ab1cc25775de74cce79af01",
-      "src/api/users.ts:UsersApi.sync": "da1d13a629d6611f90fd1e7933071a7ca3573c51fddc09b589eeed6fb0803802",
+      "src/api/users.ts:UsersApi.sync": "2d9939666c9c1891009e83985c05b91159f8b4342236f39a81e5946758e17737",
       "src/api/users.ts:UsersApi.unassignRole": "bf96efb9f4a319c04d6209553e3fcbd979134a4ca0be1ad3d06bb4f95234b743",
-      "src/api/users.ts:UsersApi.update": "5d9d288eb3782d7ec02bdaf8f4f6660b2cb9de3db0ff04f25832babf357d224f",
+      "src/api/users.ts:UsersApi.update": "e70db7c379efd7b958c6cc5cddd67441a2d48ec1c7c1c3c0d61bba8342c26103",
       "src/config.ts:.nonnegativeOption": "2cfad301cb5dc0c5d5bbd7bdd8ebeda1e8b3e6d0222a1002663681269cbed6b8",
       "src/enforcement/enforcer.ts:.isCheckQuery": "38580d16bfa4010be13303682a0c309f4c3774600092518e77f656da609d9800",
       "src/enforcement/enforcer.ts:.isRecord": "94511897c966b20783e75168d816162ebf75e6094d1204f78f0ccaab16824e4d",
       "src/enforcement/enforcer.ts:.isString": "338c31807cf892bca201d28b1af6bd70f2948b1a6ce38fdff471b68e798ecfb1",
-      "src/enforcement/enforcer.ts:.pdpStatusMessage": "708059479ed003b3e252d0ccaae15a8e43492d9f6aa4f8babcad7b1f535036e9",
+      "src/enforcement/enforcer.ts:.pdpStatusMessage": "eb9b393bf8551b83b1d9f7688e0d01bde93892423c61e89a5cbfb629a492c4b3",
       "src/enforcement/enforcer.ts:.toUserInput": "575490f62341bc84cdf50a01fa82d5874b7b58c6db782b74a2c0276fe6472765",
       "src/enforcement/enforcer.ts:.validateCallTimeout": "eb6153f764e5ea741e03317ed9c65a9c5e54df5161b21a0ddd014953884d407f",
       "src/enforcement/enforcer.ts:Enforcer.buildCheckInput": "cc5088e77b5f7520aa60c316606e96e33776f03248acd7fcde823828d29df4ed",
       "src/enforcement/enforcer.ts:Enforcer.buildCheckUrlInput": "5ba212bf5930184e0b2ea94097c75368a96bde4de2b2537364e978fb0f59d3dd",
       "src/enforcement/enforcer.ts:Enforcer.buildLocalRoleAssignmentsQuery": "f67d6256324166d004343116c1f73dd4f22022804dd8efcb2523ae4c3b3b1b95",
-      "src/enforcement/enforcer.ts:Enforcer.bulkCheck": "e744c0989eec78708717f969eb836fa33565dedd0223eb5f9a1fcb8fe5f954c7",
+      "src/enforcement/enforcer.ts:Enforcer.bulkCheck": "5ebbc29bfe43a07849fcebbbd09d79be7cd699ea03e20c8dd429b9a7ff55f78a",
       "src/enforcement/enforcer.ts:Enforcer.bulkCheckWithExceptions": "3c7f82f36f04422577def2c177448f656801d0a34ff5f0d0817d23009bd06a2f",
-      "src/enforcement/enforcer.ts:Enforcer.check": "0dd367af3b93dc7a4639974222f47858c9551e256110778e0b7e28ea9f58ff26",
-      "src/enforcement/enforcer.ts:Enforcer.checkAllTenants": "e327be9e6f0ad425df145a85d76640563e3adaf8bed719dbc3af2aa862f015a7",
+      "src/enforcement/enforcer.ts:Enforcer.check": "3ddee2fe80d75d691c1028a20533130d8196622fc580f860dace5f955554e7d9",
+      "src/enforcement/enforcer.ts:Enforcer.checkAllTenants": "163ba168bf87d841a956295a87985f6c81e92aec619faaf39be94ad423f00163",
       "src/enforcement/enforcer.ts:Enforcer.checkAllTenantsWithExceptions": "7462a23edc1c0f01d9f683d1f49ad5476ce988d2f572f236b1efa3983fab5b36",
-      "src/enforcement/enforcer.ts:Enforcer.checkUrl": "30be35cf9d91585d3a9dc090ce16249246f659870ab3e41c0c7da921a8b84c27",
+      "src/enforcement/enforcer.ts:Enforcer.checkUrl": "cc021dc98b1dcea763fbe2befcadd35423f727b89d7d897e953db55a75338110",
       "src/enforcement/enforcer.ts:Enforcer.checkUrlWithExceptions": "f328efa9780095dedaf6ab5165c7edcbe72e6d98532f6ef1a9c2bb4810470f2d",
       "src/enforcement/enforcer.ts:Enforcer.checkWithExceptions": "08b3033d9f387f1e99e8d803e20fe73b38071793050cb5e8b4d5bfca4e0500c9",
       "src/enforcement/enforcer.ts:Enforcer.filterObjects": "f5efef3c79ebea3a87c5af0715724a6eb5e480bba89740f428febbcd0500d27c",
-      "src/enforcement/enforcer.ts:Enforcer.getAuthorizedUsers": "0656c12c8435ddcc2511ef175776e92b11712f73c506afb7b496bec6d9fa45ea",
+      "src/enforcement/enforcer.ts:Enforcer.getAuthorizedUsers": "55369555c697a4d69141b906fdc4a05f39c91e93c1d2841797994fe962ad93dd",
       "src/enforcement/enforcer.ts:Enforcer.getAuthorizedUsersWithExceptions": "a5d75fbda4e7fadcefa14a9a20793bcceb6c83153c357560bf328389392c4de5",
       "src/enforcement/enforcer.ts:Enforcer.getLocalRoleAssignments": "0d715704d42f64b29e70e97654b4fc118a4dcf3348ecaa1d58951e207c5ca0c7",
-      "src/enforcement/enforcer.ts:Enforcer.getUserPermissions": "50c6ab9be9d5e1a066f882f308685b3325cbd44ff9801d63f13eab0856c28c8e",
+      "src/enforcement/enforcer.ts:Enforcer.getUserPermissions": "e5c46b3ef14caf3b78661098e0620ec4aeb73d5346c82503d8c1cb0c72616826",
       "src/enforcement/enforcer.ts:Enforcer.getUserPermissionsWithExceptions": "090069bac9edf0b097cbd370c39bb8ffeddfded71492ce5a77ecc812b0e5ed5d",
-      "src/enforcement/enforcer.ts:Enforcer.getUserTenants": "8a16833a67b68a06771aa32f01dd35dc5d68a2f31bac6f52f52bb9807233291f",
+      "src/enforcement/enforcer.ts:Enforcer.getUserTenants": "50c44ba5da040835e4d7c03ea0dc7d303df45fcb4d58a0f2495268525bf58437",
       "src/enforcement/enforcer.ts:Enforcer.getUserTenantsWithExceptions": "9918bf2646ee166e40dbbde6f10f1139d77777b78320d6faeb4f6bef493a13b0",
       "src/enforcement/enforcer.ts:Enforcer.handlePDPError": "b11ad34a171e370ea06af42d00f629823ab2beebe2d9ebb36391bb6ae341407d",
+      "src/enforcement/enforcer.ts:Enforcer.logUnthrown": "85381c5698765ab7a42c1f41b0db9e1f7a3bb28155ae0a870bfa405ac7beaa68",
       "src/enforcement/enforcer.ts:Enforcer.normalizeResource": "01287f313beea5f524091e1f6462e791cc06224b846aa0ce026bbfd5b7fd2a40",
       "src/enforcement/enforcer.ts:Enforcer.parsePdpResponse": "d695d7623e025411e93099861e180269dc692911469b815e5ccd9b2fd3bfc487",
       "src/enforcement/enforcer.ts:Enforcer.pdpStatusError": "f7e9c8d75dd6f5f0c74cf051497b3e1a1f171cf56c982f682479da943410dd36",
@@ -22102,50 +22980,67 @@
       "src/index.ts:Permit.getUserTenants": "7afb862bc0123cd6e54c5e4c265ddd93d0212bfa146e80ce54f2cafdbd0e3669",
       "src/utils/context.ts:ContextStore.getDerivedContext": "f01adc283f3dc4a6c1fa5457f4a2044d7b22572f36640ef4ea22eb8bede62760",
       "src/utils/diagnostics.ts:.bodyMessage": "fe95052eaba391b04a227c193fed515926f70d283b0aac8e514acc9ada0635da",
+      "src/utils/diagnostics.ts:.boundedCopy": "2a225bd354b6e026364870ff682ec4850839abab9d712f35632012db1b68fde8",
       "src/utils/diagnostics.ts:.collect": "29924f777239b70c942902660970020f1537bc750e236de756863b2c2612f962",
-      "src/utils/diagnostics.ts:.collectOmitted": "714faa8661d824a3d354e57965b113b2f3d2eeda9fea2df957e02284da3b1a75",
+      "src/utils/diagnostics.ts:.collectOmitted": "c4e266cd7f4154f8fd8d70bbbf2cbf13b030fabea1e5f9a68d1722ac08810cfa",
       "src/utils/diagnostics.ts:.collectedSecrets": "a29fb142c9c27451513092c44d657581c3a26d1afc6a5c4be027b6dcdb57509a",
+      "src/utils/diagnostics.ts:.diagnosticApiError": "cc78aac4a387cec2c2d984dc98086f4cfde5815bd3e89ff5818f6dd1b635a43e",
       "src/utils/diagnostics.ts:.diagnosticAxiosError": "4710a24f8ea6d608845a12b51bf3a7c5e7ce32a76729ab9e4c26975f1f8016a5",
-      "src/utils/diagnostics.ts:.diagnosticBody": "8ef8c820bac67ec0d3cdd751167f1130ccd04b216b9a612741d0a94fbf815bf0",
+      "src/utils/diagnostics.ts:.diagnosticBody": "c352803f65090ee56756a5eb864d8d96b4904fd89bef700815a159bdd6951878",
       "src/utils/diagnostics.ts:.diagnosticCause": "bb5795dc71ec4a4b6901868286cf502e4daeae04f3f5a3af93b1934c174b7770",
       "src/utils/diagnostics.ts:.diagnosticCredentialSecrets": "7524ba7ba26fb3d0c400fa0f1dbeba7d75a2e7d41159e8a4c3544b7ba02e8f36",
       "src/utils/diagnostics.ts:.diagnosticErrorSecrets": "bd58b054d229378841ee11b196648d7a95d3ff9897e89c7cb4c429bc1bdf03a4",
       "src/utils/diagnostics.ts:.diagnosticHeaderSecrets": "eb8f0797f3d2e2ffa11ba91dbd232d69e27db64ebc23ca8ba7d4e32763b811af",
       "src/utils/diagnostics.ts:.diagnosticMessage": "5590511a94b34ef985bbf45267cbeda51f151c2739923bd9d51ea15031109658",
       "src/utils/diagnostics.ts:.diagnosticMetadata": "70235311043e500ed3c5609967d2c5879a211d9cbed7ba18093a024626cb2a02",
-      "src/utils/diagnostics.ts:.diagnosticRequestSecrets": "3626236e84dc5623635939cd90a581a1b88e70cdd8fe77a2fea18ce12a14ab73",
+      "src/utils/diagnostics.ts:.diagnosticRequestSecrets": "2483497182f9a1723425dde4d97229dc74cbd50d4567cb5364c17691af3f53da",
       "src/utils/diagnostics.ts:.diagnosticSecrets": "5f4d282d7290088fa9de288141358435e9611efd588ffe5817794018c81011bc",
       "src/utils/diagnostics.ts:.diagnosticStatus": "97b6f29383823549b819c45a4e304ec8f082d191f13c695f2cb489333c680122",
       "src/utils/diagnostics.ts:.diagnosticSummary": "f51a5f96c8792b53492b20c26969e27574cb8566148ee308e3b2e4c2eb94a113",
       "src/utils/diagnostics.ts:.diagnosticText": "73cc126ee80a3619ca4aef69873c866c4a879dad897f54241002ddbc3acb505f",
       "src/utils/diagnostics.ts:.diagnosticUrl": "db4271bf3c37b4f41cf42d52a9390947eb06373e2ca0e00141388a7a44267b9c",
-      "src/utils/diagnostics.ts:.failureDescription": "f2e119ac67bce2949229a17fef94158d65d95c69839bdc68c6ccde66def47358",
+      "src/utils/diagnostics.ts:.failureDescription": "b062407165380b3a60f99c964dd01905ec76264632c82de3fdc83caaa7a3fd21",
+      "src/utils/diagnostics.ts:.headerSecrets": "58267a8533b56436aa8e0713b73eb622b2e1f614c5dbbf8abac51e72c3b2a3f2",
       "src/utils/diagnostics.ts:.incompleteSecrets": "3260baf6019df3a6a91d500b8cfe90d27923c937aa3aaf0b88e0cacbd9044b6a",
+      "src/utils/diagnostics.ts:.invalidJsonMessage": "1ebac0bdcb217a5eaa53a54e8d948c2dcbfbd88f64ec0b9e6bfbec107f05f00d",
       "src/utils/diagnostics.ts:.isInsideMarker": "ac6ce1d60ea99890a51f2b3adcae8da7265ddf70d742bc3736e020638178521a",
       "src/utils/diagnostics.ts:.isSystemCallFailure": "0a948cb04a0380c413d8b54270635d4378c797fc73dcbea884f6c95b778808ee",
       "src/utils/diagnostics.ts:.isSystemError": "9036d7d7beb761cc5146ff703ee3c63945ca40ac5c685d9a5566ab9b285c6172",
       "src/utils/diagnostics.ts:.isWholeToken": "302b1c2bf716bfec06a0744320313fcf6874cc2be2d580d680e6540dfaae2105",
       "src/utils/diagnostics.ts:.isWordCharacter": "248b257267d9a39d5dd81f063d357a9fe00d309967e4e5faaf607137003758d0",
+      "src/utils/diagnostics.ts:.locationPart": "f17799ccfc32b40c8cd8624a891462a3cc319c32a4b9d277cd79dbe17f873758",
       "src/utils/diagnostics.ts:.mergeDiagnosticSecrets": "54f35cfeb4eca3c8d4e48d2df8341de6b357b535ac8d609125806e7866ffd9e2",
       "src/utils/diagnostics.ts:.occursOutsideMarkers": "1dff6c7a53b1c174e3b7eeff8a9155e9692907c99e8c3ad064e2eaf38290c833",
-      "src/utils/diagnostics.ts:.omittedResponseSecrets": "28a0a65728acb98aa609abf7c4414d79a1a85cb6322d69a89d54cc5ce25c85a7",
+      "src/utils/diagnostics.ts:.omittedResponseSecrets": "8357969b667ea5535ff8bb39072caa223c44719d56f825a4e56bf95608488a91",
+      "src/utils/diagnostics.ts:.ownValue": "e8addf10a0b98d6c55b797e2fd06992918f3a4cf82f20db65ce1422a3b49071c",
       "src/utils/diagnostics.ts:.parseRequestUrl": "f285a5977c660163adbee534057743a3cea237bcf8acec4b77fe7146a9886704",
       "src/utils/diagnostics.ts:.parsedJson": "e1b4b150700cb74f4654316a7c8205057cd9ad2cbf274d6badd3227399848e60",
+      "src/utils/diagnostics.ts:.plainDetailCode": "58ffb00f3372300906c3268d2877895a48781b2f4f1c96b6665218578aa032c5",
       "src/utils/diagnostics.ts:.queryValues": "890e15c44e59917a61e1eeea33ef54aa1727894b4d87138d1b78bfdacb4cb15c",
+      "src/utils/diagnostics.ts:.readErrorDetails": "9d01ce88ec6b0306dc71095dc88f78710c2022d8055bd1744465e6d736ad1a10",
       "src/utils/diagnostics.ts:.recordedSecrets": "93ca1985b1eee484a512c6c9168fa3d99afca980bd7f24fe8e520d0b7d118057",
       "src/utils/diagnostics.ts:.redactPrivateValues": "e71beed895f32ae7a72f395005e85319ada84c52373ceace09d99880d342332e",
       "src/utils/diagnostics.ts:.replaceOutsideMarkers": "3b81bd5566d71425075039b41c4494268e745892d3cfb0c2133d6b561518636c",
-      "src/utils/diagnostics.ts:.visit": "df37b433c55e9eb2529dae6ffbcedc3329fdf8e01a379c33030fcb81f63d0873",
+      "src/utils/diagnostics.ts:.requestId": "27eaf6bfd2abc61821ace379a8e285526f5085e1f25095877870ce4f5e469b6b",
+      "src/utils/diagnostics.ts:.requestSecrets": "4b5609def4531aa189200ebd2669c13569d53b648a2cf35a0f1b8c30cac62030",
+      "src/utils/diagnostics.ts:.sanitize": "99c07fc74db07f0f04f7e87a9763c8fced940c4add03e7341e618ee1ab68382f",
+      "src/utils/diagnostics.ts:.sanitizedIssues": "51413a8103e7aea33495f52756c4d84e3eea03df7cb852998c58cc4e10f33a54",
+      "src/utils/diagnostics.ts:.validationIssues": "21d96ceb2fb037560d96f110774d3c661468db749789f9a3bde319eb961c0ffb",
+      "src/utils/diagnostics.ts:.visit": "7bde1b390fa986f213da24822f5dfe75432588903a4c2b27cc0cb68c25fd2433",
+      "src/utils/diagnostics.ts:.withoutRule": "ac9488b8c0f8cd5ad5d43ba0d2738e5eee2c3f81abcf9ef7371ee03e88ed46b1",
       "src/utils/diagnostics.ts:.withoutShortValues": "7f50905307987dcddc698336745bfe561a038c7a84ffe9d5a87ab41ce3e24276",
       "src/utils/http-transport.ts:.isWholeMilliseconds": "5f9a3c5ea32484198e7490f7982380cb7e8fae3fa8ca417e4f014fbb93126ef1"
     },
     "initializationShapes": {
-      "src/api/api-client.ts:ApiClient.constructor": "4f138b7d207032a9d67b2cbb1512e9345daee21a1e9af590a5215acac2c691ae",
+      "src/api/access-requests.ts:AccessRequestsApi.constructor": "bf6c8b4af60d59e97422cc2aac7df81e3213d9aac481bb270e1267f5228940fb",
+      "src/api/access-requests.ts:KEY_OR_ID": "f29f3962a57f2ce6d84afbbe76f539de1948eb7c1019ccad7583063b384d4964",
+      "src/api/api-client.ts:ApiClient.constructor": "536e407ae87e3af28869ea87a3e4d2289a730a3ad9b1569fcc68c4bd30894c62",
       "src/api/api-keys.ts:ApiKeysApi.constructor": "9fc07806f1fd9b01e15ce74ae4f3fa383842077545c86cf17f0a577339681004",
       "src/api/audit-logs.ts:AuditLogsApi.constructor": "a7a55498c8c53b1bddcdfde2a1ebfce0aaf61a5d4340744f980eab643607c9a3",
       "src/api/base.ts:BaseFactsPermitAPI.constructor": "9a3b235538fcb56cdd4da4275e18cb5169255d952ff38c06c01fb93e96c2c3d6",
       "src/api/base.ts:BasePermitApi.constructor": "6dd31c6a51dde3418f10bf136f12aab149e5e5ee86333037a232407224d5b86b",
-      "src/api/base.ts:PermitApiError.constructor": "2ca0da89f1fe278121953aab7b5adf980a90905b1dfde38c413a0191b56f9436",
+      "src/api/base.ts:FACTS_UNAVAILABLE": "631ca43465e63b2d806f0f83fdc1b390930f747b48f5a87934e243b07f7e49d1",
+      "src/api/base.ts:PermitApiError.constructor": "4399e01cee8539baf15731ebfab9195e0149c8a6180b1a48d0de21ceb95cd6f6",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.constructor": "f00624544d62ec2c914a3bb190f6b07cd27306c96e3a4866d6e34dab7f86c759",
       "src/api/condition-sets.ts:ConditionSetsApi.constructor": "0f2d9665eda7fba31431d66eb565dbfe8156ef5afe695f3d2274e0aa26a37bdb",
       "src/api/context.ts:API_ACCESS_LEVELS": "252537edf5df47179c48b09090b7e517bfb580e1aa61a9f2575f7c36353b8083",
@@ -22154,7 +23049,14 @@
       "src/api/context.ts:PermitContextError.constructor": "a706dcced4af88547845dde252e43c3a615254d6789d05b01eb606f05c8a46d6",
       "src/api/context.ts:contextSnapshotKey": "b262fad27c623a907f6d94c663100e84620052a8f407d907b91d0b42ef143a58",
       "src/api/context.ts:contextStates": "2821f80bb3678f5a2d01ce1cd7dce9377d9d2bdf7c8a6c8f8982f6fb17b90aa5",
-      "src/api/elements.ts:ElementsClient.constructor": "cd8ddb0a63855e3a5629ce08ef6af0dc5b2ebab73475bbdb02bd268040d3e91e",
+      "src/api/elements-requests.ts:BEARER_TOKEN": "c66acff849904f01a45d83d99e23fc2078550edffda26331068c07eca8eed716",
+      "src/api/elements-requests.ts:ElementsAccessRequestsApi.constructor": "9775162c29430a73a0dda5c0d69247ca81d76512dad1bbb4a9988a9a2d0f8c40",
+      "src/api/elements-requests.ts:ElementsLoginApi.constructor": "319418bba0e5147d770357cd8cfcc05b70f2414209b550e76333905ce03dc03a",
+      "src/api/elements-requests.ts:ElementsOperationApprovalsApi.constructor": "0013182137c5311d7da2395f08880771e3fe4dcadad8b10d766c04fdd9528dcc",
+      "src/api/elements-requests.ts:ONE": "f76fa84cec4aa9d70782abd9142fc613da9c5c2c37f214742cff10f97584190b",
+      "src/api/elements-requests.ts:OPERATIONS": "62653abbd9767d9619eaec94c360398860e53ba5062ff00eb77a78926a05385d",
+      "src/api/elements-requests.ts:ROUTE": "e87e1308e6ba2cb97ef1a5c1b1c402484fa0d8a3481472e1a5611b0155238efb",
+      "src/api/elements.ts:ElementsClient.constructor": "0f8f0a38d7455f7a0547e50441c505656a05530154810b1483fc85066c7bce55",
       "src/api/environments.ts:EnvironmentsApi.constructor": "146ac7603e7e33db85e1410da47a387f1cf27b6c6f6878b04d7d8cc4e861bf9f",
       "src/api/groups.ts:GroupsApi.constructor": "e09bac9a6d0ce4d7d8ee8180ee5346ecab40197aa50a2d78d8852b8ca8344d95",
       "src/api/pdps.ts:PdpsApi.constructor": "36d4fbcd74f7a7bdbabd64ddd3120c972aeb022350161fcd7dbdf6b71bc24515",
@@ -22164,41 +23066,48 @@
       "src/api/resource-action-groups.ts:ResourceActionGroupsApi.constructor": "46e8644f311c6f9951ffe60cf6336ea948fc6bdd4b0773befa0a46045cb1b3b2",
       "src/api/resource-actions.ts:ResourceActionsApi.constructor": "dc9f80ab3f4d3e9b740860f404e2c2ffe61fe0875455a77b0fc7336e4be797e8",
       "src/api/resource-attributes.ts:ResourceAttributesApi.constructor": "5f36c88616959e0babf9e813eea37f0a9b501b894c5cdd0c7de54fdff41ddf42",
-      "src/api/resource-instances.ts:ResourceInstancesApi.constructor": "c6b07915e7f992add6575b32f7c4a37f9ccd5fa30b4693ef5c90f8b4f6147b8d",
+      "src/api/resource-instances.ts:ResourceInstancesApi.constructor": "6e02a6e462455f208df7f72ea6d0ef997562e14b3269976708c28df971972578",
       "src/api/resource-relations.ts:ResourceRelationsApi.constructor": "5ec452fbc267f2d375279e914488587a5cb69c767913e269e3e97c1b4d13f4ba",
       "src/api/resource-roles.ts:ResourceRolesApi.constructor": "4e3e46b06c9871c197e01c4043d092cecde8a7f2768c54c1af2d29ba83a127bb",
       "src/api/resources.ts:ResourcesApi.constructor": "e8cbda0ccfb439c4b1229f93250e5c5d3001b21089f65249d7d93239dd19448d",
       "src/api/role-assignments.ts:RoleAssignmentsApi.constructor": "499379468ae4267f8ea35366c95273f2626a0117e7de46dbe56ea02d8a63fc32",
       "src/api/roles.ts:RolesApi.constructor": "82dccad0baded1f1f9807e4941c2afc1dbdd2bf61ad3f036360cb2e50d0ad30f",
-      "src/api/tenants.ts:TenantsApi.constructor": "3b4987aee008a2f3c0968880eed71b457d719416e0bab91960815ee4894cd200",
+      "src/api/tenants.ts:TenantsApi.constructor": "b95dbb93b5660cbf8662a44a311c3a89e577ccfd1a1efeaf20cf0669f096f363",
       "src/api/user-attributes.ts:UserAttributesApi.constructor": "9df99cd50dfd82a45b3f497d9888e06f489097b81de4a68018270e3845eefa73",
       "src/api/user-invites.ts:UserInvitesApi.constructor": "b7d9171211725879e89c774ff6da0010d46415896fde5e569ce82ba4a15d4861",
       "src/api/users.ts:UsersApi.constructor": "c3f53ff93453caac14ceb493c097cdf551654434a54b8c4ebea2ed01db1d620f",
-      "src/config.ts:ConfigFactory": "d92b677bfba0620078789ba7c76ba10c659450f0f659f167d7cb815a5c3d882c",
+      "src/config.ts:ConfigFactory": "a39864b2e04bc779b652392d4324035872a0fe19be2cf3cc1c3ec7cc49b2a7c3",
       "src/config.ts:REDACTED": "cbc83d74db05dc5da1d6bdfb77e4df00b57567f6272844f3f5efe0b7afd50d73",
-      "src/enforcement/enforcer.ts:Enforcer.constructor": "6b245cba5a692f962503258a695d3ee631cf619b79c96a2b7922f4702e3ffd9c",
+      "src/enforcement/enforcer.ts:Enforcer.constructor": "27dbf182476be07388181c289420d0ca31e47e074e11ea996f8db8a83144bd96",
       "src/enforcement/enforcer.ts:PermitConnectionError.constructor": "b281f839d10bd89f178407d6e5d76256d0bd614f4655d75632ef416d4e269042",
       "src/enforcement/enforcer.ts:PermitError.constructor": "a8d51a5d6e781bfaf7dfadcafcd82b022e184ae22cb292b7f348b17813484b39",
       "src/enforcement/enforcer.ts:PermitPDPStatusError.constructor": "ce81b6aa208ad9ce0f3d6a6f4387135ac18dcd04f718163f6d119f990058f54f",
       "src/enforcement/enforcer.ts:RESOURCE_DELIMITER": "84621939eae999affeb1c6c48d23371c99a953b6c56aa67ebd94e3b541a3cfd1",
-      "src/index.ts:Permit.constructor": "940ea522600514a9e74ecfbb36f0b78650e8bdaf30c88cf1ed0cac1d6a39e445",
+      "src/index.ts:CLOUD_PDP_HOST": "a80bd2bd6ab2650ec0e891b1089d2de651d17404c1e612d2b94d676319f12a18",
+      "src/index.ts:Permit.constructor": "06d188f531ac42670b8ef53ed6a1143e9a959270ea143eb74036f9c6cef72ec8",
       "src/logger.ts:LoggerFactory": "70a944511ccad9bc481902fb864e7c5de4687b5c4a78f6d720a7a1cb6a68cd73",
       "src/utils/context.ts:ContextStore.baseContext": "e55a3d84c22b3b144eb4ab9b68731dd74c2e3e92b54db022740dfdcfd3c5cd96",
+      "src/utils/diagnostics.ts:API_ERROR_CODES": "b0d127388fa521af6be9097b42b20f4869edb79fc0da33d03f975ca45ef506e7",
       "src/utils/diagnostics.ts:BODY_FIELDS": "8533027b452b98b0291789bf46f339c6f5859afb5ac9677d9972407b2cc19a15",
+      "src/utils/diagnostics.ts:MAX_CHARACTERS": "6156e75cfea6cf4d2ea90c98c5eaf628556b5a2f166085f80c2abf36817000ee",
       "src/utils/diagnostics.ts:MAX_ITEMS": "398841861d5adf4b8d8506135b8c3a6c12f0d8c0eae339acda51987a25e19973",
+      "src/utils/diagnostics.ts:MAX_LOCATION": "5e5ccfb053e206e427fcfc66f5b69780cd023b44af0e1bde4ec3a41008936e6c",
       "src/utils/diagnostics.ts:MAX_PRIVATE_CHARACTERS": "77cf0448996a94a4c41cb4305e358e18780a3998254266d3587db83611796993",
       "src/utils/diagnostics.ts:MAX_PRIVATE_INPUT": "d2826bb431422e7a8f380148d18765de909c99cfbe4cf4abe67463d88dc3a922",
       "src/utils/diagnostics.ts:MAX_PRIVATE_NODES": "3e67797c567ba511495b6b549b869c0f13fa306acbe77717e981812d42103400",
       "src/utils/diagnostics.ts:MAX_PRIVATE_VALUES": "dc124dde66103df70098f7e563e8b31c24b7902c6c5e56fac231478f59338ba5",
       "src/utils/diagnostics.ts:MAX_TEXT": "d2b99e5d79584fb70f0ff4109296d92e10dd1cf4f0239bcb02221d2977d81ec4",
       "src/utils/diagnostics.ts:MIN_PRIVATE_VALUE_LENGTH": "35c60edf5414b7a7fbb7ad274118600fa4210d57ca3e859b68a5251def67ce53",
+      "src/utils/diagnostics.ts:PLAIN_DETAIL_CODES": "63ecfae27b123b9c95b4542a02b90996823e71f571b63daa5b11879e43f31763",
       "src/utils/diagnostics.ts:REDACTED": "cbc83d74db05dc5da1d6bdfb77e4df00b57567f6272844f3f5efe0b7afd50d73",
       "src/utils/diagnostics.ts:REQUEST_HEADERS": "9606e60aa4ec79a931a6eac858ae664c793968f277433418fcdbf4ae9790939e",
       "src/utils/diagnostics.ts:RESPONSE_HEADERS": "b3505ed26eade60624be8c3291885d7cc37cf4afb297e257cdf98bb526ae2b05",
+      "src/utils/diagnostics.ts:RULE_FIELDS": "922613415a842a281b60da587ecc8d022fa5acdcb1a058e7598ddcead5ac9253",
       "src/utils/diagnostics.ts:TLS_CODE": "bc471a4b68e025d7e3ff8a4a9161a1e4d15f78f2bb1b812cb0b68ecbc1ce6b35",
       "src/utils/diagnostics.ts:TRANSPORT_CODE": "638e32fb7f249f9f3c7ffc0e97471a80ca2c707594d1c921732692f536f18105",
       "src/utils/diagnostics.ts:TRANSPORT_CODES": "5e83eab71ff43285dae45d2b1559f12a60f9c40386e02f98e61694e541ee3969",
       "src/utils/diagnostics.ts:WORD_CHARACTER": "ba6027b24b4173c3f5dd2984feb580ff7616ce14a8b570f61b52d9a663d88e73",
+      "src/utils/diagnostics.ts:errorDetails": "4f2be4ae839cfc81f88fbf34b6eab1b7fc5509706648cdcb4c25d8efabc6abbd",
       "src/utils/diagnostics.ts:failurePrivacy": "0085e1c40c7341e799546798bf79b1c88343a69d0d904fced65a6dc70cb7f8a5",
       "src/utils/diagnostics.ts:failurePrivacyKey": "98c132a2ec6bf02f3b491cbc63f995da0b4783423b00c31b883e3886c24cdc0c",
       "src/utils/http-transport.ts:absoluteUrl": "ed3ede4a8962cc553ffe168a75e1b5ca973b059589abe13fe408a12ed859a238",
@@ -22213,6 +23122,252 @@
       "src/version.ts:__PERMIT_SDK_VERSION__": "60e700f96ac35a839cbc8982dfc7b91a5a613ded3d48ffbdf1ba299ea5777139"
     },
     "methods": {
+      "permit.api.accessRequests.approve": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, accessRequestId: string, review?: Omit<AccessRequestReview, \"role\"> | undefined): Promise<AccessRequestApproved>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.approveAccessRequest",
+            "method": "PUT",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/approve",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "review",
+              "optional": true,
+              "type": "Omit<AccessRequestReview, 'role'>"
+            }
+          ],
+          "returns": "Promise<AccessRequestApproved>"
+        }
+      },
+      "permit.api.accessRequests.cancel": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestCanceled>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.cancelAccessRequest",
+            "method": "PUT",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/cancel",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<AccessRequestCanceled>"
+        }
+      },
+      "permit.api.accessRequests.create": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, accessRequest: AccessRequestUserCreate): Promise<AccessRequestRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.createAccessRequest",
+            "method": "POST",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequest",
+              "optional": false,
+              "type": "AccessRequestUserCreate"
+            }
+          ],
+          "returns": "Promise<AccessRequestRead>"
+        }
+      },
+      "permit.api.accessRequests.deny": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, accessRequestId: string, review?: AccessRequestReviewDeny | undefined): Promise<AccessRequestDenied>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.denyAccessRequest",
+            "method": "PUT",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}/deny",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "review",
+              "optional": true,
+              "type": "AccessRequestReviewDeny"
+            }
+          ],
+          "returns": "Promise<AccessRequestDenied>"
+        }
+      },
+      "permit.api.accessRequests.get": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.getAccessRequest",
+            "method": "GET",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}/{access_request_id}",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<AccessRequestRead>"
+        }
+      },
+      "permit.api.accessRequests.list": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IAccessRequestScope, params?: IListAccessRequests | undefined): Promise<PaginatedResultAccessRequestList>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.listAccessRequests",
+            "method": "GET",
+            "path": "/v2/facts/{proj_id}/{env_id}/access_requests/{elements_config_id}/user/{user_id}/tenant/{tenant_id}",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IAccessRequestScope"
+            },
+            {
+              "initializer": "{}",
+              "name": "params",
+              "optional": true,
+              "type": "IListAccessRequests"
+            }
+          ],
+          "returns": "Promise<PaginatedResultAccessRequestList>"
+        }
+      },
       "permit.api.actionGroups.create": {
         "deprecated": false,
         "factsProxy": false,
@@ -23555,6 +24710,45 @@
           "returns": "Promise<EnvironmentRead>"
         }
       },
+      "permit.api.groups.assignGroup": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(groupKeyOrId: string, assignment: GroupAssignment): Promise<GroupRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "GroupsApi.assignGroupToGroup",
+            "method": "PUT",
+            "path": "/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/assign_group",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "groupKeyOrId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "assignment",
+              "optional": false,
+              "type": "GroupAssignment"
+            }
+          ],
+          "returns": "Promise<GroupRead>"
+        }
+      },
       "permit.api.groups.assignRole": {
         "deprecated": false,
         "factsProxy": false,
@@ -23765,6 +24959,43 @@
           "returns": "Promise<PaginatedResultGroupReadSchema>"
         }
       },
+      "permit.api.groups.removeGroup": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": ["(groupKeyOrId: string, assignment: GroupAssignment): Promise<void>"],
+        "routes": [
+          {
+            "generatedMethod": "GroupsApi.removeGroupFromGroup",
+            "method": "DELETE",
+            "path": "/v2/schema/{proj_id}/{env_id}/groups/{group_instance_key}/assign_group",
+            "supporting": false
+          },
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "groupKeyOrId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "assignment",
+              "optional": false,
+              "type": "GroupAssignment"
+            }
+          ],
+          "returns": "Promise<void>"
+        }
+      },
       "permit.api.groups.removeRole": {
         "deprecated": false,
         "factsProxy": false,
@@ -23875,6 +25106,45 @@
               "name": "request",
               "optional": true,
               "type": "IEnvironmentPdpDataRefreshRequest"
+            }
+          ],
+          "returns": "Promise<PDPDataRefreshResponse>"
+        }
+      },
+      "permit.api.pdps.refreshPdp": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(pdpId: string, options?: IPdpDataRefreshOptions | undefined): Promise<PDPDataRefreshResponse>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "PolicyDecisionPointsApi.refreshPdpData",
+            "method": "POST",
+            "path": "/v2/pdps/{proj_id}/{env_id}/configs/{pdp_id}/refresh",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "pdpId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "options",
+              "optional": true,
+              "type": "IPdpDataRefreshOptions"
             }
           ],
           "returns": "Promise<PDPDataRefreshResponse>"
@@ -25016,6 +26286,68 @@
             }
           ],
           "returns": "Promise<ResourceAttributeRead>"
+        }
+      },
+      "permit.api.resourceInstances.bulkDelete": {
+        "deprecated": false,
+        "factsProxy": true,
+        "publicSignatures": ["(instances: string[]): Promise<object>"],
+        "routes": [
+          {
+            "generatedMethod": "BulkOperationsApi.bulkDeleteResourceInstances",
+            "method": "DELETE",
+            "path": "/v2/facts/{proj_id}/{env_id}/bulk/resource_instances",
+            "supporting": false
+          },
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "instances",
+              "optional": false,
+              "type": "string[]"
+            }
+          ],
+          "returns": "Promise<object>"
+        }
+      },
+      "permit.api.resourceInstances.bulkReplace": {
+        "deprecated": false,
+        "factsProxy": true,
+        "publicSignatures": ["(instances: ResourceInstanceCreate[]): Promise<object>"],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "BulkOperationsApi.bulkReplaceResourceInstances",
+            "method": "PUT",
+            "path": "/v2/facts/{proj_id}/{env_id}/bulk/resource_instances",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "instances",
+              "optional": false,
+              "type": "ResourceInstanceCreate[]"
+            }
+          ],
+          "returns": "Promise<object>"
         }
       },
       "permit.api.resourceInstances.create": {
@@ -26178,7 +27510,7 @@
         "factsProxy": false,
         "publicSignatures": [
           "(): Promise<ResourceRead[]>",
-          "<T extends IPaginationExtended>(pagination?: T | undefined): Promise<ReturnPaginationType<T, PaginatedResultResourceRead, ResourceRead[]>>"
+          "<T extends IListResources>(params?: T | undefined): Promise<ReturnPaginationType<T, PaginatedResultResourceRead, ResourceRead[]>>"
         ],
         "routes": [
           {
@@ -26199,9 +27531,9 @@
           "parameters": [
             {
               "initializer": null,
-              "name": "pagination",
+              "name": "params",
               "optional": true,
-              "type": "IPaginationExtended"
+              "type": "IListResources"
             }
           ],
           "returns": "Promise<ResourceRead[] | PaginatedResultResourceRead>"
@@ -26320,7 +27652,7 @@
         "deprecated": false,
         "factsProxy": true,
         "publicSignatures": [
-          "(assignments: RoleAssignmentCreate[]): Promise<BulkRoleAssignmentReport>"
+          "(assignments: RoleAssignmentCreate[], options?: IBulkAssignOptions | undefined): Promise<BulkRoleAssignmentReport>"
         ],
         "routes": [
           {
@@ -26344,6 +27676,12 @@
               "name": "assignments",
               "optional": false,
               "type": "RoleAssignmentCreate[]"
+            },
+            {
+              "initializer": "{}",
+              "name": "{ missingUserPolicy }",
+              "optional": true,
+              "type": "IBulkAssignOptions"
             }
           ],
           "returns": "Promise<BulkRoleAssignmentReport>"
@@ -26386,7 +27724,8 @@
         "deprecated": false,
         "factsProxy": true,
         "publicSignatures": [
-          "<T extends IListRoleAssignments>(params: T): Promise<ReturnListRoleAssignments<T>>"
+          "<T extends IFilterRoleAssignments>(params: T): Promise<ReturnListRoleAssignments<T>>",
+          "<T extends IFilterRoleAssignments>(params: T & IBaseListRoleAssignments): Promise<ReturnListRoleAssignments<T>>"
         ],
         "routes": [
           {
@@ -26409,7 +27748,7 @@
               "initializer": null,
               "name": "params",
               "optional": false,
-              "type": "IListRoleAssignments"
+              "type": "IFilterRoleAssignments"
             }
           ],
           "returns": "Promise<RoleAssignmentRead[] | RoleAssignmentDetailedRead[] | PaginatedResultRoleAssignmentRead | PaginatedResultRoleAssignmentDetailedRead>"
@@ -26419,7 +27758,7 @@
         "deprecated": false,
         "factsProxy": false,
         "publicSignatures": [
-          "(params?: IListRoleAssignmentsDetailed | undefined): Promise<PaginatedResultRoleAssignmentDetailedRead>"
+          "(params?: IFilterRoleAssignmentsDetailed | undefined): Promise<PaginatedResultRoleAssignmentDetailedRead>"
         ],
         "routes": [
           {
@@ -26442,7 +27781,7 @@
               "initializer": "{}",
               "name": "{ user, tenant, role, resource, resourceInstance, page = 1, perPage = 100, }",
               "optional": true,
-              "type": "IListRoleAssignmentsDetailed"
+              "type": "IFilterRoleAssignmentsDetailed"
             }
           ],
           "returns": "Promise<PaginatedResultRoleAssignmentDetailedRead>"
@@ -26733,7 +28072,7 @@
         "factsProxy": false,
         "publicSignatures": [
           "(): Promise<RoleRead[]>",
-          "<T extends IPaginationExtended>(pagination?: T | undefined): Promise<ReturnPaginationType<T, PaginatedResultRoleRead, RoleRead[]>>"
+          "<T extends IListRoles>(params?: T | undefined): Promise<ReturnPaginationType<T, PaginatedResultRoleRead, RoleRead[]>>"
         ],
         "routes": [
           {
@@ -26754,9 +28093,9 @@
           "parameters": [
             {
               "initializer": null,
-              "name": "pagination",
+              "name": "params",
               "optional": true,
-              "type": "IPaginationExtended"
+              "type": "IListRoles"
             }
           ],
           "returns": "Promise<PaginatedResultRoleRead | RoleRead[]>"
@@ -26873,6 +28212,68 @@
             }
           ],
           "returns": "Promise<UserRead<Attributes>>"
+        }
+      },
+      "permit.api.tenants.bulkCreate": {
+        "deprecated": false,
+        "factsProxy": true,
+        "publicSignatures": ["(tenants: TenantCreate[]): Promise<object>"],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "BulkOperationsApi.bulkCreateTenants",
+            "method": "POST",
+            "path": "/v2/facts/{proj_id}/{env_id}/bulk/tenants",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "tenants",
+              "optional": false,
+              "type": "TenantCreate[]"
+            }
+          ],
+          "returns": "Promise<object>"
+        }
+      },
+      "permit.api.tenants.bulkDelete": {
+        "deprecated": false,
+        "factsProxy": true,
+        "publicSignatures": ["(tenantKeys: string[]): Promise<object>"],
+        "routes": [
+          {
+            "generatedMethod": "BulkOperationsApi.bulkDeleteTenants",
+            "method": "DELETE",
+            "path": "/v2/facts/{proj_id}/{env_id}/bulk/tenants",
+            "supporting": false
+          },
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "tenantKeys",
+              "optional": false,
+              "type": "string[]"
+            }
+          ],
+          "returns": "Promise<object>"
         }
       },
       "permit.api.tenants.create": {
@@ -28267,6 +29668,297 @@
           "returns": "Promise<boolean>"
         }
       },
+      "permit.elements.accessRequests.approve": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, accessRequestId: string, review?: Omit<AccessRequestReview, \"role\"> | undefined): Promise<AccessRequestApproved>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.approveAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdApprovePut",
+            "method": "PUT",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/approve",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "review",
+              "optional": true,
+              "type": "Omit<AccessRequestReview, 'role'>"
+            }
+          ],
+          "returns": "Promise<AccessRequestApproved>"
+        }
+      },
+      "permit.elements.accessRequests.cancel": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, accessRequestId: string): Promise<AccessRequestCanceled>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.cancelAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdCancelPut",
+            "method": "PUT",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/cancel",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<AccessRequestCanceled>"
+        }
+      },
+      "permit.elements.accessRequests.create": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, accessRequest: AccessRequestUserCreate): Promise<AccessRequestRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.createAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsPost",
+            "method": "POST",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequest",
+              "optional": false,
+              "type": "AccessRequestUserCreate"
+            }
+          ],
+          "returns": "Promise<AccessRequestRead>"
+        }
+      },
+      "permit.elements.accessRequests.deny": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, accessRequestId: string, review?: AccessRequestReviewDeny | undefined): Promise<AccessRequestDenied>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.denyAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdDenyPut",
+            "method": "PUT",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/deny",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "review",
+              "optional": true,
+              "type": "AccessRequestReviewDeny"
+            }
+          ],
+          "returns": "Promise<AccessRequestDenied>"
+        }
+      },
+      "permit.elements.accessRequests.get": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, accessRequestId: string): Promise<AccessRequestRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.getAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdGet",
+            "method": "GET",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<AccessRequestRead>"
+        }
+      },
+      "permit.elements.accessRequests.list": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, params?: IListElementsAccessRequests | undefined): Promise<PaginatedResultAccessRequestList>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.listAccessRequestsV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsGet",
+            "method": "GET",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": "{}",
+              "name": "params",
+              "optional": true,
+              "type": "IListElementsAccessRequests"
+            }
+          ],
+          "returns": "Promise<PaginatedResultAccessRequestList>"
+        }
+      },
+      "permit.elements.accessRequests.updateReviewer": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, accessRequestId: string, review: AccessRequestReview): Promise<AccessRequestRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "AccessRequestsEAPApi.updateAccessRequestReviewerV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdReviewerPatch",
+            "method": "PATCH",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/reviewer",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "accessRequestId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "review",
+              "optional": false,
+              "type": "AccessRequestReview"
+            }
+          ],
+          "returns": "Promise<AccessRequestRead>"
+        }
+      },
       "permit.elements.loginAs": {
         "deprecated": false,
         "factsProxy": false,
@@ -28292,6 +29984,297 @@
             }
           ],
           "returns": "Promise<EmbeddedLoginRequestOutputWithContent>"
+        }
+      },
+      "permit.elements.operationApprovals.approve": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, operationApprovalId: string, review?: OperationApprovalReview | undefined): Promise<OperationApprovalApproved>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "OperationApprovalEAPApi.approveOperationApproval",
+            "method": "PUT",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/approve",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "operationApprovalId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "review",
+              "optional": true,
+              "type": "OperationApprovalReview"
+            }
+          ],
+          "returns": "Promise<OperationApprovalApproved>"
+        }
+      },
+      "permit.elements.operationApprovals.cancel": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, operationApprovalId: string): Promise<OperationApprovalCanceled>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "OperationApprovalEAPApi.cancelOperationApproval",
+            "method": "PUT",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/cancel",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "operationApprovalId",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<OperationApprovalCanceled>"
+        }
+      },
+      "permit.elements.operationApprovals.create": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, operationApproval: OperationApprovalUserCreate): Promise<OperationApprovalRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "OperationApprovalEAPApi.createOperationApproval",
+            "method": "POST",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "operationApproval",
+              "optional": false,
+              "type": "OperationApprovalUserCreate"
+            }
+          ],
+          "returns": "Promise<OperationApprovalRead>"
+        }
+      },
+      "permit.elements.operationApprovals.deny": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, operationApprovalId: string, review?: OperationApprovalReview | undefined): Promise<OperationApprovalDenied>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "OperationApprovalEAPApi.denyOperationApproval",
+            "method": "PUT",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/deny",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "operationApprovalId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": "{}",
+              "name": "review",
+              "optional": true,
+              "type": "OperationApprovalReview"
+            }
+          ],
+          "returns": "Promise<OperationApprovalDenied>"
+        }
+      },
+      "permit.elements.operationApprovals.get": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, operationApprovalId: string): Promise<OperationApprovalRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "OperationApprovalEAPApi.getOperationApproval",
+            "method": "GET",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "operationApprovalId",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<OperationApprovalRead>"
+        }
+      },
+      "permit.elements.operationApprovals.list": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, params?: IListOperationApprovals | undefined): Promise<PaginatedResultOperationApprovalList>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "OperationApprovalEAPApi.listOperationApprovals",
+            "method": "GET",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": "{}",
+              "name": "params",
+              "optional": true,
+              "type": "IListOperationApprovals"
+            }
+          ],
+          "returns": "Promise<PaginatedResultOperationApprovalList>"
+        }
+      },
+      "permit.elements.operationApprovals.updateReviewer": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(scope: IElementsScope, operationApprovalId: string, review: OperationApprovalReview): Promise<OperationApprovalRead>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "APIKeysApi.getApiKeyScope",
+            "method": "GET",
+            "path": "/v2/api-key/scope",
+            "supporting": true
+          },
+          {
+            "generatedMethod": "OperationApprovalEAPApi.updateOperationApprovalReviewer",
+            "method": "PATCH",
+            "path": "/v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/reviewer",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "scope",
+              "optional": false,
+              "type": "IElementsScope"
+            },
+            {
+              "initializer": null,
+              "name": "operationApprovalId",
+              "optional": false,
+              "type": "string"
+            },
+            {
+              "initializer": null,
+              "name": "review",
+              "optional": false,
+              "type": "OperationApprovalReview"
+            }
+          ],
+          "returns": "Promise<OperationApprovalRead>"
         }
       },
       "permit.filterObjects": {
@@ -29040,11 +31023,17 @@
           "organization_id: string;",
           "parent_id?: ParentId | null;",
           "project_id: string;",
+          "render_issue?: ConditionSetRenderIssueRead | null;",
           "resource?: ResourceRead | null;",
           "resource_id?: ResourceId | null;",
           "type?: ConditionSetType;",
           "updated_at: string;"
         ]
+      },
+      "ConditionSetRenderIssueRead": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["code: RenderIssueCode;", "message: string;", "since: string;"]
       },
       "ConditionSetRuleCreate": {
         "extends": [],
@@ -30728,6 +32717,7 @@
         "members": [
           "activate_when_validated?: boolean;",
           "credentials: SSHAuthData;",
+          "delete_env_branch_on_env_delete?: boolean;",
           "key: string;",
           "main_branch_name?: string;",
           "url: string;"
@@ -30739,6 +32729,8 @@
         "members": [
           "activate_when_validated?: boolean;",
           "credentials: SSHAuthDataRead;",
+          "delete_env_branch_on_env_delete?: boolean;",
+          "failure_reason?: string | null;",
           "id: string;",
           "key: string;",
           "main_branch_name?: string;",
@@ -30749,6 +32741,11 @@
       "PolicyRepoStatus": {
         "kind": "type",
         "type": "(typeof PolicyRepoStatus)[keyof typeof PolicyRepoStatus]"
+      },
+      "PolicyRepoUpdate": {
+        "extends": [],
+        "kind": "interface",
+        "members": ["delete_env_branch_on_env_delete: boolean;"]
       },
       "ProjectCreate": {
         "extends": [],
@@ -30977,6 +32974,10 @@
         "extends": [],
         "kind": "interface",
         "members": ["permissions: Array<string>;"]
+      },
+      "RenderIssueCode": {
+        "kind": "type",
+        "type": "(typeof RenderIssueCode)[keyof typeof RenderIssueCode]"
       },
       "RequestStatus": {
         "kind": "type",
@@ -32009,6 +34010,7 @@
       "value:OnboardingStep": "{\n    CreateOrganization: 'create_organization',\n    CreateProject: 'create_project',\n    CreateResource: 'create_resource',\n    CreateActions: 'create_actions',\n    AssignPermissions: 'assign_permissions',\n    AssignUserRoles: 'assign_user_roles',\n    ConnectSdk: 'connect_sdk',\n    Done: 'done',\n} as const",
       "value:OrganizationScheduleDeleteResponseStatusEnum": "{\n    Scheduled: 'scheduled',\n} as const",
       "value:PolicyRepoStatus": "{\n    Invalid: 'invalid',\n    Pending: 'pending',\n    Valid: 'valid',\n} as const",
+      "value:RenderIssueCode": "{\n    OpaCheck: 'opa_check',\n    Unreadable: 'unreadable',\n    Portability: 'portability',\n    TooLarge: 'too_large',\n} as const",
       "value:RequestStatus": "{\n    Pending: 'pending',\n    Approved: 'approved',\n    Denied: 'denied',\n    Canceled: 'canceled',\n} as const",
       "value:RequestType": "{\n    AccessRequest: 'access_request',\n    OperationApproval: 'operation_approval',\n} as const",
       "value:SMTPEmailConfigurationCreateEmailProviderTypeEnum": "{\n    Smtp: 'smtp',\n} as const",
@@ -32025,6 +34027,7 @@
     "transports": {
       "BaseFactsPermitAPI.basePath": "`${this.config.pdp}`",
       "BasePermitApi.basePath": "`${this.config.apiUrl}`",
+      "ElementsLoginApi.basePath": "this.config.apiUrl",
       "Enforcer.client": "`${this.config.pdp}/`",
       "Enforcer.opaClient": "buildOpaBaseUrl(this.config.pdp)",
       "RelationshipTuplesApi.basePath": "this.config.apiUrl",

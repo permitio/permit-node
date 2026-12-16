@@ -127,6 +127,8 @@ const userRoles: SDK.IBaseGetUserRoles = {
 const syncPolicy: SDK.FactsSyncTimeoutPolicy = 'fail';
 declare const error: SDK.PermitApiError;
 const formatted: SDK.FormattedAxiosError = error.formattedAxiosError;
+const isDuplicate: boolean = error.errorCode === SDK.ApiErrorCode.DuplicateEntity;
+const issues: readonly SDK.ApiValidationIssue[] = error.validationErrors ?? [];
 
 async function contracts() {
   const relation: SDK.RelationRead = await relations.create('document', relationInput);
@@ -185,6 +187,8 @@ void [
   userRoles,
   syncPolicy,
   formatted,
+  isDuplicate,
+  issues,
   contracts,
   invalidRelation,
   invalidRole,

@@ -6,7 +6,7 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 
 for (const sdkFormat of ['cjs', 'esm']) {
   for (const callerFormat of ['cjs', 'esm']) {
-    for (const transport of ['rest', 'opa']) {
+    for (const transport of ['rest', 'pdp', 'opa']) {
       test(`${sdkFormat} SDK / ${callerFormat} Axios: live ${transport} headers`, async () => {
         const probe = `
 import assert from 'node:assert/strict';
@@ -37,7 +37,7 @@ const caller = axios.create({
     }
     return {
       config, status: 200, statusText: 'OK', headers: {},
-      data: transport === 'opa' && !direct ? { result: { allow: true } } : { key: 'alice' },
+      data: transport === 'rest' || direct ? { key: 'alice' } : { allow: true },
     };
   },
 });
@@ -54,14 +54,14 @@ context.setEnvironmentLevelContext('org', 'project', 'environment');
 const permit = new sdk.Permit({
   token: 'sdk-token', apiContext: context, pdp: 'http://127.0.0.1:7766',
   apiUrl: 'http://127.0.0.1:8080',
-  ...(transport === 'opa' ? { opaAxiosInstance: caller } : { axiosInstance: caller }),
+  [transport === 'rest' ? 'axiosInstance' : transport + 'AxiosInstance']: caller,
   retry: { maxRetries: 1, retryDelay: 0 }, log: { level: 'silent' },
 });
 caller.defaults.headers.common['X-Live'] = 'after-construction';
-const result = transport === 'opa'
-  ? await permit.check('alice', 'read', 'document', {}, { useOpa: true })
-  : await permit.api.users.get('alice');
-assert.deepEqual(result, transport === 'opa' ? true : { key: 'alice' });
+const result = transport === 'rest'
+  ? await permit.api.users.get('alice')
+  : await permit.check('alice', 'read', 'document', {}, { useOpa: transport === 'opa' });
+assert.deepEqual(result, transport === 'rest' ? { key: 'alice' } : true);
 assert.equal(attempts.length, 2);
 assert.deepEqual(attempts.map(value => value.live), ['after-construction', 'during-retry']);
 assert.deepEqual(attempts.map(value => value.hook), ['1', '2']);

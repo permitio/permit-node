@@ -94,22 +94,22 @@ test.each([true, false])(
     expect(permit.config.apiContext.contextLevel).toBe(ApiContextLevel.WAIT_FOR_INIT);
     expect(await api.create(body)).toEqual(read);
     reply.data = nullable;
-    expect(await api.get('id /?#%')).toEqual(nullable);
+    expect(await api.get('id |&+=')).toEqual(nullable);
     reply.data = { data: [nullable], total_count: 9, future: { retained: true } };
     expect(await api.list()).toEqual(reply.data);
     reply.data = { ...read, id: 'new-record-id', secret: 'new-secret' };
-    expect(await api.rotate('id /?#%')).toEqual(reply.data);
+    expect(await api.rotate('id |&+=')).toEqual(reply.data);
     reply.data = { organization_id: 'org', project_id: 'project', future: true };
     expect(await api.getScope()).toEqual(reply.data);
     reply.status = 204;
-    expect(await api.delete('id /?#%')).toBeUndefined();
+    expect(await api.delete('id |&+=')).toBeUndefined();
     expect(calls.map(({ method, path, body: value }) => [method, path, value])).toEqual([
       ['POST', '/v2/api-key', JSON.stringify(body)],
-      ['GET', '/v2/api-key/id%20%2F%3F%23%25', ''],
+      ['GET', '/v2/api-key/id%20%7C%26%2B%3D', ''],
       ['GET', '/v2/api-key?page=1&per_page=100', ''],
-      ['POST', '/v2/api-key/id%20%2F%3F%23%25/rotate-secret', ''],
+      ['POST', '/v2/api-key/id%20%7C%26%2B%3D/rotate-secret', ''],
       ['GET', '/v2/api-key/scope', ''],
-      ['DELETE', '/v2/api-key/id%20%2F%3F%23%25', ''],
+      ['DELETE', '/v2/api-key/id%20%7C%26%2B%3D', ''],
     ]);
     for (const call of calls) {
       expect(call.headers.authorization).toBe('Bearer manager-credential');

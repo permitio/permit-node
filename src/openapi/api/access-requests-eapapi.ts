@@ -43,7 +43,7 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
     /**
      *
      * @summary Approve Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -130,7 +130,7 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
     /**
      *
      * @summary Approve Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -250,7 +250,7 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
     /**
      *
      * @summary Cancel Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -327,7 +327,7 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
     /**
      *
      * @summary Cancel Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -615,7 +615,7 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
     /**
      *
      * @summary Deny Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -702,7 +702,7 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
     /**
      *
      * @summary Deny Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -822,7 +822,7 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
     /**
      *
      * @summary Get Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -900,7 +900,7 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
      *
      * @summary Get Access Request
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [page] Page number of the results to fetch, starting at 1.
@@ -1253,7 +1253,7 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
     /**
      *
      * @summary Update Access Request Reviewer
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -1343,7 +1343,7 @@ export const AccessRequestsEAPApiAxiosParamCreator = function (configuration?: C
     /**
      *
      * @summary Update Access Request Reviewer
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -1472,7 +1472,7 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Approve Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -1518,7 +1518,7 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Approve Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -1559,7 +1559,7 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Cancel Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -1602,7 +1602,7 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Cancel Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -1721,7 +1721,7 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Deny Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -1766,7 +1766,7 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Deny Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -1807,7 +1807,7 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Get Access Request
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -1850,7 +1850,7 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
      *
      * @summary Get Access Request
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {number} [page] Page number of the results to fetch, starting at 1.
@@ -2011,7 +2011,7 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Update Access Request Reviewer
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} tenantId Either the unique id of the tenant, or the URL-friendly key of the tenant (i.e: the \&quot;slug\&quot;).
      * @param {string} userId Either the unique id of the user, or the URL-friendly key of the user (i.e: the \&quot;slug\&quot;).
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
@@ -2057,7 +2057,7 @@ export const AccessRequestsEAPApiFp = function (configuration?: Configuration) {
     /**
      *
      * @summary Update Access Request Reviewer
-     * @param {string} accessRequestId Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+     * @param {string} accessRequestId The unique id of the access request
      * @param {string} projId Either the unique id of the project, or the URL-friendly key of the project (i.e: the \&quot;slug\&quot;).
      * @param {string} envId Either the unique id of the environment, or the URL-friendly key of the environment (i.e: the \&quot;slug\&quot;).
      * @param {string} elementsConfigId Either the unique id of the elements_config, or the URL-friendly key of the elements_config (i.e: the \&quot;slug\&quot;).
@@ -2443,7 +2443,7 @@ export const AccessRequestsEAPApiFactory = function (
  */
 export interface AccessRequestsEAPApiApproveAccessRequestRequest {
   /**
-   * Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+   * The unique id of the access request
    */
   readonly accessRequestId: string;
 
@@ -2480,7 +2480,7 @@ export interface AccessRequestsEAPApiApproveAccessRequestRequest {
  */
 export interface AccessRequestsEAPApiApproveAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdApprovePutRequest {
   /**
-   * Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+   * The unique id of the access request
    */
   readonly accessRequestId: string;
 
@@ -2507,7 +2507,7 @@ export interface AccessRequestsEAPApiApproveAccessRequestV2ElementsProjIdEnvIdCo
  */
 export interface AccessRequestsEAPApiCancelAccessRequestRequest {
   /**
-   * Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+   * The unique id of the access request
    */
   readonly accessRequestId: string;
 
@@ -2542,7 +2542,7 @@ export interface AccessRequestsEAPApiCancelAccessRequestRequest {
  */
 export interface AccessRequestsEAPApiCancelAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdCancelPutRequest {
   /**
-   * Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+   * The unique id of the access request
    */
   readonly accessRequestId: string;
 
@@ -2621,7 +2621,7 @@ export interface AccessRequestsEAPApiCreateAccessRequestV2ElementsProjIdEnvIdCon
  */
 export interface AccessRequestsEAPApiDenyAccessRequestRequest {
   /**
-   * Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+   * The unique id of the access request
    */
   readonly accessRequestId: string;
 
@@ -2658,7 +2658,7 @@ export interface AccessRequestsEAPApiDenyAccessRequestRequest {
  */
 export interface AccessRequestsEAPApiDenyAccessRequestV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdDenyPutRequest {
   /**
-   * Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+   * The unique id of the access request
    */
   readonly accessRequestId: string;
 
@@ -2685,7 +2685,7 @@ export interface AccessRequestsEAPApiDenyAccessRequestV2ElementsProjIdEnvIdConfi
  */
 export interface AccessRequestsEAPApiGetAccessRequestRequest {
   /**
-   * Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+   * The unique id of the access request
    */
   readonly accessRequestId: string;
 
@@ -2725,7 +2725,7 @@ export interface AccessRequestsEAPApiGetAccessRequestV2ElementsProjIdEnvIdConfig
   readonly elementsConfigId: string;
 
   /**
-   * Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+   * The unique id of the access request
    */
   readonly accessRequestId: string;
 
@@ -2870,7 +2870,7 @@ export interface AccessRequestsEAPApiListAccessRequestsV2ElementsProjIdEnvIdConf
  */
 export interface AccessRequestsEAPApiUpdateAccessRequestReviewerRequest {
   /**
-   * Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+   * The unique id of the access request
    */
   readonly accessRequestId: string;
 
@@ -2907,7 +2907,7 @@ export interface AccessRequestsEAPApiUpdateAccessRequestReviewerRequest {
  */
 export interface AccessRequestsEAPApiUpdateAccessRequestReviewerV2ElementsProjIdEnvIdConfigElementsConfigIdAccessRequestsAccessRequestIdReviewerPatchRequest {
   /**
-   * Either the unique id of the access_request, or the URL-friendly key of the access_request (i.e: the \&quot;slug\&quot;).
+   * The unique id of the access request
    */
   readonly accessRequestId: string;
 
