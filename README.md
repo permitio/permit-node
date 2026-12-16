@@ -421,8 +421,9 @@ error hold at most 2048 characters of text; a text that does not fit reads `[RED
 
 A successful answer that is not valid JSON, such as a proxy's HTML page, also throws
 `PermitApiError`, with the answer's `status` and the code `ERR_BAD_RESPONSE`. The body is not shown.
-What your own `axiosInstance` makes of an answer, with a transform, an interceptor or a
-`responseType`, is not checked.
+A value that your own `axiosInstance` makes from the answer, with a transform, an interceptor or a
+binary `responseType`, is not checked. Text that it passes on unchanged, also with
+`responseType: 'text'`, is checked.
 
 These are deliberate 3.0 error-property changes. `PermitApiError.originalError` is a detached Axios
 snapshot; `response.data` and `formattedAxiosError.error` have type `unknown` after redaction.
