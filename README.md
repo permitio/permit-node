@@ -510,6 +510,8 @@ by both container and cloud PDP contracts. It returns the complete `{ resource, 
 result, with each user's assignments retaining `user`, `tenant`, `resource`, and `role`. Legal
 own dictionary keys and additive response fields are preserved. Malformed results invalidate the
 whole response. A resource type or `type:key` string follows the same tenant defaults as `check`.
+The container PDP names a tenant role by its key, such as `viewer`; the cloud PDP names it
+`__tenant#viewer`.
 
 `getUserTenants(user, context?, config?)` queries `/user-tenants` on a compatible container PDP.
 It returns role-derived tenant details; membership without a relevant role does not establish a

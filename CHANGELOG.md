@@ -57,7 +57,8 @@ written for 3.0.0 needs no change. Read Changed below for the types and calls th
 - A subclass of `PermitApiError` that already has a property named like one of the new details,
   such as `title`, needs `override` on it when `noImplicitOverride` is on.
 - An empty key, and a key with a character that a URL path cannot hold as it is, throws
-  `RequiredError` before a request is sent. Pass keys as they are, not percent-encoded.
+  `RequiredError` before a request is sent. The access request and operation approval methods throw
+  a `TypeError` instead. Pass keys as they are, not percent-encoded.
   ([A3](MIGRATION.md#a3--returned-values-and-runtime-corrections))
 - `resource` and other role assignment filters that 3.0.0 ignored in JavaScript now apply.
 - The SDK logs a warning when `apiUrl` has a user name or password, because the API then answers
