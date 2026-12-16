@@ -135,9 +135,9 @@ shape checks and strict compilation still apply to the whole output.
 
 Nine bulk-result schemas are empty source objects: create/delete relationship tuples, resource
 instances and tenants, plus create/delete/replace users. They remain unspecified objects in the
-generated API. The affected high-level user and tuple bulk methods return `Promise<object>`;
-they no longer claim that the request payload is the response. No success counts or result fields
-are invented. Backend result-schema completion remains outstanding.
+generated API. The high-level user, tuple, tenant and resource instance bulk methods return
+`Promise<object>`; they do not claim that the request payload is the response. No success counts or
+result fields are invented. Backend result-schema completion remains outstanding.
 
 The source explicitly permits unconstrained audit data, nested dictionaries and the untyped array
 branch of `DataSourceEntryWithPollingInterval.data`. The guard allows only those reviewed fields
@@ -145,7 +145,7 @@ and that exact union. It rejects whole-model `any` degradation and empty interfa
 
 The generated surface includes the published Groups, tenant-membership and PDP refresh routes.
 Groups includes four routes tagged EAP and two deprecated routes; their source annotations are
-preserved. This rebaseline does not add high-level wrappers for those features.
+preserved.
 
 ## Refreshing the snapshot
 
