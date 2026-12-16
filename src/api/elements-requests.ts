@@ -112,8 +112,9 @@ export interface IElementsAccessRequestsApi {
    * @param scope - The element whose permission levels apply, and the user's login. The user's
    *   permission level decides which requests the API returns.
    * @param params - Optional filters, such as `tenant` to show the requests of one tenant; page
-   *   defaults to 1 and perPage to 100, the maximum. A request filed through an element of tenants is stored on the built-in tenant resource, so a
-   *   `resource` filter that names another resource leaves it out.
+   *   defaults to 1 and perPage to 100, the maximum. A request filed through an element of tenants
+   *   is stored on the built-in tenant resource, so a `resource` filter that names another resource
+   *   leaves it out.
    * @returns One page of access requests, with the total count. Each one names its requester, by
    *   `requesting_user_id`, email and names.
    * @throws TypeError If `elementsConfig` is not a key or ID, or `elementsToken` is not a token.
