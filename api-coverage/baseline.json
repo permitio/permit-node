@@ -86,8 +86,8 @@
       "src/api/api-keys.ts:ApiKeysApi": "a13a80f5ea83d1bfc72637a995ea2989356f1b40854d1e87cd449ac275bb3707",
       "src/api/audit-logs.ts:AuditLogsApi": "720dd81102eafcb51dfb3ca17defd46660f48eab651235326efd72cdcd0c38e2",
       "src/api/base.ts:BaseFactsPermitAPI": "8fc17a35d3e73ca8dca6230a1681bae560d513bb1123fbcdc7aa55b53008ae69",
-      "src/api/base.ts:BasePermitApi": "835603be781975ca98e6d848f40ff184eed505a6b405d350316c0a6909b2fb09",
-      "src/api/base.ts:PermitApiError": "29d186b90984a33b5f35d39357bbd2908106a7a25eb835a22baa2d9568db54ab",
+      "src/api/base.ts:BasePermitApi": "700b60eec57c6b4822e1c315656f46e7dfaa6b1e8b242a7cc16947a48f84ad5b",
+      "src/api/base.ts:PermitApiError": "66d575dbd76305b42ec235cde2e13ac79f9405c81434356f3a094edf5539938e",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi": "ad23b57cb878461b52c1af1d01242bd36c23d9213ff9c2cf509b7bc257a7d775",
       "src/api/condition-sets.ts:ConditionSetsApi": "a2bc9ef246ea7bafcc442126f66008fa32c49128d04dd153180c15ca242ad338",
       "src/api/context.ts:ApiContext": "6615adc35376c7368fc46e864ee3dcee30bdea3771470fe16e7e7fc21e560c1a",
@@ -1152,6 +1152,10 @@
       "src/utils/diagnostics.ts:SecretSource": {
         "kind": "type",
         "type": "'credential' | 'request' | 'response'"
+      },
+      "src/utils/diagnostics.ts:TextSanitizer": {
+        "kind": "type",
+        "type": "(text: string, privacy: CollectedSecrets) => string"
       },
       "src/utils/http-transport.ts:TransportOptions": {
         "extends": [],
@@ -2436,7 +2440,7 @@
         }
       },
       "src/utils/diagnostics.ts:boundedCopy": {
-        "implementationSha256": "1ab2e8adf82331e116dca42b083e9bb062a236c0357a2dc9efc776470d93553b",
+        "implementationSha256": "344ceab39b6acef1eadf818dcc0c148b1a606d4b907e8f9628f0cc1836711328",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2451,6 +2455,12 @@
               "name": "privacy",
               "optional": false,
               "type": "CollectedSecrets"
+            },
+            {
+              "initializer": null,
+              "name": "sanitize",
+              "optional": false,
+              "type": "TextSanitizer"
             },
             {
               "initializer": null,
@@ -2477,8 +2487,29 @@
           "returns": "Readonly<CollectedSecrets>"
         }
       },
+      "src/utils/diagnostics.ts:diagnosticApiError": {
+        "implementationSha256": "7ff773f5c3a3d8aca55661bf507b90b0b73b28dcb857019774c928e6bc836d01",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "error",
+              "optional": false,
+              "type": "AxiosError<unknown>"
+            },
+            {
+              "initializer": "[]",
+              "name": "secrets",
+              "optional": true,
+              "type": "SecretContext"
+            }
+          ],
+          "returns": "AxiosError<unknown>"
+        }
+      },
       "src/utils/diagnostics.ts:diagnosticAxiosError": {
-        "implementationSha256": "9beff7447f0883ded45b2c51a94bb2a94c1d9457fab108acbddfcaf6bf012f2a",
+        "implementationSha256": "91ccf945831edd4248a3482edf0ff39462ff07f4033b0beb412e3f8045685ab1",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2499,7 +2530,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticBody": {
-        "implementationSha256": "8170dd500c5b605426bf05175a32742b31eab787c95a7d964f0f703e1d0f0158",
+        "implementationSha256": "f2b13feb5eb3bc5e5cb28e55d653c654cef527d67265dc374ff2f1f4c2fccf92",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2969,7 +3000,7 @@
         }
       },
       "src/utils/diagnostics.ts:locationPart": {
-        "implementationSha256": "aef4169bf531fa1310de21a580ba277e30fe63c3177badff8fecf57c63c60733",
+        "implementationSha256": "c144fd05498ebe48b7b5f9b0013e0bd9f1daca7f072c31bcf8bbbc24cb3e9ea8",
         "signature": {
           "generics": [],
           "parameters": [
@@ -2984,6 +3015,12 @@
               "name": "privacy",
               "optional": false,
               "type": "CollectedSecrets"
+            },
+            {
+              "initializer": null,
+              "name": "sanitize",
+              "optional": false,
+              "type": "TextSanitizer"
             }
           ],
           "returns": "string | number"
@@ -3038,7 +3075,7 @@
         }
       },
       "src/utils/diagnostics.ts:omittedResponseSecrets": {
-        "implementationSha256": "da45441b6ecfb823d383a01fe0060ced491e405160be16ae43f181ea2e217e61",
+        "implementationSha256": "55aadc34e41bd0deb348fcfa6ce83d17c2cdccb34c345515f60514f5aadfe4ed",
         "signature": {
           "generics": [],
           "parameters": [
@@ -3115,6 +3152,27 @@
           "returns": "unknown"
         }
       },
+      "src/utils/diagnostics.ts:plainDetailCode": {
+        "implementationSha256": "82750d957b38e1538d83f15ecd6df401c5fd608ff23c410546f9f961d6371e5e",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "status",
+              "optional": false,
+              "type": "number | undefined"
+            },
+            {
+              "initializer": null,
+              "name": "body",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "string | undefined"
+        }
+      },
       "src/utils/diagnostics.ts:queryValues": {
         "implementationSha256": "9927e87c7565c1e60d8e238dbfb8695ca27eb22ffdb4c355e76c662360770e27",
         "signature": {
@@ -3131,7 +3189,7 @@
         }
       },
       "src/utils/diagnostics.ts:readErrorDetails": {
-        "implementationSha256": "373bb037acfb76a37b90cbd2341d47feed249fc72948465f02b3d71f7d2fc46d",
+        "implementationSha256": "de3c31340f144d55c015627d332d3155cdb26f5dbe6d30f1c53aab7c29ef34f2",
         "signature": {
           "generics": [],
           "parameters": [
@@ -3235,6 +3293,21 @@
           "returns": "string"
         }
       },
+      "src/utils/diagnostics.ts:requestId": {
+        "implementationSha256": "1ba6d576911438f86a8ba261d381101861b9b34dafcb2f8eaadf64800990dac5",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "headers",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "string | undefined"
+        }
+      },
       "src/utils/diagnostics.ts:requestSecrets": {
         "implementationSha256": "bb4bd1ef48831962a2f439c263d2b3a75ec7f1444f66bdd17ab8e22f3d51a095",
         "signature": {
@@ -3257,7 +3330,7 @@
         }
       },
       "src/utils/diagnostics.ts:sanitizedIssues": {
-        "implementationSha256": "1d72d5f09fc6d02072f546fbc6c3ac96e140019bb583bf9094de609e2cbe3479",
+        "implementationSha256": "d3b532fd15356875703fce3c9e6a793b81228f9296f6141392473c49a05b8a41",
         "signature": {
           "generics": [],
           "parameters": [
@@ -3272,6 +3345,12 @@
               "name": "secrets",
               "optional": false,
               "type": "CollectedSecrets"
+            },
+            {
+              "initializer": null,
+              "name": "sanitize",
+              "optional": false,
+              "type": "TextSanitizer"
             }
           ],
           "returns": "ApiValidationIssue[]"
@@ -3293,7 +3372,7 @@
         }
       },
       "src/utils/diagnostics.ts:validationIssues": {
-        "implementationSha256": "1ee1d71da519adbcb6404da2703186e5bd3748fbeb37f247c9f40781a858825f",
+        "implementationSha256": "55f30f4d9af0020e8a58b3f4f96ea96abf39c5684d24dd7acf6b319f7f92081f",
         "signature": {
           "generics": [],
           "parameters": [
@@ -3305,6 +3384,21 @@
             }
           ],
           "returns": "RawValidationIssue[]"
+        }
+      },
+      "src/utils/diagnostics.ts:withoutRule": {
+        "implementationSha256": "4ffd066a7bf65c259f596c500441b10dc18ce264eb418d52394d5143934ceeb2",
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "context",
+              "optional": false,
+              "type": "unknown"
+            }
+          ],
+          "returns": "unknown"
         }
       },
       "src/utils/diagnostics.ts:withoutShortValues": {
@@ -22636,7 +22730,7 @@
       "src/api/base.ts:BaseFactsPermitAPI.waitForSync": "cb6889985380873df3d310785550a62fd4b5431c6578746cc8e59c94e35729e3",
       "src/api/base.ts:BasePermitApi.ensureAccessLevel": "9d097d6d9827a9e07d537b7ce9d1b9b2400bb922e184e4a03e8fc60b9756159e",
       "src/api/base.ts:BasePermitApi.ensureContext": "5c8d5313cc44ac97e0967587bed048eca29c2c91011cb7a59d13c8c2549ba7bb",
-      "src/api/base.ts:BasePermitApi.handleApiError": "ef04fc501738d371ceb98db377fb969412d16a9b148e2213951ea86ce974197f",
+      "src/api/base.ts:BasePermitApi.handleApiError": "c0199c9939bd185bd102bad59083bbbd532f19ef0576f0529bb047c726e70c6b",
       "src/api/base.ts:BasePermitApi.setContextFromApiKey": "2d8b2ee0048959b095b849e44311a1b17248ff5e1af3eded1dced1638666013e",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.create": "2ca6ba64c7b2fe3a6f9cd14accec2b0f166057f322f134fbb9603e365b00d14e",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.delete": "bfe195cb1f12d3c4a9b26706747e1233a68ac151dbb3ed86891aabcaf37339f1",
@@ -22870,12 +22964,13 @@
       "src/index.ts:Permit.getUserTenants": "7afb862bc0123cd6e54c5e4c265ddd93d0212bfa146e80ce54f2cafdbd0e3669",
       "src/utils/context.ts:ContextStore.getDerivedContext": "f01adc283f3dc4a6c1fa5457f4a2044d7b22572f36640ef4ea22eb8bede62760",
       "src/utils/diagnostics.ts:.bodyMessage": "fe95052eaba391b04a227c193fed515926f70d283b0aac8e514acc9ada0635da",
-      "src/utils/diagnostics.ts:.boundedCopy": "0f4944b7eae492647a9aa2880f85c0dbf514b77cdac6068680c6b55b1adf767a",
+      "src/utils/diagnostics.ts:.boundedCopy": "2a225bd354b6e026364870ff682ec4850839abab9d712f35632012db1b68fde8",
       "src/utils/diagnostics.ts:.collect": "29924f777239b70c942902660970020f1537bc750e236de756863b2c2612f962",
-      "src/utils/diagnostics.ts:.collectOmitted": "79a92b5e8bdc318ba32e10ee49fdc32dfc4fd8cccdf2b4ba58c7feb3ece2efb0",
+      "src/utils/diagnostics.ts:.collectOmitted": "c4e266cd7f4154f8fd8d70bbbf2cbf13b030fabea1e5f9a68d1722ac08810cfa",
       "src/utils/diagnostics.ts:.collectedSecrets": "a29fb142c9c27451513092c44d657581c3a26d1afc6a5c4be027b6dcdb57509a",
-      "src/utils/diagnostics.ts:.diagnosticAxiosError": "3d8460c7c943e23530148a8843debaeab1ceb688069d709da1cc33132cdda00c",
-      "src/utils/diagnostics.ts:.diagnosticBody": "16936f49b71d0ac1474826697ca6fb1d38c9316af8a3c2be495a58190c6fd6a1",
+      "src/utils/diagnostics.ts:.diagnosticApiError": "cc78aac4a387cec2c2d984dc98086f4cfde5815bd3e89ff5818f6dd1b635a43e",
+      "src/utils/diagnostics.ts:.diagnosticAxiosError": "4710a24f8ea6d608845a12b51bf3a7c5e7ce32a76729ab9e4c26975f1f8016a5",
+      "src/utils/diagnostics.ts:.diagnosticBody": "c352803f65090ee56756a5eb864d8d96b4904fd89bef700815a159bdd6951878",
       "src/utils/diagnostics.ts:.diagnosticCause": "bb5795dc71ec4a4b6901868286cf502e4daeae04f3f5a3af93b1934c174b7770",
       "src/utils/diagnostics.ts:.diagnosticCredentialSecrets": "7524ba7ba26fb3d0c400fa0f1dbeba7d75a2e7d41159e8a4c3544b7ba02e8f36",
       "src/utils/diagnostics.ts:.diagnosticErrorSecrets": "bd58b054d229378841ee11b196648d7a95d3ff9897e89c7cb4c429bc1bdf03a4",
@@ -22897,22 +22992,26 @@
       "src/utils/diagnostics.ts:.isSystemError": "9036d7d7beb761cc5146ff703ee3c63945ca40ac5c685d9a5566ab9b285c6172",
       "src/utils/diagnostics.ts:.isWholeToken": "302b1c2bf716bfec06a0744320313fcf6874cc2be2d580d680e6540dfaae2105",
       "src/utils/diagnostics.ts:.isWordCharacter": "248b257267d9a39d5dd81f063d357a9fe00d309967e4e5faaf607137003758d0",
-      "src/utils/diagnostics.ts:.locationPart": "f89c25f8f94cfc1191cf6a837718c39b51233b5a8ba29842fe0b17ef205fa926",
+      "src/utils/diagnostics.ts:.locationPart": "f17799ccfc32b40c8cd8624a891462a3cc319c32a4b9d277cd79dbe17f873758",
       "src/utils/diagnostics.ts:.mergeDiagnosticSecrets": "54f35cfeb4eca3c8d4e48d2df8341de6b357b535ac8d609125806e7866ffd9e2",
       "src/utils/diagnostics.ts:.occursOutsideMarkers": "1dff6c7a53b1c174e3b7eeff8a9155e9692907c99e8c3ad064e2eaf38290c833",
-      "src/utils/diagnostics.ts:.omittedResponseSecrets": "b4f41c62b61fbdfbef807e0f873779d01d2be21018e04a92cfca1cf1c0c19a51",
+      "src/utils/diagnostics.ts:.omittedResponseSecrets": "8357969b667ea5535ff8bb39072caa223c44719d56f825a4e56bf95608488a91",
       "src/utils/diagnostics.ts:.ownValue": "e8addf10a0b98d6c55b797e2fd06992918f3a4cf82f20db65ce1422a3b49071c",
       "src/utils/diagnostics.ts:.parseRequestUrl": "f285a5977c660163adbee534057743a3cea237bcf8acec4b77fe7146a9886704",
       "src/utils/diagnostics.ts:.parsedJson": "e1b4b150700cb74f4654316a7c8205057cd9ad2cbf274d6badd3227399848e60",
+      "src/utils/diagnostics.ts:.plainDetailCode": "0f7dd50ceac333513d47c1f21495470c3ea74055460d0adb9cf87a1bf39b4155",
       "src/utils/diagnostics.ts:.queryValues": "890e15c44e59917a61e1eeea33ef54aa1727894b4d87138d1b78bfdacb4cb15c",
-      "src/utils/diagnostics.ts:.readErrorDetails": "b31822efcc0af64bbc46e0ac239c93c21cdcee5832aa854c53a64d67e25b67e3",
+      "src/utils/diagnostics.ts:.readErrorDetails": "9d01ce88ec6b0306dc71095dc88f78710c2022d8055bd1744465e6d736ad1a10",
       "src/utils/diagnostics.ts:.recordedSecrets": "93ca1985b1eee484a512c6c9168fa3d99afca980bd7f24fe8e520d0b7d118057",
       "src/utils/diagnostics.ts:.redactPrivateValues": "e71beed895f32ae7a72f395005e85319ada84c52373ceace09d99880d342332e",
       "src/utils/diagnostics.ts:.replaceOutsideMarkers": "3b81bd5566d71425075039b41c4494268e745892d3cfb0c2133d6b561518636c",
+      "src/utils/diagnostics.ts:.requestId": "27eaf6bfd2abc61821ace379a8e285526f5085e1f25095877870ce4f5e469b6b",
       "src/utils/diagnostics.ts:.requestSecrets": "4b5609def4531aa189200ebd2669c13569d53b648a2cf35a0f1b8c30cac62030",
-      "src/utils/diagnostics.ts:.sanitizedIssues": "1e83bf9a978e21421ed0d0fa38c245c5411138eae07705fa8ddfdde19e277f08",
-      "src/utils/diagnostics.ts:.validationIssues": "545e7ec2cf94879a93cbdc7abfe33fbfb1b0d80130cf3ab72ec7ad68e69d8302",
-      "src/utils/diagnostics.ts:.visit": "1d2ae555f36d375185009379b159c12fa4d75151e2eb21311ea61e7369861117",
+      "src/utils/diagnostics.ts:.sanitize": "99c07fc74db07f0f04f7e87a9763c8fced940c4add03e7341e618ee1ab68382f",
+      "src/utils/diagnostics.ts:.sanitizedIssues": "51413a8103e7aea33495f52756c4d84e3eea03df7cb852998c58cc4e10f33a54",
+      "src/utils/diagnostics.ts:.validationIssues": "21d96ceb2fb037560d96f110774d3c661468db749789f9a3bde319eb961c0ffb",
+      "src/utils/diagnostics.ts:.visit": "7bde1b390fa986f213da24822f5dfe75432588903a4c2b27cc0cb68c25fd2433",
+      "src/utils/diagnostics.ts:.withoutRule": "ac9488b8c0f8cd5ad5d43ba0d2738e5eee2c3f81abcf9ef7371ee03e88ed46b1",
       "src/utils/diagnostics.ts:.withoutShortValues": "7f50905307987dcddc698336745bfe561a038c7a84ffe9d5a87ab41ce3e24276",
       "src/utils/http-transport.ts:.isWholeMilliseconds": "5f9a3c5ea32484198e7490f7982380cb7e8fae3fa8ca417e4f014fbb93126ef1"
     },
@@ -22925,7 +23024,7 @@
       "src/api/base.ts:BaseFactsPermitAPI.constructor": "9a3b235538fcb56cdd4da4275e18cb5169255d952ff38c06c01fb93e96c2c3d6",
       "src/api/base.ts:BasePermitApi.constructor": "6dd31c6a51dde3418f10bf136f12aab149e5e5ee86333037a232407224d5b86b",
       "src/api/base.ts:FACTS_UNAVAILABLE": "631ca43465e63b2d806f0f83fdc1b390930f747b48f5a87934e243b07f7e49d1",
-      "src/api/base.ts:PermitApiError.constructor": "ffe7ae629ef5d8c2bdd86affedc0f8af54d9c2da7162ddeb32d5533ecf4dd219",
+      "src/api/base.ts:PermitApiError.constructor": "4399e01cee8539baf15731ebfab9195e0149c8a6180b1a48d0de21ceb95cd6f6",
       "src/api/condition-set-rules.ts:ConditionSetRulesApi.constructor": "f00624544d62ec2c914a3bb190f6b07cd27306c96e3a4866d6e34dab7f86c759",
       "src/api/condition-sets.ts:ConditionSetsApi.constructor": "0f2d9665eda7fba31431d66eb565dbfe8156ef5afe695f3d2274e0aa26a37bdb",
       "src/api/context.ts:API_ACCESS_LEVELS": "252537edf5df47179c48b09090b7e517bfb580e1aa61a9f2575f7c36353b8083",
@@ -22974,6 +23073,7 @@
       "src/utils/context.ts:ContextStore.baseContext": "e55a3d84c22b3b144eb4ab9b68731dd74c2e3e92b54db022740dfdcfd3c5cd96",
       "src/utils/diagnostics.ts:API_ERROR_CODES": "b0d127388fa521af6be9097b42b20f4869edb79fc0da33d03f975ca45ef506e7",
       "src/utils/diagnostics.ts:BODY_FIELDS": "8533027b452b98b0291789bf46f339c6f5859afb5ac9677d9972407b2cc19a15",
+      "src/utils/diagnostics.ts:MAX_CHARACTERS": "6156e75cfea6cf4d2ea90c98c5eaf628556b5a2f166085f80c2abf36817000ee",
       "src/utils/diagnostics.ts:MAX_ITEMS": "398841861d5adf4b8d8506135b8c3a6c12f0d8c0eae339acda51987a25e19973",
       "src/utils/diagnostics.ts:MAX_LOCATION": "5e5ccfb053e206e427fcfc66f5b69780cd023b44af0e1bde4ec3a41008936e6c",
       "src/utils/diagnostics.ts:MAX_PRIVATE_CHARACTERS": "77cf0448996a94a4c41cb4305e358e18780a3998254266d3587db83611796993",
@@ -22982,9 +23082,11 @@
       "src/utils/diagnostics.ts:MAX_PRIVATE_VALUES": "dc124dde66103df70098f7e563e8b31c24b7902c6c5e56fac231478f59338ba5",
       "src/utils/diagnostics.ts:MAX_TEXT": "d2b99e5d79584fb70f0ff4109296d92e10dd1cf4f0239bcb02221d2977d81ec4",
       "src/utils/diagnostics.ts:MIN_PRIVATE_VALUE_LENGTH": "35c60edf5414b7a7fbb7ad274118600fa4210d57ca3e859b68a5251def67ce53",
+      "src/utils/diagnostics.ts:PLAIN_DETAIL_CODES": "63ecfae27b123b9c95b4542a02b90996823e71f571b63daa5b11879e43f31763",
       "src/utils/diagnostics.ts:REDACTED": "cbc83d74db05dc5da1d6bdfb77e4df00b57567f6272844f3f5efe0b7afd50d73",
       "src/utils/diagnostics.ts:REQUEST_HEADERS": "9606e60aa4ec79a931a6eac858ae664c793968f277433418fcdbf4ae9790939e",
       "src/utils/diagnostics.ts:RESPONSE_HEADERS": "b3505ed26eade60624be8c3291885d7cc37cf4afb297e257cdf98bb526ae2b05",
+      "src/utils/diagnostics.ts:RULE_FIELDS": "922613415a842a281b60da587ecc8d022fa5acdcb1a058e7598ddcead5ac9253",
       "src/utils/diagnostics.ts:TLS_CODE": "bc471a4b68e025d7e3ff8a4a9161a1e4d15f78f2bb1b812cb0b68ecbc1ce6b35",
       "src/utils/diagnostics.ts:TRANSPORT_CODE": "638e32fb7f249f9f3c7ffc0e97471a80ca2c707594d1c921732692f536f18105",
       "src/utils/diagnostics.ts:TRANSPORT_CODES": "5e83eab71ff43285dae45d2b1559f12a60f9c40386e02f98e61694e541ee3969",
