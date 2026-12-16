@@ -412,7 +412,10 @@ request methods throw a `TypeError` instead.
 `ApiErrorCode`), `errorId` to quote to Permit support, `title`, `supportLink`, `additionalInfo` and,
 for a request the API could not validate, `validationErrors` with the `loc`, `msg` and `type` of the
 first 8 invalid fields. Each is undefined when the API did not send it, and for an HTTP 400 from
-`userInvites.approve()`. `title`, `additionalInfo` and `validationErrors` can name objects of your
+`userInvites.approve()`. Some answers have only a `detail` text: then `errorCode` is `NOT_FOUND` for
+a 404 and `DUPLICATE_ENTITY` for a 409. A 404 that only says `Not Found` has no `errorCode`, because a
+route that does not exist gets the same answer. When the body has no ID, `errorId` is the answer's
+`X-Request-ID` header. `title`, `additionalInfo` and `validationErrors` can name objects of your
 environment, so the error's JSON form and the SDK's logs leave them out. All these fields of one
 error hold at most 2048 characters of text; a text that does not fit reads `[REDACTED]`.
 

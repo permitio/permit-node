@@ -28,6 +28,11 @@ const BODY_FIELDS = new Set(['message', 'detail', 'error_code', 'code', 'msg', '
 // The codes the API contract lists. They are fixed constants, so they are kept even when request
 // privacy could not be collected completely.
 const API_ERROR_CODES = new Set<string>(Object.values(ApiErrorCode));
+// The code for an answer that has a `detail` text and no code, by its HTTP status.
+const PLAIN_DETAIL_CODES = new Map<number | undefined, string>([
+  [404, ApiErrorCode.NotFound],
+  [409, ApiErrorCode.DuplicateEntity],
+]);
 // The fields of a validation issue's context that hold the API's own rule.
 const RULE_FIELDS = ['pattern', 'expected', 'enum_values', 'permitted'];
 // How many characters of text one copied body, or the details of one error, keep.
@@ -134,7 +139,7 @@ export interface ApiValidationIssue {
   readonly type: string;
 }
 
-/** What the API's error body says about a failure besides its message, sanitized and bounded. */
+/** What the API's answer says about a failure besides its message, sanitized and bounded. */
 interface ApiErrorDetails {
   errorCode?: string;
   errorId?: string;
@@ -631,43 +636,69 @@ function ownValue(item: unknown, key: string): unknown {
 }
 
 /**
- * Reads what the API says about a failure besides its message, when the body has the shape of the
- * contract's `ErrorDetails` or `HTTPValidationError`. Call it before
+ * Returns the code for a body that has a `detail` text and no error code. A 404 that has only the
+ * text `Not Found` has no code: the API also answers a route that does not exist with it.
+ */
+function plainDetailCode(status: number | undefined, body: unknown): string | undefined {
+  const detail = ownValue(body, 'detail');
+  if (typeof detail !== 'string') return undefined;
+  const isUnknownRoute =
+    status === 404 && detail === 'Not Found' && Object.keys(body ?? {}).length === 1;
+  return isUnknownRoute ? undefined : PLAIN_DETAIL_CODES.get(status);
+}
+
+/** The ID of a request, from the `X-Request-ID` header of its answer. */
+function requestId(headers: unknown): string | undefined {
+  const entries = Object.entries(headers ?? {});
+  const id: unknown = entries.find(([name]) => name.toLowerCase() === 'x-request-id')?.[1];
+  return typeof id === 'string' && id ? id : undefined;
+}
+
+/**
+ * Reads what the API says about a failure besides its message: the fields of a body in the shape
+ * of the contract's `ErrorDetails` or `HTTPValidationError`, the code for a plain `detail` text,
+ * and the ID in the response header when the body has none. Call it before
  * {@link diagnosticRequestSecrets}, which records every value of the body as private.
  *
  * @param error - Original failure, with its raw body.
  * @param secrets - Additional known credentials, including the SDK token.
- * @returns Sanitized details; a field the body does not have is absent. All their texts share
+ * @returns Sanitized details; a field the answer does not have is absent. All their texts share
  *   one limit, and a text that is longer than what is left of it is withheld as a whole.
  */
 function readErrorDetails(error: AxiosError<unknown>, secrets: SecretContext): ApiErrorDetails {
-  const body = error.response?.data;
-  const code = ownValue(body, 'error_code');
+  const { response } = error;
+  const body = response?.data;
+  const sentCode = ownValue(body, 'error_code');
+  const isDetailed = typeof sentCode === 'string';
+  const code = isDetailed ? sentCode : plainDetailCode(response?.status, body);
+  const sentId = isDetailed ? ownValue(body, 'id') : undefined;
+  const id = typeof sentId === 'string' && sentId ? sentId : requestId(response?.headers);
   const issues = validationIssues(ownValue(body, 'detail'));
-  if (typeof code !== 'string' && issues.length === 0) return {};
-  const id = ownValue(body, 'id');
+  if (code === undefined && id === undefined && issues.length === 0) return {};
   const recorded = mergeDiagnosticSecrets(secrets, failurePrivacy.get(error) ?? []);
   // The API repeats the error's ID in a response header.
-  const known = headerSecrets(error.response?.headers, requestSecrets(error.config, recorded), id);
+  const known = headerSecrets(response?.headers, requestSecrets(error.config, recorded), id);
   let characters = MAX_CHARACTERS;
   function sanitize(text: string, privacy: CollectedSecrets): string {
     if (text.length > characters) return REDACTED;
     characters -= text.length;
     return diagnosticText(text, privacy);
   }
+  const published = isDetailed ? ['id', 'title', 'support_link'] : [];
+  const privacy = omittedResponseSecrets(body, known, published);
   const details: ApiErrorDetails = {};
+  if (code !== undefined) {
+    details.errorCode = API_ERROR_CODES.has(code) ? code : sanitize(code, privacy);
+  }
+  if (id !== undefined) details.errorId = sanitize(id, privacy);
   if (issues.length > 0) {
     const others = omittedResponseSecrets(body, known, ['detail']);
     details.validationErrors = sanitizedIssues(issues, others, sanitize);
   }
-  if (typeof code !== 'string') return details;
-  const published = ['id', 'title', 'support_link'];
-  const privacy = omittedResponseSecrets(body, known, published);
+  if (!isDetailed) return details;
   const title = ownValue(body, 'title');
   const link = ownValue(body, 'support_link');
   const info = ownValue(body, 'additional_info');
-  details.errorCode = API_ERROR_CODES.has(code) ? code : sanitize(code, privacy);
-  if (typeof id === 'string') details.errorId = sanitize(id, privacy);
   if (typeof title === 'string') details.title = sanitize(title, privacy);
   if (typeof link === 'string') details.supportLink = sanitize(link, privacy);
   if (info !== undefined && info !== null) {

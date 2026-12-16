@@ -33,10 +33,11 @@ async function failureOf(
   run: (permit: Permit) => Promise<unknown>,
   body: unknown,
   status = 409,
+  requestId = ERROR_ID,
 ): Promise<{ error: PermitApiError; logs: string }> {
   const server = createServer((request, response) => {
     request.resume();
-    response.writeHead(status, { 'Content-Type': 'application/json', 'X-Request-ID': ERROR_ID });
+    response.writeHead(status, { 'Content-Type': 'application/json', 'X-Request-ID': requestId });
     response.end(typeof body === 'string' ? body : JSON.stringify(body));
   });
   await new Promise<void>((resolve) => {
@@ -137,8 +138,9 @@ describe('the error details of a PermitApiError', () => {
   });
 
   it('are undefined when the body does not have them', async () => {
-    const codeOnly = await failureOf(getUser, { message: 'Missing', error_code: 'NOT_FOUND' }, 404);
-    expect(detailsOf(codeOnly.error)).toEqual({ ...NO_DETAILS, errorCode: 'NOT_FOUND' });
+    const body = { message: 'Missing', error_code: 'NOT_FOUND' };
+    const codeOnly = new PermitApiError('', rawFailure(body, undefined, 404));
+    expect(detailsOf(codeOnly)).toEqual({ ...NO_DETAILS, errorCode: 'NOT_FOUND' });
 
     const nulls = await failureOf(getUser, {
       ...DUPLICATE,
@@ -156,9 +158,44 @@ describe('the error details of a PermitApiError', () => {
     ['fields of other types', { error_code: 409, id: 7, title: ['x'], detail: [{ loc: 'body' }] }],
     ['an HTML page', '<html>bad gateway</html>'],
     ['null', null],
-  ])('are undefined for a body that is %s', async (_name, body) => {
+  ])('are only the ID of the answer for a body that is %s', async (_name, body) => {
     const { error } = await failureOf(getUser, body, 502);
-    expect(detailsOf(error)).toEqual(NO_DETAILS);
+    expect(detailsOf(error)).toEqual({ ...NO_DETAILS, errorId: ERROR_ID });
+    const withoutHeader = new PermitApiError('', rawFailure(body, undefined, 502));
+    expect(detailsOf(withoutHeader)).toEqual(NO_DETAILS);
+  });
+
+  it.each([
+    [404, { detail: 'Task not found' }, ApiErrorCode.NotFound],
+    [404, { detail: 'Not found' }, ApiErrorCode.NotFound],
+    [404, { detail: 'Not Found', path: '/v2/tasks' }, ApiErrorCode.NotFound],
+    [409, { detail: 'Already exists' }, ApiErrorCode.DuplicateEntity],
+    [409, { detail: 'Not Found' }, ApiErrorCode.DuplicateEntity],
+    // The API's answer for a route that does not exist.
+    [404, { detail: 'Not Found' }, undefined],
+    [404, { detail: ['Task not found'] }, undefined],
+    [404, 'Task not found', undefined],
+    [400, { detail: 'Bad page' }, undefined],
+  ])('have the error code of a %i answered with %j', async (status, body, errorCode) => {
+    const { error, logs } = await failureOf(getUser, body, status);
+    expect(detailsOf(error)).toEqual({ ...NO_DETAILS, errorCode, errorId: ERROR_ID });
+    expect(error.status).toBe(status);
+    expect(jsonForm(error)).toMatchObject({ errorId: ERROR_ID });
+    expect(logs).toContain(ERROR_ID);
+  });
+
+  it('take the ID from the body first, then from the X-Request-ID response header', async () => {
+    const other = 'other-request-id-0001';
+    const both = await failureOf(getUser, DUPLICATE, 409, other);
+    expect(both.error.errorId).toBe(ERROR_ID);
+    for (const id of ['', null, 7]) {
+      const { error } = await failureOf(getUser, { error_code: 'NOT_FOUND', id }, 404, other);
+      expect(error.errorId).toBe(other);
+    }
+    const plain = await failureOf(getUser, { detail: 'No task', id: 'a-stored-object-id' }, 404);
+    expect(plain.error.errorId).toBe(ERROR_ID);
+    const empty = await failureOf(getUser, { detail: 'No task' }, 404, '');
+    expect(empty.error.errorId).toBeUndefined();
   });
 
   it('are undefined without an answer', () => {
@@ -217,6 +254,14 @@ describe('the error details of a PermitApiError', () => {
 });
 
 describe('the redaction of error details', () => {
+  it('removes credentials and request values from the ID in the response header', async () => {
+    const requestId = `alice-private@example.com/${TOKEN}/${ERROR_ID}`;
+    const { error, logs } = await failureOf(createUser, { detail: 'No task' }, 404, requestId);
+    expect(error.errorId).toBe(`[REDACTED]/[REDACTED]/${ERROR_ID}`);
+    expect(logs).not.toContain(TOKEN);
+    expect(logs).not.toContain('alice-private@example.com');
+  });
+
   it('removes credentials and request values from every field', async () => {
     const email = 'alice-private@example.com';
     const { error, logs } = await failureOf(createUser, {
@@ -375,7 +420,8 @@ describe('the validation errors of a PermitApiError', () => {
       },
       { loc: ['query', 'page'], msg: 'Field required', type: 'missing' },
     ]);
-    expect(detailsOf(error)).toEqual({ ...NO_DETAILS, validationErrors: error.validationErrors });
+    const { validationErrors } = error;
+    expect(detailsOf(error)).toEqual({ ...NO_DETAILS, errorId: ERROR_ID, validationErrors });
     expect(error).toMatchObject({
       status: 422,
       code: 'ERR_BAD_REQUEST',
