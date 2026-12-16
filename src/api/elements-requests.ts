@@ -109,12 +109,10 @@ export interface IElementsAccessRequestsApi {
    *
    * Early access: the API may change, and this method with it, also in a minor release.
    *
-   * Unlike `permit.api.accessRequests.list()`, the list is not limited to the requests filed
-   * through the element. Pass filters, such as the `tenant` of the login, to narrow it.
+   * Pass the filters that fit the page you show, such as the `tenant` of the login.
    *
-   * @param scope - The element whose permission levels apply, and the user's login. A user whose
-   *   permission level lets them review requests sees the requests of other users too; another user
-   *   sees at most the requests they filed.
+   * @param scope - The element whose permission levels apply, and the user's login. The user's
+   *   permission level decides which requests the API returns.
    * @param params - Optional filters; page defaults to 1 and perPage to 100, the maximum. A request
    *   filed through an element of tenants is stored on the built-in tenant resource, so a
    *   `resource` filter that names another resource leaves it out.
@@ -160,8 +158,7 @@ export interface IElementsAccessRequestsApi {
    * @param accessRequest - The `tenant` and the `role` in `access_request_details`, by key or ID,
    *   and an optional `reason` for the reviewers. The tenant must be the one of the login. Through
    *   an element of resource instances (ReBAC), the details also name the `resource` and the
-   *   `resource_instance` the role is on; through an element of tenants, the API ignores the
-   *   `resource`.
+   *   `resource_instance` the role is on; through an element of tenants, leave both out.
    * @returns The pending access request.
    * @throws TypeError If `elementsConfig` is not a key or ID, or `elementsToken` is not a token.
    *   Nothing is sent.
@@ -257,14 +254,14 @@ export interface IElementsAccessRequestsApi {
    * Early access: the API may change, and this method with it, also in a minor release.
    *
    * @param scope - The element whose permission levels apply, and the login of the user who filed
-   *   the request.
+   *   the request. The user's permission level must be 1, 2 or 3.
    * @param accessRequestId - The `id` of the access request. The API finds it by ID only.
    * @returns The canceled access request.
    * @throws TypeError If `elementsConfig` or `accessRequestId` is not a key or ID, or
    *   `elementsToken` is not a token. Nothing is sent.
    * @throws {@link PermitApiError} If the API rejects the request, such as with 401 when the token
-   *   is not a valid login, 403 when the request is not pending or another user filed it, or 404
-   *   when there is no such element or request.
+   *   is not a valid login, 403 when the request is not pending, another user filed it or the user
+   *   has another permission level, or 404 when there is no such element or request.
    * @throws {@link PermitContextError} If the selected context is not an environment.
    */
   cancel(scope: IElementsScope, accessRequestId: string): Promise<AccessRequestCanceled>;
@@ -293,14 +290,13 @@ export interface IElementsOperationApprovalsApi {
    *
    * Early access: the API may change, and this method with it, also in a minor release.
    *
-   * The list is not limited to the approvals filed through the element.
+   * Pass the filters that fit the page you show, such as the `resource`.
    *
    * @param scope - An operation approval element, and the reviewer's login.
    * @param params - Optional filters; page defaults to 1 and perPage to 100, the maximum.
-   * @returns One page of operation approvals. `total_count` also counts the approvals that match
-   *   the filters and that the user may not review, so a page can hold fewer, or none. Each
-   *   approval names its requester, by `requesting_user_id`, email and names, and its resource and
-   *   resource instance by key.
+   * @returns One page of operation approvals. Page through `total_count`: any page can hold fewer
+   *   approvals than `perPage`, or none. Each approval names its requester, by
+   *   `requesting_user_id`, email and names, and its resource and resource instance by key.
    * @throws TypeError If `elementsConfig` is not a key or ID, or `elementsToken` is not a token.
    *   Nothing is sent.
    * @throws {@link PermitApiError} If the API rejects the request, such as with 401 when the token

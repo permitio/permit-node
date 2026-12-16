@@ -140,7 +140,7 @@ const operations: Operation[] = [
   {
     name: 'operationApprovals.list',
     request: { method: 'GET', path: APPROVALS, query: firstPage },
-    // The API counts the approvals that it leaves out of the page.
+    // total_count can be higher than the number of approvals on the page.
     response: { data: [pendingApproval], total_count: 7 },
     call: ({ operationApprovals }, as) => operationApprovals.list(as),
   },

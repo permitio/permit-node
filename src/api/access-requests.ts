@@ -69,7 +69,7 @@ export interface IListAccessRequests extends IPagination {
   /**
    * For an element of resource instances (ReBAC), the resource instance whose requests to list, by
    * ID or by its key alone, such as `readme`, not `document:readme`. The API requires it for such
-   * an element and ignores it for an element of tenants.
+   * an element; leave it out for an element of tenants.
    */
   resourceInstance?: string;
 }
@@ -98,12 +98,12 @@ export interface IAccessRequestsApi {
    *
    * Early access: the API may change, and this method with it, also in a minor release.
    *
-   * @param scope - The element, the user who looks at the requests, and the tenant. A user whose
-   *   permission level in the element lets them review requests sees every request filed through
-   *   it; another user sees at most the requests they filed.
+   * @param scope - The element, the user who looks at the requests, and the tenant. The user's
+   *   permission level in the element decides which requests the API returns.
    * @param params - Optional filters; page defaults to 1 and perPage to 100, the maximum.
    * @returns One page of access requests, with the total count. Each one names its requester, by
-   *   `requesting_user_id`, email and names.
+   *   `requesting_user_id`, email and names, and its tenant, by ID, in
+   *   `access_request_details.tenant`. A server that shows the list for one tenant filters on it.
    * @throws TypeError If a scope field is not a key or ID. Nothing is sent.
    * @throws {@link PermitApiError} If the API rejects the request, such as with 401 when the user
    *   does not belong to the tenant, 403 when their permission level does not let them see
@@ -143,14 +143,13 @@ export interface IAccessRequestsApi {
    *   the tenant, which must be the tenant the request names.
    * @param accessRequest - The `tenant` and the `role` in `access_request_details`, by key or ID,
    *   and an optional `reason` for the reviewers. Through an element of resource instances
-   *   (ReBAC), the details also name the `resource` or the `resource_instance` the role is on;
-   *   through an element of tenants, the API ignores the `resource`.
+   *   (ReBAC), the details also name the `resource` and the `resource_instance` the role is on;
+   *   through an element of tenants, leave both out.
    * @returns The pending access request.
    * @throws TypeError If a scope field is not a key or ID. Nothing is sent.
    * @throws {@link PermitApiError} If the API rejects the request, such as with 401 when the user
-   *   does not belong to the tenant, 403 when their permission level does not let them file
-   *   requests or the request names another tenant, or 404 when there is no such element, role or
-   *   resource.
+   *   does not belong to the tenant, 403 when the request names another tenant, or 404 when there
+   *   is no such element, role or resource.
    * @throws {@link PermitContextError} If the selected context or API key scope is insufficient.
    */
   create(
@@ -215,13 +214,13 @@ export interface IAccessRequestsApi {
    * Early access: the API may change, and this method with it, also in a minor release.
    *
    * @param scope - The element the request was filed through, the user who filed the request, and
-   *   the tenant.
+   *   the tenant. The user's permission level in the element must be 1 or 2.
    * @param accessRequestId - The `id` of the access request. The API finds it by ID only.
    * @returns The canceled access request.
    * @throws TypeError If a scope field or `accessRequestId` is not a key or ID. Nothing is sent.
    * @throws {@link PermitApiError} If the API rejects the request, such as with 401 when the user
-   *   does not belong to the tenant, 403 when the request is not pending or another user filed it,
-   *   or 404 when there is no such element or request.
+   *   does not belong to the tenant, 403 when the request is not pending, another user filed it or
+   *   the user has another permission level, or 404 when there is no such element or request.
    * @throws {@link PermitContextError} If the selected context or API key scope is insufficient.
    */
   cancel(scope: IAccessRequestScope, accessRequestId: string): Promise<AccessRequestCanceled>;
