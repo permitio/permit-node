@@ -5,9 +5,8 @@ Versions before 3.0.0 are described on the
 
 ## 3.1.0
 
-This release adds nested groups, bulk calls, access requests and two request options. Code written
-for 3.0.0 compiles as it is, except for some typed test doubles. Read Changed below for the calls
-that behave differently.
+This release adds nested groups, bulk calls, access requests and two request options. Most code
+written for 3.0.0 needs no change. Read Changed below for the types and calls that differ.
 
 ### Added
 
@@ -29,8 +28,8 @@ that behave differently.
   ([README](README.md#access-requests-and-operation-approvals-as-an-elements-login-early-access))
 - New list filters: several users, roles or tenants and a resource type on role assignments,
   `search` on resource instances, roles, resources and condition sets, `includeBuiltIn` on
-  resources, and `includeResourceInstanceRoles` on tenant users. The type of role assignment
-  filters with lists is `IFilterRoleAssignments`.
+  resources, and `includeResourceInstanceRoles` on tenant users. The types of role assignment
+  filters with lists are `IFilterRoleAssignments` and `IFilterRoleAssignmentsDetailed`.
   ([README](README.md#list-filters))
 
 #### Requests
@@ -52,6 +51,11 @@ that behave differently.
 - A typed test double of `IPermitApi`, `IPermitElementsApi`, `IGroupsApi`, `IPdpsApi`,
   `ITenantsApi` or `IResourceInstancesApi` needs the new members.
   ([T3](MIGRATION.md#t3--strict-consumer-types))
+- The `user`, `role` and `tenant` that `roleAssignments.list()` and `listDetailed()` take can be
+  lists. If a test double reads them as single values, type its `params` as `IListRoleAssignments`
+  or `IListRoleAssignmentsDetailed`, which still have single values.
+- A subclass of `PermitApiError` that already has a property named like one of the new details,
+  such as `title`, needs `override` on it when `noImplicitOverride` is on.
 - An empty key, and a key with a character that a URL path cannot hold as it is, throws
   `RequiredError` before a request is sent. Pass keys as they are, not percent-encoded.
   ([A3](MIGRATION.md#a3--returned-values-and-runtime-corrections))
