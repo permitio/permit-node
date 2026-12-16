@@ -1395,9 +1395,9 @@ Compare `error.error_code` with the exported `ApiErrorCode` values, and keep a d
 API can return a code that this SDK version does not list.
 
 The optional `wait` is a finite server wait in seconds from 0 through 60, including fractions.
-Omitting it omits the query parameter; explicit zero is forwarded. It is independent of the
-caller's Axios REST timeout in milliseconds. The constructor `timeout` option
-(`IPermitOptions.timeout`) configures PDP/OPA requests.
+Omitting it omits the query parameter; explicit zero is forwarded. Keep it shorter than
+`apiTimeout`, which is in milliseconds and ends the request when it runs out first. The constructor
+`timeout` option (`IPermitOptions.timeout`) configures PDP/OPA requests.
 Expiration of a wait or caller transport timeout does not cancel an accepted background task.
 Submission requires a project or organization API key in the SDK preflight. Result reads use the
 existing environment-read preflight; the server still determines permission for either request.
