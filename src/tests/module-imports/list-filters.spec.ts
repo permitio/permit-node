@@ -8,8 +8,9 @@ declare const permit: sdk.Permit;
 declare const dynamic: boolean;
 const api = permit.api;
 
-const assignmentFilters: sdk.IListRoleAssignments = { user: ['alice', 'bob'], resource: 'doc' };
-const detailedFilters: sdk.IListRoleAssignmentsDetailed = {
+const admins = ['alice', 'bob'] as const;
+const assignmentFilters: sdk.IFilterRoleAssignments = { user: ['alice', 'bob'], resource: 'doc' };
+const detailedFilters: sdk.IFilterRoleAssignmentsDetailed = {
   user: 'alice', role: ['viewer'], tenant: ['east', 'west'], resource: 'doc',
 };
 const assigned: Promise<sdk.RoleAssignmentRead[]> = api.roleAssignments.list({
@@ -17,12 +18,12 @@ const assigned: Promise<sdk.RoleAssignmentRead[]> = api.roleAssignments.list({
 });
 const oneValue: Promise<sdk.RoleAssignmentRead[]> = api.roleAssignments.list({ user: 'alice' });
 const counted: Promise<sdk.PaginatedResultRoleAssignmentRead> = api.roleAssignments.list({
-  user: ['alice'], includeTotalCount: true,
+  user: admins, includeTotalCount: true,
 });
 const assignedDetails: Promise<sdk.PaginatedResultRoleAssignmentDetailedRead> =
   api.roleAssignments.listDetailed(detailedFilters);
 const instances: Promise<sdk.ResourceInstanceRead[]> =
-  api.resourceInstances.list({ search: ['readme'] });
+  api.resourceInstances.list({ search: admins });
 const members: Promise<sdk.PaginatedResultUserRead> =
   api.tenants.listTenantUsers({ tenantKey: 'east', includeResourceInstanceRoles: dynamic });
 const roleFilters: sdk.IListRoles = { search: 'admin' };
@@ -35,6 +36,41 @@ const resourcePage: Promise<sdk.PaginatedResultResourceRead> =
   api.resources.list({ search: 'doc', includeTotalCount: true });
 const conditionSets: Promise<sdk.ConditionSetRead[]> =
   api.conditionSets.list({ search: 'us', type: 'userset' });
+
+// Code written for 3.0.0: role assignment filters that are read back as single values, and doubles
+// and a subclass with the old signatures.
+function readBack(filters: sdk.IListRoleAssignments, detailed: sdk.IListRoleAssignmentsDetailed) {
+  const values: (string | undefined)[] = [filters.user, filters.role, filters.tenant];
+  const detailedValues: (string | undefined)[] = [detailed.user, detailed.role, detailed.tenant];
+  return [
+    ...values, ...detailedValues,
+    api.roleAssignments.list(filters), api.roleAssignments.listDetailed(detailed),
+  ];
+}
+type ListParameter = Parameters<sdk.IRoleAssignmentsApi['list']>[0];
+const userOf = (filters: ListParameter): string | undefined => filters.user;
+class OldAssignments implements Pick<sdk.IRoleAssignmentsApi, 'list' | 'listDetailed'> {
+  async list<T extends sdk.IListRoleAssignments>(
+    params: T,
+  ): Promise<sdk.ReturnListRoleAssignments<T>> {
+    throw new Error(params.user);
+  }
+  async listDetailed(
+    params?: sdk.IListRoleAssignmentsDetailed,
+  ): Promise<sdk.PaginatedResultRoleAssignmentDetailedRead> {
+    throw new Error(params?.user);
+  }
+}
+const assignmentsDouble: Pick<sdk.IRoleAssignmentsApi, 'list'> = {
+  list: async (params) => { throw new Error(JSON.stringify(params)); },
+};
+class OldSubclass extends sdk.RoleAssignmentsApi {
+  override async list<T extends sdk.IListRoleAssignments>(
+    params: T,
+  ): Promise<sdk.ReturnListRoleAssignments<T>> {
+    return super.list(params);
+  }
+}
 
 // Code written for 3.0.0: pagination-only parameters, and a test double with the old signature.
 const pagination: sdk.IPaginationExtended = { page: 2, perPage: 10 };
@@ -67,7 +103,7 @@ api.conditionSets.list({ search: 5 });
 void [
   assignmentFilters, assigned, oneValue, counted, assignedDetails, instances, members, roleFilters,
   roles, rolePage, resourceFilters, resources, resourcePage, conditionSets, explicit, double,
-  snakeCase,
+  snakeCase, readBack, userOf, OldAssignments, assignmentsDouble, OldSubclass,
 ];
 `;
 

@@ -53,7 +53,7 @@ export interface IListResourceInstanceParams extends IPagination {
    * also matches every instance whose key contains it, in upper or lower case. To match whole keys
    * only, use `listDetailed()`. An empty list does not filter.
    */
-  search?: string[];
+  search?: readonly string[];
 }
 
 /** Filters for the dedicated resource-instance detailed list. */

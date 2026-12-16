@@ -37,26 +37,24 @@ export {
 } from '#src/openapi/index';
 
 /**
- * Represents the parameters for listing role assignments. A list of users, roles or tenants matches
- * any of its values. It has at most 100 values, and an empty list does not filter.
+ * Represents the parameters for listing role assignments, with one user, role and tenant. To filter
+ * by several of them, use {@link IFilterRoleAssignments}.
  */
 export interface IBaseListRoleAssignments extends IPaginationExtended {
   /**
-   * optional user filter, will only return role assignments granted to this user or these users.
+   * optional user filter, will only return role assignments granted to this user.
    */
-  user?: string | string[];
+  user?: string;
 
   /**
-   * optional role filter, will only return role assignments granting this role or these roles.
+   * optional role filter, will only return role assignments granting this role.
    */
-  role?: string | string[];
+  role?: string;
 
   /**
-   * optional tenant filter, will only return role assignments granted in that tenant or those
-   * tenants. Pass a single tenant together with `resourceInstance`: the API looks for the instance
-   * in the last tenant only.
+   * optional tenant filter, will only return role assignments granted in that tenant.
    */
-  tenant?: string | string[];
+  tenant?: string;
 
   /**
    * optional resource type filter, by key or ID, will only return (resource) role assignments
@@ -85,11 +83,44 @@ export type IListRoleAssignmentsDetailed = Omit<
 >;
 
 /**
+ * The filters of {@link IListRoleAssignments}, where `user`, `role` and `tenant` each take one
+ * value or a list. A list matches any of its values. It has at most 100 values, and an empty list
+ * does not filter.
+ */
+export interface IFilterRoleAssignments extends Omit<
+  IBaseListRoleAssignments,
+  'user' | 'role' | 'tenant'
+> {
+  /**
+   * optional user filter, will only return role assignments granted to this user or these users.
+   */
+  user?: string | readonly string[];
+
+  /**
+   * optional role filter, will only return role assignments granting this role or these roles.
+   */
+  role?: string | readonly string[];
+
+  /**
+   * optional tenant filter, will only return role assignments granted in that tenant or those
+   * tenants. Pass a single tenant together with `resourceInstance`: the API looks for the instance
+   * in the last tenant only.
+   */
+  tenant?: string | readonly string[];
+}
+
+/** The filters of {@link IFilterRoleAssignments} that the dedicated detailed endpoint takes. */
+export type IFilterRoleAssignmentsDetailed = Omit<
+  IFilterRoleAssignments,
+  'detailed' | 'includeTotalCount'
+>;
+
+/**
  * The roleAssignments.list() and users.getAssignedRoles() result for the detail and count flags.
  * A literal `true` selects the detailed rows or the counted page; a runtime or optional boolean
  * gives the union of both shapes.
  */
-export type ReturnListRoleAssignments<T extends IListRoleAssignments> = T extends unknown
+export type ReturnListRoleAssignments<T extends IFilterRoleAssignments> = T extends unknown
   ? ('detailed' extends keyof T ? T['detailed'] : false) extends infer Detailed
     ? Detailed extends true
       ? ReturnPaginationType<
@@ -127,7 +158,13 @@ export interface IRoleAssignmentsApi extends IWaitForSync {
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
-  list<T extends IListRoleAssignments>(params: T): Promise<ReturnListRoleAssignments<T>>;
+  list<T extends IFilterRoleAssignments>(params: T): Promise<ReturnListRoleAssignments<T>>;
+  // For code that uses the types of 3.0.0. `Parameters` reads the last overload, and an object of
+  // this type can leave `params` untyped only while both overloads have the same type parameter.
+  list<T extends IFilterRoleAssignments>(
+    // oxlint-disable-next-line typescript/unified-signatures -- one signature refuses 3.0.0 classes
+    params: T & IListRoleAssignments,
+  ): Promise<ReturnListRoleAssignments<T>>;
 
   /**
    * Lists role assignments with nested details through the dedicated endpoint.
@@ -138,7 +175,7 @@ export interface IRoleAssignmentsApi extends IWaitForSync {
    * @throws {@link PermitContextError} If the environment context or API key is insufficient.
    */
   listDetailed(
-    params?: IListRoleAssignmentsDetailed,
+    params?: IFilterRoleAssignmentsDetailed,
   ): Promise<PaginatedResultRoleAssignmentDetailedRead>;
 
   /**
@@ -243,7 +280,7 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
     resourceInstance,
     page = 1,
     perPage = 100,
-  }: IListRoleAssignmentsDetailed = {}): Promise<PaginatedResultRoleAssignmentDetailedRead> {
+  }: IFilterRoleAssignmentsDetailed = {}): Promise<PaginatedResultRoleAssignmentDetailedRead> {
     const filters = {
       ...(user !== undefined && { user: [user].flat() }),
       ...(tenant !== undefined && { tenant: [tenant].flat() }),
@@ -280,11 +317,15 @@ export class RoleAssignmentsApi extends BaseFactsPermitAPI implements IRoleAssig
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
    */
-  public async list<T extends IListRoleAssignments>(
+  public async list<T extends IFilterRoleAssignments>(
     params: T,
   ): Promise<ReturnListRoleAssignments<T>>;
+  public async list<T extends IFilterRoleAssignments>(
+    // oxlint-disable-next-line typescript/unified-signatures -- as in IRoleAssignmentsApi
+    params: T & IListRoleAssignments,
+  ): Promise<ReturnListRoleAssignments<T>>;
   public async list(
-    params: IListRoleAssignments,
+    params: IFilterRoleAssignments,
   ): Promise<
     | RoleAssignmentRead[]
     | RoleAssignmentDetailedRead[]
