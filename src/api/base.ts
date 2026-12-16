@@ -59,10 +59,10 @@ export interface FormattedAxiosError {
  * `errorCode`, `errorId`, `title`, `supportLink`, `additionalInfo` and `validationErrors` are what
  * the API's answer says; each is undefined when the answer does not have it. When the body has a
  * `detail` text and no code, `errorCode` is `NOT_FOUND` for a 404 and `DUPLICATE_ENTITY` for a 409,
- * except for a 404 that only says `Not Found`, as for a route that does not exist. When the body has
- * no ID, `errorId` is the `X-Request-ID` response header. Known credentials and request values are
- * removed from these fields, as from the message, and read `[REDACTED]`. Together they hold at most
- * 2048 characters of text; a longer text reads `[REDACTED]` too.
+ * except for a 404 that only says `Not Found`, as for a route that does not exist. When the body
+ * has no ID, `errorId` is the `X-Request-ID` response header. Known credentials and request values
+ * are removed from these fields, as from the message, and read `[REDACTED]`. Together they hold at
+ * most 2048 characters of text; a longer text reads `[REDACTED]` too.
  */
 export class PermitApiError extends Error {
   /** Detached, bounded copy of the failed Axios request. */
