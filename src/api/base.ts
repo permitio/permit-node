@@ -334,18 +334,20 @@ export abstract class BasePermitApi {
    * sending the request.
    *
    * @param err - The error a REST call threw.
+   * @param secrets - Credentials the call sent besides the API key, to keep out of the error.
    * @throws PermitContextError Unchanged, when the selection changed before the request was built.
    * @throws RequiredError Unchanged, when the client refused a missing argument or a key that
    *   cannot go into the URL path.
    * @throws PermitApiError For every other failure, after logging it.
    */
-  protected handleApiError(err: unknown): never {
+  protected handleApiError(err: unknown, secrets: readonly string[] = []): never {
     if (err instanceof PermitContextError || err instanceof RequiredError) throw err;
+    const credentials = [this.config.token, ...secrets];
     // First, because diagnosticErrorSecrets() records the whole error body as private.
     const answered = axios.isAxiosError<unknown>(err)
-      ? diagnosticAxiosError(err, [this.config.token])
+      ? diagnosticAxiosError(err, credentials)
       : undefined;
-    const privacy = diagnosticErrorSecrets(err, [this.config.token]);
+    const privacy = diagnosticErrorSecrets(err, credentials);
     const metadata = diagnosticMetadata(err, privacy);
     const snapshot =
       answered ?? new axios.AxiosError(diagnosticMessage(err, privacy), metadata.code);

@@ -87,6 +87,9 @@ export interface IListAccessRequests extends IPagination {
  * may do from that user's roles in the tenant and the permission levels the element gives those
  * roles, as the element's own interface does for that user.
  *
+ * These calls need only the API key, on your server. To act with the Elements login of a user, use
+ * `permit.elements.accessRequests`, which sends that user's token in place of the API key.
+ *
  * Requests go to the Permit REST API, also with `proxyFactsViaPdp` on.
  */
 export interface IAccessRequestsApi {
@@ -228,8 +231,14 @@ const KEY_OR_ID = /^(?!\.{1,2}$)[A-Za-z0-9|@+\-._]+$/u;
 /**
  * Returns a value that is safe as one segment of the path. Percent-encoding is not enough here: the
  * API decodes `%2F` to `/` before it routes a request, and the path says who the call acts as.
+ *
+ * @internal
+ * @param name - The argument's name, for the error message.
+ * @param value - The key or ID the caller passed.
+ * @returns The same value.
+ * @throws TypeError When the value has another character, or is empty, `.` or `..`.
  */
-function keyOrId(name: string, value: string): string {
+export function keyOrId(name: string, value: string): string {
   if (typeof value === 'string' && KEY_OR_ID.test(value)) return value;
   throw new TypeError(
     `Invalid ${name}: expected a key or ID of only letters, digits and the characters |@+-._, ` +

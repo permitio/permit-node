@@ -136,6 +136,23 @@ export {
   RequestStatus,
   RequestType,
 } from '#src/api/access-requests';
+export {
+  type IElementsAccessRequestsApi,
+  type IElementsOperationApprovalsApi,
+  type IElementsScope,
+  type IListElementsAccessRequests,
+  type IListOperationApprovals,
+  type OperationApprovalApproved,
+  type OperationApprovalCanceled,
+  type OperationApprovalCreateDetails,
+  type OperationApprovalDenied,
+  type OperationApprovalDetails,
+  type OperationApprovalList,
+  type OperationApprovalRead,
+  type OperationApprovalReview,
+  type OperationApprovalUserCreate,
+  type PaginatedResultOperationApprovalList,
+} from '#src/api/elements-requests';
 
 // referenced by other exports
 export {

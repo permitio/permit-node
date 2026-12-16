@@ -78,7 +78,7 @@ test('counts complete source denominators while leaving parity and backend gaps 
   });
   expect(report.realBackend.status).toBe('NOT_MEASURED');
   expect(report.operations).toHaveLength(309);
-  expect(report.counts.publicHttpMethods).toBe(188);
+  expect(report.counts.publicHttpMethods).toBe(202);
   expect(report.counts.generatedMethods).toBe(267);
   expect(report.counts.generatedModels).toBe(416);
   expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(264);
@@ -192,6 +192,33 @@ test('exposes six direct early access request operations and defers the reviewer
   expect(reviewer.path.endsWith('/reviewer')).toBe(true);
   expect(reviewer.methods).toEqual([]);
   expect(reviewer.decision.action).toBe('defer');
+});
+
+test.each([
+  ['accessRequests', 'access_requests'],
+  ['operationApprovals', 'operation_approval'],
+])('exposes the seven early access permit.elements.%s operations', (group, collection) => {
+  const report = coverageReport(evidence());
+  const names = ['approve', 'cancel', 'create', 'deny', 'get', 'list', 'updateReviewer'];
+  const methods = sdk.methods.filter((method) =>
+    method.name.startsWith(`permit.elements.${group}.`),
+  );
+  expect(methods.map((method) => method.name)).toEqual(
+    names.map((name) => `permit.elements.${group}.${name}`),
+  );
+  expect(methods.every((method) => !method.factsProxy && !method.deprecated)).toBe(true);
+  const operations = report.operations.filter(
+    (operation) =>
+      operation.source === 'control-plane' &&
+      operation.path.includes(`/config/{elements_config_id}/${collection}`),
+  );
+  expect(operations).toHaveLength(7);
+  for (const operation of operations) {
+    expect(operation.lifecycle).toBe('EAP');
+    expect(operation.coverage).toBe('exposed');
+    expect(operation.methods).toHaveLength(1);
+    expect(operation.decision.action).toBe('add');
+  }
 });
 
 test('exposes five dedicated user attribute schema operations with explicit ownership', () => {

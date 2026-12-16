@@ -38,6 +38,8 @@ interface TransportOptions {
   defaults?: Pick<AxiosRequestConfig, 'baseURL' | 'headers' | 'timeout'>;
   /** Rejects a 2xx answer that is not JSON. A transport without it leaves that to its caller. */
   requireJson?: boolean;
+  /** The SDK's API key. A request that the SDK sends with another credential never carries it. */
+  apiKey?: string;
 }
 
 /**
@@ -153,6 +155,16 @@ function clearDefaultBasicAuth(this: InternalAxiosRequestConfig, data: unknown):
   return data;
 }
 
+/** Makes a transform that removes every header holding the API key, whoever added it. */
+function withholdApiKey(apiKey: string): AxiosRequestTransformer {
+  return (data: unknown, headers) => {
+    for (const [name, value] of Object.entries(headers)) {
+      if (String(value).includes(apiKey)) headers.delete(name);
+    }
+    return data;
+  };
+}
+
 async function dispatch(
   options: TransportOptions,
   config: InternalAxiosRequestConfig,
@@ -194,7 +206,9 @@ async function dispatch(
   const timeLimit = timeout || Infinity;
   // Axios sets the method before it calls an adapter.
   const method = String(forward.method).toUpperCase();
-  const { retry } = options;
+  const { apiKey, retry } = options;
+  const sendsApiKey =
+    apiKey === undefined || String(forward.headers.get('Authorization')).includes(apiKey);
   const canRetry = retry.enabled && retry.retryMethods.includes(method);
   let retries = 0;
   let cancellationConfig = forward;
@@ -213,6 +227,7 @@ async function dispatch(
       forward.transformRequest = [
         ...transformList(options.caller.defaults.transformRequest),
         clearDefaultBasicAuth,
+        ...(sendsApiKey ? [] : [withholdApiKey(apiKey)]),
       ];
       if (options.requireJson) {
         sentBody = undefined;

@@ -430,16 +430,16 @@
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -472,16 +472,16 @@
       "lifecycle": "GA"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -1123,16 +1123,16 @@
       "lifecycle": "EAP"
     },
     "control-plane PATCH /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/reviewer": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PATCH /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/reviewer": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -1305,9 +1305,9 @@
       "lifecycle": "EAP"
     },
     "control-plane POST /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -1333,9 +1333,9 @@
       "lifecycle": "GA"
     },
     "control-plane POST /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
@@ -1697,44 +1697,44 @@
       "lifecycle": "GA"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/approve": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/cancel": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/access_requests/{access_request_id}/deny": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "Elements Access Requests require end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.accessRequests exposes the access request operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/approve": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/cancel": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },
     "control-plane PUT /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/operation_approval/{operation_approval_id}/deny": {
-      "action": "exclude",
+      "action": "add",
       "owner": "PER-16345",
-      "reason": "EAP operation approval requires Elements end-user sessions.",
+      "reason": "Early access, and marked so in the SDK documentation. permit.elements.operationApprovals exposes the operation approval operations of a logged-in Elements user, as the Python SDK does, with the user's token in place of the API key.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "EAP"
     },

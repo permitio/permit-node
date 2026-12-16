@@ -214,6 +214,7 @@ export class Permit implements IPermitClient {
             defaults: { timeout: this.config.apiTimeout },
           }),
           requireJson: true,
+          apiKey: this.config.token,
         }),
       },
       'token',

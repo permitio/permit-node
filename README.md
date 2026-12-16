@@ -1048,7 +1048,8 @@ does not revoke membership or roles created by approval.
 
 `permit.api.accessRequests` files and reviews access requests: a user asks for a role, and a
 reviewer approves the request, which assigns the role, or denies it. Early access: the API may
-change, and these methods and types with it, also in a minor release.
+change, and these methods and types with it, also in a minor release. These calls need only the API
+key; to act with the Elements login of a user, see the next section.
 
 Each request is filed through a Permit Elements element. Every call acts as one user in one tenant,
 which its first argument names, with the element, by key or ID:
@@ -1089,6 +1090,64 @@ await accessRequests.approve({ ...element, user: 'bob' }, filed.id, {
   to the Permit REST API, also with `proxyFactsViaPdp` on, and have no `waitForSync()` method.
 - With `retry` on, the SDK can repeat `approve`, `deny` and `cancel`, which are PUT requests. When
   the first answer is lost, the repeated call throws a 403 for a change that was made.
+
+## Access requests and operation approvals as an Elements login (early access)
+
+`permit.elements.accessRequests` and `permit.elements.operationApprovals` act as a user who is
+logged in to Permit Elements, as the element's own interface does. Early access: the API may change,
+and these methods and types with it, also in a minor release.
+
+| You have                                | Use                                                                          |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| only the API key, on your server        | `permit.api.accessRequests`, where each call names the user and the tenant   |
+| the Elements login of the user          | `permit.elements.accessRequests`, where the login says who the user is       |
+| an operation approval to file or review | `permit.elements.operationApprovals`; the API has no version without a login |
+
+`loginAs()` returns the user's token. The API answers a refused login without one:
+
+```typescript
+const login = await permit.elements.loginAs({ userId: 'alice', tenantId: 'acme' });
+if (!login.element_bearer_token) throw new Error(`Login refused: ${login.error}`);
+const elementsToken = login.element_bearer_token;
+
+const { accessRequests, operationApprovals } = permit.elements;
+
+// alice asks for the auditor role in the tenant of the login.
+await accessRequests.create(
+  { elementsConfig: 'approvals', elementsToken },
+  { access_request_details: { tenant: 'acme', role: 'auditor' }, reason: 'Audit' },
+);
+
+// alice asks to perform an operation on one document.
+await operationApprovals.create(
+  { elementsConfig: 'operations', elementsToken },
+  {
+    access_request_details: { tenant: 'acme', resource: 'document', resource_instance: 'readme' },
+    reason: 'Publish the release notes',
+  },
+);
+```
+
+Both groups have `list`, `get`, `create`, `updateReviewer`, `approve`, `deny` and `cancel`. The first
+argument of each names the element and the login.
+
+- The user's token is required, and goes in place of the API key. A missing or empty token throws a
+  `TypeError` before anything is sent; the SDK never uses the API key instead. It also leaves out
+  the default headers and `auth` of your `axiosInstance` that hold the API key. It does not check
+  default `params`, or what a custom adapter adds.
+- The token is a credential. The SDK does not keep it, and shows `[REDACTED]` in its place in logs
+  and errors. Keep it, and the answer of `loginAs()`, out of your own logs.
+- The API key only looks up the environment, which must be the one of the login: use an
+  environment-level key, or select the environment of a broader key.
+- `accessRequests.list` is not limited to the requests filed through the element. Pass filters, such
+  as the `tenant` of the login, to narrow it.
+- `operationApprovals.list` returns the approvals that the user may review. Its `total_count` also
+  counts matches that the user may not review, so a page can hold fewer.
+- `updateReviewer` changes a pending request as its reviewer, and leaves it pending: the role of an
+  access request, or the `reviewer_comment` of either kind. A comment that is left out is removed.
+- Approving an operation approval assigns the requester the approved role of the resource, on that
+  resource instance.
+- With `retry` on, the SDK can repeat `approve`, `deny` and `cancel`, as in the section above.
 
 ## Tenant lists and totals
 
