@@ -716,8 +716,10 @@ the flat methods (A1) and gains `apiKeys`, `auditLogs`, `proxyConfigs`, `userAtt
 `ITenantsApi.addUser`, `IRolesApi.bulkCreateOrReplace`, `IEnvironmentsApi.copyAsync` and
 `getCopyResult`, and `listDetailed` on `IRoleAssignmentsApi`, `IResourceInstancesApi` and
 `IRelationshipTuplesApi` (in 2.x the last two were reachable only as `IPermitApi` property types).
-Version 3.1.0 adds `bulkCreate` and `bulkDelete` to `ITenantsApi`, and `bulkReplace` and
-`bulkDelete` to `IResourceInstancesApi`.
+Version 3.1.0 adds `accessRequests` to `IPermitApi`, `accessRequests` and `operationApprovals` to
+`IPermitElementsApi`, `assignGroup` and `removeGroup` to `IGroupsApi`, `refreshPdp` to `IPdpsApi`,
+`bulkCreate` and `bulkDelete` to `ITenantsApi`, and `bulkReplace` and `bulkDelete` to
+`IResourceInstancesApi`.
 A typed test double such as `const tenants: ITenantsApi = { ... }` needs the new members as well.
 Prefer wrapping a real `Permit` instance to reimplementing these interfaces.
 
