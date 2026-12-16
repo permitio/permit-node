@@ -1,21 +1,26 @@
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-// Both allowances are removed when the scoped CI keys exist as secrets (PER-16569, QA-8 blocked).
-const optionalScopes = [
-  {
-    title: 'environment creation with org level api key',
+const projectScope = {
+  variable: 'PROJECT_PDP_API_KEY',
+  level: 'PROJECT_LEVEL_API_KEY',
+  // ci.yaml and backend-e2e.yaml pass this key, except to a pull request, whose code could read it.
+  mayBeAbsent: (env) =>
+    env['GITHUB_ACTIONS'] !== 'true' || env['GITHUB_EVENT_NAME'] === 'pull_request',
+};
+// The tests that need a key of a wider scope than one environment, and when that key may be absent.
+const optionalScopes = {
+  'environment creation with org level api key': {
     variable: 'ORG_PDP_API_KEY',
     level: 'ORGANIZATION_LEVEL_API_KEY',
+    // No workflow passes an organization key.
+    mayBeAbsent: () => true,
   },
-  {
-    title: 'environment creation with project level api key',
-    variable: 'PROJECT_PDP_API_KEY',
-    level: 'PROJECT_LEVEL_API_KEY',
-  },
-];
+  'environment creation with project level api key': projectScope,
+  'environment copy with project level api key': projectScope,
+};
 
-const projectNames = ['unit', 'module-imports', 'integration', 'e2e', 'codegen'];
+const projectNames = ['unit', 'module-imports', 'integration', 'e2e', 'e2e-cloud', 'codegen'];
 
 /** Whether a test file matches a project's include globs in vitest.config.mts. */
 function runsIn(project, file) {
@@ -34,6 +39,9 @@ function runsIn(project, file) {
     }
     case 'e2e': {
       return file.startsWith('src/tests/e2e/') && file.endsWith('.spec.ts');
+    }
+    case 'e2e-cloud': {
+      return file.startsWith('src/tests/e2e-cloud/') && file.endsWith('.spec.ts');
     }
     case 'codegen': {
       return file === 'scripts/check-codegen.spec.mjs' || /^scripts\/[^/]+\.test\.mjs$/u.test(file);
@@ -91,8 +99,8 @@ function allowedSkip(file, test, env) {
   let reason;
   let status = 'UNAVAILABLE';
   if (file === 'src/tests/endpoints/test-environments.spec.ts') {
-    const scope = optionalScopes.find((entry) => entry.title === test.title);
-    if (scope && !env[scope.variable]?.trim()) {
+    const scope = Object.hasOwn(optionalScopes, test.title) && optionalScopes[test.title];
+    if (scope && !env[scope.variable]?.trim() && scope.mayBeAbsent(env)) {
       reason = `PER-16569: ${scope.variable} is not set; ${scope.level} coverage unavailable`;
     }
   }

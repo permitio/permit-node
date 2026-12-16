@@ -120,6 +120,7 @@ test.each([
   'node-sdk-ci-49056408497-1-n24-env-2',
   'node-sdk-ci-49056408497-e2e-1-n24',
   'node-sdk-ci-49056408497-e2e-2-n24-env-1',
+  'node-sdk-ci-49056408497-e2e-1-ncloud',
   'node-acceptance-38024605946-1',
 ])('%s is a key of this repository’s CI', (key) => {
   expect(isCiKey(key)).toBe(true);
@@ -409,8 +410,9 @@ test('the age is past the end of any CI job', () => {
 
 test.each([
   ['ci.yaml', ci.jobs.test, ci.jobs.test.strategy.matrix.include.map(({ node }) => node)],
-  ['backend-e2e.yaml', backend.jobs.test, ['no matrix']],
-])('every environment key that %s makes is one the sweep takes', (_file, job, labels) => {
+  ['the tests of backend-e2e.yaml', backend.jobs.test, ['no matrix']],
+  ['the cloud PDP tests of backend-e2e.yaml', backend.jobs.cloud, ['no matrix']],
+])('every environment key of %s is one the sweep takes', (_maker, job, labels) => {
   const template = job.env.ENV_KEY;
   expect(labels.length).toBeGreaterThan(0);
   for (const label of labels) {

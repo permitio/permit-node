@@ -92,16 +92,19 @@ guard regenerates the historical fixture using the same pinned generator and con
 See [the generation guide][generation] before refreshing the snapshot. Never replace the
 historical fixture or change API shapes merely to make a tooling check pass.
 
-`test:integration` and `test:e2e` use a Permit backend. Run them locally only with explicit
-authorization. The standard verification command uses local fixtures only.
+`test:integration`, `test:e2e` and `test:e2e-cloud` use a Permit backend. Run them locally only with
+explicit authorization. The standard verification command uses local fixtures only. The specs in
+`src/tests/e2e` need a container PDP; the ones in `src/tests/e2e-cloud` need the cloud PDP, so set
+`CLOUD_PDP=true` and `API_TIER=prod` for them and leave `PDP_URL` unset.
 
 Gated commands write native JSON and execution summaries to `.test-results/`. They reject missing
 files, empty/all-skipped suites and unreasoned skips. Missing `PDP_API_KEY` reports `UNAVAILABLE`
 and exits 2 before backend tests start. Optional organization/project credentials may be absent,
-but supplied keys with the wrong scope fail. Named optional gaps and the existing PER-16553 ABAC
-block appear separately from executed tests as a `PARTIAL` result. `pnpm coverage` reports every
-authored runtime module, excluding generated clients and tests, without a percentage threshold.
-It runs at most two test files at a time.
+but supplied keys with the wrong scope fail. A CI run that is not for a pull request must have the
+project key. Named optional gaps and the existing PER-16553 ABAC block appear separately from
+executed tests as a `PARTIAL` result. `pnpm coverage` reports every authored runtime module,
+excluding generated clients and tests, without a percentage threshold. It runs at most two test
+files at a time.
 
 Pull requests must test the source lines they change. CI runs `pnpm coverage`, then
 `pnpm check:changed-coverage --base HEAD^1` on the merge commit, and fails when a line or branch
@@ -423,12 +426,17 @@ PDP on the runner. It never runs for a pull request, and a fork skips it. It run
 The pinned image is in both `ci.yaml` and `backend-e2e.yaml`. Change the two together; a test fails
 when they differ.
 
+Each of these runs also has a job that runs `pnpm test:e2e-cloud` against the cloud PDP, with no PDP
+on the runner. It covers `check`, `bulkCheck`, `getUserPermissions`, `getAuthorizedUsers` and
+`getUserTenants`. The two test jobs do not wait for each other, and each has an environment of its
+own.
+
 ### Leftover scratch environments
 
-The `test` jobs of `ci.yaml` and `backend-e2e.yaml` create environments in the CI project, and the
-cleanup job of each workflow deletes them. Their keys start with `node-sdk-ci-<run id>-<attempt>-` and
-`node-sdk-ci-<run id>-e2e-<attempt>-`. A run that is killed before the cleanup job, or whose delete
-fails, leaves them behind with their API keys.
+The test jobs of `ci.yaml` and `backend-e2e.yaml` create environments in the CI project, and the
+cleanup job of each workflow deletes them. Their keys start with `node-sdk-ci-<run id>-<attempt>-`
+and `node-sdk-ci-<run id>-e2e-<attempt>-`. A run that is killed before the cleanup job, or whose
+delete fails, leaves them behind with their API keys.
 
 `scratch-env-sweep.yaml` runs every day at 05:37 UTC. It finds the environments whose key this
 repository's CI made and that are older than 6 hours, which is past the end of any run that could

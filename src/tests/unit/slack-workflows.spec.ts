@@ -131,7 +131,7 @@ const simpleNotices = [
   },
 ] as const;
 
-// The same kind of post, for two jobs: scripts/backend-e2e.test.mjs checks when it runs.
+// The same kind of post, for three jobs: scripts/backend-e2e.test.mjs checks when it runs.
 const backendAlert = 'Post the failed run to Slack';
 
 test('only the Slack scripts, their fallback and the simple notices read a webhook', () => {
@@ -645,6 +645,7 @@ const runBackendAlert = (env: Readonly<Record<string, string>>): PostRun =>
   runPost(stepOf(jobOf('backend-e2e.yaml', 'alert'), backendAlert), {
     SOURCE: 'a release tag',
     PDP: 'pinned',
+    CLOUD_RESULT: 'success',
     ...env,
   });
 
@@ -663,17 +664,27 @@ test('the backend tests alert in a job of their own, with no untrusted value', (
 });
 
 test.each([
-  ['failure', 'failed'],
-  ['cancelled', 'were cancelled'],
-  ['success', 'passed, but their scratch environment may still exist'],
-])('the backend tests post that %s means they %s', (outcome, words) => {
-  const { result, calls } = runBackendAlert({ RESULT: outcome });
+  ['failure', 'success', 'failed with the pinned PDP and passed with the cloud PDP'],
+  ['success', 'failure', 'passed with the pinned PDP and failed with the cloud PDP'],
+  [
+    'cancelled',
+    'skipped',
+    'were cancelled with the pinned PDP and were cancelled with the cloud PDP',
+  ],
+  [
+    'success',
+    'success',
+    'passed with the pinned PDP and passed with the cloud PDP, ' +
+      'but a scratch environment may still exist',
+  ],
+])('the backend tests post that %s and %s mean they %s', (outcome, cloud, words) => {
+  const { result, calls } = runBackendAlert({ RESULT: outcome, CLOUD_RESULT: cloud });
   expect(result.status, result.stdout + result.stderr).toBe(0);
   expect(calls.map(({ payload }) => payload)).toStrictEqual([
     {
       text:
-        `:rotating_light: ${upstream}: The backend tests on a release tag with the pinned PDP ` +
-        `${words}. <https://github.com/${upstream}/actions/runs/42|The run>`,
+        `:rotating_light: ${upstream}: The backend tests on a release tag ${words}. ` +
+        `<https://github.com/${upstream}/actions/runs/42|The run>`,
     },
   ]);
   expect(calls[0]?.args.at(-1)).toBe(slackHook);

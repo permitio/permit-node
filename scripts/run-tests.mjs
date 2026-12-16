@@ -14,6 +14,7 @@ const selections = {
   codegen: ['codegen'],
   integration: ['integration'],
   e2e: ['e2e'],
+  'e2e-cloud': ['e2e-cloud'],
 };
 const [selection] = process.argv.slice(2);
 const projects = Object.hasOwn(selections, selection) ? selections[selection] : undefined;
@@ -38,7 +39,7 @@ function saveSummary(summary) {
 }
 
 if (
-  projects.some((project) => ['integration', 'e2e'].includes(project)) &&
+  projects.some((project) => ['integration', 'e2e', 'e2e-cloud'].includes(project)) &&
   !process.env['PDP_API_KEY']?.trim()
 ) {
   saveSummary({
