@@ -171,7 +171,7 @@ function withholdApiKey(apiKey: string): AxiosRequestTransformer {
   };
 }
 
-/** Reads a Node.js request's socket and what it has received; undefined when an adapter has none. */
+/** Reads a Node.js request's socket and the bytes it has received, if the adapter has one. */
 function socketOf(request: unknown): { socket: object; bytesRead: number } | undefined {
   if (typeof request !== 'object' || request === null || !('socket' in request)) return undefined;
   const { socket } = request;
