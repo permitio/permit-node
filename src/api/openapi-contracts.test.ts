@@ -110,7 +110,6 @@ test('generated paths refuse an empty or dot key before HTTP, not other dotted k
   const { users, sent } = recordingUsersApi();
   const reason = "a key or ID must not be empty, '.' or '..'.";
   for (const field of ['projId', 'envId', 'userId'] as const) {
-    // A router can read a lone newline as the empty segment of the collection.
     for (const key of ['', '.', '..', '\n', '.\n', '..\n']) {
       const error = await rejectionOf(users.getUser({ ...pathKeys, [field]: key }));
       expect(error).toBeInstanceOf(RequiredError);
@@ -143,12 +142,10 @@ test('generated paths refuse characters that no key has, without repeating the k
   expect(sent).toEqual([]);
 });
 
-test('generated paths keep keys that reach their own object today', async () => {
+test('generated paths send a final newline, %3A and any user key without a slash', async () => {
   const { users, sent } = recordingUsersApi();
-  // One final newline reaches the key that has it.
   await users.getUser({ ...pathKeys, envId: 'env\n' });
   expect(sent.pop()).toBe('https://api.invalid/v2/facts/proj/env%0A/users/user');
-  // Through a PDP, which decodes the path once more, an encoded `type:key` is the key itself.
   await users.getUser({ ...pathKeys, envId: 'document%3Adoc-1' });
   expect(sent.pop()).toBe('https://api.invalid/v2/facts/proj/document%253Adoc-1/users/user');
   // Bulk role assignment can create a user with any key.
@@ -158,7 +155,7 @@ test('generated paths keep keys that reach their own object today', async () => 
   );
 });
 
-test('generated paths refuse a user key with a slash, which the API reads as two', async () => {
+test('generated paths refuse a user key with a slash', async () => {
   const { users, sent } = recordingUsersApi();
   const error = await rejectionOf(users.deleteUser({ ...pathKeys, userId: 'private/roles' }));
   expect(error).toBeInstanceOf(RequiredError);

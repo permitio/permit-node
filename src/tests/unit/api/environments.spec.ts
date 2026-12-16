@@ -170,7 +170,7 @@ describe('EnvironmentsApi (unit)', () => {
       expect(rest.last?.path).toBe(RESOURCE);
     });
 
-    it("refuses a '..' environment key before any request, not deleting the project", async () => {
+    it("refuses a '..' environment key before any request", async () => {
       const error = await rejectionOf(permit.api.environments.delete(PROJECT, '..'));
 
       expect(error).toBeInstanceOf(RequiredError);

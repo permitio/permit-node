@@ -125,14 +125,11 @@ export function repairRequestReturnType(output) {
 }
 
 const pathSegmentHelper = `/**
- * Encodes a path parameter as one segment, or refuses a key that would reach another route. URL
- * parsing drops an empty or \`.\` segment, and a \`..\` segment with the one before it. The API
- * decodes \`%2F\` before it routes, and a PDP that forwards a request decodes the path once more.
+ * Encodes a path parameter as one path segment, after checking that it can be a key or an ID.
  *
  * A user key may have any character but \`/\`: the schema has no pattern for the key of a user that
- * bulk role assignment creates. No other key or ID has \`/ ? # % \\\` or a control character.
- * \`%3A\` and one final newline stay, because calls with them work: a PDP decodes a \`type:key\`
- * that the caller encoded.
+ * bulk role assignment creates. No other key or ID has \`/ ? # % \\\` or a control character, but
+ * \`%3A\` and one final newline are accepted.
  *
  * @throws If the parameter is empty, \`.\` or \`..\`, or has a refused character.
  */
@@ -163,9 +160,8 @@ export const encodePathSegment = function (
 `;
 
 /**
- * Routes every generated path parameter through `encodePathSegment`, which refuses a key that
- * cannot stay one path segment before any request. URL parsing would collapse `..` into a parent
- * route, so `environments.delete('proj', '..')` would send `DELETE /v2/projects/proj/`.
+ * Routes every generated path parameter through `encodePathSegment`, which checks the key before
+ * any request.
  *
  * @param output - Completed generator output directory.
  * @param apiDirectory - Checked API directory from the shared generator configuration.
