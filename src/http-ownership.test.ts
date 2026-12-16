@@ -125,7 +125,7 @@ test('sharing an OPA transport keeps the caller destination, routes SDKs separat
   expect(caller.interceptors.response.handlers).toHaveLength(0);
 });
 
-test('sharing a PDP transport uses its agent and hooks, and keeps the SDK URL and token', async () => {
+test('sharing a PDP transport uses its agent and hooks with the SDK URL and token', async () => {
   const first = await wire();
   const second = await wire();
   const httpAgent = new Agent();
