@@ -11,6 +11,7 @@ interface RequestIdReport {
   retry: string[];
   inherited: string[];
   falseDefault: { ids: string[]; before: string; after: string };
+  missingGroups: string[];
 }
 
 // Each built entry runs in its own Node process against an ephemeral loopback PDP, with inherited
@@ -61,8 +62,15 @@ try {
   const ids = await observe(() => new Permit(options).check('alice', 'read', resource));
   const after = JSON.stringify(axios.defaults.headers);
   delete axios.defaults.headers.common['x-request-id'];
+  const { post, ...withoutPost } = axios.defaults.headers;
+  const missingGroups = await observe(async () => {
+    for (const headers of [{ 'X-Caller': 'kept' }, { common: {} }, withoutPost]) {
+      axios.defaults.headers = headers;
+      await new Permit(options).check('alice', 'read', resource);
+    }
+  });
   console.log(${JSON.stringify(marker)} + JSON.stringify({
-    fresh, retry, inherited, falseDefault: { ids, before, after },
+    fresh, retry, inherited, falseDefault: { ids, before, after }, missingGroups,
   }));
 } finally {
   server.close();
@@ -128,6 +136,12 @@ for (const entry of ['cjs', 'esm'] as const) {
       expect(falseDefault.ids[0]).toMatch(uuid);
       expect(falseDefault.after).toBe(falseDefault.before);
       expect(JSON.parse(falseDefault.before)).toHaveProperty(['common', 'x-request-id'], false);
+    });
+
+    test('accepts Axios defaults whose header groups are missing', async () => {
+      const { missingGroups } = await report(entry);
+      expect(missingGroups).toHaveLength(3);
+      for (const id of missingGroups) expect(id).toMatch(uuid);
     });
   });
 }

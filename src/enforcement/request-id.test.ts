@@ -185,6 +185,30 @@ test('a supplied instance whose default headers were replaced gets a generated I
   expect(pdp.requests[0]!.headers['x-caller']).toBe('kept');
 });
 
+const { post: _post, ...headersWithoutPost } = axios.defaults.headers;
+
+test.each([
+  ['replaced by one header', { 'X-Caller': 'kept' }, 'kept'],
+  ['reduced to the common group', { common: { 'X-Caller': 'kept' } }, 'kept'],
+  ['stripped of the post group', { ...headersWithoutPost, 'X-Caller': 'kept' }, 'kept'],
+  ['removed', undefined, undefined],
+])('accepts global default headers that were %s', async (_case, headers, sent) => {
+  const original = axios.defaults.headers;
+  onTestFinished(() => {
+    axios.defaults.headers = original;
+  });
+  Reflect.set(axios.defaults, 'headers', headers);
+  const before = structuredClone(headers);
+  const pdp = await startPdp({ status: 200, body: { allow: true } });
+
+  const permit = new Permit({ ...options, pdp: pdp.url });
+
+  expect(await permit.check('alice', 'read', resource)).toBe(true);
+  expect(pdp.requests[0]!.headers['x-request-id']).toMatch(uuid);
+  expect(pdp.requests[0]!.headers['x-caller']).toBe(sent);
+  expect(axios.defaults.headers).toStrictEqual(before);
+});
+
 test('PDP request IDs remain private in failure diagnostics', async () => {
   const canary = 'CALLER_REQUEST_ID_PRIVATE_CANARY';
   inherited(canary);

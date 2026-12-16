@@ -86,10 +86,10 @@ function isCheckQuery(slot: unknown): slot is ICheckQuery {
   );
 }
 
-/** Copies default headers without an `X-Request-ID` of `false`. */
-function withoutLockedRequestId(headers: object): Record<string, unknown> {
+/** Copies default headers, if there are any, without an `X-Request-ID` of `false`. */
+function withoutLockedRequestId(headers: unknown): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(headers).filter(
+    Object.entries(headers ?? {}).filter(
       ([key, value]) => key.toLowerCase() !== 'x-request-id' || value !== false,
     ),
   );
@@ -104,7 +104,7 @@ function createPdpCaller(): AxiosInstance {
   const caller = axios.create();
   const headers = withoutLockedRequestId(caller.defaults.headers);
   for (const method of ['common', 'get', 'post', 'put', 'patch', 'delete', 'head'] as const) {
-    headers[method] = withoutLockedRequestId(caller.defaults.headers[method]);
+    headers[method] = withoutLockedRequestId(headers[method]);
   }
   Object.assign(caller.defaults, { headers });
   return caller;
