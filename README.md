@@ -891,10 +891,12 @@ await permit.api.resourceInstances.bulkDelete(['document:budget', 'document:read
 await permit.api.tenants.bulkDelete(['east', 'west']);
 ```
 
-`bulkReplace` creates the instances that do not exist and replaces those that do, so attributes
-that you leave out are removed. `resourceInstances.bulkDelete` names each instance as `type:key`;
-`tenants.bulkDelete` takes tenant keys or IDs. The API rejects an empty array. The response object
-has no specified fields.
+`bulkReplace` creates the instances that do not exist and replaces the attributes of those that do,
+so attributes that you leave out are removed. An existing instance keeps its tenant, also when
+`tenant` names another one: to move an instance, delete it and create it again.
+
+`resourceInstances.bulkDelete` names each instance as `type:key`; `tenants.bulkDelete` takes tenant
+keys or IDs. The API rejects an empty array. The response object has no specified fields.
 
 With `proxyFactsViaPdp` on, these requests go through the PDP, which forwards them without waiting
 for the change: `waitForSync()` has no effect on them, and a check sent right after one can still

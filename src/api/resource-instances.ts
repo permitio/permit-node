@@ -177,8 +177,9 @@ export interface IResourceInstancesApi extends IWaitForSync {
   /**
    * Creates or replaces resource instances in bulk.
    *
-   * An instance with the same `resource` and `key` as an existing one replaces it: attributes that
-   * you leave out are removed, and without `attributes` all of them are.
+   * When an instance with the same `resource` and `key` exists, its attributes are replaced: those
+   * that you leave out are removed, and without `attributes` all of them are. It keeps its tenant,
+   * also when `tenant` names another one: to move it, delete it and create it again.
    *
    * With `proxyFactsViaPdp` on, the request goes through the PDP, which forwards it without waiting
    * for the change, so `waitForSync()` has no effect on it.

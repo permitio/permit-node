@@ -19,6 +19,7 @@ const unique = (key: string) => `bulkmgmt_${key}_${RUN_ID}`;
 const TENANT_PREFIX = unique('tenant');
 const DELETED_TENANT = `${TENANT_PREFIX}_1`;
 const KEPT_TENANT = `${TENANT_PREFIX}_2`;
+const OTHER_TENANT = unique('other');
 const DOCUMENT = unique('document');
 const READER = unique('reader');
 const WRITER = unique('writer');
@@ -43,7 +44,7 @@ afterAll(async () => {
   for (const key of [READER, WRITER, ASSIGNED]) {
     steps[`role ${key}`] = () => api.roles.delete(key);
   }
-  for (const key of [DELETED_TENANT, KEPT_TENANT]) {
+  for (const key of [DELETED_TENANT, KEPT_TENANT, OTHER_TENANT]) {
     steps[`tenant ${key}`] = () => api.tenants.delete(key);
   }
   // Deleting the resource removes its instances.
@@ -81,10 +82,11 @@ it('tenants.bulkCreate creates every tenant and bulkDelete deletes only the ones
     expect(left.map(({ key }) => key)).toEqual([KEPT_TENANT]);
   }));
 
-it('resourceInstances.bulkReplace removes attributes left out, bulkDelete the instances', () =>
+it('resourceInstances.bulkReplace replaces the attributes alone, bulkDelete the instances', () =>
   describeApiErrors(logger, async () => {
-    const { resources, resourceInstances } = permit.api;
+    const { resources, resourceInstances, tenants } = permit.api;
     await resources.create({ key: DOCUMENT, name: 'Document', actions: { read: {} } });
+    await tenants.create({ key: OTHER_TENANT, name: 'Other tenant' });
     const plan = { key: 'plan', resource: DOCUMENT, tenant: 'default' };
     const guide = { key: 'guide', resource: DOCUMENT, tenant: 'default' };
     const readAttributes = async () => {
@@ -106,8 +108,13 @@ it('resourceInstances.bulkReplace removes attributes left out, bulkDelete the in
       guide: { stage: 'draft' },
     });
 
-    await resourceInstances.bulkReplace([{ ...plan, attributes: { stage: 'final' } }, guide]);
+    // An existing instance keeps its tenant, whatever tenant the item names.
+    await resourceInstances.bulkReplace([
+      { ...plan, tenant: OTHER_TENANT, attributes: { stage: 'final' } },
+      guide,
+    ]);
     await expectAttributes('after the second bulkReplace', { plan: { stage: 'final' }, guide: {} });
+    expect(await resourceInstances.get(`${DOCUMENT}:plan`)).toMatchObject({ tenant: 'default' });
 
     await resourceInstances.bulkDelete([`${DOCUMENT}:plan`]);
     await expectAttributes('after bulkDelete', { guide: {} });
