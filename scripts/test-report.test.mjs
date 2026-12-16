@@ -243,21 +243,11 @@ test.each([
   expect(evaluate(raw, { integration: [...new Set([boundary, file])] }, env).status).toBe('FAIL');
 });
 
-test('keeps PER-16553 blocked and OPA availability distinct from passed coverage', () => {
-  const abac = 'src/tests/e2e/condition-sets.e2e.spec.ts';
+test('keeps OPA availability distinct from passed coverage', () => {
   const rbac = 'src/tests/e2e/rbac.e2e.spec.ts';
   const raw = report([
-    result(abac, [
-      { title: 'condition set persistence', status: 'passed' },
-      {
-        title: 'ABAC decisions (pending PER-16553)',
-        status: 'skipped',
-        meta: {
-          coverageUnavailable: 'PER-16553: condition-set policy does not reliably reach the PDP',
-        },
-      },
-    ]),
     result(rbac, [
+      { title: 'Permission check e2e test', status: 'passed' },
       {
         title: 'useOpa checks go to OPA directly (PERMIT_RUN_OPA_E2E=true)',
         status: 'skipped',
@@ -267,11 +257,10 @@ test('keeps PER-16553 blocked and OPA availability distinct from passed coverage
       },
     ]),
   ]);
-  const expected = { e2e: [abac, rbac] };
-  expect(evaluate(raw, expected).limitations.map((entry) => entry.status)).toStrictEqual([
-    'BLOCKED',
-    'UNAVAILABLE',
-  ]);
+  const expected = { e2e: [rbac] };
+  const { status, limitations } = evaluate(raw, expected);
+  expect(status).toBe('PARTIAL');
+  expect(limitations.map((entry) => entry.status)).toStrictEqual(['UNAVAILABLE']);
   expect(evaluate(raw, expected, { PERMIT_RUN_OPA_E2E: 'true' }).status).toBe('FAIL');
 });
 

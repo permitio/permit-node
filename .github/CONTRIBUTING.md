@@ -101,7 +101,7 @@ Gated commands write native JSON and execution summaries to `.test-results/`. Th
 files, empty/all-skipped suites and unreasoned skips. Missing `PDP_API_KEY` reports `UNAVAILABLE`
 and exits 2 before backend tests start. Optional organization/project credentials may be absent,
 but supplied keys with the wrong scope fail. A CI run that is not for a pull request must have the
-project key. Named optional gaps and the existing PER-16553 ABAC block appear separately from
+project key. Named optional gaps appear separately from
 executed tests as a `PARTIAL` result. `pnpm coverage` reports every authored runtime module,
 excluding generated clients and tests, without a percentage threshold. It runs at most two test
 files at a time.

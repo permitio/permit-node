@@ -97,19 +97,11 @@ function allowedSkip(file, test, env) {
     return;
   }
   let reason;
-  let status = 'UNAVAILABLE';
   if (file === 'src/tests/endpoints/test-environments.spec.ts') {
     const scope = Object.hasOwn(optionalScopes, test.title) && optionalScopes[test.title];
     if (scope && !env[scope.variable]?.trim() && scope.mayBeAbsent(env)) {
       reason = `PER-16569: ${scope.variable} is not set; ${scope.level} coverage unavailable`;
     }
-  }
-  if (
-    file === 'src/tests/e2e/condition-sets.e2e.spec.ts' &&
-    test.title === 'ABAC decisions (pending PER-16553)'
-  ) {
-    reason = 'PER-16553: condition-set policy does not reliably reach the PDP';
-    status = 'BLOCKED';
   }
   if (
     file === 'src/tests/e2e/rbac.e2e.spec.ts' &&
@@ -119,7 +111,7 @@ function allowedSkip(file, test, env) {
     reason = 'PERMIT_RUN_OPA_E2E is not true; direct OPA coverage unavailable';
   }
   return reason && test.meta?.coverageUnavailable === reason
-    ? { file, test: test.title, status, reason }
+    ? { file, test: test.title, status: 'UNAVAILABLE', reason }
     : undefined;
 }
 
