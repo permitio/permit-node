@@ -19,14 +19,14 @@
     "control-plane DELETE /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/users/{user_id}": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.users and permit.api.roleAssignments.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane DELETE /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/users/{user_id}/roles": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.users and permit.api.roleAssignments.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -446,28 +446,28 @@
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/audit_logs": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.auditLogs.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/roles": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.roles and permit.api.resourceRoles.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/user-invites": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.userInvites.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/users": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.users and permit.api.roleAssignments.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
@@ -1314,21 +1314,21 @@
     "control-plane POST /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/active": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route lets a logged-in Elements user mark an element as active. Elements setup is outside the backend SDK target.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane POST /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/users": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.users and permit.api.roleAssignments.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
     "control-plane POST /v2/elements/{proj_id}/{env_id}/config/{elements_config_id}/data/users/{user_id}/roles": {
       "action": "exclude",
       "owner": "PER-16345",
-      "reason": "Elements end-user session endpoints are outside the backend SDK target.",
+      "reason": "This route serves an embedded Elements component with the token of its logged-in user. A backend does the same work with its API key through permit.api.users and permit.api.roleAssignments.",
       "source": "https://linear.app/permit/issue/PER-16337",
       "lifecycle": "GA"
     },
