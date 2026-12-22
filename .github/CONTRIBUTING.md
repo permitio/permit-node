@@ -230,7 +230,8 @@ node --test ./*.test.ts
 
 Install [Trivy 0.74.0](https://github.com/aquasecurity/trivy/releases/tag/v0.74.0) for the same
 scanner used in CI. With `--locked-only` the audit runner uses Node built-ins and runs before SDK
-dependencies install; the full gate also reads registry metadata with the installed `semver`:
+dependencies install; the full gate also reads registry metadata and GitHub advisories with the
+installed `semver`. Set `GH_TOKEN` if GitHub refuses the advisory requests for their rate limit:
 
 ```sh
 node scripts/audit-dependencies.mjs --locked-only --out security-preinstall
@@ -245,6 +246,10 @@ migration skill's install tree and two independently resolved consumers of the a
 `--locked-only` scans the repository's skill; the full gate scans the copy inside the tarball.
 The skill lane takes its roots from the skill's `package.json`, so a pin change without a
 refreshed `compiler-lock.yaml` is INVALID.
+
+No lockfile scan covers pnpm itself, so the full gate checks the version that each `packageManager`
+field pins (the root, the packed migration skill and `.github/scripts`) against GitHub's advisory
+database and the advisories in pnpm's own repository. A list that cannot be read is INVALID.
 
 Runtime dependencies are exact pins. The newest-runtime consumer resolves current compatible
 transitive versions. The minimum-runtime consumer picks, from registry metadata, the lowest
@@ -352,11 +357,17 @@ corepack pnpm exec tsc -p .
 node --test ./*.test.ts
 ```
 
+**pnpm** runs only at the exact version that `packageManager` pins, so change the root and the
+migration skill in one pull request, with the version in `README.md`, this guide and the skill's
+`SKILL.md`. With the new pnpm, run `pnpm install --lockfile-only` in the root, refresh the skill's
+lock with the commands above, and run `pnpm run docs`. `.github/scripts` can move on its own.
+
 A security update can also fail with `security_update_not_possible`. Then a dependency of ours does
 not allow the patched version of one of its own dependencies. The alert stays open until that
 dependency has a release that does; update it then. Do not add an override.
 
-The scheduled security gate does not depend on Dependabot and continues to scan all five trees.
+The scheduled security gate does not depend on Dependabot and continues to scan all five trees and
+the pinned pnpm versions.
 
 ## CI and release
 

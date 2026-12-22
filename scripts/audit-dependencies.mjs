@@ -16,6 +16,13 @@ import { pathToFileURL } from 'node:url';
 
 export const TRIVY_VERSION = '0.74.0';
 const SKILL = 'skills/permit-node-3-migration';
+/** The manifests that pin pnpm, which no lockfile scan reports as a dependency. */
+export const PNPM_PINS = ['package.json', `${SKILL}/package.json`, '.github/scripts/package.json'];
+// pnpm publishes some advisories only in its own repository, so the database alone is not enough.
+const PNPM_ADVISORY_LISTS = [
+  ['github-advisories', 'advisories?ecosystem=npm&affects=pnpm,@pnpm/exe&is_withdrawn=false'],
+  ['pnpm-advisories', 'repos/pnpm/pnpm/security-advisories?state=published'],
+];
 const severities = ['info', 'low', 'moderate', 'high', 'critical', 'unknown'];
 const serious = (finding) => ['high', 'critical'].includes(finding.severity) && finding.fixable;
 const blocked = (finding) => serious(finding) && !finding.consumerRisk;
@@ -278,6 +285,17 @@ export function parseInventory(result) {
   return [...packages].toSorted();
 }
 
+async function fetchJson(url, headers, what) {
+  let response;
+  try {
+    response = await fetch(url, { headers, signal: AbortSignal.timeout(60_000) });
+  } catch (error) {
+    throw new Error(`${what} failed: ${error.cause?.message ?? error}`, { cause: error });
+  }
+  requireValid(response.ok, `${what} returned HTTP ${response.status}.`);
+  return { data: await response.json(), link: response.headers.get('link') ?? '' };
+}
+
 const npmPackageName = /^(?:@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/iu;
 
 /**
@@ -296,19 +314,11 @@ export function registryPackuments(registry) {
       npmPackageName.test(name),
       `Registry metadata for ${name} cannot be requested: not an npm package name.`,
     );
-    let response;
-    try {
-      response = await fetch(new URL(name.replaceAll('/', '%2f'), base), {
-        headers: { accept: 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8' },
-        signal: AbortSignal.timeout(60_000),
-      });
-    } catch (error) {
-      throw new Error(`Registry metadata for ${name} failed: ${error.cause?.message ?? error}`, {
-        cause: error,
-      });
-    }
-    requireValid(response.ok, `Registry metadata for ${name} returned HTTP ${response.status}.`);
-    const data = await response.json();
+    const { data } = await fetchJson(
+      new URL(name.replaceAll('/', '%2f'), base),
+      { accept: 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8' },
+      `Registry metadata for ${name}`,
+    );
     requireValid(
       object(data) && object(data.versions) && Object.keys(data.versions).length > 0,
       `Registry metadata for ${name} lists no versions.`,
@@ -557,6 +567,104 @@ function scanSkill({ read, out, scratch }) {
   }
 }
 
+/** Reads every page of a GitHub advisory list. GH_TOKEN, when set, raises the rate limit. */
+async function githubAdvisories(list) {
+  const token = process.env['GH_TOKEN'];
+  const headers = {
+    accept: 'application/vnd.github+json',
+    'x-github-api-version': '2022-11-28',
+    ...(token ? { authorization: `Bearer ${token}` } : {}),
+  };
+  const what = `GitHub's ${list.split('?')[0]}`;
+  const advisories = [];
+  let url = `${process.env['GITHUB_API_URL'] ?? 'https://api.github.com'}/${list}&per_page=100`;
+  while (url) {
+    const { data, link } = await fetchJson(url, headers, what);
+    requireValid(Array.isArray(data), `${what} returned no advisory list.`);
+    advisories.push(...data);
+    url = /<([^>]+)>; rel="next"/u.exec(link)?.[1];
+  }
+  requireValid(advisories.length > 0, `${what} lists no advisories.`);
+  return advisories;
+}
+
+/**
+ * Finds the pinned pnpm versions that GitHub security advisories affect.
+ *
+ * @param {object[]} advisories Advisories of GitHub's database or of a repository.
+ * @param {Record<string, string>} pins The exact pnpm version each manifest pins, by its path.
+ * @param {object} semver The `semver` package.
+ * @returns {object[]} One finding per affected package entry; `paths` names the manifests.
+ * @throws When an advisory is incomplete, or gives a pnpm version range that cannot be read.
+ */
+export function parsePnpmAdvisories(advisories, pins, semver) {
+  const findings = [];
+  for (const advisory of advisories) {
+    const severity = advisory.severity === 'medium' ? 'moderate' : (advisory.severity ?? 'unknown');
+    requireValid(
+      nonempty(advisory.ghsa_id) &&
+        nonempty(advisory.html_url) &&
+        severities.includes(severity) &&
+        Array.isArray(advisory.vulnerabilities),
+      'GitHub returned an incomplete pnpm advisory.',
+    );
+    for (const entry of advisory.vulnerabilities) {
+      // The other @pnpm packages are libraries with version numbers of their own.
+      if (!['pnpm', '@pnpm/exe'].includes(entry.package?.name)) continue;
+      const stated = entry.vulnerable_version_range;
+      const range = nonempty(stated) ? semver.validRange(stated.replaceAll(',', ' ')) : null;
+      requireValid(
+        range !== null,
+        `${advisory.ghsa_id} has an unreadable version range: ${JSON.stringify(stated)}.`,
+      );
+      const affected = Object.entries(pins).filter(([, version]) =>
+        semver.satisfies(version, range, { includePrerelease: true }),
+      );
+      if (affected.length === 0) continue;
+      const fixedVersions = entry.patched_versions ?? entry.first_patched_version ?? '';
+      findings.push({
+        id: advisory.ghsa_id,
+        package: entry.package.name,
+        versions: [...new Set(affected.map(([, version]) => version))],
+        severity,
+        fixedVersions,
+        fixable: nonempty(fixedVersions),
+        paths: affected.map(([file]) => file),
+        url: advisory.html_url,
+      });
+    }
+  }
+  return findings;
+}
+
+function pinnedPnpm(file, manifest) {
+  const version = /^pnpm@(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?:\+sha512\.[0-9a-f]+)?$/u.exec(
+    JSON.parse(manifest).packageManager,
+  )?.[1];
+  requireValid(version !== undefined, `${file} does not pin an exact pnpm version.`);
+  return version;
+}
+
+/** Checks the pnpm that each manifest pins against GitHub's advisories and pnpm's own. */
+async function scanPackageManager({ read, out }) {
+  const lane = { name: 'package-manager', status: 'PASS', scans: [], errors: [] };
+  try {
+    const pins = Object.fromEntries(PNPM_PINS.map((file) => [file, pinnedPnpm(file, read(file))]));
+    const { default: semver } = await import('semver');
+    for (const [scanner, list] of PNPM_ADVISORY_LISTS) {
+      const advisories = await githubAdvisories(list);
+      writeFileSync(join(out, `${lane.name}-${scanner}.json`), JSON.stringify(advisories, null, 2));
+      const findings = parsePnpmAdvisories(advisories, pins, semver);
+      lane.scans.push({ scanner, packageCount: PNPM_PINS.length, findings });
+      if (findings.some((finding) => blocked(finding))) lane.status = 'FAIL';
+    }
+  } catch (error) {
+    lane.status = 'INVALID';
+    lane.errors.push(error.message);
+  }
+  return lane;
+}
+
 function floorNote(finding) {
   if (finding.consumerRisk) {
     return `; UNRESOLVED CONSUMER RISK: ${finding.consumerRisk.join(', ')}`;
@@ -575,6 +683,7 @@ function markdown(report) {
     'minimum-runtime forces the lowest published version that every transitive range allows',
     'below the exact pins; newest-runtime resolves current versions. Each fresh consumer resolves',
     'independently, without development dependencies. migration-skill scans compiler-lock.yaml.',
+    'package-manager checks each pnpm pin against the advisories of GitHub and of pnpm itself.',
     'In the lowest tree a fixable HIGH/CRITICAL finding fails only where the SDK can raise the',
     'floor; otherwise it is UNRESOLVED CONSUMER RISK that an existing application lock may keep.',
     '',
@@ -697,8 +806,9 @@ async function scanConsumer({
 /**
  * Runs the dependency security lanes, retaining each scanner's raw evidence. `lockedOnly` scans
  * the locked SDK, tooling and repository skill trees with Node built-ins before installation.
- * The full gate scans the packed skill and two fresh consumers of `artifact`; its lowest-tree
- * lane needs installed dependencies (`semver`) and registry metadata.
+ * The full gate scans the packed skill, the pinned pnpm versions and two fresh consumers of
+ * `artifact`; its package-manager and lowest-tree lanes need installed dependencies (`semver`), and
+ * read GitHub advisories and registry metadata.
  */
 export async function runSecurityGate({ root = process.cwd(), out, artifact, lockedOnly = false }) {
   out = resolve(out);
@@ -760,11 +870,13 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
           isDeepStrictEqual(packedRoots, roots),
         'Packed artifact does not match the current package version/runtime dependencies.',
       );
+      const readPacked = (file) => checked('tar', ['-xOf', artifact, `package/${file}`], root);
       report.lanes.push(
-        scanSkill({
-          read: (file) => checked('tar', ['-xOf', artifact, `package/${SKILL}/${file}`], root),
+        scanSkill({ read: (file) => readPacked(`${SKILL}/${file}`), out, scratch }),
+        await scanPackageManager({
+          read: (file) =>
+            file.startsWith(SKILL) ? readPacked(file) : readFileSync(join(root, file), 'utf8'),
           out,
-          scratch,
         }),
       );
       for (const [name, lowest] of [
@@ -784,7 +896,7 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
         report.lanes.push(lane);
       }
     }
-    requireValid(report.lanes.length === (lockedOnly ? 3 : 5), 'Not every required lane ran.');
+    requireValid(report.lanes.length === (lockedOnly ? 3 : 6), 'Not every required lane ran.');
     report.status = summarize(report.lanes);
     report.consumerRisk = report.lanes
       .flatMap((lane) => lane.scans.flatMap((scan) => scan.findings))

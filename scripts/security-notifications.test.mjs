@@ -176,6 +176,18 @@ test('the scheduled call reports findings and keeps the gate for an incomplete s
   }
 });
 
+test('only the full scan, which reads GitHub advisories, gets the read-only job token', () => {
+  expect(reusableScan.permissions).toStrictEqual({ contents: 'read' });
+  const { audit } = reusableScan.jobs;
+  expect(audit).not.toHaveProperty('permissions');
+  expect(audit.steps.filter((entry) => entry.env?.GH_TOKEN).map(({ name }) => name)).toEqual([
+    'Audit locked and fresh consumer trees',
+  ]);
+  expect(step(audit, 'Audit locked and fresh consumer trees').env.GH_TOKEN).toBe(
+    '${{ github.token }}',
+  );
+});
+
 test('the gate needs only the scans and takes the findings policy from its caller', () => {
   const { gate } = reusableScan.jobs;
   expect(gate.needs).toBe('audit');

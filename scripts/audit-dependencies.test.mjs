@@ -1,4 +1,4 @@
-import { execFile, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -14,8 +14,10 @@ import {
   exitCodeFor,
   gateExitCode,
   parseInventory,
+  parsePnpmAdvisories,
   parsePnpmAudit,
   parseTrivy,
+  PNPM_PINS,
   registryPackuments,
   resolveLowestTree,
   summarize,
@@ -342,13 +344,8 @@ test('the lowest tree rejects metadata without the pin or with invalid fields', 
   );
 });
 
-async function serveRegistry(registry, requests = []) {
-  const server = createServer((request, reply) => {
-    requests.push(request.url);
-    const body = registry[decodeURIComponent(request.url.slice(1))];
-    reply.writeHead(body ? 200 : 404, { 'content-type': 'application/json' });
-    reply.end(JSON.stringify(body ?? {}));
-  });
+async function serve(handler) {
+  const server = createServer(handler);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   onTestFinished(async () => {
@@ -358,6 +355,54 @@ async function serveRegistry(registry, requests = []) {
   });
   return `http://127.0.0.1:${server.address().port}/`;
 }
+
+function serveRegistry(registry, requests = []) {
+  return serve((request, reply) => {
+    requests.push(request.url);
+    const body = registry[decodeURIComponent(request.url.slice(1))];
+    reply.writeHead(body ? 200 : 404, { 'content-type': 'application/json' });
+    reply.end(JSON.stringify(body ?? {}));
+  });
+}
+
+/** Serves GitHub's two pnpm advisory lists, one advisory a page, as `{ database, repository }`. */
+function serveGithub({ database, repository, status = 200 }, requests) {
+  return serve((request, reply) => {
+    const url = new URL(request.url, `http://${request.headers.host}`);
+    requests.push({ url: request.url, authorization: request.headers.authorization });
+    const list = {
+      '/advisories': database,
+      '/repos/pnpm/pnpm/security-advisories': repository,
+    }[url.pathname];
+    const page = Number(url.searchParams.get('after') ?? 0);
+    url.searchParams.set('after', page + 1);
+    const link = page + 1 < list.length ? { link: `<${url}>; rel="next"` } : {};
+    reply.writeHead(status, { 'content-type': 'application/json', ...link });
+    reply.end(JSON.stringify(status === 200 ? list.slice(page, page + 1) : { message: 'no' }));
+  });
+}
+
+const PINNED_PNPM = '12.1.0';
+
+/** An advisory as pnpm's repository lists it; GitHub's database names the fix differently. */
+function pnpmAdvisory({ range = '>= 12.0.0 <12.2.0', fixed = '12.2.0', ...fields } = {}) {
+  return {
+    ghsa_id: 'GHSA-pnpm',
+    severity: 'critical',
+    html_url: 'https://example.test/GHSA-pnpm',
+    vulnerabilities: [
+      {
+        package: { ecosystem: 'npm', name: 'pnpm' },
+        vulnerable_version_range: range,
+        patched_versions: fixed,
+      },
+    ],
+    ...fields,
+  };
+}
+
+const oldPnpmAdvisory = () =>
+  pnpmAdvisory({ ghsa_id: 'GHSA-old', range: '< 10.0.0', fixed: '>=10.0.0' });
 
 test('registry metadata is fetched once per package and failures are explicit', async () => {
   const requests = [];
@@ -501,6 +546,78 @@ test('pnpm retains legitimate extra LOW meta-vulnerability counts', () => {
   expect(summarize([lane([parsed, trivy])])).toBe('FAIL');
 });
 
+const pnpmPins = { 'package.json': PINNED_PNPM, 'tools/package.json': '11.0.0' };
+const pnpmFindings = (...advisories) => parsePnpmAdvisories(advisories, pnpmPins, semver);
+
+test('a pnpm advisory names the manifests whose pin it affects', () => {
+  expect(pnpmFindings(oldPnpmAdvisory(), pnpmAdvisory())).toEqual([
+    {
+      id: 'GHSA-pnpm',
+      package: 'pnpm',
+      versions: [PINNED_PNPM],
+      severity: 'critical',
+      fixedVersions: '12.2.0',
+      fixable: true,
+      paths: ['package.json'],
+      url: 'https://example.test/GHSA-pnpm',
+    },
+  ]);
+});
+
+test.each([
+  ['>= 12.0.0, < 12.2.0', ['package.json']],
+  ['<=12.1.0', ['package.json', 'tools/package.json']],
+  ['<7.33.4 || >=11.0.0 <11.0.7', ['tools/package.json']],
+  ['> 12.1.0', []],
+])('a pnpm advisory for %s affects %j', (range, affected) => {
+  expect(pnpmFindings(pnpmAdvisory({ range })).flatMap((finding) => finding.paths)).toEqual(
+    affected,
+  );
+});
+
+test('a pnpm advisory covers a pinned prerelease', () => {
+  const pins = { 'package.json': '13.0.0-alpha.1' };
+  expect(parsePnpmAdvisories([pnpmAdvisory({ range: '>=12.0.0' })], pins, semver)).toHaveLength(1);
+});
+
+test('a pnpm advisory gives the fix that GitHub names as the first patched version', () => {
+  const reviewed = pnpmAdvisory({ severity: 'medium' });
+  delete reviewed.vulnerabilities[0].patched_versions;
+  reviewed.vulnerabilities[0].first_patched_version = '12.2.0';
+  expect(pnpmFindings(reviewed)).toMatchObject([
+    { severity: 'moderate', fixedVersions: '12.2.0', fixable: true },
+  ]);
+});
+
+test('a pnpm advisory with no severity yet is reported as unknown', () => {
+  expect(pnpmFindings(pnpmAdvisory({ severity: null }))).toMatchObject([{ severity: 'unknown' }]);
+});
+
+test.each([null, ''])('a pnpm advisory whose fix is %j is not fixable', (fixed) => {
+  expect(pnpmFindings(pnpmAdvisory({ fixed }))).toMatchObject([
+    { fixedVersions: '', fixable: false },
+  ]);
+});
+
+test('a pnpm advisory counts for the standalone executable, not for pnpm libraries', () => {
+  const [entry] = pnpmAdvisory().vulnerabilities;
+  const vulnerabilities = ['@pnpm/exe', '@pnpm/cafs'].map((name) => ({
+    ...entry,
+    package: { ecosystem: 'npm', name },
+  }));
+  const findings = pnpmFindings(pnpmAdvisory({ vulnerabilities }));
+  expect(findings.map((finding) => finding.package)).toEqual(['@pnpm/exe']);
+});
+
+test.each([
+  ['an unreadable range', { range: 'all versions' }, /GHSA-pnpm.*"all versions"/u],
+  ['no range', { range: null }, /GHSA-pnpm.*null/u],
+  ['an unknown severity', { severity: 'severe' }, /incomplete pnpm advisory/u],
+  ['no vulnerabilities', { vulnerabilities: null }, /incomplete pnpm advisory/u],
+])('a pnpm advisory with %s is rejected', (_, fields, message) => {
+  expect(() => pnpmFindings(pnpmAdvisory(fields))).toThrow(message);
+});
+
 const SKILL = 'skills/permit-node-3-migration';
 const lockTree = (pins) =>
   Object.fromEntries(Object.entries(pins).map(([name, version]) => [name, { version }]));
@@ -522,11 +639,16 @@ function packuments(fixtureReleases, childVersions) {
   };
 }
 
-function writeSkill(directory, pins, lock) {
+function writeSkill(directory, pins, lock, pnpmVersion) {
   mkdirSync(directory, { recursive: true });
   writeFileSync(
     join(directory, 'package.json'),
-    JSON.stringify({ name: 'fixture-skill', private: true, dependencies: pins }),
+    JSON.stringify({
+      name: 'fixture-skill',
+      private: true,
+      packageManager: `pnpm@${pnpmVersion}`,
+      dependencies: pins,
+    }),
   );
   writeFileSync(join(directory, 'pnpm-workspace.yaml'), 'packages: []\n');
   writeFileSync(join(directory, 'compiler-lock.yaml'), JSON.stringify(lockTree(lock)));
@@ -536,7 +658,7 @@ function writeSkill(directory, pins, lock) {
  * Stub pnpm, Trivy and tar derive every lane from its own lock. A stub lock is the JSON
  * dependency tree `pnpm list` prints; `vulnerable` entries are reported by both scanners
  * wherever that exact version is locked. The minimum consumer honors the forced child version
- * unless IGNORE_OVERRIDES is set.
+ * unless IGNORE_OVERRIDES is set. `github` holds the pnpm advisories a stub GitHub API serves.
  */
 async function fixture({
   pnpm,
@@ -551,10 +673,18 @@ async function fixture({
   packedSkill = skill,
   packedSkillLock = packedSkill,
   registry = packuments({ '1.0.0': '^1.0.0' }, ['1.0.0']),
+  packedSkillPnpm = PINNED_PNPM,
+  scriptsPackageManager = `pnpm@${PINNED_PNPM}+sha512.${'a'.repeat(128)}`,
+  github = {},
 } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), 'permit audit '));
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
   const registryUrl = await serveRegistry(registry);
+  const githubRequests = [];
+  const githubUrl = await serveGithub(
+    { database: [oldPnpmAdvisory()], repository: [oldPnpmAdvisory()], ...github },
+    githubRequests,
+  );
   const bin = join(cwd, 'bin');
   mkdirSync(bin);
   writeFileSync(
@@ -562,15 +692,20 @@ async function fixture({
     JSON.stringify({
       name: 'fixture-sdk',
       version: '1.0.0',
-      packageManager: 'pnpm@12.8.1',
+      packageManager: `pnpm@${PINNED_PNPM}`,
       dependencies: roots,
     }),
   );
   writeFileSync(join(cwd, 'artifact.tgz'), 'packed bytes');
   writeFileSync(join(cwd, 'artifact-manifest.json'), readFileSync(join(cwd, 'package.json')));
   writeFileSync(join(cwd, 'pnpm-lock.yaml'), JSON.stringify(sdkTree(lockedChild)));
-  writeSkill(join(cwd, SKILL), skill, skillLock);
-  writeSkill(join(cwd, 'packed', SKILL), packedSkill, packedSkillLock);
+  writeSkill(join(cwd, SKILL), skill, skillLock, PINNED_PNPM);
+  writeSkill(join(cwd, 'packed', SKILL), packedSkill, packedSkillLock, packedSkillPnpm);
+  mkdirSync(join(cwd, '.github/scripts'), { recursive: true });
+  writeFileSync(
+    join(cwd, '.github/scripts/package.json'),
+    JSON.stringify({ private: true, packageManager: scriptsPackageManager }),
+  );
   const writeTool = (name, body) =>
     writeFileSync(join(bin, name), `#!${process.execPath}\n${body}`, { mode: 0o755 });
   const flatten = `const flatten=(deps, found=new Map())=>{
@@ -585,7 +720,7 @@ const vulnerable=${JSON.stringify(vulnerable)};`;
 const lock=()=>JSON.parse(fs.readFileSync('pnpm-lock.yaml','utf8'));
 if(args.includes('list') || args.includes('audit'))
   fs.appendFileSync(${JSON.stringify(join(cwd, 'scans'))}, JSON.stringify(args)+'\\n');
-if(args.includes('--version')) console.log('12.8.1');
+if(args.includes('--version')) console.log('${PINNED_PNPM}');
 else if(args[0]==='config') console.log(process.env.FIXTURE_REGISTRY);
 else if(args.includes('list')) console.log(JSON.stringify([{dependencies:lock()}]));
 else if(args.includes('audit')) {
@@ -655,6 +790,7 @@ process.stdout.write(require('node:fs').readFileSync(file, 'utf8'));`,
   );
   return {
     cwd,
+    githubRequests,
     read: (file) => readFileSync(join(cwd, file), 'utf8'),
     lines(file) {
       if (!existsSync(join(cwd, file))) return [];
@@ -677,6 +813,7 @@ process.stdout.write(require('node:fs').readFileSync(file, 'utf8'));`,
               ...process.env,
               ...env,
               FIXTURE_REGISTRY: registryUrl,
+              GITHUB_API_URL: githubUrl.slice(0, -1),
               PATH: bin + delimiter + process.env['PATH'],
             },
           },
@@ -803,6 +940,92 @@ test('a missing skill lock is INVALID', async () => {
   expect(laneNamed(result.report, 'migration-skill').errors.join(' ')).toMatch(
     /skills\/permit-node-3-migration: .*compiler-lock\.yaml/u,
   );
+});
+
+const runPackageManagerLane = async (options, env) => {
+  const project = await fixture(options);
+  const result = await project.run(['--artifact', 'artifact.tgz'], env);
+  return { project, result, packageManager: laneNamed(result.report, 'package-manager') };
+};
+
+for (const source of ['database', 'repository']) {
+  test(`a pnpm pin with an advisory only in the ${source} list fails the full gate`, async () => {
+    const { project, result, packageManager } = await runPackageManagerLane({
+      github: { [source]: [oldPnpmAdvisory(), pnpmAdvisory()] },
+    });
+    expect(result.status, result.stderr + result.stdout).toBe(1);
+    expect(packageManager.status).toBe('FAIL');
+    expect(packageManager.scans.map((scan) => [scan.scanner, scan.findings.length])).toEqual([
+      ['github-advisories', source === 'database' ? 1 : 0],
+      ['pnpm-advisories', source === 'repository' ? 1 : 0],
+    ]);
+    expect(findingsOf(packageManager)[0].paths).toEqual(PNPM_PINS);
+    expect(project.read('report/report.md')).toContain(`CRITICAL pnpm@${PINNED_PNPM}: GHSA-pnpm`);
+  });
+}
+
+test.each([
+  ['the packed skill', { packedSkillPnpm: '12.0.1' }, `${SKILL}/package.json`],
+  [
+    'the workflow scripts',
+    { scriptsPackageManager: 'pnpm@12.0.1' },
+    '.github/scripts/package.json',
+  ],
+])('the full gate checks the pnpm that %s pins', async (_, pins, file) => {
+  const { result, packageManager } = await runPackageManagerLane({
+    ...pins,
+    github: { repository: [pnpmAdvisory({ range: '<12.1.0', fixed: '12.1.0' })] },
+  });
+  expect(result.status, result.stderr + result.stdout).toBe(1);
+  expect(findingsOf(packageManager)).toMatchObject([{ versions: ['12.0.1'], paths: [file] }]);
+});
+
+test('a moderate pnpm advisory passes and stays in the report', async () => {
+  const { project, result } = await runPackageManagerLane({
+    github: { repository: [pnpmAdvisory({ severity: 'medium' })] },
+  });
+  expect(result.status, result.stderr + result.stdout).toBe(0);
+  expect(project.read('report/report.md')).toContain(`MODERATE pnpm@${PINNED_PNPM}: GHSA-pnpm`);
+});
+
+test.each([
+  ['GitHub refuses the request', { github: { status: 403 } }, /returned HTTP 403/u],
+  ['GitHub lists no advisories', { github: { repository: [] } }, /lists no advisories/u],
+  [
+    'a manifest pins no exact pnpm',
+    { scriptsPackageManager: 'pnpm@12' },
+    /\.github\/scripts\/package\.json does not pin an exact pnpm version/u,
+  ],
+])('the package-manager lane is INVALID when %s', async (_, options, message) => {
+  const { result, packageManager } = await runPackageManagerLane(options);
+  expect(result.status, result.stderr + result.stdout).toBe(2);
+  expect(packageManager.status).toBe('INVALID');
+  expect(packageManager.errors.join(' ')).toMatch(message);
+});
+
+test('the advisory requests send GH_TOKEN only when it is set', async () => {
+  for (const [token, authorization] of [
+    ['fixture-token', 'Bearer fixture-token'],
+    ['', undefined],
+  ]) {
+    const { project } = await runPackageManagerLane({}, { GH_TOKEN: token });
+    expect(project.githubRequests).toHaveLength(2);
+    for (const request of project.githubRequests) {
+      expect(request.authorization).toBe(authorization);
+    }
+  }
+});
+
+test('the audit covers every tracked manifest that pins pnpm', () => {
+  const manifests = execFileSync('git', ['ls-files', '-z', '--', '*package.json'], {
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter(Boolean);
+  const pinned = manifests.filter(
+    (file) => JSON.parse(readFileSync(file, 'utf8')).packageManager !== undefined,
+  );
+  expect(pinned.toSorted()).toEqual(PNPM_PINS.toSorted());
 });
 
 test('the lowest tree differs from newest and reports a transitive HIGH as risk', async () => {
@@ -976,6 +1199,7 @@ test('full gate audits both independent consumers before frozen script-free inst
     'locked-runtime',
     'development-tooling',
     'migration-skill',
+    'package-manager',
     'minimum-runtime',
     'newest-runtime',
   ]);
@@ -999,7 +1223,7 @@ for (const status of [1, 2]) {
     );
     const result = await project.run(['--artifact', 'artifact.tgz']);
     expect(result.status, result.stdout + result.stderr).toBe(status);
-    expect(result.report.lanes).toHaveLength(5);
+    expect(result.report.lanes).toHaveLength(6);
     expect(existsSync(join(project.cwd, 'installed'))).toBe(false);
   });
 }

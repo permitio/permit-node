@@ -95,6 +95,8 @@ jobs:
           CANDIDATE_ARTIFACT: >-
             ${{ inputs.artifact-name != '' &&
             '.test-results/release-candidate/permitio.tgz' || 'candidate.tgz' }}
+          # Raises GitHub's rate limit for reading the public pnpm advisories.
+          GH_TOKEN: ${{ github.token }}
         run: >-
           node scripts/audit-dependencies.mjs --artifact "$CANDIDATE_ARTIFACT"
           --out security-report
