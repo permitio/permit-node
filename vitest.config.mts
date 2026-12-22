@@ -31,7 +31,14 @@ const serialBackend: ProjectOptions = {
 };
 
 const projects: TestProjectInlineConfiguration[] = [
-  { test: { name: 'codegen', include: ['scripts/check-codegen.spec.mjs', 'scripts/*.test.mjs'] } },
+  {
+    test: {
+      name: 'codegen',
+      include: ['scripts/check-codegen.spec.mjs', 'scripts/*.test.mjs'],
+      // Many of these tests start child processes, which a slow CI runner can hold past 5 seconds.
+      testTimeout: 30_000,
+    },
+  },
   {
     test: {
       name: 'unit',
