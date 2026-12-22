@@ -1,6 +1,6 @@
 # Contributing
 
-Install the Node version from `.nvmrc` and pnpm 12.8.1. From the repository root:
+Install the Node version from `.nvmrc` and pnpm 12.27.0. From the repository root:
 
 ```sh
 pnpm audit --prod --audit-level=moderate

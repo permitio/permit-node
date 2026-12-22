@@ -31,18 +31,18 @@ registry access; scanning does not. The SDK package includes this directory; cop
 agent's skills directory first.
 For Codex, use `$CODEX_HOME/skills/permit-node-3-migration` (usually `~/.codex/skills/...`).
 
-The manifest also pins the package manager (`packageManager: pnpm@12.8.1`), and the skill's
-`pnpm-workspace.yaml` sets `pmOnFail: error`, so only pnpm 12.8.1 runs the install. Another
+The manifest also pins the package manager (`packageManager: pnpm@12.27.0`), and the skill's
+`pnpm-workspace.yaml` sets `pmOnFail: error`, so only pnpm 12.27.0 runs the install. Another
 version stops with `ERR_PNPM_BAD_PM_VERSION` before installing anything, rather than downloading
-12.8.1 or installing with itself. Install pnpm 12.8.1 as a standalone binary, or use Corepack and
+12.27.0 or installing with itself. Install pnpm 12.27.0 as a standalone binary, or use Corepack and
 run the pnpm commands from the skill directory, as below: Corepack picks the pnpm version from the
 current directory's `package.json` and ignores `--dir`, and pnpm does not switch versions under
-Corepack. `corepack install` in the skill directory downloads 12.8.1 ahead of time. Never pass
+Corepack. `corepack install` in the skill directory downloads 12.27.0 ahead of time. Never pass
 `--pm-on-fail=ignore` or `--pm-on-fail=warn`, or set `pnpm_config_pm_on_fail`, to get past the
 error: the install would then run with an unpinned pnpm. The skill fails closed with
 `pmOnFail: error` rather than downloading and running a pnpm executable or turning off pnpm's
 version management, because parts of the install depend on the pnpm version: how it applies
-`engineStrict`, whether it checks the locked versions against `minimumReleaseAge` (pnpm 12.8.1
+`engineStrict`, whether it checks the locked versions against `minimumReleaseAge` (pnpm 12.27.0
 does, even with `--frozen-lockfile`), and how it reads the lock format. `ignoreScripts` does not:
 the install command also passes `--ignore-scripts`.
 
