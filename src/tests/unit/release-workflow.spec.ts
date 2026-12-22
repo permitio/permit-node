@@ -135,7 +135,6 @@ test('always() stays only on cleanup, aggregate and Slack jobs', () => {
       'ci.yaml:alert',
       'ci.yaml:cleanup',
       'node_sdk_publish.yaml:notify',
-      'outside-prs.yml:notify',
       'reference-pages.yaml:notify',
       'release-candidate.yaml:candidate-ready',
       'scratch-env-sweep.yaml:notify',

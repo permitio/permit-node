@@ -1,7 +1,0 @@
-{
-  "message": "outside-prs",
-  "case": "from-the-team",
-  "channel": "github-support",
-  "when": "Someone with write, maintain or admin access opens it, so nothing is posted.",
-  "payload": null
-}

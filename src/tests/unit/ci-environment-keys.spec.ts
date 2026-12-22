@@ -133,7 +133,6 @@ describe('CI environment secrets', () => {
       'PERMITIO_RND_SLACK_WEBHOOK_URL',
       'PERMITIO_SDK_CI_PROJECT_API_KEY',
       'PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL',
-      'PERMITIO_SUPPORT_GITHUB_SLACK_WEBHOOK_URL',
     ]);
   });
 });
