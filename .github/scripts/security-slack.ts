@@ -105,13 +105,13 @@ type ScanStatus = (typeof SCAN_STATUSES)[number];
 
 /** One advisory one scanner reported, as audit-dependencies.mjs writes it. */
 export interface Finding {
-  /** A GHSA id from pnpm audit, a CVE or GHSA id from Trivy. */
+  /** A GHSA id from pnpm audit or GitHub's advisories, a CVE or GHSA id from Trivy. */
   readonly id: string;
   readonly package: string;
   readonly versions: readonly string[];
   readonly severity: Severity;
   readonly fixable: boolean;
-  /** pnpm audit's patched range, such as `>=1.2.3`, or Trivy's fixed versions. */
+  /** The patched range of pnpm audit or an advisory, such as `>=1.2.3`, or Trivy's versions. */
   readonly fixedVersions: string;
   /** The ranges that still allow the version in a customer's install; mostly empty. */
   readonly consumerRisk: readonly string[];

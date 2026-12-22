@@ -26,8 +26,8 @@ See the [3.0 migration guide](MIGRATION.md) for grouped API replacements and rem
 
 ## Development
 
-Use the Node version in `.nvmrc` and pnpm 12.8.1, pinned in `package.json`.
-Install pnpm with `npm install --global --ignore-scripts pnpm@12.8.1`. Then run:
+Use the Node version in `.nvmrc` and pnpm 12.27.0, pinned in `package.json`.
+Install pnpm with `npm install --global --ignore-scripts pnpm@12.27.0`. Then run:
 
 ```sh
 pnpm audit --prod --audit-level=moderate
