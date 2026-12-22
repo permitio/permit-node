@@ -248,8 +248,9 @@ The skill lane takes its roots from the skill's `package.json`, so a pin change 
 refreshed `compiler-lock.yaml` is INVALID.
 
 No lockfile scan covers pnpm itself, so the full gate checks the version that each `packageManager`
-field pins (the root, the packed migration skill and `.github/scripts`) against GitHub's advisory
-database and the advisories in pnpm's own repository. A list that cannot be read is INVALID.
+field pins (the root, the packed migration skill and `.github/scripts`) against the vulnerabilities
+in GitHub's advisory database and the advisories in pnpm's own repository. It does not read GitHub's
+malware advisories. A list that cannot be read is INVALID.
 
 Runtime dependencies are exact pins. The newest-runtime consumer resolves current compatible
 transitive versions. The minimum-runtime consumer picks, from registry metadata, the lowest

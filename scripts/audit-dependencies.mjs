@@ -23,6 +23,9 @@ const PNPM_ADVISORY_LISTS = [
   ['github-advisories', 'advisories?ecosystem=npm&affects=pnpm,@pnpm/exe&is_withdrawn=false'],
   ['pnpm-advisories', 'repos/pnpm/pnpm/security-advisories?state=published'],
 ];
+// pnpm, its standalone executable and that executable's platform packages share one version. Other
+// @pnpm packages are libraries with version numbers of their own.
+const pnpmPackage = /^(?:pnpm|@pnpm\/exe(?:\.[\w-]+)?)$/u;
 const severities = ['info', 'low', 'moderate', 'high', 'critical', 'unknown'];
 const serious = (finding) => ['high', 'critical'].includes(finding.severity) && finding.fixable;
 const blocked = (finding) => serious(finding) && !finding.consumerRisk;
@@ -212,9 +215,10 @@ export function summarize(lanes) {
 }
 
 function command(binary, args, cwd) {
-  // Caller-level scanner filters must not turn missing findings into a clean report.
+  // Caller-level scanner filters must not turn missing findings into a clean report, and only the
+  // advisory requests need GH_TOKEN.
   const env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('TRIVY_')),
+    Object.entries(process.env).filter(([key]) => !key.startsWith('TRIVY_') && key !== 'GH_TOKEN'),
   );
   return spawnSync(binary, args, {
     cwd,
@@ -605,16 +609,18 @@ export function parsePnpmAdvisories(advisories, pins, semver) {
       nonempty(advisory.ghsa_id) &&
         nonempty(advisory.html_url) &&
         severities.includes(severity) &&
-        Array.isArray(advisory.vulnerabilities),
-      'GitHub returned an incomplete pnpm advisory.',
+        Array.isArray(advisory.vulnerabilities) &&
+        advisory.vulnerabilities.every((entry) => nonempty(entry.package?.name)),
+      `GitHub returned an incomplete pnpm advisory: ${advisory.ghsa_id}.`,
     );
     for (const entry of advisory.vulnerabilities) {
-      // The other @pnpm packages are libraries with version numbers of their own.
-      if (!['pnpm', '@pnpm/exe'].includes(entry.package?.name)) continue;
+      const name = entry.package.name.trim().toLowerCase();
+      if (!pnpmPackage.test(name)) continue;
       const stated = entry.vulnerable_version_range;
       const range = nonempty(stated) ? semver.validRange(stated.replaceAll(',', ' ')) : null;
+      // A list such as `12.0.0, 12.1.0` parses as a range that no version can satisfy.
       requireValid(
-        range !== null,
+        range !== null && semver.minVersion(range) !== null,
         `${advisory.ghsa_id} has an unreadable version range: ${JSON.stringify(stated)}.`,
       );
       const affected = Object.entries(pins).filter(([, version]) =>
@@ -624,11 +630,12 @@ export function parsePnpmAdvisories(advisories, pins, semver) {
       const fixedVersions = entry.patched_versions ?? entry.first_patched_version ?? '';
       findings.push({
         id: advisory.ghsa_id,
-        package: entry.package.name,
+        package: name,
         versions: [...new Set(affected.map(([, version]) => version))],
         severity,
         fixedVersions,
-        fixable: nonempty(fixedVersions),
+        // Maintainers write the fix by hand: `None` and `<0.0.0` both name no version.
+        fixable: /[1-9]/u.test(fixedVersions),
         paths: affected.map(([file]) => file),
         url: advisory.html_url,
       });
@@ -705,10 +712,12 @@ function markdown(report) {
       }
       for (const finding of scan.findings) {
         const versions = finding.versions.join(', ');
+        const pinned =
+          lane.name === 'package-manager' ? `; pinned in ${finding.paths.join(', ')}` : '';
         lines.push(
           `  - ${finding.severity.toUpperCase()} ${finding.package}@${versions}: ` +
             `${finding.id}; fix: ${finding.fixedVersions || 'not available'}; ` +
-            `${finding.url}${floorNote(finding)}`,
+            `${finding.url}${floorNote(finding)}${pinned}`,
         );
       }
     }

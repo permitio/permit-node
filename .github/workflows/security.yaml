@@ -25,8 +25,9 @@ defaults:
     shell: bash --noprofile --norc -euo pipefail {0}
 
 jobs:
-  # pnpm audit and Trivy over the lockfiles, the packed candidate and the consumer trees, through
-  # the reusable scan. Findings are reported, not failed; see dependency-security.yaml.
+  # pnpm audit and Trivy over the lockfiles, the packed candidate and the consumer trees, and
+  # GitHub's advisories for the pinned pnpm versions, through the reusable scan. Findings are
+  # reported, not failed; see dependency-security.yaml.
   dependency-security:
     name: Dependency security
     permissions:

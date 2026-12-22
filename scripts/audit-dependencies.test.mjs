@@ -593,27 +593,51 @@ test('a pnpm advisory with no severity yet is reported as unknown', () => {
   expect(pnpmFindings(pnpmAdvisory({ severity: null }))).toMatchObject([{ severity: 'unknown' }]);
 });
 
-test.each([null, ''])('a pnpm advisory whose fix is %j is not fixable', (fixed) => {
-  expect(pnpmFindings(pnpmAdvisory({ fixed }))).toMatchObject([
-    { fixedVersions: '', fixable: false },
-  ]);
-});
+test.each([null, '', 'None', 'TBD', '<0.0.0'])(
+  'a pnpm advisory whose fix is %j is not fixable',
+  (fixed) => {
+    expect(pnpmFindings(pnpmAdvisory({ fixed }))).toMatchObject([
+      { fixedVersions: fixed ?? '', fixable: false },
+    ]);
+  },
+);
 
-test('a pnpm advisory counts for the standalone executable, not for pnpm libraries', () => {
-  const [entry] = pnpmAdvisory().vulnerabilities;
-  const vulnerabilities = ['@pnpm/exe', '@pnpm/cafs'].map((name) => ({
-    ...entry,
-    package: { ecosystem: 'npm', name },
-  }));
+test.each(['>=12.2.0', '11.9.0, 12.2.0', '12.2.0 and 11.9.0'])(
+  'a pnpm advisory whose fix is %j is fixable',
+  (fixed) => {
+    expect(pnpmFindings(pnpmAdvisory({ fixed }))).toMatchObject([{ fixable: true }]);
+  },
+);
+
+const vulnerabilityIn = (name) => ({ ...pnpmAdvisory().vulnerabilities[0], package: { name } });
+
+test('a pnpm advisory counts for the pnpm executables, not for pnpm libraries', () => {
+  const executables = ['pnpm', ' PNPM ', '@pnpm/exe', '@pnpm/exe.linux-x64'];
+  const vulnerabilities = [...executables, '@pnpm/cafs', '@pnpm/exec'].map((name) =>
+    vulnerabilityIn(name),
+  );
   const findings = pnpmFindings(pnpmAdvisory({ vulnerabilities }));
-  expect(findings.map((finding) => finding.package)).toEqual(['@pnpm/exe']);
+  expect(findings.map((finding) => finding.package)).toEqual([
+    'pnpm',
+    'pnpm',
+    '@pnpm/exe',
+    '@pnpm/exe.linux-x64',
+  ]);
 });
 
 test.each([
   ['an unreadable range', { range: 'all versions' }, /GHSA-pnpm.*"all versions"/u],
   ['no range', { range: null }, /GHSA-pnpm.*null/u],
-  ['an unknown severity', { severity: 'severe' }, /incomplete pnpm advisory/u],
-  ['no vulnerabilities', { vulnerabilities: null }, /incomplete pnpm advisory/u],
+  ['a list in place of a range', { range: '12.0.0, 12.1.0' }, /GHSA-pnpm.*"12\.0\.0, 12\.1\.0"/u],
+  ['a range that lacks its ||', { range: '<11.5.0, >=12.0.0 <12.2.0' }, /GHSA-pnpm.*"<11\.5\.0/u],
+  ['an unknown severity', { severity: 'severe' }, /incomplete pnpm advisory: GHSA-pnpm/u],
+  ['no vulnerabilities', { vulnerabilities: null }, /incomplete pnpm advisory: GHSA-pnpm/u],
+  ['no package', { vulnerabilities: [{ package: null }] }, /incomplete pnpm advisory: GHSA-pnpm/u],
+  [
+    'an empty package name',
+    { vulnerabilities: [vulnerabilityIn('')] },
+    /incomplete pnpm advisory: GHSA-pnpm/u,
+  ],
 ])('a pnpm advisory with %s is rejected', (_, fields, message) => {
   expect(() => pnpmFindings(pnpmAdvisory(fields))).toThrow(message);
 });
@@ -706,8 +730,12 @@ async function fixture({
     join(cwd, '.github/scripts/package.json'),
     JSON.stringify({ private: true, packageManager: scriptsPackageManager }),
   );
+  const recordToken = `if(process.env.GH_TOKEN)
+  require('node:fs').appendFileSync(${JSON.stringify(join(cwd, 'token-readers'))}, '1\\n');`;
   const writeTool = (name, body) =>
-    writeFileSync(join(bin, name), `#!${process.execPath}\n${body}`, { mode: 0o755 });
+    writeFileSync(join(bin, name), `#!${process.execPath}\n${recordToken}\n${body}`, {
+      mode: 0o755,
+    });
   const flatten = `const flatten=(deps, found=new Map())=>{
 for(const [name,pkg] of Object.entries(deps??{})){
   found.set(name+'@'+pkg.version,{name,version:pkg.version}); flatten(pkg.dependencies,found);
@@ -960,7 +988,12 @@ for (const source of ['database', 'repository']) {
       ['pnpm-advisories', source === 'repository' ? 1 : 0],
     ]);
     expect(findingsOf(packageManager)[0].paths).toEqual(PNPM_PINS);
-    expect(project.read('report/report.md')).toContain(`CRITICAL pnpm@${PINNED_PNPM}: GHSA-pnpm`);
+    const markdown = project.read('report/report.md');
+    expect(markdown).toContain(`CRITICAL pnpm@${PINNED_PNPM}: GHSA-pnpm`);
+    expect(markdown).toContain(`; pinned in ${PNPM_PINS.join(', ')}`);
+    const scanner = source === 'database' ? 'github-advisories' : 'pnpm-advisories';
+    const evidence = JSON.parse(project.read(`report/package-manager-${scanner}.json`));
+    expect(evidence).toEqual([oldPnpmAdvisory(), pnpmAdvisory()]);
   });
 }
 
@@ -1003,7 +1036,15 @@ test.each([
   expect(packageManager.errors.join(' ')).toMatch(message);
 });
 
-test('the advisory requests send GH_TOKEN only when it is set', async () => {
+test('the full gate asks GitHub for published pnpm advisories that are not withdrawn', async () => {
+  const { project } = await runPackageManagerLane();
+  expect(project.githubRequests.map(({ url }) => url)).toEqual([
+    '/advisories?ecosystem=npm&affects=pnpm,@pnpm/exe&is_withdrawn=false&per_page=100',
+    '/repos/pnpm/pnpm/security-advisories?state=published&per_page=100',
+  ]);
+});
+
+test('only the advisory requests get GH_TOKEN, and only when it is set', async () => {
   for (const [token, authorization] of [
     ['fixture-token', 'Bearer fixture-token'],
     ['', undefined],
@@ -1013,6 +1054,7 @@ test('the advisory requests send GH_TOKEN only when it is set', async () => {
     for (const request of project.githubRequests) {
       expect(request.authorization).toBe(authorization);
     }
+    expect(project.lines('token-readers')).toEqual([]);
   }
 });
 
