@@ -698,7 +698,6 @@ async function fixture({
   packedSkillLock = packedSkill,
   registry = packuments({ '1.0.0': '^1.0.0' }, ['1.0.0']),
   packedSkillPnpm = PINNED_PNPM,
-  scriptsPackageManager = `pnpm@${PINNED_PNPM}+sha512.${'a'.repeat(128)}`,
   github = {},
 } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), 'permit audit '));
@@ -725,11 +724,6 @@ async function fixture({
   writeFileSync(join(cwd, 'pnpm-lock.yaml'), JSON.stringify(sdkTree(lockedChild)));
   writeSkill(join(cwd, SKILL), skill, skillLock, PINNED_PNPM);
   writeSkill(join(cwd, 'packed', SKILL), packedSkill, packedSkillLock, packedSkillPnpm);
-  mkdirSync(join(cwd, '.github/scripts'), { recursive: true });
-  writeFileSync(
-    join(cwd, '.github/scripts/package.json'),
-    JSON.stringify({ private: true, packageManager: scriptsPackageManager }),
-  );
   const recordToken = `if(process.env.GH_TOKEN)
   require('node:fs').appendFileSync(${JSON.stringify(join(cwd, 'token-readers'))}, '1\\n');`;
   const writeTool = (name, body) =>
@@ -997,21 +991,19 @@ for (const source of ['database', 'repository']) {
   });
 }
 
-test.each([
-  ['the packed skill', { packedSkillPnpm: '12.0.1' }, `${SKILL}/package.json`],
-  [
-    'the workflow scripts',
-    { scriptsPackageManager: 'pnpm@12.0.1' },
-    '.github/scripts/package.json',
-  ],
-])('the full gate checks the pnpm that %s pins', async (_, pins, file) => {
-  const { result, packageManager } = await runPackageManagerLane({
-    ...pins,
-    github: { repository: [pnpmAdvisory({ range: '<12.1.0', fixed: '12.1.0' })] },
-  });
-  expect(result.status, result.stderr + result.stdout).toBe(1);
-  expect(findingsOf(packageManager)).toMatchObject([{ versions: ['12.0.1'], paths: [file] }]);
-});
+test.each(['12.0.1', `12.0.1+sha512.${'a'.repeat(128)}`])(
+  'the full gate checks the pnpm %s that the packed skill pins',
+  async (packedSkillPnpm) => {
+    const { result, packageManager } = await runPackageManagerLane({
+      packedSkillPnpm,
+      github: { repository: [pnpmAdvisory({ range: '<12.1.0', fixed: '12.1.0' })] },
+    });
+    expect(result.status, result.stderr + result.stdout).toBe(1);
+    expect(findingsOf(packageManager)).toMatchObject([
+      { versions: ['12.0.1'], paths: [`${SKILL}/package.json`] },
+    ]);
+  },
+);
 
 test('a moderate pnpm advisory passes and stays in the report', async () => {
   const { project, result } = await runPackageManagerLane({
@@ -1026,8 +1018,8 @@ test.each([
   ['GitHub lists no advisories', { github: { repository: [] } }, /lists no advisories/u],
   [
     'a manifest pins no exact pnpm',
-    { scriptsPackageManager: 'pnpm@12' },
-    /\.github\/scripts\/package\.json does not pin an exact pnpm version/u,
+    { packedSkillPnpm: '12' },
+    /permit-node-3-migration\/package\.json does not pin an exact pnpm version/u,
   ],
 ])('the package-manager lane is INVALID when %s', async (_, options, message) => {
   const { result, packageManager } = await runPackageManagerLane(options);

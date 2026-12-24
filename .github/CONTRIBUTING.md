@@ -199,31 +199,38 @@ Two organization secrets hold the Slack webhooks. No other secret posts to Slack
 
 - `PERMITIO_RND_SLACK_WEBHOOK_URL` posts to the R&D channel: each release or failed release
   (`node_sdk_publish.yaml`), each reference deployment or failed one (`reference-pages.yaml`), the
-  leftover environments the daily sweep found or could not delete (`scratch-env-sweep.yaml`), one
-  line when `CI` or the published API contract check does not pass on `main`, and one line when the
+  leftover environments the daily sweep found or could not delete (`scratch-env-sweep.yaml`), an
+  alert when `CI` or the published API contract check does not pass on `main`, and an alert when the
   backend tests of `backend-e2e.yaml` do not pass or may have left their environment behind.
 
-The scripts in `.github/scripts` word and post every message except those one-line notices.
-`slack.ts` holds what they share: it escapes untrusted text, checks the message against Slack's
-limits and posts it. Node.js runs the scripts as they are; only their type check installs packages.
+[`permitio/actions/slack-notify`][slack-notify] words and posts every message. It escapes untrusted
+text, checks the message against Slack's limits and tries a refused post again. Each workflow gives
+it the kind of message (`message`), the results of the jobs (`needs`) and what is specific to this
+repository (`config`).
 
-- A message has one `<message>-slack.ts` script, with its tests beside it. Its workflow runs it in a
-  job named `notify`, whose steps all run whatever came before. When the script could not post, the
-  job's last step posts that the run failed, with bash alone.
+- Each job named `notify` ends with a step that runs only when the action did not start. It posts
+  with `curl` that the message was not posted.
 - A post that Slack refuses fails the job. So does a missing webhook secret on
-  `permitio/permit-node`. A fork logs a notice instead. The one-line notices log a notice in both.
-- `slack-previews.ts` runs every script over every case it handles and writes each message to
-  `testdata/slack-previews/`. It prints a link that shows each one in Slack's Block Kit Builder. A
-  test fails when a message changed and these files did not.
+  `permitio/permit-node`; a fork only logs it. The messages about `CI`, the API contract check and
+  the backend tests log a warning in both.
+- The security message reads the `findings.json` that `scripts/audit-dependencies.mjs` writes for
+  each Node version. A test fails when its `config` does not name the report of every version that
+  `dependency-security.yaml` scans.
 
-After a change to a message, run:
+To change a message, change the `config` in its workflow. The README of the action lists the keys of
+each message. To try the change, set `dry-run: true` on the step: nothing is posted, an error in the
+`config` fails the step, and the output `payload` holds the message.
+
+- Run `security.yaml` or `scratch-env-sweep.yaml` by hand from your branch. Do not print the
+  `payload` of `security.yaml`: it holds the findings, and the run log is public.
+- The other messages need a release, `main` or a failure. Copy the step to a temporary workflow that
+  runs on a push to your branch, and write the job results into `needs`.
+
+Remove `dry-run` and any temporary workflow before you merge. After the change, run:
 
 ```sh
-cd .github/scripts
-corepack pnpm install --frozen-lockfile
-corepack pnpm exec tsc -p .
-node slack-previews.ts
-node --test ./*.test.ts
+pnpm exec vitest run --project unit slack-workflows secret-scan-workflows
+pnpm exec vitest run --project codegen security-notifications audit-findings
 ```
 
 ## Dependency security
@@ -248,9 +255,9 @@ The skill lane takes its roots from the skill's `package.json`, so a pin change 
 refreshed `compiler-lock.yaml` is INVALID.
 
 No lockfile scan covers pnpm itself, so the full gate checks the version that each `packageManager`
-field pins (the root, the packed migration skill and `.github/scripts`) against the vulnerabilities
-in GitHub's advisory database and the advisories in pnpm's own repository. It does not read GitHub's
-malware advisories. A list that cannot be read is INVALID.
+field pins (the root and the packed migration skill) against the vulnerabilities in GitHub's
+advisory database and the advisories in pnpm's own repository. It does not read GitHub's malware
+advisories. A list that cannot be read is INVALID.
 
 Runtime dependencies are exact pins. The newest-runtime consumer resolves current compatible
 transitive versions. The minimum-runtime consumer picks, from registry metadata, the lowest
@@ -327,8 +334,8 @@ pnpm exec oxfmt skills/permit-node-3-migration/compiler-lock.yaml
 The entry skips majors of TypeScript: the scanner uses the compiler's JavaScript API, which
 TypeScript 7.0 does not have.
 
-Dependabot opens no version updates for the next two, so a maintainer updates them: when Dependabot
-updates the root TypeScript, and when it reports an alert for one of their packages.
+Dependabot opens no version updates for `tools/compiler`, so a maintainer updates it: when
+Dependabot updates the root TypeScript, and when it reports an alert for one of its packages.
 
 **`tools/compiler`** holds TypeDoc and the TypeScript 6 that it needs. Its versions are in the root
 lockfile, next to the SDK's TypeScript 7. Dependabot would take both for one dependency and move
@@ -345,23 +352,10 @@ pnpm run docs
 version that the SDK supports. To raise that minimum, change the pin and the pages that state it
 together.
 
-**`.github/scripts`** holds TypeScript and the Node.js types that check the Slack scripts. GitHub
-refuses every npm pull request from Dependabot that changes a file under `.github/`, security
-updates included ([dependabot-core#15721][refused]), so there is no entry for it. Keep
-`@types/node` on the Node.js major that the workflows run the scripts with:
-
-```sh
-cd .github/scripts
-corepack pnpm outdated
-corepack pnpm add --save-dev typescript@<version>
-corepack pnpm exec tsc -p .
-node --test ./*.test.ts
-```
-
 **pnpm** runs only at the exact version that `packageManager` pins, so change the root and the
 migration skill in one pull request, with the version in `README.md`, this guide and the skill's
 `SKILL.md`. With the new pnpm, run `pnpm install --lockfile-only` in the root, refresh the skill's
-lock with the commands above, and run `pnpm run docs`. `.github/scripts` can move on its own.
+lock with the commands above, and run `pnpm run docs`.
 
 A security update can also fail with `security_update_not_possible`. Then a dependency of ours does
 not allow the patched version of one of its own dependencies. The alert stays open until that
@@ -372,12 +366,12 @@ the pinned pnpm versions.
 
 ## CI and release
 
-The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path, cleanup,
-the secret scan and the Slack script tests to succeed, and dependency review to succeed on pull
-requests and be skipped otherwise. The secret scan runs gitleaks with `.gitleaks.toml` over the
-commits the push or pull request adds, prints findings redacted, and fails when the checkout is
-shallow or lacks either end of that range, or when git fails during the scan, which gitleaks
-itself does not report as a failure. Candidate gates require lint, strict types, public docs,
+The `CI` aggregate requires the shared candidate, the explicit trusted/fork backend path, cleanup
+and the secret scan to succeed, and dependency review to succeed on pull requests and be skipped
+otherwise. The secret scan runs gitleaks with `.gitleaks.toml` over the commits the push or pull
+request adds, prints findings redacted, and fails when the checkout is shallow or lacks either end
+of that range, or when git fails during the scan, which gitleaks itself does not report as a
+failure. Candidate gates require lint, strict types, public docs,
 unit/tooling tests, workflow checks, generated contracts, the versioned archive,
 the floor and current-release packed consumers
 and dependency security. Fork and Dependabot runs report backend coverage as UNAVAILABLE and run
@@ -516,5 +510,5 @@ workflow.
 
 [generation]: https://github.com/permitio/permit-node/blob/main/openapi/README.md
 [inventory]: https://github.com/permitio/permit-node/blob/main/api-coverage/README.md
-[refused]: https://github.com/dependabot/dependabot-core/issues/15721
 [rules]: https://github.com/permitio/permit-node/blob/main/AGENTS.md
+[slack-notify]: https://github.com/permitio/actions/tree/main/slack-notify

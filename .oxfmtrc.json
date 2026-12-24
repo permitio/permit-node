@@ -10,7 +10,6 @@
     "coverage/**",
     "node_modules/**",
     ".openapi-*/**",
-    ".github/scripts/**",
     "pnpm-lock.yaml",
     "openapi/permit-api.json",
     "src/tests/codegen/fixtures/openapi-3.1.0.json",

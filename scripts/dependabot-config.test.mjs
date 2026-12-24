@@ -9,7 +9,6 @@ import { parse } from 'yaml';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const config = parse(readFileSync(join(root, '.github/dependabot.yml'), 'utf8'));
 const skill = '/skills/permit-node-3-migration';
-const slackScripts = '/.github/scripts';
 
 /**
  * Finds the one Dependabot update entry for an ecosystem and directory.
@@ -105,7 +104,7 @@ function pinnedMajor(path, name) {
   return pins(path)[name].split('.')[0];
 }
 
-test('every pnpm install root outside .github has a weekly npm entry with the cooldown', () => {
+test('every pnpm install root has a weekly npm entry with the cooldown', () => {
   const workspaces = execFileSync('git', ['ls-files', '-z', '--', '*pnpm-workspace.yaml'], {
     cwd: root,
     encoding: 'utf8',
@@ -117,13 +116,9 @@ test('every pnpm install root outside .github has a weekly npm entry with the co
     return directory === '.' ? '/' : `/${directory}`;
   });
   expect(installRoots).toContain(skill);
-  // GitHub refuses Dependabot's npm pull requests that change files under .github/.
-  const refused = installRoots.filter((directory) => directory.startsWith('/.github/'));
-  expect(refused, 'CONTRIBUTING.md names the packages to update by hand').toEqual([slackScripts]);
-  const updatable = installRoots.filter((directory) => !refused.includes(directory));
 
   const npm = config.updates.filter((update) => update['package-ecosystem'] === 'npm');
-  expect(npm.map((update) => update.directory).toSorted()).toEqual(updatable.toSorted());
+  expect(npm.map((update) => update.directory).toSorted()).toEqual(installRoots.toSorted());
   for (const update of npm) {
     expect(existsSync(join(root, update.directory, 'package.json')), update.directory).toBe(true);
     expect(update, update.directory).toMatchObject({

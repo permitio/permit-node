@@ -19,7 +19,7 @@ import { toFindings } from '#scripts/audit-findings.mjs';
 export const TRIVY_VERSION = '0.74.0';
 const SKILL = 'skills/permit-node-3-migration';
 /** The manifests that pin pnpm, which no lockfile scan reports as a dependency. */
-export const PNPM_PINS = ['package.json', `${SKILL}/package.json`, '.github/scripts/package.json'];
+export const PNPM_PINS = ['package.json', `${SKILL}/package.json`];
 // pnpm publishes some advisories only in its own repository, so the database alone is not enough.
 const PNPM_ADVISORY_LISTS = [
   ['github-advisories', 'advisories?ecosystem=npm&affects=pnpm,@pnpm/exe&is_withdrawn=false'],

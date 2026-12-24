@@ -721,12 +721,15 @@ test('verified secrets fail the job after the post, even when the post failed', 
 });
 
 test('the verified-secrets post uses the security webhook and no step uploads the scan', () => {
-  expect(locationsPost.run).toBe('node .github/scripts/security-slack.ts');
-  expect(locationsPost.env).toStrictEqual({
-    SLACK_NOTICE: 'verified-secrets',
-    LOCATIONS_FILE: '${{ runner.temp }}/trufflehog.jsonl',
-    PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL:
-      '${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}',
+  expect(locationsPost.with).toMatchObject({
+    'webhook-url': '${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}',
+    message: 'verified-secrets',
+    steps: '${{ toJSON(steps) }}',
+  });
+  expect(JSON.parse(String(locationsPost.with?.['config']))).toMatchObject({
+    file: '{env.RUNNER_TEMP}/trufflehog.jsonl',
+    format: 'trufflehog',
+    count: '{steps.scan.outputs.verified}',
   });
   // The weekly message says whether this post went out.
   expect(locationsPost.id).toBe('locations');
@@ -735,11 +738,16 @@ test('the verified-secrets post uses the security webhook and no step uploads th
     unchecked: '${{ steps.scan.outputs.unchecked }}',
     locations_post: '${{ steps.locations.outcome }}',
   });
-  // The JSON lines hold Raw and RawV2, so no action in this job may publish or cache them.
+  // The JSON lines hold Raw and RawV2, so no action in this job may publish or cache them. The
+  // Slack action reads them, and shows a secret's detector, file, line and commit only.
   const actions = (historyTrufflehog.steps ?? []).flatMap((step) =>
     step.uses ? [step.uses.replace(/@.*/u, '')] : [],
   );
-  expect(actions).toStrictEqual(['actions/checkout', 'actions/setup-node']);
+  expect(actions).toStrictEqual([
+    'actions/checkout',
+    'actions/setup-node',
+    'permitio/actions/slack-notify',
+  ]);
 });
 
 test('a TruffleHog run without verified findings passes and counts none', () => {

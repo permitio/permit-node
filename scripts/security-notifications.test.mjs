@@ -247,9 +247,28 @@ test('a matrix leg without a scan report is INVALID in the gate', () => {
   expect(gate.result.stderr).toContain(`Cannot read the scan report ${missing}/report.json`);
 });
 
-test('the scan and the gate name the scan directories of every audit matrix leg', () => {
+test('the gate names the scan directories of every audit matrix leg', () => {
   expect(reusableScan.env?.SCANNED_NODE_VERSIONS?.split(' ')).toEqual(auditNodes);
-  expect(security.env?.SCANNED_NODE_VERSIONS?.split(' ')).toEqual(auditNodes);
+});
+
+test('the Slack message names the reports of every audit matrix leg', () => {
+  const upload = step(reusableScan.jobs.audit, 'Save dependency security evidence');
+  expect(upload.with.name).toBe('dependency-security-${{ matrix.node }}');
+  const kinds = upload.with.path.split('\n').flatMap((line) => /^(.+)\/$/u.exec(line)?.[1] ?? []);
+  expect(kinds).toEqual(['security-preinstall', 'security-report']);
+  const download = step(security.jobs.notify, 'Download the dependency scan reports');
+  expect(download.with.path).toBe('${{ runner.temp }}/audit');
+
+  const post = step(security.jobs.notify, 'Post the results to Slack');
+  const { files } = JSON.parse(post.with.config).parts.find(({ type }) => type === 'report');
+  expect(files).toEqual(
+    auditNodes.flatMap((node) =>
+      kinds.map((kind) => ({
+        name: `Node ${node} ${kind}`,
+        file: `{env.RUNNER_TEMP}/audit/dependency-security-${node}/${kind}/findings.json`,
+      })),
+    ),
+  );
 });
 
 const day = 86_400_000;

@@ -7,14 +7,7 @@
     "pedantic": "warn",
     "style": "warn"
   },
-  "ignorePatterns": [
-    "build/**",
-    "docs/**",
-    "coverage/**",
-    "node_modules/**",
-    ".openapi-*/**",
-    ".github/scripts/**"
-  ],
+  "ignorePatterns": ["build/**", "docs/**", "coverage/**", "node_modules/**", ".openapi-*/**"],
   "env": {
     "builtin": true,
     "node": true,

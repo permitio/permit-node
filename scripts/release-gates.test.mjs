@@ -200,7 +200,7 @@ test.each(['3.1.0-next.1', '3.1.0-rc1', '3.1.0-1'])(
 );
 
 const ciWorkflow = parse(readFileSync('.github/workflows/ci.yaml', 'utf8'));
-const ciNames = ['candidate', 'test', 'cleanup', 'secret-scan', 'slack-scripts-test'];
+const ciNames = ['candidate', 'test', 'cleanup', 'secret-scan'];
 function ciResults(reviewResult = 'skipped') {
   return Object.fromEntries([
     ...ciNames.map((name) => [name, { result: 'success' }]),

@@ -65,7 +65,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # A failed, cancelled or skipped check on main goes to the R&D channel as one fixed sentence.
+  # A failed, cancelled or skipped check on main goes to the R&D channel.
   alert:
     name: Alert on a failed contract check
     needs: published-contracts
@@ -77,22 +77,14 @@ jobs:
     permissions: {}
     steps:
       - name: Post the failed contract check to Slack
-        env:
-          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
-          RESULT: ${{ needs.published-contracts.result }}
-        run: |
-          set -euo pipefail
-          if [[ -z ${WEBHOOK} ]]; then
-            echo "::notice title=Slack not configured::PERMITIO_RND_SLACK_WEBHOOK_URL is not set."
-            exit 0
-          fi
-          case ${RESULT} in
-            failure) ended="failed" ;;
-            cancelled) ended="was cancelled" ;;
-            *) ended="did not run" ;;
-          esac
-          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          jq -n --arg repo "${GITHUB_REPOSITORY}" --arg ended "${ended}" --arg run "${run_url}" \
-            '{text: ":rotating_light: \($repo): The published API contract check \($ended) on main. <\($run)|The run>"}' |
-            curl --fail-with-body --silent --show-error --max-time 10 \
-              --header 'Content-Type: application/json' --data-binary @- "${WEBHOOK}"
+        uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
+        with:
+          webhook-url: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
+          if-no-webhook: warn
+          message: checks
+          needs: ${{ toJSON(needs) }}
+          config: |
+            {
+              "title": "The published API contract check",
+              "when-failed": "The job summary has the differences from the published contracts."
+            }
