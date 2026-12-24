@@ -14,6 +14,8 @@ import { join, resolve } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 
+import { toFindings } from '#scripts/audit-findings.mjs';
+
 export const TRIVY_VERSION = '0.74.0';
 const SKILL = 'skills/permit-node-3-migration';
 /** The manifests that pin pnpm, which no lockfile scan reports as a dependency. */
@@ -818,6 +820,9 @@ async function scanConsumer({
  * The full gate scans the packed skill, the pinned pnpm versions and two fresh consumers of
  * `artifact`; its package-manager and lowest-tree lanes need installed dependencies (`semver`), and
  * read GitHub advisories and registry metadata.
+ *
+ * Writes `report.json` and `report.md` to `out`, and `findings.json`, which the Security workflow
+ * posts to Slack.
  */
 export async function runSecurityGate({ root = process.cwd(), out, artifact, lockedOnly = false }) {
   out = resolve(out);
@@ -914,6 +919,7 @@ export async function runSecurityGate({ root = process.cwd(), out, artifact, loc
     report.lanes.push({ name: 'setup', status: 'INVALID', scans: [], errors: [error.message] });
   }
   writeFileSync(join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+  writeFileSync(join(out, 'findings.json'), `${JSON.stringify(toFindings(report), null, 2)}\n`);
   const summary = markdown(report);
   writeFileSync(join(out, 'report.md'), summary);
   if (process.env['GITHUB_STEP_SUMMARY']) {

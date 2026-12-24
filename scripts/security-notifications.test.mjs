@@ -70,7 +70,12 @@ function runStep(target, env, prepare = () => {}) {
  */
 function copyStepScripts(cwd) {
   mkdirSync(join(cwd, 'scripts'));
-  for (const file of ['package.json', 'audit-dependencies.mjs', 'github-output.mjs']) {
+  for (const file of [
+    'package.json',
+    'audit-dependencies.mjs',
+    'audit-findings.mjs',
+    'github-output.mjs',
+  ]) {
     copyFileSync(join(root, 'scripts', file), join(cwd, 'scripts', file));
   }
 }
