@@ -11,6 +11,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+      # The cooldown is for releases that others publish; these actions are Permit's own.
+      exclude:
+        - 'permitio/actions*'
     commit-message:
       prefix: deps
     groups:
@@ -97,5 +100,3 @@ updates:
       # export is the version alone. Remove this once the scanner's tests pass with a later major.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
-  # .github/scripts has no entry: GitHub refuses every npm pull request from Dependabot that changes
-  # a file under .github/. Update its packages by hand, as .github/CONTRIBUTING.md describes.

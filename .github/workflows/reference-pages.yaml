@@ -141,109 +141,52 @@ jobs:
           artifact_name: ${{ needs.build.outputs.artifact-name }}
 
   # Posts that the reference was published, or that it was not, to the R&D channel. It runs after
-  # every job, whatever its result, a rejected dispatch included. It holds no Pages or OIDC rights,
-  # only contents: read to check out the scripts, and only its post steps read the Slack webhook.
+  # every job, whatever its result, a rejected dispatch included. It has no permissions, and only its
+  # steps read the Slack webhook.
   notify:
     name: Notify Slack
     needs: [guard, build, deploy]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions:
-      contents: read
+    permissions: {}
     steps:
-      - name: Checkout code
-        if: ${{ always() }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Node.js
-        if: ${{ always() }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24.24.0'
-          package-manager-cache: false
       - name: Post the publication to Slack
         id: post
         if: ${{ always() }}
-        env:
-          GUARD_RESULT: ${{ needs.guard.result }}
-          BUILD_RESULT: ${{ needs.build.result }}
-          DEPLOY_RESULT: ${{ needs.deploy.result }}
-          PERMITIO_RND_SLACK_WEBHOOK_URL: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
-        run: node .github/scripts/reference-pages-slack.ts
-      # The post above did not succeed. This posts that the reference workflow failed, from this step
-      # alone. Its bash is the same as the last step of security.yaml's notify job; see there.
-      - name: Post that the run failed
-        if: ${{ always() && steps.post.outcome != 'success' }}
+        uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
+        with:
+          webhook-url: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
+          message: checks
+          needs: ${{ toJSON(needs) }}
+          config: |
+            {
+              "title": "The publication of the API reference",
+              "post": "always",
+              "parts": [
+                {"type": "job", "title": "Validate approved reference source", "job": "guard"},
+                {"type": "job", "title": "Build the approved reference artifact", "job": "build"},
+                {
+                  "type": "job",
+                  "title": "Deploy the approved reference",
+                  "job": "deploy",
+                  "passed": "[The site](https://permitio.github.io/permit-node/) now documents the commit below."
+                }
+              ],
+              "when-failed": "[The site](https://permitio.github.io/permit-node/) may still document an older commit."
+            }
+      # The action did not start, so nothing was posted. See the last step of security.yaml.
+      - name: Post that the message was not posted
+        if: ${{ always() && steps.post.outputs.outcome == '' }}
         shell: bash
         env:
           WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
-          SECRET_NAME: PERMITIO_RND_SLACK_WEBHOOK_URL
-          TITLE: ':x: Reference alert: the API reference workflow failed'
-          DETAIL: >-
-            The API reference workflow on ${{ github.ref_name }} could not post its result.
-          RESULT_OF: The deploy job
-          RESULT: ${{ needs.deploy.result }}
+          TEXT: >-
+            :x: Reference alert: the API reference workflow of ${{ github.repository }} could not post
+            its result. The deploy job ended with ${{ needs.deploy.result }}.
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          set -euo pipefail
-          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          webhook=""
-          read -r webhook <<<"${WEBHOOK}" || true
-          not_set="${SECRET_NAME} is not set, so Slack was not told that this run failed."
-          if [[ -z ${webhook} ]]; then
-            if [[ ${GITHUB_REPOSITORY} == "permitio/permit-node" && ${GITHUB_EVENT_NAME} != pull_request* ]]; then
-              echo "::error title=Slack not configured::${not_set}"
-              exit 1
-            fi
-            echo "::notice title=Slack not configured::${not_set}"
-            exit 0
-          fi
-          if [[ ! ${webhook} =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$ ]]; then
-            echo "::error title=Slack post failed::${SECRET_NAME} is not an https://hooks.slack.com/services/ URL."
-            exit 1
-          fi
-          payload="${RUNNER_TEMP}/slack-run-failed.json"
-          detail=${DETAIL}
-          # RESULT_OF names a job whose result, RESULT, the message gives in words.
-          if [[ -n ${RESULT_OF:-} ]]; then
-            case ${RESULT:-} in
-              success) ended="passed" ;;
-              failure) ended="failed" ;;
-              cancelled) ended="was cancelled" ;;
-              skipped) ended="did not run" ;;
-              *) ended="has no result" ;;
-            esac
-            detail="${detail} ${RESULT_OF} ${ended}."
-          fi
-          # DETAIL can hold a tag or a branch name. As escapeMrkdwn in slack.ts does, it is
-          # kept on one line, and can neither ping, link nor format itself. It is cut after
-          # escaping, to 1400 characters, so it fits in Slack's 3000 even when each
-          # character is an emoji, which counts as two.
-          jq -n --arg title "${TITLE}" --arg detail "${detail}" --arg run "${run_url}" '
-            def inert:
-              gsub("[\t\n\r\u000b\u000c]+"; " ") | gsub("[[:cntrl:]]|\\p{Cf}"; "")
-              | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
-              | gsub("@(?<m>channel|here|everyone)"; "@" + ([8203] | implode) + .m; "i")
-              | gsub("`"; [8217] | implode) | gsub("\\*"; [8727] | implode)
-              | gsub("_"; [65343] | implode) | gsub("~"; [65374] | implode);
-            def fit:
-              if length > 1400 then (.[:1399] | sub("&[a-z]*$"; "")) + ([8230] | implode)
-              else . end;
-            {
-              text: $title,
-              blocks: [
-                {type: "header", text: {type: "plain_text", text: $title, emoji: true}},
-                {type: "section", text: {type: "mrkdwn", text: ($detail | inert | fit)}},
-                {type: "context", elements: [{type: "mrkdwn", text: "<\($run)|View the run>"}]}
-              ],
-              unfurl_links: false,
-              unfurl_media: false
-            }' >"${payload}"
-          if ! curl --silent --show-error --fail --proto '=https' --max-time 10 --retry 2 \
-            --header 'Content-Type: application/json' --data-binary "@${payload}" \
-            "${webhook}" >/dev/null; then
-            echo "::error title=Slack post failed::Slack did not take the message that this run failed. Check the ${SECRET_NAME} secret."
-            exit 1
-          fi
-          echo "Posted that the run failed to Slack."
+          jq -n --arg text "$TEXT <$RUN|View the run>" '{text: $text}' |
+            curl --fail --silent --show-error --proto '=https' --max-time 10 --retry 2 \
+              --header 'Content-Type: application/json' --data-binary @- \
+              --config <(printf 'url = "%s"\n' "$WEBHOOK") >/dev/null

@@ -16,10 +16,6 @@ on:
 
 permissions: {}
 
-env:
-  # The Node versions of the dependency scan's matrix, which notify reads the reports of.
-  SCANNED_NODE_VERSIONS: 22.13.0 24.0.0
-
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
@@ -135,7 +131,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Writes the counts through scripts/github-output.mjs and runs the verified-secrets post.
+      # Writes the counts through scripts/github-output.mjs.
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -207,12 +203,19 @@ jobs:
       - name: Post where the verified secrets are to Slack
         id: locations
         if: ${{ steps.scan.outputs.verified > 0 }}
-        env:
-          SLACK_NOTICE: verified-secrets
-          LOCATIONS_FILE: ${{ runner.temp }}/trufflehog.jsonl
-          PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: >-
-            ${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}
-        run: node .github/scripts/security-slack.ts
+        uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
+        with:
+          webhook-url: ${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}
+          if-no-webhook: ${{ github.repository == 'permitio/permit-node' && 'error' || 'warn' }}
+          message: verified-secrets
+          steps: ${{ toJSON(steps) }}
+          config: |
+            {
+              "file": "{env.RUNNER_TEMP}/trufflehog.jsonl",
+              "format": "trufflehog",
+              "count": "{steps.scan.outputs.verified}",
+              "when-not-posted": "Run trufflehog git file://. --results=verified --json | jq .SourceMetadata.Data.Git in a clone to see it."
+            }
       # Runs even when the post failed, so the log still says to rotate each secret.
       - name: Fail on verified secrets
         if: ${{ !cancelled() && steps.scan.outputs.verified > 0 }}
@@ -241,12 +244,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Set up Node.js
-        if: ${{ always() }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24.24.0'
-          package-manager-cache: false
       # The scan's reports. When there are none, the message says why instead of implying clean trees.
       - name: Download the dependency scan reports
         id: download
@@ -267,103 +264,93 @@ jobs:
         run: .github/scripts/dependabot-queue.sh
       # A post Slack refuses fails the job, and so does a missing
       # PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL on permitio/permit-node. A fork without it
-      # posts nothing and logs a notice.
+      # posts nothing and logs a warning. `files` names both scan directories of every Node version
+      # in the matrix of dependency-security.yaml; a test compares the two, and a report that is
+      # not there is an alert.
       - name: Post the results to Slack
         id: post
         if: ${{ always() }}
-        env:
-          SLACK_NOTICE: weekly
-          AUDIT_DIR: ${{ runner.temp }}/audit
-          AUDIT_DOWNLOAD: ${{ steps.download.outcome }}
-          AUDIT_RESULT: ${{ needs.dependency-security.result }}
-          GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
-          GITLEAKS_FINDINGS: ${{ needs.gitleaks.outputs.findings }}
-          TRUFFLEHOG_RESULT: ${{ needs.trufflehog.result }}
-          TRUFFLEHOG_VERIFIED: ${{ needs.trufflehog.outputs.verified }}
-          TRUFFLEHOG_UNCHECKED: ${{ needs.trufflehog.outputs.unchecked }}
-          TRUFFLEHOG_LOCATIONS_POST: ${{ needs.trufflehog.outputs.locations_post }}
-          DEPENDABOT_OPEN: ${{ steps.queue.outputs.open }}
-          DEPENDABOT_OLDEST_DAYS: ${{ steps.queue.outputs.oldest_days }}
-          PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL: >-
-            ${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}
-        run: node .github/scripts/security-slack.ts
-      # The post above did not succeed: the checkout or Node.js failed, the script could not build or
-      # post the message, or the run was cancelled. This posts that the run failed, with its link,
-      # from this step alone, so it needs nothing the checkout brings. Its bash is the same in every
-      # notify job (src/tests/unit/slack-workflows.spec.ts checks that, and runs it, and
-      # .github/scripts/run-failed-step.test.ts checks what it posts). Like slack.ts, it posts only
-      # to an https://hooks.slack.com/services/ URL, never prints it, fails without it on
-      # permitio/permit-node, and logs a notice without it elsewhere. The other notify jobs set
-      # RESULT_OF and RESULT, and it adds how that job ended, as ended() in slack.ts says it.
-      - name: Post that the run failed
-        if: ${{ always() && steps.post.outcome != 'success' }}
+        uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
+        with:
+          webhook-url: ${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}
+          if-no-webhook: ${{ github.repository == 'permitio/permit-node' && 'error' || 'warn' }}
+          message: security-scan
+          needs: ${{ toJSON(needs) }}
+          steps: ${{ toJSON(steps) }}
+          config: |
+            {
+              "title": "Weekly security scan",
+              "list-by": "package",
+              "parts": [
+                {
+                  "type": "report",
+                  "format": "findings",
+                  "title": "Dependency audit",
+                  "job": "dependency-security",
+                  "step": "download",
+                  "files": [
+                    {
+                      "name": "Node 22.13.0 security-preinstall",
+                      "file": "{env.RUNNER_TEMP}/audit/dependency-security-22.13.0/security-preinstall/findings.json"
+                    },
+                    {
+                      "name": "Node 22.13.0 security-report",
+                      "file": "{env.RUNNER_TEMP}/audit/dependency-security-22.13.0/security-report/findings.json"
+                    },
+                    {
+                      "name": "Node 24.0.0 security-preinstall",
+                      "file": "{env.RUNNER_TEMP}/audit/dependency-security-24.0.0/security-preinstall/findings.json"
+                    },
+                    {
+                      "name": "Node 24.0.0 security-report",
+                      "file": "{env.RUNNER_TEMP}/audit/dependency-security-24.0.0/security-report/findings.json"
+                    }
+                  ],
+                  "when-failed": "The trees were not fully scanned. The run's log says why."
+                },
+                {
+                  "type": "trufflehog",
+                  "title": "TruffleHog (verified secrets)",
+                  "job": "trufflehog",
+                  "count": "{needs.trufflehog.outputs.verified}",
+                  "unverified": "{needs.trufflehog.outputs.unchecked}",
+                  "when-unverified": "Run the workflow again; .github/CONTRIBUTING.md says how to find it if it stays.",
+                  "locations": "{needs.trufflehog.outputs.locations_post}",
+                  "when-not-posted": "Run `trufflehog git file://. --results=verified --json | jq .SourceMetadata.Data.Git` in a clone to see it."
+                },
+                {
+                  "type": "gitleaks",
+                  "title": "gitleaks (whole history)",
+                  "job": "gitleaks",
+                  "count": "{needs.gitleaks.outputs.findings}",
+                  "when-found": "[Code scanning]({run.repository-url}/security/code-scanning) lists them."
+                },
+                {
+                  "type": "dependabot-queue",
+                  "title": "Dependabot queue",
+                  "step": "queue",
+                  "open": "{steps.queue.outputs.open}",
+                  "oldest-days": "{steps.queue.outputs.oldest_days}"
+                }
+              ]
+            }
+      # The action did not start, or stopped before it had a result, so nothing was posted. This
+      # posts that, with the link of the run, from this step alone. When the action could not post
+      # its message, it posts one that says so itself. When GitHub cannot download the action, no
+      # step of the job runs, and only the failed run shows it. The script is the same in every
+      # notify and alert job (src/tests/unit/slack-workflows.spec.ts checks that, and runs it), and
+      # TEXT holds no tag or branch name, which could format the message.
+      - name: Post that the message was not posted
+        if: ${{ always() && steps.post.outputs.outcome == '' }}
         shell: bash
         env:
           WEBHOOK: ${{ secrets.PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL }}
-          SECRET_NAME: PERMITIO_SECURITY_ALERTS_SLACK_WEBHOOK_URL
-          TITLE: ':rotating_light: Security alert: the weekly security scan failed'
-          DETAIL: >-
-            The weekly security scan of ${{ github.repository }} (${{ github.ref_name }})
-            could not post its results, so nothing is known about this scan.
+          TEXT: >-
+            :rotating_light: Security alert: the weekly security scan of ${{ github.repository }} could
+            not post its results, so nothing is known about this scan.
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          set -euo pipefail
-          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          webhook=""
-          read -r webhook <<<"${WEBHOOK}" || true
-          not_set="${SECRET_NAME} is not set, so Slack was not told that this run failed."
-          if [[ -z ${webhook} ]]; then
-            if [[ ${GITHUB_REPOSITORY} == "permitio/permit-node" && ${GITHUB_EVENT_NAME} != pull_request* ]]; then
-              echo "::error title=Slack not configured::${not_set}"
-              exit 1
-            fi
-            echo "::notice title=Slack not configured::${not_set}"
-            exit 0
-          fi
-          if [[ ! ${webhook} =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]+$ ]]; then
-            echo "::error title=Slack post failed::${SECRET_NAME} is not an https://hooks.slack.com/services/ URL."
-            exit 1
-          fi
-          payload="${RUNNER_TEMP}/slack-run-failed.json"
-          detail=${DETAIL}
-          # RESULT_OF names a job whose result, RESULT, the message gives in words.
-          if [[ -n ${RESULT_OF:-} ]]; then
-            case ${RESULT:-} in
-              success) ended="passed" ;;
-              failure) ended="failed" ;;
-              cancelled) ended="was cancelled" ;;
-              skipped) ended="did not run" ;;
-              *) ended="has no result" ;;
-            esac
-            detail="${detail} ${RESULT_OF} ${ended}."
-          fi
-          # DETAIL can hold a tag or a branch name. As escapeMrkdwn in slack.ts does, it is
-          # kept on one line, and can neither ping, link nor format itself. It is cut after
-          # escaping, to 1400 characters, so it fits in Slack's 3000 even when each
-          # character is an emoji, which counts as two.
-          jq -n --arg title "${TITLE}" --arg detail "${detail}" --arg run "${run_url}" '
-            def inert:
-              gsub("[\t\n\r\u000b\u000c]+"; " ") | gsub("[[:cntrl:]]|\\p{Cf}"; "")
-              | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
-              | gsub("@(?<m>channel|here|everyone)"; "@" + ([8203] | implode) + .m; "i")
-              | gsub("`"; [8217] | implode) | gsub("\\*"; [8727] | implode)
-              | gsub("_"; [65343] | implode) | gsub("~"; [65374] | implode);
-            def fit:
-              if length > 1400 then (.[:1399] | sub("&[a-z]*$"; "")) + ([8230] | implode)
-              else . end;
-            {
-              text: $title,
-              blocks: [
-                {type: "header", text: {type: "plain_text", text: $title, emoji: true}},
-                {type: "section", text: {type: "mrkdwn", text: ($detail | inert | fit)}},
-                {type: "context", elements: [{type: "mrkdwn", text: "<\($run)|View the run>"}]}
-              ],
-              unfurl_links: false,
-              unfurl_media: false
-            }' >"${payload}"
-          if ! curl --silent --show-error --fail --proto '=https' --max-time 10 --retry 2 \
-            --header 'Content-Type: application/json' --data-binary "@${payload}" \
-            "${webhook}" >/dev/null; then
-            echo "::error title=Slack post failed::Slack did not take the message that this run failed. Check the ${SECRET_NAME} secret."
-            exit 1
-          fi
-          echo "Posted that the run failed to Slack."
+          jq -n --arg text "$TEXT <$RUN|View the run>" '{text: $text}' |
+            curl --fail --silent --show-error --proto '=https' --max-time 10 --retry 2 \
+              --header 'Content-Type: application/json' --data-binary @- \
+              --config <(printf 'url = "%s"\n' "$WEBHOOK") >/dev/null

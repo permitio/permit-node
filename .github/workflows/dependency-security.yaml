@@ -25,9 +25,10 @@ permissions:
   contents: read
 
 env:
-  # The Node versions of jobs.audit.strategy.matrix.node; a test keeps this list and the one in
-  # security.yaml equal to the matrix. The gate and security.yaml's notice name each version's
-  # scan directories, so a leg that wrote no report is INVALID instead of being left out by a glob.
+  # The Node versions of jobs.audit.strategy.matrix.node; a test keeps this list and the reports
+  # that security.yaml's notice names equal to the matrix. The gate and the notice name each
+  # version's scan directories, so a leg that wrote no report is INVALID instead of being left out
+  # by a glob.
   SCANNED_NODE_VERSIONS: 22.13.0 24.0.0
 
 defaults:

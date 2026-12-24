@@ -129,10 +129,13 @@ test('always() stays only on cleanup, aggregate and Slack jobs', () => {
   expect(found.toSorted()).toEqual(
     [
       'api-contract-drift.yaml:alert',
+      'api-contract-drift.yaml:alert/Post that the message was not posted',
       'backend-e2e.yaml:alert',
+      'backend-e2e.yaml:alert/Post that the message was not posted',
       'backend-e2e.yaml:cleanup',
       'ci.yaml:CI',
       'ci.yaml:alert',
+      'ci.yaml:alert/Post that the message was not posted',
       'ci.yaml:cleanup',
       'node_sdk_publish.yaml:notify',
       'reference-pages.yaml:notify',

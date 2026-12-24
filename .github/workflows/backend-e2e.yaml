@@ -240,7 +240,7 @@ jobs:
           process.exitCode = await runCiEnvironment('cleanup', cleanupEnvironments, process.env);
           NODE
 
-  # A run that did not pass goes to the R&D channel as one fixed sentence, as in ci.yaml.
+  # A run that did not pass goes to the R&D channel, as in ci.yaml.
   alert:
     name: Alert on a failed run
     needs: [test, cloud, cleanup]
@@ -251,36 +251,50 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
+    env:
+      SOURCE: ${{ github.ref_type == 'tag' && 'a release tag' || 'main' }}
+      PDP: >-
+        ${{ (github.event_name == 'schedule' || inputs.pdp == 'latest') &&
+        'newest' || 'pinned' }}
     steps:
       - name: Post the failed run to Slack
+        id: post
+        uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
+        with:
+          webhook-url: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
+          if-no-webhook: warn
+          message: checks
+          needs: ${{ toJSON(needs) }}
+          config: |
+            {
+              "title": "The backend tests on {env.SOURCE}",
+              "branch": "{env.SOURCE}",
+              "parts": [
+                {"type": "job", "title": "Tests with the {env.PDP} PDP", "job": "test"},
+                {"type": "job", "title": "Tests with the cloud PDP", "job": "cloud"},
+                {
+                  "type": "job",
+                  "title": "Cleanup",
+                  "job": "cleanup",
+                  "when-failed": "A scratch environment may still exist."
+                }
+              ]
+            }
+      # The action did not start, so nothing was posted. See the last step of security.yaml.
+      - name: Post that the message was not posted
+        if: ${{ always() && steps.post.outputs.outcome == '' }}
+        shell: bash
         env:
           WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
-          RESULT: ${{ needs.test.result }}
-          CLOUD_RESULT: ${{ needs.cloud.result }}
-          SOURCE: ${{ github.ref_type == 'tag' && 'a release tag' || 'main' }}
-          PDP: >-
-            ${{ (github.event_name == 'schedule' || inputs.pdp == 'latest') &&
-            'newest' || 'pinned' }}
+          TEXT: >-
+            :rotating_light: ${{ github.repository }}: the run of the backend tests on ${{ env.SOURCE }}
+            did not pass. The tests with the ${{ env.PDP }} PDP ended with ${{ needs.test.result }},
+            those with the cloud PDP with ${{ needs.cloud.result }}, and the cleanup with
+            ${{ needs.cleanup.result }}. Unless the cleanup ended with success, a scratch environment
+            may still exist.
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [[ -z ${WEBHOOK} ]]; then
-            echo "::notice title=Slack not configured::PERMITIO_RND_SLACK_WEBHOOK_URL is not set."
-            exit 0
-          fi
-          ended() {
-            case $1 in
-              success) echo "passed" ;;
-              failure) echo "failed" ;;
-              *) echo "were cancelled" ;;
-            esac
-          }
-          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          what="The backend tests on ${SOURCE} $(ended "${RESULT}") with the ${PDP} PDP"
-          what+=" and $(ended "${CLOUD_RESULT}") with the cloud PDP"
-          if [[ ${RESULT} == success && ${CLOUD_RESULT} == success ]]; then
-            what+=", but a scratch environment may still exist"
-          fi
-          what+="."
-          jq -n --arg repo "${GITHUB_REPOSITORY}" --arg what "${what}" --arg run "${run_url}" \
-            '{text: ":rotating_light: \($repo): \($what) <\($run)|The run>"}' |
-            curl --fail-with-body --silent --show-error --max-time 10 \
-              --header 'Content-Type: application/json' --data-binary @- "${WEBHOOK}"
+          jq -n --arg text "$TEXT <$RUN|View the run>" '{text: $text}' |
+            curl --fail --silent --show-error --proto '=https' --max-time 10 --retry 2 \
+              --header 'Content-Type: application/json' --data-binary @- \
+              --config <(printf 'url = "%s"\n' "$WEBHOOK") >/dev/null

@@ -698,7 +698,6 @@ async function fixture({
   packedSkillLock = packedSkill,
   registry = packuments({ '1.0.0': '^1.0.0' }, ['1.0.0']),
   packedSkillPnpm = PINNED_PNPM,
-  scriptsPackageManager = `pnpm@${PINNED_PNPM}+sha512.${'a'.repeat(128)}`,
   github = {},
 } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), 'permit audit '));
@@ -725,11 +724,6 @@ async function fixture({
   writeFileSync(join(cwd, 'pnpm-lock.yaml'), JSON.stringify(sdkTree(lockedChild)));
   writeSkill(join(cwd, SKILL), skill, skillLock, PINNED_PNPM);
   writeSkill(join(cwd, 'packed', SKILL), packedSkill, packedSkillLock, packedSkillPnpm);
-  mkdirSync(join(cwd, '.github/scripts'), { recursive: true });
-  writeFileSync(
-    join(cwd, '.github/scripts/package.json'),
-    JSON.stringify({ private: true, packageManager: scriptsPackageManager }),
-  );
   const recordToken = `if(process.env.GH_TOKEN)
   require('node:fs').appendFileSync(${JSON.stringify(join(cwd, 'token-readers'))}, '1\\n');`;
   const writeTool = (name, body) =>
@@ -997,21 +991,19 @@ for (const source of ['database', 'repository']) {
   });
 }
 
-test.each([
-  ['the packed skill', { packedSkillPnpm: '12.0.1' }, `${SKILL}/package.json`],
-  [
-    'the workflow scripts',
-    { scriptsPackageManager: 'pnpm@12.0.1' },
-    '.github/scripts/package.json',
-  ],
-])('the full gate checks the pnpm that %s pins', async (_, pins, file) => {
-  const { result, packageManager } = await runPackageManagerLane({
-    ...pins,
-    github: { repository: [pnpmAdvisory({ range: '<12.1.0', fixed: '12.1.0' })] },
-  });
-  expect(result.status, result.stderr + result.stdout).toBe(1);
-  expect(findingsOf(packageManager)).toMatchObject([{ versions: ['12.0.1'], paths: [file] }]);
-});
+test.each(['12.0.1', `12.0.1+sha512.${'a'.repeat(128)}`])(
+  'the full gate checks the pnpm %s that the packed skill pins',
+  async (packedSkillPnpm) => {
+    const { result, packageManager } = await runPackageManagerLane({
+      packedSkillPnpm,
+      github: { repository: [pnpmAdvisory({ range: '<12.1.0', fixed: '12.1.0' })] },
+    });
+    expect(result.status, result.stderr + result.stdout).toBe(1);
+    expect(findingsOf(packageManager)).toMatchObject([
+      { versions: ['12.0.1'], paths: [`${SKILL}/package.json`] },
+    ]);
+  },
+);
 
 test('a moderate pnpm advisory passes and stays in the report', async () => {
   const { project, result } = await runPackageManagerLane({
@@ -1026,8 +1018,8 @@ test.each([
   ['GitHub lists no advisories', { github: { repository: [] } }, /lists no advisories/u],
   [
     'a manifest pins no exact pnpm',
-    { scriptsPackageManager: 'pnpm@12' },
-    /\.github\/scripts\/package\.json does not pin an exact pnpm version/u,
+    { packedSkillPnpm: '12' },
+    /permit-node-3-migration\/package\.json does not pin an exact pnpm version/u,
   ],
 ])('the package-manager lane is INVALID when %s', async (_, options, message) => {
   const { result, packageManager } = await runPackageManagerLane(options);
@@ -1128,41 +1120,32 @@ test('the lowest tree fails where a newer compatible SDK dependency raises the f
   expect(project.lines('installed')).toHaveLength(1);
 });
 
-/*
- * The weekly Slack message is built from these reports. Its script has its own toolchain, so its
- * module is loaded by path.
- */
-const { buildWeeklyMessage, parseAuditReport } = await import(
-  new URL('../.github/scripts/security-slack.ts', import.meta.url).href
-);
-
-test('the Slack message reads the findings a report holds', async () => {
+test('findings.json has every finding of a FAIL report with its fix and its lane', async () => {
   const project = await fixture({
     lockedChild: '1.0.1',
     newestChild: '1.0.1',
     registry: packuments({ '1.0.0': '^1.0.0', '1.1.0': '^1.0.1' }, ['1.0.0', '1.0.1']),
     vulnerable: [{ name: 'child', version: '1.0.0', severity: 'high', fixed: '1.0.1' }],
   });
-  const { report } = await project.run(['--artifact', 'artifact.tgz']);
+  await project.run(['--artifact', 'artifact.tgz']);
 
-  const read = parseAuditReport(report);
-  expect(read.status).toBe('FAIL');
-  expect(read.lanes.map((entry) => entry.name)).toEqual(report.lanes.map((entry) => entry.name));
-  const minimum = laneNamed(read, 'minimum-runtime');
-  expect(minimum.status).toBe('FAIL');
-  expect(minimum.findings).toHaveLength(findingsOf(laneNamed(report, 'minimum-runtime')).length);
-  for (const finding of minimum.findings) {
+  const { scanned, incomplete, findings } = JSON.parse(project.read('report/findings.json'));
+  expect(scanned).toBe('6 of 6 dependency trees');
+  expect(incomplete).toEqual([]);
+  expect(findings.map(({ ids }) => ids)).toEqual([['GHSA-child'], ['CVE-child']]);
+  for (const finding of findings) {
     expect(finding).toMatchObject({
       package: 'child',
-      versions: ['1.0.0'],
+      installed: ['1.0.0'],
       severity: 'HIGH',
-      fixable: true,
-      raiseFloor: 'fixture@1.1.0',
+      fix: '1.0.1',
+      advice: 'raise the floor with fixture@1.1.0',
+      where: ['minimum-runtime'],
     });
   }
 });
 
-test('a HIGH advisory with no known fix passes and stays in the report and in Slack', async () => {
+test('a HIGH advisory with no known fix passes and stays in both reports', async () => {
   const pnpm = cleanPnpm();
   pnpm.advisories['123'] = advisory('high', null);
   pnpm.metadata.vulnerabilities.high = 1;
@@ -1172,41 +1155,22 @@ test('a HIGH advisory with no known fix passes and stays in the report and in Sl
   expect(project.read('report/report.md')).toContain(
     'HIGH child@1.0.0: GHSA-fixture; fix: not available; https://example.test/advisory',
   );
-
-  const message = buildWeeklyMessage({
-    context: {
-      repo: 'permitio/permit-node',
-      branch: 'main',
-      sha: 'a'.repeat(40),
-      runUrl: 'https://example.test/run',
-      commitUrl: 'https://example.test/commit',
-      repoUrl: 'https://example.test/repo',
-    },
-    audit: {
-      result: 'success',
-      download: 'success',
-      reports: [{ name: 'Node 24.0.0 security-report', report: parseAuditReport(result.report) }],
-    },
-    gitleaks: { result: 'success', findings: 0 },
-    trufflehog: { result: 'success', verified: 0, unchecked: 0, locationsPost: null },
-    dependabot: { open: 0, oldestDays: null },
-  });
-  const text = JSON.stringify(message?.payload);
-  expect(message?.level).toBe('alert');
-  expect(text).toContain('*HIGH/CRITICAL advisories in 1 package*, with no fix available yet.');
-  expect(text).toMatch(/`child` `1\.0\.0` — HIGH worst \(GHSA-fixture\) — no fix available/u);
+  const { findings } = JSON.parse(project.read('report/findings.json'));
+  expect(findings.length).toBeGreaterThan(0);
+  for (const finding of findings) {
+    expect(finding).toMatchObject({ package: 'child', severity: 'HIGH', fix: null });
+  }
 });
 
-test('the Slack message reads why a lane of a report is INVALID', async () => {
+test('findings.json says why a lane of a report is INVALID', async () => {
   const project = await fixture();
   rmSync(join(project.cwd, SKILL, 'compiler-lock.yaml'));
-  const { report } = await project.run();
+  await project.run();
 
-  const read = parseAuditReport(report);
-  expect(read.status).toBe('INVALID');
-  const skill = laneNamed(read, 'migration-skill');
-  expect(skill.status).toBe('INVALID');
-  expect(skill.errors.join(' ')).toMatch(/compiler-lock\.yaml/u);
+  const { scanned, incomplete } = JSON.parse(project.read('report/findings.json'));
+  expect(scanned).toBe('2 of 3 dependency trees');
+  expect(incomplete).toHaveLength(1);
+  expect(incomplete[0]).toMatch(/^migration-skill: .*compiler-lock\.yaml/u);
 });
 
 test('a minimum consumer lock that ignores the forced versions is INVALID', async () => {

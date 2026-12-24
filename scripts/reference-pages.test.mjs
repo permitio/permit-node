@@ -118,7 +118,7 @@ test('only the isolated deploy job holds Pages and OIDC rights for this run arti
     pages: 'write',
     'id-token': 'write',
   });
-  expect(jobs.notify.permissions).toStrictEqual({ contents: 'read' });
+  expect(jobs.notify.permissions).toStrictEqual({});
   const writers = Object.entries(jobs)
     .filter(([, job]) => Object.values(job.permissions ?? {}).includes('write'))
     .map(([id]) => id);
