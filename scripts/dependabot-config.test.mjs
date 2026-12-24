@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -127,10 +127,23 @@ test('every pnpm install root has a weekly npm entry with the cooldown', () => {
       cooldown: { 'default-days': 7, 'semver-major-days': 14 },
     });
   }
-  expect(entry('github-actions', '/')).toMatchObject({
-    schedule: { interval: 'weekly' },
-    cooldown: { 'default-days': 7 },
-  });
+});
+
+test('the actions update weekly, and only those of permitio/actions without a cooldown', () => {
+  const actions = entry('github-actions', '/');
+  expect(actions.schedule).toEqual({ interval: 'weekly' });
+  const { exclude, ...cooldown } = actions.cooldown;
+  expect(cooldown).toEqual({ 'default-days': 7 });
+  const uses = readdirSync(join(root, '.github/workflows')).flatMap((file) =>
+    Array.from(
+      readFileSync(join(root, '.github/workflows', file), 'utf8').matchAll(
+        /^\s*(?:- )?uses: (?<action>[\w-]+\/[\w./-]+)@/gmu,
+      ),
+      (match) => match.groups.action,
+    ),
+  );
+  const immediate = uses.filter((name) => exclude.some((pattern) => matchesPattern(pattern, name)));
+  expect([...new Set(immediate)]).toEqual(['permitio/actions/slack-notify']);
 });
 
 test('tooling updates group ahead of the runtime and development groups', () => {

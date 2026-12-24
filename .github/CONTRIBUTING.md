@@ -317,7 +317,8 @@ Two entries open complete pull requests:
   code on the pull request branch. The entry skips majors of `@types/node`, which stays on the
   lowest Node.js major that the SDK supports.
 - **GitHub Actions.** Dependabot changes the commit SHA and the version comment in every workflow.
-  A test requires one pin per action, so do not write a SHA in another test.
+  A test requires one pin per action, so do not write a SHA in another test. The actions of
+  `permitio/actions` have no waiting time.
 
 **The migration skill** needs a commit from a maintainer on each pull request. Dependabot changes
 the skill's `package.json` but cannot read its `compiler-lock.yaml`, so the locked dependency
