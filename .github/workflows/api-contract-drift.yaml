@@ -77,6 +77,7 @@ jobs:
     permissions: {}
     steps:
       - name: Post the failed contract check to Slack
+        id: post
         uses: permitio/actions/slack-notify@6b18f2be28883bd66ee2efdf44cdf98fa789cc4d # v1.0.0
         with:
           webhook-url: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
@@ -88,3 +89,18 @@ jobs:
               "title": "The published API contract check",
               "when-failed": "The job summary has the differences from the published contracts."
             }
+      # The action did not start, so nothing was posted. See the last step of security.yaml.
+      - name: Post that the message was not posted
+        if: ${{ always() && steps.post.outputs.outcome == '' }}
+        shell: bash
+        env:
+          WEBHOOK: ${{ secrets.PERMITIO_RND_SLACK_WEBHOOK_URL }}
+          TEXT: >-
+            :rotating_light: ${{ github.repository }}: the published API contract check did not pass on
+            main. Its job ended with ${{ needs.published-contracts.result }}.
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --arg text "$TEXT <$RUN|View the run>" '{text: $text}' |
+            curl --fail --silent --show-error --proto '=https' --max-time 10 --retry 2 \
+              --header 'Content-Type: application/json' --data-binary @- \
+              --config <(printf 'url = "%s"\n' "$WEBHOOK") >/dev/null

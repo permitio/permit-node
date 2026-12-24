@@ -337,8 +337,8 @@ jobs:
       # The action did not start, as when GitHub could not download it, so nothing was posted. This
       # posts that, with the link of the run, from this step alone. When the action started but
       # could not post its message, it posts one that says so itself. The script is the same in
-      # every notify job (src/tests/unit/slack-workflows.spec.ts checks that, and runs it), and
-      # TEXT holds no tag or branch name, which could format the message.
+      # every notify and alert job (src/tests/unit/slack-workflows.spec.ts checks that, and runs
+      # it), and TEXT holds no tag or branch name, which could format the message.
       - name: Post that the message was not posted
         if: ${{ always() && steps.post.outputs.outcome == '' }}
         shell: bash

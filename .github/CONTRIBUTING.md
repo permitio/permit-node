@@ -208,8 +208,9 @@ text, checks the message against Slack's limits and tries a refused post again. 
 it the kind of message (`message`), the results of the jobs (`needs`) and what is specific to this
 repository (`config`).
 
-- Each job named `notify` ends with a step that runs only when the action did not start. It posts
-  with `curl` that the message was not posted.
+- Each job named `notify` or `alert` ends with a step that runs only when the action did not start.
+  It posts a short text with `curl`. The TruffleHog job has no such step: when its post fails, the
+  message of the `notify` job says so.
 - A post that Slack refuses fails the job. So does a missing webhook secret on
   `permitio/permit-node`; a fork only logs it. The messages about `CI`, the API contract check and
   the backend tests log a warning in both.

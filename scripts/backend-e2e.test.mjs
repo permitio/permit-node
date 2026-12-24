@@ -268,7 +268,7 @@ test.each([
     'run -d --name pdp -p 127.0.0.1:7766:7000 -p 127.0.0.1:8181:8181 ' +
       `-e PDP_API_KEY -e PERMIT_API_KEY ${image}`,
   ]);
-  const { env } = stepNamed(backend.jobs.alert, 'Post the failed run to Slack');
+  const { env } = backend.jobs.alert;
   expect(fill(env.PDP, context)).toBe(words);
 });
 
@@ -276,7 +276,7 @@ test.each([
   ['a release tag', release],
   ['main', scheduled],
 ])('the alert says the tests ran on %s', (words, context) => {
-  const { env } = stepNamed(backend.jobs.alert, 'Post the failed run to Slack');
+  const { env } = backend.jobs.alert;
   expect(fill(env.SOURCE, context)).toBe(words);
 });
 

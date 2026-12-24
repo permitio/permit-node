@@ -74,6 +74,11 @@ function expression(code: string): string {
   return `\${{ ${code} }}`;
 }
 
+/** The code of each GitHub expression in a value, in its order. */
+function codeIn(value: unknown): readonly string[] {
+  return Array.from(String(value).matchAll(/\$\{\{ (.+?) \}\}/gu), ([, code = '']) => code);
+}
+
 const steps = workflowFiles.flatMap((file) =>
   Object.entries(workflowOf(file).jobs ?? {}).flatMap(([id, job]) =>
     (job.steps ?? []).map((step) => ({ file, id, job, step })),
@@ -160,6 +165,11 @@ const posts = [
 const notifyPosts = posts.filter(({ id }) => id === 'notify');
 const alertPosts = posts.filter(({ id }) => id === 'alert');
 const notPosted = 'Post that the message was not posted';
+/*
+ * Each job that posts says so itself when the action did not start. The TruffleHog job is the one
+ * exception: the weekly message, which has that step, gives how its post ended.
+ */
+const postsWithFallback = posts.filter(({ id }) => id !== 'trufflehog');
 
 const postStep = ({ file, id, name }: (typeof posts)[number]): WorkflowStep =>
   stepOf(jobOf(file, id), name);
@@ -193,7 +203,7 @@ test('only the posts and their fallback read a webhook', () => {
   expect(readers.toSorted()).toStrictEqual(
     [
       ...posts.map(({ file, id, name }) => `${file}:${id}/${name}`),
-      ...notifyPosts.map(({ file, id }) => `${file}:${id}/${notPosted}`),
+      ...postsWithFallback.map(({ file, id }) => `${file}:${id}/${notPosted}`),
     ].toSorted(),
   );
   // Nor does a job or a whole workflow hold one, where every step could read it.
@@ -275,11 +285,14 @@ const notifyConditions: Readonly<Record<string, string>> = {
   'scratch-env-sweep.yaml': sweepHasNews,
 };
 
-test.each(notifyPosts)(
-  'the notify job of $file runs after anything and says when it did not post',
+test.each(notifyPosts)('the notify job of $file runs after anything', ({ file }) => {
+  expect(jobOf(file, 'notify').if).toBe(expression(notifyConditions[file] ?? 'always()'));
+});
+
+test.each(postsWithFallback)(
+  'the $id job of $file ends with a post that does not need the action',
   (post) => {
-    const job = jobOf(post.file, 'notify');
-    expect(job.if).toBe(expression(notifyConditions[post.file] ?? 'always()'));
+    const job = jobOf(post.file, post.id);
     expect(postStep(post).id).toBe('post');
 
     /*
@@ -295,13 +308,17 @@ test.each(notifyPosts)(
     expect(last?.run).toBe(stepOf(jobOf('security.yaml', 'notify'), notPosted).run);
     expect(last?.run).not.toContain('${{');
     expect(last?.env?.['WEBHOOK']).toBe(expression(`secrets.${post.webhook}`));
-    // The text is not escaped, so a tag or a branch name has no place in it.
-    const values = Array.from(
-      String(last?.env?.['TEXT']).matchAll(/\$\{\{ (.+?) \}\}/gu),
-      ([, code]) => code,
-    );
-    expect(values[0]).toBe('github.repository');
-    for (const value of values.slice(1)) expect(value).toMatch(/^needs\.\w+\.result$/u);
+    /*
+     * The text is not escaped, so a tag or a branch name has no place in it. A variable of the job
+     * is one of two texts that the workflow holds.
+     */
+    const [repository, ...values] = codeIn(last?.env?.['TEXT']);
+    expect(repository).toBe('github.repository');
+    for (const value of values) {
+      const variable = /^env\.(?<name>\w+)$/u.exec(value)?.groups?.['name'];
+      if (variable === undefined) expect(value).toMatch(/^needs\.[\w-]+\.result$/u);
+      else expect(job.env?.[variable]).toMatch(/^\$\{\{ .+ && '[\w ]+' \|\| '[\w ]+' \}\}$/u);
+    }
   },
 );
 
@@ -435,7 +452,7 @@ test.each(alertPosts)('$file alerts in a job of its own, which no job waits for'
   const { file } = post;
   const job = jobOf(file, 'alert');
   expect(job.permissions).toStrictEqual({});
-  expect(job.steps).toHaveLength(1);
+  expect(job.steps?.map(({ name }) => name)).toStrictEqual([post.name, notPosted]);
   // So the post cannot change the workflow's result for a gate.
   for (const [id, other] of Object.entries(workflowOf(file).jobs ?? {})) {
     expect([other.needs].flat(), `${file}:${id}`).not.toContain('alert');
@@ -459,9 +476,9 @@ test('the alert of the backend tests covers every job and does not name a tag', 
   const { parts = [] } = configOf(alert);
   expect(parts.map(({ job }) => job)).toStrictEqual(jobOf(alert.file, 'alert').needs);
   // A tag's name is untrusted, so the message says only that it is one, in its footer too.
-  const step = postStep(alert);
-  expect(JSON.stringify(step)).not.toMatch(/github\.(?:event\.|ref\b|ref_name|head_ref)/u);
-  expect(step.env?.['SOURCE']).toBe(
+  const job = jobOf(alert.file, 'alert');
+  expect(JSON.stringify(job)).not.toMatch(/github\.(?:event\.|ref\b|ref_name|head_ref)/u);
+  expect(job.env?.['SOURCE']).toBe(
     expression("github.ref_type == 'tag' && 'a release tag' || 'main'"),
   );
   expect(configOf(alert)).toHaveProperty('branch', '{env.SOURCE}');
@@ -494,16 +511,18 @@ process.stderr.write(process.env.FAKE_STDERR ?? '');
 process.exitCode = Number(process.env.FAKE_EXIT ?? 0);
 `;
 
-/** Runs the fallback's bash, as the runner does, with a stand-in curl first on PATH. */
-function runFallback(env: Readonly<Record<string, string>> = {}): PostRun {
+/** Runs a job's fallback as the runner does, with a stand-in curl first on PATH. */
+function runFallback(
+  { file, id }: Pick<(typeof posts)[number], 'file' | 'id'>,
+  env: Readonly<Record<string, string>> = {},
+): PostRun {
   const cwd = mkdtempSync(join(tmpdir(), 'permit-slack-post-'));
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
   const bin = join(cwd, 'bin');
   mkdirSync(bin);
   writeFileSync(join(bin, 'curl'), fakeCurl, { mode: 0o755 });
   const log = join(cwd, 'curl.jsonl');
-  // The script is the same in every notify job, which a test above checks, so one copy is run.
-  const { run = '' } = stepOf(jobOf('security.yaml', 'notify'), notPosted);
+  const { run = '' } = stepOf(jobOf(file, id), notPosted);
   const result = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', run], {
     cwd,
     encoding: 'utf8',
@@ -520,8 +539,8 @@ function runFallback(env: Readonly<Record<string, string>> = {}): PostRun {
   return { result, calls: lines.map((line) => JSON.parse(line) as CurlCall) };
 }
 
-test('the fallback posts its text with the link of the run', () => {
-  const { result, calls } = runFallback();
+test.each(postsWithFallback)('the fallback of $file posts its text with the run', (post) => {
+  const { result, calls } = runFallback(post);
   expect(result.status, result.stdout + result.stderr).toBe(0);
   expect(calls).toHaveLength(1);
   const [{ args, config, payload }] = calls as [CurlCall];
@@ -536,7 +555,33 @@ test('the fallback posts its text with the link of the run', () => {
 });
 
 test('the fallback fails without printing the webhook when Slack refuses the post', () => {
-  const { result } = runFallback({ FAKE_EXIT: '22', FAKE_STDERR: 'curl: (22) error: 404\n' });
+  const { result } = runFallback(
+    { file: 'security.yaml', id: 'notify' },
+    { FAKE_EXIT: '22', FAKE_STDERR: 'curl: (22) error: 404\n' },
+  );
   expect(result.status).toBe(22);
   expect(result.stdout + result.stderr).not.toContain('planted');
+});
+
+test.each([
+  ['ci.yaml', 'permitio/permit-node: CI did not pass on main. The CI job ended with CI-RESULT.'],
+  [
+    'api-contract-drift.yaml',
+    'permitio/permit-node: the published API contract check did not pass on main. Its job ended ' +
+      'with published-contracts-RESULT.',
+  ],
+  [
+    'backend-e2e.yaml',
+    'permitio/permit-node: the run of the backend tests on SOURCE did not pass. The tests with ' +
+      'the PDP PDP ended with test-RESULT, those with the cloud PDP with cloud-RESULT, and the ' +
+      'cleanup with cleanup-RESULT. Unless the cleanup ended with success, a scratch environment ' +
+      'may still exist.',
+  ],
+])('the fallback of %s says what did not pass and how each job ended', (file, sentence) => {
+  const { env } = stepOf(jobOf(file, 'alert'), notPosted);
+  const text = String(env?.['TEXT'])
+    .replaceAll(expression('github.repository'), 'permitio/permit-node')
+    .replaceAll(/\$\{\{ needs\.([\w-]+)\.result \}\}/gu, '$1-RESULT')
+    .replaceAll(/\$\{\{ env\.(\w+) \}\}/gu, '$1');
+  expect(text).toBe(`:rotating_light: ${sentence}`);
 });
