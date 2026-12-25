@@ -10,6 +10,8 @@ import { AccessRequestsApi, type IAccessRequestsApi } from '#src/api/access-requ
 import { ApiKeysApi, type IApiKeysApi } from '#src/api/api-keys';
 import { EnvironmentsApi, type IEnvironmentsApi } from '#src/api/environments';
 import { GroupsApi, type IGroupsApi } from '#src/api/groups';
+import { type IMembersApi, MembersApi } from '#src/api/members';
+import { type IOrganizationsApi, OrganizationsApi } from '#src/api/organizations';
 import { type IPdpsApi, PdpsApi } from '#src/api/pdps';
 import { type IProjectsApi, ProjectsApi } from '#src/api/projects';
 import { type IRelationshipTuplesApi, RelationshipTuplesApi } from '#src/api/relationship-tuples';
@@ -35,6 +37,18 @@ import { AuditLogsApi, type IAuditLogsApi } from '#src/api/audit-logs';
 export interface IPermitApi {
   /** Direct API-key management and scope discovery; server authorization governs access. */
   apiKeys: IApiKeysApi;
+
+  /**
+   * API for listing, getting and creating organizations.
+   * @see {@link https://api.permit.io/v2/redoc#tag/Organizations}
+   */
+  organizations: IOrganizationsApi;
+
+  /**
+   * API for reading the members of an organization and their grants.
+   * @see {@link https://api.permit.io/v2/redoc#tag/Members}
+   */
+  members: IMembersApi;
 
   /** Reads complete authorization audit pages and detailed engine data. */
   auditLogs: IAuditLogsApi;
@@ -179,6 +193,18 @@ export class ApiClient extends BasePermitApi implements IPermitApi {
   /** Direct API-key management and scope discovery; server authorization governs access. */
   public readonly apiKeys: IApiKeysApi;
 
+  /**
+   * API for listing, getting and creating organizations.
+   * @see {@link https://api.permit.io/v2/redoc#tag/Organizations}
+   */
+  public readonly organizations: IOrganizationsApi;
+
+  /**
+   * API for reading the members of an organization and their grants.
+   * @see {@link https://api.permit.io/v2/redoc#tag/Members}
+   */
+  public readonly members: IMembersApi;
+
   /** Reads complete authorization audit pages and detailed engine data. */
   public readonly auditLogs: IAuditLogsApi;
 
@@ -310,6 +336,8 @@ export class ApiClient extends BasePermitApi implements IPermitApi {
     super(config, logger);
     this.apiKeys = new ApiKeysApi(config, logger);
 
+    this.organizations = new OrganizationsApi(config, logger);
+    this.members = new MembersApi(config, logger);
     this.auditLogs = new AuditLogsApi(config, logger);
     this.proxyConfigs = new ProxyConfigsApi(config, logger);
     this.userAttributes = new UserAttributesApi(config, logger);

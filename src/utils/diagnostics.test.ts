@@ -1,6 +1,6 @@
 import { inspect } from 'node:util';
 
-import { AxiosError, AxiosHeaders } from 'axios';
+import axios, { AxiosError, AxiosHeaders } from 'axios';
 import { expect, test } from 'vitest';
 
 import {
@@ -604,3 +604,24 @@ test.each([
     'denied [REDACTED] [REDACTED] [REDACTED]',
   );
 });
+
+// A query spells a space as `+`. URLSearchParams escapes apostrophes and brackets; Axios, which
+// writes a caller's own parameters, does not. A server that repeats the query must not show the
+// value in either spelling, or with its escapes in lower case.
+const owner = 'Jon Smith "Zoë" (Owner)!';
+const formQuery = (params: Record<string, string>) => `/v2/x?${new URLSearchParams(params)}`;
+const axiosQuery = (params: Record<string, string>) => axios.getUri({ url: '/v2/x', params });
+const lowerCaseQuery = (params: Record<string, string>) =>
+  formQuery(params).replaceAll(/%[\dA-F]{2}/gu, (escape) => escape.toLowerCase());
+test.each([
+  ['search', 'request', owner, formQuery, 'GET /v2/x?search=[REDACTED]'],
+  ['attr_owner', 'request', owner, formQuery, 'GET /v2/x?attr_owner=[REDACTED]'],
+  ['sig', 'credential', "Jon O'Brien (Owner)", axiosQuery, 'GET /v2/x?sig=[REDACTED]'],
+  ['search', 'request', owner, lowerCaseQuery, '[REDACTED]'],
+] as const)(
+  'a query value named %s (%s: %s) is removed as the query writes it',
+  (key, kind, value, write, shown) => {
+    const params = { [key]: value };
+    expect(diagnosticText(`GET ${write(params)}`, diagnosticSecrets(params, kind))).toBe(shown);
+  },
+);

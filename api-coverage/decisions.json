@@ -1,6 +1,6 @@
 {
   "scope": "Node-local evidence; not the unpublished shared parity target",
-  "reviewedAt": "2026-12-16",
+  "reviewedAt": "2026-12-25",
   "operations": {
     "control-plane DELETE /v2/api-key/{api_key_id}": {
       "action": "add",
@@ -710,10 +710,10 @@
       "lifecycle": "EAP"
     },
     "control-plane GET /v2/members": {
-      "action": "exclude",
-      "owner": "PER-16345",
-      "reason": "Organization membership belongs to dashboard/admin workflows.",
-      "source": "https://linear.app/permit/issue/PER-16337",
+      "action": "add",
+      "owner": "PER-22423",
+      "reason": "permit.api.organizations and permit.api.members serve a backend that signs dashboard members in. They list, get and create organizations and read grants, directly on the control plane, with the member's token or an API key.",
+      "source": "https://linear.app/permit/issue/PER-22423",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/members/{member_id}": {
@@ -724,24 +724,24 @@
       "lifecycle": "GA"
     },
     "control-plane GET /v2/members/me": {
-      "action": "exclude",
-      "owner": "PER-16345",
-      "reason": "Organization membership belongs to dashboard/admin workflows.",
-      "source": "https://linear.app/permit/issue/PER-16337",
+      "action": "add",
+      "owner": "PER-22423",
+      "reason": "permit.api.organizations and permit.api.members serve a backend that signs dashboard members in. They list, get and create organizations and read grants, directly on the control plane, with the member's token or an API key.",
+      "source": "https://linear.app/permit/issue/PER-22423",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/orgs": {
-      "action": "exclude",
-      "owner": "PER-16345",
-      "reason": "Organization administration belongs to dashboard/admin workflows.",
-      "source": "https://linear.app/permit/issue/PER-16337",
+      "action": "add",
+      "owner": "PER-22423",
+      "reason": "permit.api.organizations and permit.api.members serve a backend that signs dashboard members in. They list, get and create organizations and read grants, directly on the control plane, with the member's token or an API key.",
+      "source": "https://linear.app/permit/issue/PER-22423",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/orgs/{org_id}": {
-      "action": "exclude",
-      "owner": "PER-16345",
-      "reason": "Organization administration belongs to dashboard/admin workflows.",
-      "source": "https://linear.app/permit/issue/PER-16337",
+      "action": "add",
+      "owner": "PER-22423",
+      "reason": "permit.api.organizations and permit.api.members serve a backend that signs dashboard members in. They list, get and create organizations and read grants, directly on the control plane, with the member's token or an API key.",
+      "source": "https://linear.app/permit/issue/PER-22423",
       "lifecycle": "GA"
     },
     "control-plane GET /v2/orgs/{org_id}/invites": {
@@ -1487,10 +1487,10 @@
       "lifecycle": "GA"
     },
     "control-plane POST /v2/orgs": {
-      "action": "exclude",
-      "owner": "PER-16345",
-      "reason": "Organization administration belongs to dashboard/admin workflows.",
-      "source": "https://linear.app/permit/issue/PER-16337",
+      "action": "add",
+      "owner": "PER-22423",
+      "reason": "permit.api.organizations and permit.api.members serve a backend that signs dashboard members in. They list, get and create organizations and read grants, directly on the control plane, with the member's token or an API key.",
+      "source": "https://linear.app/permit/issue/PER-22423",
       "lifecycle": "GA"
     },
     "control-plane POST /v2/orgs/{org_id}/invites": {

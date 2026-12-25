@@ -82,7 +82,7 @@
   "sdk": {
     "authoredClassShapes": {
       "src/api/access-requests.ts:AccessRequestsApi": "fc878c9fb583b20f0ec8ec8d12a957069c913f3c9d7b3a650cb060019710daa8",
-      "src/api/api-client.ts:ApiClient": "470ed0b9075abe4651b3a2b229bdb65bb41bf455c9aaf6f5305a85672960a5cf",
+      "src/api/api-client.ts:ApiClient": "33847d76deb74bc3706a4d8b724ce53182c9e51fbb852d42c68c9fa30a6ce8d7",
       "src/api/api-keys.ts:ApiKeysApi": "a13a80f5ea83d1bfc72637a995ea2989356f1b40854d1e87cd449ac275bb3707",
       "src/api/audit-logs.ts:AuditLogsApi": "720dd81102eafcb51dfb3ca17defd46660f48eab651235326efd72cdcd0c38e2",
       "src/api/base.ts:BaseFactsPermitAPI": "8fc17a35d3e73ca8dca6230a1681bae560d513bb1123fbcdc7aa55b53008ae69",
@@ -99,6 +99,8 @@
       "src/api/elements.ts:ElementsClient": "f1c140a23718abb82bd5457ba34574d457b2b3b4147a8cefba320cd87fe1ba8f",
       "src/api/environments.ts:EnvironmentsApi": "8d9bc88fa6570e6736d41a688f06396a450fca426506b538d74cd3f98fb9d245",
       "src/api/groups.ts:GroupsApi": "e8b36709545b7e1d44dd0fd278276519412b177a1b38f7f91f31f19133237da9",
+      "src/api/members.ts:MembersApi": "52dc46b9b871f3fd033923c612217dedc045c70faa1d9add27c60c26765cbff5",
+      "src/api/organizations.ts:OrganizationsApi": "a4f515439d806ca5e607e5cb21f9c13024166947cc3acf4378f628c24ce82fab",
       "src/api/pdps.ts:PdpsApi": "af029c4396f80746e9897a29d3a820e7ce994c342385fb1d2e35c79893a60fc8",
       "src/api/projects.ts:ProjectsApi": "b25deff344f0173ddaba8d4ba14f8152049243c9a2f9dc694c225a9e2c452268",
       "src/api/proxy-configs.ts:ProxyConfigsApi": "ec444ae8e78c97716b5faa8e8a53abf68cf20b87d3dfd17afe44caf8e9ed670b",
@@ -109,7 +111,7 @@
       "src/api/resource-instances.ts:ResourceInstancesApi": "40fbf3dafde2fd5e9f01fdad77442ddae8accd022a3b451864e100a1f96bc2b8",
       "src/api/resource-relations.ts:ResourceRelationsApi": "abe8d6dbc202821bde402cfe034c7d27e5172265cedbef6ffd4176d0f74124e3",
       "src/api/resource-roles.ts:ResourceRolesApi": "5deac32bd5073b82f9910ffb2f0387e248bd08da838a31f2f8a86d8440eb25b9",
-      "src/api/resources.ts:ResourcesApi": "91e9d49da0fcd706ef9cd4bde747b5b947ef78b3e02684ae29a42f8514c412cf",
+      "src/api/resources.ts:ResourcesApi": "f80145e1f5bb982ec587bf532623bc4b26bdfe1ad3255bb283ae74eb6ea2718d",
       "src/api/role-assignments.ts:RoleAssignmentsApi": "82a3b9c783af08b3ebff6937ef894e3faa95143c115f3114dee9588d9050b616",
       "src/api/roles.ts:RolesApi": "8190f2a7d122180339c8115b3296254df094c250c06d6209b49a5a59f60acd82",
       "src/api/tenants.ts:TenantsApi": "1714e807297293b0dbfcd20ea1f3b023609bd90aad7ccf714f1f7fafa41f6fa0",
@@ -165,6 +167,8 @@
           "ensureContext(requiredContext: ApiContextLevel): Promise<void>;",
           "environments: IEnvironmentsApi;",
           "groups: IGroupsApi;",
+          "members: IMembersApi;",
+          "organizations: IOrganizationsApi;",
           "pdps: IPdpsApi;",
           "projects: IProjectsApi;",
           "proxyConfigs: IProxyConfigsApi;",
@@ -439,6 +443,33 @@
         "kind": "interface",
         "members": ["resource?: string;", "search?: string;", "tenant?: string;"]
       },
+      "src/api/members.ts:IListMembers": {
+        "extends": [" extends IPagination"],
+        "kind": "interface",
+        "members": ["envId?: string;", "projId?: string;"]
+      },
+      "src/api/members.ts:IMembersApi": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "getAuthenticated(): Promise<OrgMemberReadWithGrants>;",
+          "list(params?: IListMembers): Promise<OrgMemberReadWithGrants[]>;"
+        ]
+      },
+      "src/api/organizations.ts:IListOrganizations": {
+        "extends": [" extends IPagination"],
+        "kind": "interface",
+        "members": ["search?: string;"]
+      },
+      "src/api/organizations.ts:IOrganizationsApi": {
+        "extends": [],
+        "kind": "interface",
+        "members": [
+          "create(organizationData: OrganizationCreate): Promise<OrganizationReadWithAPIKey>;",
+          "get(organizationKey: string): Promise<OrganizationRead>;",
+          "list(params?: IListOrganizations): Promise<OrganizationRead[]>;"
+        ]
+      },
       "src/api/pdps.ts:IEnvironmentPdpDataRefreshRequest": {
         "extends": [],
         "kind": "interface",
@@ -643,7 +674,11 @@
       "src/api/resources.ts:IListResources": {
         "extends": [" extends IPaginationExtended"],
         "kind": "interface",
-        "members": ["includeBuiltIn?: boolean;", "search?: string;"]
+        "members": [
+          "includeBuiltIn?: boolean;",
+          "search?: string;",
+          "typeAttributes?: Record<string, string | number | boolean>;"
+        ]
       },
       "src/api/resources.ts:IResourcesApi": {
         "extends": [],
@@ -1260,6 +1295,7 @@
       "AuditLogRawData": "AuditLogRawData",
       "AuditLogSortKey": "AuditLogSortKey",
       "AuthMechanism": "AuthMechanism",
+      "BillingTierType": "BillingTierType",
       "BulkRoleAssignmentReport": "BulkRoleAssignmentReport",
       "BulkRoleUnAssignmentReport": "BulkRoleUnAssignmentReport",
       "CheckConfig": "src/utils/context.ts:CheckConfig",
@@ -1345,7 +1381,9 @@
       "IListElementsAccessRequests": "src/api/elements-requests.ts:IListElementsAccessRequests",
       "IListEnvironments": "src/api/environments.ts:IListEnvironments",
       "IListGroups": "src/api/groups.ts:IListGroups",
+      "IListMembers": "src/api/members.ts:IListMembers",
       "IListOperationApprovals": "src/api/elements-requests.ts:IListOperationApprovals",
+      "IListOrganizations": "src/api/organizations.ts:IListOrganizations",
       "IListRelations": "src/api/resource-relations.ts:IListRelations",
       "IListRelationshipTuples": "src/api/relationship-tuples.ts:IListRelationshipTuples",
       "IListResourceInstanceDetailedParams": "src/api/resource-instances.ts:IListResourceInstanceDetailedParams",
@@ -1361,7 +1399,9 @@
       "ILocalRoleAssignment": "src/enforcement/interfaces.ts:ILocalRoleAssignment",
       "ILocalRoleAssignmentsQuery": "src/enforcement/interfaces.ts:ILocalRoleAssignmentsQuery",
       "ILoggerConfig": "src/config.ts:ILoggerConfig",
+      "IMembersApi": "src/api/members.ts:IMembersApi",
       "IMultiTenancyConfig": "src/config.ts:IMultiTenancyConfig",
+      "IOrganizationsApi": "src/api/organizations.ts:IOrganizationsApi",
       "IPagination": "src/api/base.ts:IPagination",
       "IPaginationExtended": "src/api/base.ts:IPaginationExtended",
       "IPdpDataRefreshOptions": "src/api/pdps.ts:IPdpDataRefreshOptions",
@@ -1393,6 +1433,9 @@
       "IUserPermissions": "src/enforcement/interfaces.ts:IUserPermissions",
       "IUsersApi": "src/api/users.ts:IUsersApi",
       "IUsersListParams": "src/api/users.ts:IUsersListParams",
+      "IdentityRead": "IdentityRead",
+      "InviteRead": "InviteRead",
+      "InviteStatus": "InviteStatus",
       "JwksConfig": "JwksConfig",
       "JwksObj": "JwksObj",
       "LimitedPaginatedResultAuditLogModel": "LimitedPaginatedResultAuditLogModel",
@@ -1405,6 +1448,7 @@
       "MissingUserPolicy": "MissingUserPolicy",
       "OPAEngineDecisionLog": "OPAEngineDecisionLog",
       "OPAMetrics": "OPAMetrics",
+      "OnboardingStep": "OnboardingStep",
       "OperationApprovalApproved": "OperationApprovalApproved",
       "OperationApprovalCanceled": "OperationApprovalCanceled",
       "OperationApprovalCreateDetails": "OperationApprovalCreateDetails",
@@ -1417,6 +1461,9 @@
       "OrgMemberGrant": "OrgMemberGrant",
       "OrgMemberRead": "OrgMemberRead",
       "OrgMemberReadWithGrants": "OrgMemberReadWithGrants",
+      "OrganizationCreate": "OrganizationCreate",
+      "OrganizationRead": "OrganizationRead",
+      "OrganizationReadWithAPIKey": "OrganizationReadWithAPIKey",
       "PDPConfigRead": "PDPConfigRead",
       "PDPDataRefreshResponse": "PDPDataRefreshResponse",
       "PaginatedResultAPIKeyRead": "PaginatedResultAPIKeyRead",
@@ -1518,6 +1565,7 @@
       "TenantRead": "src/api/tenants.ts:TenantRead",
       "TenantUpdate": "TenantUpdate",
       "TenantsApi": "src/api/tenants.ts:TenantsApi",
+      "UsageLimits": "UsageLimits",
       "UserCreate": "UserCreate",
       "UserInTenant": "UserInTenant",
       "UserInviteApprovalRead": "src/api/user-invites.ts:UserInviteApprovalRead",
@@ -2525,7 +2573,7 @@
         }
       },
       "src/utils/diagnostics.ts:diagnosticAxiosError": {
-        "implementationSha256": "91ccf945831edd4248a3482edf0ff39462ff07f4033b0beb412e3f8045685ab1",
+        "implementationSha256": "2ba21d37ca6b0daf229cca5f97504590756f833454d23bcb9e24b2c28a80e4fa",
         "signature": {
           "generics": [],
           "parameters": [
@@ -3262,7 +3310,7 @@
         }
       },
       "src/utils/diagnostics.ts:redactPrivateValues": {
-        "implementationSha256": "3559e7e17665a078069ebf7eaea9a8ccd625c7f7462ee3186916f4c1ab527467",
+        "implementationSha256": "5a29d13bdee007d0b8d7c283fbfd04b75c710e614b5f7cc930e25bdbad5e8c3f",
         "signature": {
           "generics": [],
           "parameters": [
@@ -22803,6 +22851,11 @@
       "src/api/groups.ts:GroupsApi.removeGroup": "30bac34d2422affbcc0d57e068fe83079d72d70648b5109cc2fcc7b8416f0e11",
       "src/api/groups.ts:GroupsApi.removeRole": "f4de00c83a4d02f3853330c5e7087c8c9f7e81e6995a22de236ed577bc00cb7c",
       "src/api/groups.ts:GroupsApi.removeUser": "6f86263b76d77c3916e643a9f38f2b4caae23f912512322e5d4a0c3dd8934f81",
+      "src/api/members.ts:MembersApi.getAuthenticated": "77e4a0e9c81df777ea8c184449776a2f830a29ec5bc766139cbf9da469dcb5b1",
+      "src/api/members.ts:MembersApi.list": "aa4b51db1ac037146596c84d9ac549fce803ecc00eef2bb057600dcd0962461b",
+      "src/api/organizations.ts:OrganizationsApi.create": "a9940ec284bfd190d3237984bc1d4304c35d196f164f51647d09c090971e7e90",
+      "src/api/organizations.ts:OrganizationsApi.get": "e2a06a73ed10e5ba0cfc27b9efebb6cc770b26f66fd05102990f93dfb166479f",
+      "src/api/organizations.ts:OrganizationsApi.list": "194a03d7e1eb8cb959fcd1928c96a4764e61317b79f94f06c399454afacaaf83",
       "src/api/pdps.ts:PdpsApi.refresh": "5ebb6d12d64aa0969c228292678e74d8a19d01c07110360790c05e9277655902",
       "src/api/pdps.ts:PdpsApi.refreshPdp": "775f20d1cf801466ff17d591bf2ce501cc91aef2ef1dfdf19aca6219ec8228e0",
       "src/api/projects.ts:ProjectsApi.create": "291d4b863e0582d81b5bcabace3e4e43b9881d8d5bdfd7d28029b1b784fa2b1d",
@@ -22877,7 +22930,7 @@
       "src/api/resources.ts:ResourcesApi.get": "3f6e62b6555d3521864cf72150b2158c722960b8676c80a98c0edccc0f8a690d",
       "src/api/resources.ts:ResourcesApi.getById": "5ac00e46c9275b37cada323e503caa3ba338518f9f7a462610828ca254d400bf",
       "src/api/resources.ts:ResourcesApi.getByKey": "22e2b0ba0c857a889307af951e75ce5c5c7b3188eaa142f64ee9a605af8e4b03",
-      "src/api/resources.ts:ResourcesApi.list": "7ccbb25395db83e52383ae260d988a4a4eec8d98b82b90e51cfd984e53fabc41",
+      "src/api/resources.ts:ResourcesApi.list": "535683326a495c1ca8575a6ad9f9323f143ccd0937952d32a37bda92f6ef7823",
       "src/api/resources.ts:ResourcesApi.replace": "4b57c6c3a072e0401ce8c62a64ab9bca75823865c6d689cdce5217947b3933e0",
       "src/api/resources.ts:ResourcesApi.update": "f8b9ed9669229bea47c866d112ad71fe8e6d56a21ccdf4583a3a4bc16880d505",
       "src/api/role-assignments.ts:RoleAssignmentsApi.assign": "aee525b603bb90cc5e3e4c2f3b2b9f78602ec3826f2b1a7c7b09a32db80e0354",
@@ -22985,7 +23038,7 @@
       "src/utils/diagnostics.ts:.collectOmitted": "c4e266cd7f4154f8fd8d70bbbf2cbf13b030fabea1e5f9a68d1722ac08810cfa",
       "src/utils/diagnostics.ts:.collectedSecrets": "a29fb142c9c27451513092c44d657581c3a26d1afc6a5c4be027b6dcdb57509a",
       "src/utils/diagnostics.ts:.diagnosticApiError": "cc78aac4a387cec2c2d984dc98086f4cfde5815bd3e89ff5818f6dd1b635a43e",
-      "src/utils/diagnostics.ts:.diagnosticAxiosError": "4710a24f8ea6d608845a12b51bf3a7c5e7ce32a76729ab9e4c26975f1f8016a5",
+      "src/utils/diagnostics.ts:.diagnosticAxiosError": "8c8ee1bface267021a741d63607abc1dce0c57e23ae5b680edbdd54b3302cff5",
       "src/utils/diagnostics.ts:.diagnosticBody": "c352803f65090ee56756a5eb864d8d96b4904fd89bef700815a159bdd6951878",
       "src/utils/diagnostics.ts:.diagnosticCause": "bb5795dc71ec4a4b6901868286cf502e4daeae04f3f5a3af93b1934c174b7770",
       "src/utils/diagnostics.ts:.diagnosticCredentialSecrets": "7524ba7ba26fb3d0c400fa0f1dbeba7d75a2e7d41159e8a4c3544b7ba02e8f36",
@@ -23019,7 +23072,7 @@
       "src/utils/diagnostics.ts:.queryValues": "890e15c44e59917a61e1eeea33ef54aa1727894b4d87138d1b78bfdacb4cb15c",
       "src/utils/diagnostics.ts:.readErrorDetails": "9d01ce88ec6b0306dc71095dc88f78710c2022d8055bd1744465e6d736ad1a10",
       "src/utils/diagnostics.ts:.recordedSecrets": "93ca1985b1eee484a512c6c9168fa3d99afca980bd7f24fe8e520d0b7d118057",
-      "src/utils/diagnostics.ts:.redactPrivateValues": "e71beed895f32ae7a72f395005e85319ada84c52373ceace09d99880d342332e",
+      "src/utils/diagnostics.ts:.redactPrivateValues": "c02eb3ab7f90d2f310e736f20587b0e39fa206c408aba6b1bfadb534cebf63ab",
       "src/utils/diagnostics.ts:.replaceOutsideMarkers": "3b81bd5566d71425075039b41c4494268e745892d3cfb0c2133d6b561518636c",
       "src/utils/diagnostics.ts:.requestId": "27eaf6bfd2abc61821ace379a8e285526f5085e1f25095877870ce4f5e469b6b",
       "src/utils/diagnostics.ts:.requestSecrets": "4b5609def4531aa189200ebd2669c13569d53b648a2cf35a0f1b8c30cac62030",
@@ -23034,7 +23087,7 @@
     "initializationShapes": {
       "src/api/access-requests.ts:AccessRequestsApi.constructor": "bf6c8b4af60d59e97422cc2aac7df81e3213d9aac481bb270e1267f5228940fb",
       "src/api/access-requests.ts:KEY_OR_ID": "f29f3962a57f2ce6d84afbbe76f539de1948eb7c1019ccad7583063b384d4964",
-      "src/api/api-client.ts:ApiClient.constructor": "536e407ae87e3af28869ea87a3e4d2289a730a3ad9b1569fcc68c4bd30894c62",
+      "src/api/api-client.ts:ApiClient.constructor": "3b6ff36a622e8ec6b7dbb5a16c8634e00320e843b76ff00c8eb03655050d4076",
       "src/api/api-keys.ts:ApiKeysApi.constructor": "9fc07806f1fd9b01e15ce74ae4f3fa383842077545c86cf17f0a577339681004",
       "src/api/audit-logs.ts:AuditLogsApi.constructor": "a7a55498c8c53b1bddcdfde2a1ebfce0aaf61a5d4340744f980eab643607c9a3",
       "src/api/base.ts:BaseFactsPermitAPI.constructor": "9a3b235538fcb56cdd4da4275e18cb5169255d952ff38c06c01fb93e96c2c3d6",
@@ -23059,6 +23112,8 @@
       "src/api/elements.ts:ElementsClient.constructor": "0f8f0a38d7455f7a0547e50441c505656a05530154810b1483fc85066c7bce55",
       "src/api/environments.ts:EnvironmentsApi.constructor": "146ac7603e7e33db85e1410da47a387f1cf27b6c6f6878b04d7d8cc4e861bf9f",
       "src/api/groups.ts:GroupsApi.constructor": "e09bac9a6d0ce4d7d8ee8180ee5346ecab40197aa50a2d78d8852b8ca8344d95",
+      "src/api/members.ts:MembersApi.constructor": "520766945fce99c0646c6bb6f11d73a9d507da4736d6a5df2f5d01aff295171e",
+      "src/api/organizations.ts:OrganizationsApi.constructor": "10c920fa5b71ea5de67be8c7240122116700e0c0071003b6a5bf6bccf624ec3c",
       "src/api/pdps.ts:PdpsApi.constructor": "36d4fbcd74f7a7bdbabd64ddd3120c972aeb022350161fcd7dbdf6b71bc24515",
       "src/api/projects.ts:ProjectsApi.constructor": "b45a7ef29f86ff5ae56ed928934ce538ac06a36ac6b32c689ec1a66b3faa2156",
       "src/api/proxy-configs.ts:ProxyConfigsApi.constructor": "a1100d72b3c6fec0b420a692d37dfc1174eefa989ca4635c13ba5b1121f1dee5",
@@ -25076,6 +25131,130 @@
             }
           ],
           "returns": "Promise<void>"
+        }
+      },
+      "permit.api.members.getAuthenticated": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": ["(): Promise<OrgMemberReadWithGrants>"],
+        "routes": [
+          {
+            "generatedMethod": "MembersApi.getAuthenticatedMember",
+            "method": "GET",
+            "path": "/v2/members/me",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [],
+          "returns": "Promise<OrgMemberReadWithGrants>"
+        }
+      },
+      "permit.api.members.list": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(params?: IListMembers | undefined): Promise<OrgMemberReadWithGrants[]>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "MembersApi.listOrganizationMembers",
+            "method": "GET",
+            "path": "/v2/members",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": "{}",
+              "name": "params",
+              "optional": true,
+              "type": "IListMembers"
+            }
+          ],
+          "returns": "Promise<OrgMemberReadWithGrants[]>"
+        }
+      },
+      "permit.api.organizations.create": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(organizationData: OrganizationCreate): Promise<OrganizationReadWithAPIKey>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "OrganizationsApi.createOrganization",
+            "method": "POST",
+            "path": "/v2/orgs",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "organizationData",
+              "optional": false,
+              "type": "OrganizationCreate"
+            }
+          ],
+          "returns": "Promise<OrganizationReadWithAPIKey>"
+        }
+      },
+      "permit.api.organizations.get": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": ["(organizationKey: string): Promise<OrganizationRead>"],
+        "routes": [
+          {
+            "generatedMethod": "OrganizationsApi.getOrganization",
+            "method": "GET",
+            "path": "/v2/orgs/{org_id}",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": null,
+              "name": "organizationKey",
+              "optional": false,
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<OrganizationRead>"
+        }
+      },
+      "permit.api.organizations.list": {
+        "deprecated": false,
+        "factsProxy": false,
+        "publicSignatures": [
+          "(params?: IListOrganizations | undefined): Promise<OrganizationRead[]>"
+        ],
+        "routes": [
+          {
+            "generatedMethod": "OrganizationsApi.listOrganizations",
+            "method": "GET",
+            "path": "/v2/orgs",
+            "supporting": false
+          }
+        ],
+        "signature": {
+          "generics": [],
+          "parameters": [
+            {
+              "initializer": "{}",
+              "name": "params",
+              "optional": true,
+              "type": "IListOrganizations"
+            }
+          ],
+          "returns": "Promise<OrganizationRead[]>"
         }
       },
       "permit.api.pdps.refresh": {

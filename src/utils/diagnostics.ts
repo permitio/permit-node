@@ -201,7 +201,8 @@ function collectedSecrets(context: SecretContext): Readonly<CollectedSecrets> {
 }
 
 /**
- * Keeps credentials and longer request values: what configuration and a transport's own text lose.
+ * Drops short request values, for text that does not come from the request: one found there is a
+ * coincidence. Credentials of any length and longer request values are still removed from it.
  *
  * @param context - Secrets collected for a request.
  * @returns The same secrets without request values shorter than 8 characters.
@@ -329,10 +330,16 @@ function redactPrivateValues(value: string, secrets: SecretContext): string {
   let text = value;
   for (const { secret, wholeToken } of removals) {
     if (!secret) continue;
-    const spellings = new Set([secret, JSON.stringify(secret).slice(1, -1)]);
+    // Axios and URLSearchParams both write a space as `+`, but escape different characters.
+    const spellings = new Set([
+      secret,
+      JSON.stringify(secret).slice(1, -1),
+      secret.replaceAll(' ', '+'),
+    ]);
     try {
       spellings.add(encodeURIComponent(secret));
       spellings.add(encodeURI(secret));
+      spellings.add(new URLSearchParams([['v', secret]]).toString().slice(2));
     } catch {
       // Lone surrogates have no valid URI spelling; the literal secret is still removed.
     }
@@ -1154,12 +1161,12 @@ export function diagnosticAxiosError(
     const responseHeaders = new AxiosHeaders();
     // A hand-built AxiosError (an interceptor or a mock) may have a response without headers.
     for (const [name, value] of Object.entries(error.response.headers ?? {}).slice(0, 32)) {
-      responseHeaders.set(
-        diagnosticText(name, privateValues),
-        RESPONSE_HEADERS.has(name.toLowerCase())
-          ? diagnosticText(String(value), privateValues)
-          : REDACTED,
-      );
+      if (RESPONSE_HEADERS.has(name.toLowerCase())) {
+        // They describe the answer, so a page size of 100 is no reason to hide `retry-after: 100`.
+        responseHeaders.set(name, diagnosticText(String(value), withoutShortValues(privateValues)));
+      } else {
+        responseHeaders.set(diagnosticText(name, privateValues), REDACTED);
+      }
     }
     snapshot.response = {
       status: metadata.status,

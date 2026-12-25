@@ -60,6 +60,17 @@ filters, complete pagination envelopes and optional response secrets. Successful
 and sanitized failure diagnostics are distinct checks; these wrappers do not infer server privilege
 or inject selected scope.
 
+PER-22423 exposes three organization and two member operations through `permit.api.organizations`
+and `permit.api.members`, for a backend that signs dashboard members in. The other organization,
+member and organization invite operations stay excluded. The five calls have no supporting scope
+lookup, because their token can be a member's access token, which has no API-key scope.
+
+The same change adds `typeAttributes` to `permit.api.resources.list`. It sends one `attr_<name>`
+query parameter for each attribute. The published contract names this prefix only in the description
+of `type_attributes`, not as a parameter of the operation, so this check cannot see it change.
+`src/api/list-filters.test.ts` fails when the SDK sends other parameters, and
+`src/tests/e2e/list-filters.e2e.spec.ts` fails when the API stops filtering by them.
+
 The snapshot includes authored interfaces/type aliases, generated model and request shapes,
 resolved generated return types, actual exposed overloads, HTTP paths/methods and transport selection.
 Authored function signatures, enums, supporting variable values, class initializers and reachable

@@ -1,7 +1,13 @@
+import axios from 'axios';
+import pino from 'pino';
 import { expect, test } from 'vitest';
 
 import type { IPermitApi } from '#src/api/api-client';
+import { type IListResources, ResourcesApi } from '#src/api/resources';
+import { Permit } from '#src/index';
+import { startApi } from '#src/tests/helpers/api-test-server';
 import { createMockPermit, MOCK_API_ORIGIN, MOCK_PDP_ORIGIN } from '#src/tests/helpers/mock-api';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 
 interface ListCall {
   name: string;
@@ -90,10 +96,17 @@ const lists: ListCall[] = [
     name: 'resources.list',
     path: '/v2/schema/proj/env/resources',
     proxied: false,
-    filtered: (api) => api.resources.list({ search: 'doc & file', includeBuiltIn: true }),
+    filtered: (api) =>
+      api.resources.list({
+        search: 'doc & file',
+        includeBuiltIn: true,
+        typeAttributes: { owner: 'Ada & Bob', tier: 2 },
+      }),
     query: [
       ['search', 'doc & file'],
       ['include_built_in', 'true'],
+      ['attr_owner', 'Ada & Bob'],
+      ['attr_tier', '2'],
     ],
     unfiltered: (api) => api.resources.list(),
   },
@@ -224,8 +237,18 @@ test.each<{
 test('false and empty filter values are sent', async () => {
   const { permit, rest } = createMockPermit();
   rest.resolveWith(rows);
-  await permit.api.resources.list({ search: '', includeBuiltIn: false });
-  expect(rest.last?.params).toMatchObject({ search: '', include_built_in: 'false' });
+  await permit.api.resources.list({
+    search: '',
+    includeBuiltIn: false,
+    typeAttributes: { owner: '', shared: false, tier: 0 },
+  });
+  expect(rest.last?.params).toMatchObject({
+    search: '',
+    include_built_in: 'false',
+    attr_owner: '',
+    attr_shared: 'false',
+    attr_tier: '0',
+  });
 
   rest.resolveWith(rows);
   await permit.api.roles.list({ search: '' });
@@ -245,4 +268,143 @@ test('false and empty filter values are sent', async () => {
     includeResourceInstanceRoles: false,
   });
   expect(rest.last?.params).toMatchObject({ include_resource_instance_roles: 'false' });
+});
+
+/** Starts a REST API, and a client whose Axios instance has a default param of its own. */
+async function start() {
+  const api = await startApi();
+  const permit = new Permit({
+    token: 'test-token',
+    apiUrl: api.url,
+    axiosInstance: axios.create({ proxy: false, params: { gateway_key: 'g-1' } }),
+    log: { level: 'silent' },
+  });
+  permit.config.apiContext._saveApiKeyAccessibleScope('org', 'proj', 'env');
+  return { api, permit };
+}
+
+test('resources.list sends type attributes exactly, beside the other parameters', async () => {
+  const { api, permit } = await start();
+  const page = { data: rows, total_count: 1, page_count: 1 };
+  api.enqueue(
+    {
+      method: 'GET',
+      path: '/v2/schema/proj/env/resources',
+      query: [
+        ['include_built_in', 'false'],
+        ['include_total_count', 'true'],
+        ['page', '2'],
+        ['per_page', '3'],
+        ['search', 'doc'],
+        ['attr_Cost center ', ' a+b=50%2F? #é '],
+        ['attr_部門[]', "it's/ok"],
+        ['attr_x&page', 'y&per_page=9'],
+        ['attr_page', '9'],
+        ['attr_search', 'false'],
+        ['gateway_key', 'g-1'],
+      ],
+    },
+    { body: page },
+  );
+
+  const listed = await permit.api.resources.list({
+    typeAttributes: {
+      'Cost center ': ' a+b=50%2F? #é ',
+      '部門[]': "it's/ok",
+      'x&page': 'y&per_page=9',
+      page: 9,
+      search: false,
+    },
+    search: 'doc',
+    includeBuiltIn: false,
+    page: 2,
+    perPage: 3,
+    includeTotalCount: true,
+  });
+
+  expect(listed).toStrictEqual(page);
+});
+
+test('resources.list sends the filters and the page it was called with', async () => {
+  const { permit, rest } = createMockPermit();
+  rest.resolveWith(rows);
+  const typeAttributes: Record<string, string> = { owner: 'Ada' };
+  const params: IListResources = { typeAttributes, search: 'doc', includeBuiltIn: true };
+
+  const pending = permit.api.resources.list(params);
+  Object.assign(typeAttributes, { owner: 'changed', added: 'later' });
+  Object.assign(params, {
+    search: 'changed',
+    includeBuiltIn: false,
+    includeTotalCount: true,
+    page: 9,
+    perPage: 9,
+  });
+  await pending;
+
+  expect(rest.last?.params).toStrictEqual({
+    attr_owner: 'Ada',
+    include_built_in: 'true',
+    page: '1',
+    per_page: '100',
+    search: 'doc',
+  });
+});
+
+test.each<{ name: string; typeAttributes: unknown }>([
+  { name: 'no type attributes', typeAttributes: undefined },
+  { name: 'an empty object', typeAttributes: {} },
+])('resources.list does not filter by $name', async ({ typeAttributes }) => {
+  const { permit, rest } = createMockPermit();
+  rest.resolveWith(rows);
+  await permit.api.resources.list({ typeAttributes } as IListResources);
+  const path = '/v2/schema/proj/env/resources?page=1&per_page=100';
+  expect(rest.last?.url).toBe(`${MOCK_API_ORIGIN}${path}`);
+  expect(rest.last?.headers.get('Authorization')).toBe('Bearer test-token');
+});
+
+test('resources.list refuses a type attribute without a value before any request', async () => {
+  const api = await startApi();
+  const permit = new Permit({ token: 'test-token', apiUrl: api.url, log: { level: 'silent' } });
+  for (const owner of [undefined, null, ['Ada'], { name: 'Ada' }]) {
+    const params = { typeAttributes: { tier: 2, owner } } as unknown as IListResources;
+    const error = await rejectionOf(permit.api.resources.list(params));
+    expect(error, JSON.stringify(owner)).toStrictEqual(
+      new TypeError('Invalid typeAttributes["owner"]: expected a string, a number or a boolean.'),
+    );
+  }
+  expect(api.requests).toStrictEqual([]);
+});
+
+// A class that is built directly sends its requests with the caller's Axios instance as it is.
+test('ResourcesApi sends type attributes beside the params of its Axios instance', async () => {
+  const { api, permit } = await start();
+  permit.config.axiosInstance.interceptors.request.use((config) => {
+    config.params = { ...config.params, signature: 's-1' };
+    return config;
+  });
+  const resources = new ResourcesApi(permit.config, pino({ level: 'silent' }));
+  api.enqueue(
+    {
+      method: 'GET',
+      path: '/v2/schema/proj/env/resources',
+      query: [...defaults, ['attr_owner', 'Ada'], ['gateway_key', 'g-1'], ['signature', 's-1']],
+    },
+    { body: rows },
+  );
+
+  expect(await resources.list({ typeAttributes: { owner: 'Ada' } })).toStrictEqual(rows);
+});
+
+test('ResourcesApi without an apiUrl lists at the baseURL of its Axios instance', async () => {
+  const { api, permit } = await start();
+  const axiosInstance = axios.create({ baseURL: api.url, proxy: false });
+  const config = { ...permit.config, apiUrl: '', axiosInstance };
+  const resources = new ResourcesApi(config, pino({ level: 'silent' }));
+  api.enqueue(
+    { method: 'GET', path: '/v2/schema/proj/env/resources', query: defaults },
+    { body: rows },
+  );
+
+  expect(await resources.list()).toStrictEqual(rows);
 });

@@ -3,13 +3,16 @@ import type { Logger } from 'pino';
 import type { IPermitConfig } from '#src/config';
 import {
   ResourcesApi as AutogenResourcesApi,
+  ResourcesApiAxiosParamCreator as createResourcesParams,
   type PaginatedResultResourceRead,
   type ResourceCreate,
   type ResourceRead,
   type ResourceReplace,
   type ResourceUpdate,
+  type ResponseListResourcesV2SchemaProjIdEnvIdResourcesGet,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
+import { createRequestFunction } from '#src/openapi/common';
 
 import { BasePermitApi, type IPaginationExtended, type ReturnPaginationType } from '#src/api/base';
 import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
@@ -28,6 +31,14 @@ export interface IListResources extends IPaginationExtended {
   search?: string;
   /** Includes the built-in resources, which the API leaves out by default. */
   includeBuiltIn?: boolean;
+  /**
+   * Values that the resource's own `type_attributes` must have, such as `{ owner: 'John' }`; not
+   * the `attributes` it defines for its instances. Every one must match, and an empty object does
+   * not filter. A value that is `undefined` or `null` is refused, not left out. The API compares
+   * text, so `true` and `'true'` match the same resources. A number is sent as JavaScript writes
+   * it: for one that the API writes in another form, such as `2.0` or `0.0000001`, pass a string.
+   */
+  typeAttributes?: Record<string, string | number | boolean>;
 }
 
 export interface IResourcesApi {
@@ -36,6 +47,8 @@ export interface IResourcesApi {
    *
    * Accepts optional filters and pagination settings; see {@link IListResources}.
    * @returns Resource rows by default, or the counted page when includeTotalCount is true.
+   * @throws TypeError If a value in `typeAttributes` is not a string, a number or a boolean.
+   *   Nothing is sent.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
@@ -153,6 +166,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
    *
    * Accepts optional filters and pagination settings; see {@link IListResources}.
    * @returns Resource rows by default, or the counted page when includeTotalCount is true.
+   * @throws TypeError If a value in `typeAttributes` is not a string, a number or a boolean.
+   *   Nothing is sent.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
@@ -164,20 +179,49 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
   public async list(
     params?: IListResources,
   ): Promise<ResourceRead[] | PaginatedResultResourceRead> {
-    const { search, includeBuiltIn, page = 1, perPage = 100, includeTotalCount } = params ?? {};
+    const {
+      search,
+      includeBuiltIn,
+      typeAttributes = {},
+      page = 1,
+      perPage = 100,
+      includeTotalCount,
+    } = params ?? {};
+    // The generated client has no parameter for this filter: the API takes one for each attribute.
+    const attributeParams = new URLSearchParams();
+    for (const [name, value] of Object.entries(typeAttributes)) {
+      // Leaving out a missing value would list the resources that the caller wanted to exclude.
+      if (!['string', 'number', 'boolean'].includes(typeof value)) {
+        throw new TypeError(
+          `Invalid typeAttributes[${JSON.stringify(name)}]: ` +
+            'expected a string, a number or a boolean.',
+        );
+      }
+      attributeParams.append(`attr_${name}`, String(value));
+    }
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
-      return (
-        await this.resources.listResources({
-          ...this.config.apiContext.environmentContext,
-          ...(search !== undefined && { search }),
-          ...(includeBuiltIn !== undefined && { includeBuiltIn }),
-          page,
-          perPage,
-          ...(includeTotalCount !== undefined && { includeTotalCount }),
-        })
-      ).data;
+      const { projId, envId } = this.config.apiContext.environmentContext;
+      const request = await createResourcesParams(this.openapiClientConfig).listResources(
+        projId,
+        envId,
+        includeBuiltIn,
+        includeTotalCount,
+        page,
+        perPage,
+        search,
+      );
+      // The generated URL always has a query, with the page. In Axios's `params` the filter would
+      // replace the default ones of the caller's instance.
+      if (attributeParams.size > 0) request.url += `&${attributeParams.toString()}`;
+      const send = createRequestFunction(
+        request,
+        this.config.axiosInstance,
+        this.config.apiUrl,
+        this.openapiClientConfig,
+      );
+      return (await send<ResponseListResourcesV2SchemaProjIdEnvIdResourcesGet>()).data;
     } catch (error) {
       this.handleApiError(error);
     }

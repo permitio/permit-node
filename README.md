@@ -440,11 +440,12 @@ supplied Axios instance's default query parameters, or a request or HTTP client 
 than the protocol/SDK ones, at any length and inside longer words too. Other request values of 8 or
 more characters are removed the same way; shorter ones where they stand as a whole word, so `admin`
 is removed from `role admin` and `administrator` stays readable. They stay in a connection failure's
-own description, such as `connect ECONNREFUSED 127.0.0.1:7766`, and in the configured PDP and API
-addresses. Oversized or deeply nested requests cause descriptions to be redacted. Failures from
-caller adapters, interceptors and retry hooks follow the same rules; uninspectable primitive
-rejections use a useful operation fallback. Credentials and identity/permission attributes are
-omitted from JSON and pretty SDK logs, including successful authorization calls.
+own description, such as `connect ECONNREFUSED 127.0.0.1:7766`, in the PDP address of authorization
+calls, and in the three response headers that are shown. Oversized or deeply nested requests
+cause descriptions to be redacted. Failures from caller adapters, interceptors and retry hooks
+follow the same rules; uninspectable primitive rejections use a useful operation fallback.
+Credentials and identity/permission attributes are omitted from JSON and pretty SDK logs, including
+successful authorization calls.
 
 These rules apply to `check`, `bulkCheck`, `getUserPermissions`, `checkAllTenants`,
 `getAuthorizedUsers`, `getUserTenants`, and `filterObjects`.
@@ -841,7 +842,11 @@ const assignments = await permit.api.roleAssignments.list({
 });
 const instances = await permit.api.resourceInstances.list({ search: ['budget', 'readme'] });
 const roles = await permit.api.roles.list({ search: 'admin' });
-const resources = await permit.api.resources.list({ search: 'doc', includeBuiltIn: true });
+const resources = await permit.api.resources.list({
+  search: 'doc',
+  includeBuiltIn: true,
+  typeAttributes: { owner: 'John' },
+});
 const conditionSets = await permit.api.conditionSets.list({ search: 'us_' });
 const members = await permit.api.tenants.listTenantUsers({
   tenantKey: 'east',
@@ -852,6 +857,12 @@ const members = await permit.api.tenants.listTenantUsers({
 A list matches any of its values, and an empty list does not filter. `search` finds text in names
 and keys. For `resourceInstances.list` it is a list of instance keys, or parts of them, without the
 resource type; `resourceInstances.listDetailed` matches whole keys only. Both also take IDs.
+
+`typeAttributes` lists the resources whose own `type_attributes` have every value that you give, not
+the `attributes` that a resource defines for its instances. A value is a string, a number or a
+boolean. The API compares text, so `true` and `'true'` match the same resources. An empty object
+does not filter. A value that is `undefined` or `null` throws a `TypeError` before anything is sent,
+so leave out an attribute that you do not want to filter by.
 
 With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value of a list, so
 `user: ['alice', 'bob']` lists only bob's assignments. `listDetailed` does not go through the PDP.
@@ -1016,6 +1027,65 @@ retry create or rotation POSTs, or replace the client's configured credential. P
 received result without assuming its ID stays unchanged. API failures always reject with
 `PermitApiError`; the authorization-check fallback setting does not suppress management errors.
 Existing `permit.api.environments.getApiKey` remains the separate environment-key helper.
+
+## Organizations and members
+
+`permit.api.organizations` lists, gets and creates organizations. `permit.api.members` reads the
+members of an organization, who sign in to the Permit dashboard, and their grants. The users of your
+application are in `permit.api.users`.
+
+The client's `token` can be an API key or the access token of a signed-in member. Most other
+`permit.api` groups first look up the scope of an API key, which fails for a member's token unless
+you seed [`apiContext`](#constructor-configuration). A backend that signs members in can create a
+client for each one. Check first that the member has a token: if `token` is undefined, the client
+uses `PERMIT_API_KEY` instead, and the calls get the access of that key.
+
+```typescript
+import { Permit } from 'permitio';
+
+async function readAccess(memberAccessToken: string) {
+  const { members, organizations } = new Permit({ token: memberAccessToken }).api;
+  const { grants } = await members.getAuthenticated();
+  for (const grant of grants) {
+    console.log(grant.organization_id, grant.object_type, grant.access_level);
+  }
+  return organizations.list({ search: 'acme', page: 1, perPage: 20 });
+}
+```
+
+`members.getAuthenticated` needs a member's token; the API answers 403 to an API key. Its grants
+cover all the member's organizations, by ID. `organizations.get` takes an ID or a key, and answers
+404 for an organization that is being deleted, or where the member has only `no_access` grants.
+
+`members.list` lists the members of one organization: the API key's or, with a member's token, one
+that the API chooses. The `organization_id` of the grants says which; a member without an
+organization gets only themself, without grants. To list a given organization, use an API key of it.
+Without admin access to it, or to the project or environment in the filter, the API answers 403.
+
+A member whose grants all have `no_access` is listed too, but has no access. The list also includes
+invited people who have never signed in to Permit: their `identities` is empty, and their `invite`
+can be null. The `invite` of a member who was invited has an `invite_code`. Treat it as a secret: do
+not log it or show it to other users. The `projId` and `envId` filters take UUIDs, not keys, and
+also match grants on the organization or, for `envId`, on the project. The API currently returns
+every match in each answer, whatever page you request, so do not request pages until one is empty.
+
+`organizations.create` needs a `key` and a `name`:
+
+```typescript
+const organization = await permit.api.organizations.create({ key: 'acme', name: 'Acme' });
+if (organization.api_key_secret) {
+  // The secret of the organization's API key. Store it securely, and do not log it.
+}
+```
+
+A member can access the organization they create with the same token, and `api_key_secret` is null.
+An API key cannot access the one it creates, so the result has the secret of a new API key that can.
+An API key also needs a permission to create organizations, which Permit adds on request; without it
+the API answers 403. The SDK does not retry the request, log the secret or put it in an error.
+
+The API answers 409 when another organization has the `key`. Do not rely on that to notice a `key`
+that you already used: if your users choose the `key`, keep track of yours and refuse to use one
+twice.
 
 ## User invites
 

@@ -36,7 +36,7 @@ baseline.sources = Object.fromEntries(
 let sdk;
 beforeAll(() => {
   sdk = extractSdk(root);
-}, 20_000);
+});
 const evidence = () => structuredClone({ sdk, sources, provenance, decisions, baseline });
 
 function temporaryRoot() {
@@ -78,7 +78,7 @@ test('counts complete source denominators while leaving parity and backend gaps 
   });
   expect(report.realBackend.status).toBe('NOT_MEASURED');
   expect(report.operations).toHaveLength(309);
-  expect(report.counts.publicHttpMethods).toBe(202);
+  expect(report.counts.publicHttpMethods).toBe(207);
   expect(report.counts.generatedMethods).toBe(267);
   expect(report.counts.generatedModels).toBe(416);
   expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(264);
@@ -144,6 +144,38 @@ test('exposes six API-key contracts directly while preserving supporting scope d
     );
     expect(operation.coverage).toBe('exposed');
     expect(operation.decision).toMatchObject({ action: 'add', owner: 'PER-16949' });
+  }
+});
+
+test('exposes five direct organization and member operations and excludes the others', () => {
+  const report = coverageReport(evidence());
+  const methods = sdk.methods.filter((method) =>
+    /^permit\.api\.(?:members|organizations)\./u.test(method.name),
+  );
+  expect(methods.map((method) => method.name)).toEqual([
+    'permit.api.members.getAuthenticated',
+    'permit.api.members.list',
+    'permit.api.organizations.create',
+    'permit.api.organizations.get',
+    'permit.api.organizations.list',
+  ]);
+  // One route each: these methods do not look up the API key's scope.
+  expect(methods.every((method) => !method.factsProxy && method.routes.length === 1)).toBe(true);
+  const operations = report.operations.filter(
+    (operation) =>
+      operation.source === 'control-plane' &&
+      /^\/v2\/(?:members|orgs)(?:\/|$)/u.test(operation.path),
+  );
+  expect(operations).toHaveLength(18);
+  const exposed = operations.filter((operation) => operation.coverage === 'exposed');
+  expect(exposed).toHaveLength(5);
+  for (const operation of exposed) {
+    expect(operation.methods).toHaveLength(1);
+    expect(operation.decision).toMatchObject({ action: 'add', owner: 'PER-22423' });
+  }
+  for (const operation of operations.filter((entry) => !exposed.includes(entry))) {
+    expect(operation.methods).toEqual([]);
+    expect(operation.decision.action).toBe('exclude');
   }
 });
 
@@ -330,7 +362,7 @@ test('extracts structural enforcement bodies through the compiler-verified JSON 
   const copy = sourceCopy();
   replace(join(copy, 'src/enforcement/enforcer.ts'), 'JSON.stringify(input)', 'String(input)');
   expect(() => extractSdk(copy)).toThrow('must stringify exactly one checked input');
-}, 20_000);
+});
 
 test('a local JSON lookalike cannot hide a changed enforcement serializer', () => {
   const copy = sourceCopy();
@@ -341,7 +373,7 @@ test('a local JSON lookalike cannot hide a changed enforcement serializer', () =
       'const body = JSON.stringify(input);',
   );
   expect(() => extractSdk(copy)).toThrow('must stringify exactly one checked input');
-}, 20_000);
+});
 
 test('exposes dedicated local role pages through GET query options without a request body', () => {
   const report = coverageReport(evidence());
@@ -397,7 +429,7 @@ test('bypassing enforcement serialization remains a measured implementation chan
   expect(report.failures.some((failure) => failure.path.includes('checkWithExceptions'))).toBe(
     true,
   );
-}, 20_000);
+});
 
 test('exposes ten GA Groups operations and keeps deferred and deprecated rows', () => {
   const report = coverageReport(evidence());
@@ -513,7 +545,7 @@ test('extracts explicit control-plane calls while preserving older facts proxy r
   );
   const changed = extractSdk(copy);
   expect(changed.methods.find((method) => method.name === membership.name).factsProxy).toBe(true);
-}, 20_000);
+});
 
 for (const [name, mutate, kind] of [
   [
@@ -771,20 +803,20 @@ for (const [name, file, before, after, pathPart] of [
     const report = coverageReport(changed);
     expect(report.integrity).toBe('FAIL');
     expect(report.failures.some((failure) => failure.path.includes(pathPart))).toBe(true);
-  }, 20_000);
+  });
 }
 
 test('unsupported authored Axios dispatch cannot silently disappear into a helper', () => {
   const copy = sourceCopy();
   replace(join(copy, 'src/enforcement/enforcer.ts'), '.post<', '.request<');
   expect(() => extractSdk(copy)).toThrow(/Unsupported Axios dispatch/u);
-}, 20_000);
+});
 
 test('removing all generated models rejects extraction', () => {
   const copy = sourceCopy();
   rmSync(join(copy, 'src/openapi/types'), { recursive: true });
   expect(() => extractSdk(copy)).toThrow(/model inventory is empty/u);
-}, 20_000);
+});
 
 for (const [name, mutate, pattern] of [
   [
@@ -816,7 +848,7 @@ for (const [name, mutate, pattern] of [
     const copy = sourceCopy();
     mutate(copy);
     expect(() => extractSdk(copy)).toThrow(pattern);
-  }, 20_000);
+  });
 }
 
 for (const name of ['containerFactsAlias', 'unmeasuredCapabilities']) {
@@ -979,7 +1011,7 @@ test('live drift fetches both public sources and passes when they match', async 
     'https://api.permit.io/v2/openapi.json',
     'https://cloudpdp.api.permit.io/openapi.json',
   ]);
-}, 20_000);
+});
 
 test('live drift fails on a removed published operation, not the pinned container', async () => {
   const { fetcher } = publishedSources((name, document) => {
@@ -991,7 +1023,7 @@ test('live drift fails on a removed published operation, not the pinned containe
     expect.objectContaining({ kind: 'denominator-drift', path: 'control-plane' }),
   );
   expect(report.failures.filter((entry) => entry.path.includes('pdp-container'))).toEqual([]);
-}, 20_000);
+});
 
 test('invalid command input emits a report and exit code 2', async () => {
   const output = temporaryRoot();
@@ -1027,7 +1059,7 @@ test('the command returns 0 for local consistency without claiming parity', asyn
   expect(report.integrity).toBe('PASS');
   expect(report.sharedTarget.status).toBe('UNAVAILABLE');
   expect(report.realBackend.status).toBe('NOT_MEASURED');
-}, 20_000);
+});
 
 test('the command returns 1 and retained evidence for a changed declared shape', async () => {
   const copy = sourceCopy();
@@ -1038,7 +1070,7 @@ test('the command returns 1 and retained evidence for a changed declared shape',
   const report = readJson(join(output, 'report.json'));
   expect(report.integrity).toBe('FAIL');
   expect(report.failures.some((entry) => entry.path.includes('/authoredShapes/'))).toBe(true);
-}, 20_000);
+});
 
 test('labels removed exports, members and overloads BREAKING, not internal removals', async () => {
   const copy = sourceCopy();
@@ -1079,7 +1111,7 @@ test('labels removed exports, members and overloads BREAKING, not internal remov
   expect(readFileSync(join(output, 'report.md'), 'utf8')).toContain(`\n${line}\n`);
   expect(errors.join('\n')).toContain(line);
   expect(errors.join('\n')).toContain(`- removed: ${shape}ICheckUrlInput — `);
-}, 20_000);
+});
 
 test('labels a removed method BREAKING, not an added overload or a moved export', () => {
   const changed = evidence();
@@ -1332,7 +1364,7 @@ test('unreviewed transport factories cannot inherit a known facade classificatio
     "'#src/utils/unreviewed-transport'",
   );
   expect(() => extractSdk(copy)).toThrow(/Unknown HTTP client/u);
-}, 20_000);
+});
 
 const reviewedFactory = "return withRedactedField(new Configuration(parameters), 'accessToken');";
 const unrecognizedFactory = /sdkConfiguration\(\) must be a single return of new Configuration/u;
@@ -1380,7 +1412,7 @@ for (const [name, lines] of [
     const copy = sourceCopy();
     replace(join(copy, 'src/api/base.ts'), reviewedFactory, lines.join('\n'));
     expect(() => extractSdk(copy)).toThrow(unrecognizedFactory);
-  }, 20_000);
+  });
 }
 
 test('a configuration factory cannot redact through an unreviewed same-named function', () => {
@@ -1403,7 +1435,7 @@ test('a configuration factory cannot redact through an unreviewed same-named fun
     ].join('\n'),
   );
   expect(() => extractSdk(copy)).toThrow(unrecognizedFactory);
-}, 20_000);
+});
 
 test('a same-named configuration factory outside src/api/base.ts is not trusted', () => {
   const copy = sourceCopy();
@@ -1430,7 +1462,7 @@ test('a same-named configuration factory outside src/api/base.ts is not trusted'
   const changed = extractSdk(copy);
   const addUser = changed.methods.find((method) => method.name === 'permit.api.tenants.addUser');
   expect(addUser.factsProxy).toBe(true);
-}, 20_000);
+});
 
 test('dynamic facade routing defaults cannot silently receive static route evidence', () => {
   const copy = sourceCopy();
@@ -1440,7 +1472,7 @@ test('dynamic facade routing defaults cannot silently receive static route evide
     'defaults: Object.assign({}, { baseURL: `${this.config.pdp}/`, headers })',
   );
   expect(() => extractSdk(copy)).toThrow(/routing defaults must be a checked object literal/u);
-}, 20_000);
+});
 
 test('changed facade destinations require an intentional contract review', () => {
   const copy = sourceCopy();
@@ -1457,7 +1489,7 @@ test('changed facade destinations require an intentional contract review', () =>
   expect(report.failures.some((entry) => entry.path === '/sdk/transports/Enforcer.client')).toBe(
     true,
   );
-}, 20_000);
+});
 
 test('exposes the two async copy operations directly with explicit source paths', () => {
   const report = coverageReport(evidence());
