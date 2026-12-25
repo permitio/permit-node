@@ -217,7 +217,8 @@ are not interrupted. When omitted, supplied transport timeout defaults are prese
 <div class="tsd-signature"><span class="tsd-kind-property">token</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The token (API Key) used for authorization against the PDP and the Permit REST API.
 <code>permit.api.organizations</code> and <code>permit.api.members</code> also take the access token of a member who
-is signed in to the Permit dashboard.</p>
+is signed in to the Permit dashboard. Check first that the member has one: if the option is
+undefined, the client uses <code>PERMIT_API_KEY</code> instead.</p>
 <p>Only <code>util.inspect()</code> and <code>JSON.stringify()</code> of the SDK's configuration render it as
 <code>[REDACTED]</code>. Other paths read the enumerable property and expose the key: a spread copy,
 <code>Object.entries()</code>, <code>console.table()</code>, <code>structuredClone()</code> of a copy without the Axios

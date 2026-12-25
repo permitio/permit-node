@@ -71,9 +71,9 @@
 <div class="tsd-signature"><span class="tsd-kind-property">typeAttributes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">&gt;</span></div>
 <div class="tsd-comment tsd-typography"><p>Values that the resource's own <code>type_attributes</code> must have, such as <code>{ owner: 'John' }</code>; not
 the <code>attributes</code> it defines for its instances. Every one must match, and an empty object does
-not filter. The API compares text, so <code>true</code> and <code>'true'</code> match the same resources. A number is
-sent as JavaScript writes it: for one that the API writes in another form, such as <code>2.0</code> or
-<code>0.0000001</code>, pass a string.</p>
+not filter. A value that is <code>undefined</code> or <code>null</code> is refused, not left out. The API compares
+text, so <code>true</code> and <code>'true'</code> match the same resources. A number is sent as JavaScript writes
+it: for one that the API writes in another form, such as <code>2.0</code> or <code>0.0000001</code>, pass a string.</p>
 </div></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">

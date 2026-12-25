@@ -38,7 +38,9 @@ methods do not look up the token's scope; the API decides what it may access.</p
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Gets the signed-in member whose access token this client uses, with their grants in every
 organization. A grant names its organization, project and environment by ID; the API sets
-their keys and names only in the results of <a href="#list" class="tsd-kind-method">IMembersApi.list</a>.</p>
+their keys and names only in the results of <a href="#list" class="tsd-kind-method">IMembersApi.list</a>. A grant can name an
+organization that <code>permit.api.organizations.get</code> answers 404 for: one that is being deleted, or
+where the member's grants all have the <code>access_level</code> <code>no_access</code>.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="OrgMemberReadWithGrants.html" class="tsd-signature-type tsd-kind-interface">OrgMemberReadWithGrants</a><span class="tsd-signature-symbol">&gt;</span></h4><p>The member and their grants.</p>
 
@@ -55,11 +57,15 @@ is invalid or expired, or 403 when it is an API key.</p>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Lists the members of one organization, each with their grants in it.</p>
 <p>With an API key, that is the key's organization. With a member's token, the API chooses one of
-the member's organizations, and the SDK cannot select it: the <code>organization_id</code> of the grants
-says which one it is. To list the members of a given organization, use an API key of that
-organization.</p>
-<p>The API currently returns every matching member in each answer, whatever page you request, so
-do not request pages until one is empty.</p>
+the member's organizations: the <code>organization_id</code> of the grants says which one it is, and a
+member without an organization gets only themself, without grants. To list a given
+organization, use an API key of it.</p>
+<p>A member whose grants all have the <code>access_level</code> <code>no_access</code> is listed too, but has no access.
+The list also includes invited people who have never signed in to Permit: their <code>identities</code> is
+empty, and their <code>invite</code> can be null. The <code>invite</code> of a member who was invited has an
+<code>invite_code</code>. Treat it as a secret: do not log it or show it to other users.</p>
+<p>The API currently returns every match in each answer, whatever page you request, so do not
+request pages until one is empty.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>

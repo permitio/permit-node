@@ -33,6 +33,9 @@ needs no change, except a typed test double of `IPermitApi`.
 - An error's `retry-after`, `content-length` and `content-type` response headers are shown also when
   the request has the same short value. After a list call with `perPage: 100`, a `retry-after` of
   `100` read `[REDACTED]`. ([README](README.md#logging-and-errors))
+- A value in a request's query, such as `search`, is removed from errors and logs also when the
+  answer repeats it as the query spells it: with `+` for a space, or with a percent escape for a
+  quote or a parenthesis. ([README](README.md#logging-and-errors))
 
 ## 3.1.0
 

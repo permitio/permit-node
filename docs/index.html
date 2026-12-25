@@ -558,7 +558,8 @@ resource type; <code>resourceInstances.listDetailed</code> matches whole keys on
 <p><code>typeAttributes</code> lists the resources whose own <code>type_attributes</code> have every value that you give, not
 the <code>attributes</code> that a resource defines for its instances. A value is a string, a number or a
 boolean. The API compares text, so <code>true</code> and <code>'true'</code> match the same resources. An empty object
-does not filter.</p>
+does not filter. A value that is <code>undefined</code> or <code>null</code> throws a <code>TypeError</code> before anything is sent,
+so leave out an attribute that you do not want to filter by.</p>
 <p>With <code>proxyFactsViaPdp</code> on, a PDP older than 0.9.17 forwards only the last value of a list, so
 <code>user: ['alice', 'bob']</code> lists only bob's assignments. <code>listDetailed</code> does not go through the PDP.</p>
 <p>These name a resource instance by <code>type:key</code>, such as <code>document:readme</code>, or by its ID:
@@ -647,26 +648,27 @@ Existing <code>permit.api.environments.getApiKey</code> remains the separate env
 <p><code>permit.api.organizations</code> lists, gets and creates organizations. <code>permit.api.members</code> reads the
 members of an organization, who sign in to the Permit dashboard, and their grants. The users of your
 application are in <code>permit.api.users</code>.</p>
-<p>The client's <code>token</code> can be an API key or the access token of a signed-in member. These methods do
-not look up the token's scope: the API decides what it can access. The other <code>permit.api</code> groups,
-except <code>apiKeys</code>, first look up the scope of an API key, which fails for a member's token unless you
-seed <a href="#constructor-configuration"><code>apiContext</code></a>. A backend that signs members in can create a client
-for each one:</p>
+<p>The client's <code>token</code> can be an API key or the access token of a signed-in member. Most other
+<code>permit.api</code> groups first look up the scope of an API key, which fails for a member's token unless
+you seed <a href="#constructor-configuration"><code>apiContext</code></a>. A backend that signs members in can create a
+client for each one. Check first that the member has a token: if <code>token</code> is undefined, the client
+uses <code>PERMIT_API_KEY</code> instead, and the calls get the access of that key.</p>
 <pre><code class="typescript"><span class="hl-5">import</span><span class="hl-1"> { </span><span class="hl-0">Permit</span><span class="hl-1"> } </span><span class="hl-5">from</span><span class="hl-1"> </span><span class="hl-3">&#39;permitio&#39;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">async</span><span class="hl-1"> </span><span class="hl-4">function</span><span class="hl-1"> </span><span class="hl-2">readAccess</span><span class="hl-1">(</span><span class="hl-0">memberAccessToken</span><span class="hl-1">: </span><span class="hl-9">string</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-4">const</span><span class="hl-1"> { </span><span class="hl-6">members</span><span class="hl-1">, </span><span class="hl-6">organizations</span><span class="hl-1"> } = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-2">Permit</span><span class="hl-1">({ </span><span class="hl-0">token:</span><span class="hl-1"> </span><span class="hl-0">memberAccessToken</span><span class="hl-1"> }).</span><span class="hl-0">api</span><span class="hl-1">;</span><br/><span class="hl-1">  </span><span class="hl-4">const</span><span class="hl-1"> { </span><span class="hl-6">grants</span><span class="hl-1"> } = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">members</span><span class="hl-1">.</span><span class="hl-2">getAuthenticated</span><span class="hl-1">();</span><br/><span class="hl-1">  </span><span class="hl-5">for</span><span class="hl-1"> (</span><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-6">grant</span><span class="hl-1"> </span><span class="hl-4">of</span><span class="hl-1"> </span><span class="hl-0">grants</span><span class="hl-1">) {</span><br/><span class="hl-1">    </span><span class="hl-0">console</span><span class="hl-1">.</span><span class="hl-2">log</span><span class="hl-1">(</span><span class="hl-0">grant</span><span class="hl-1">.</span><span class="hl-0">organization_id</span><span class="hl-1">, </span><span class="hl-0">grant</span><span class="hl-1">.</span><span class="hl-0">object_type</span><span class="hl-1">, </span><span class="hl-0">grant</span><span class="hl-1">.</span><span class="hl-0">access_level</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">  </span><span class="hl-5">return</span><span class="hl-1"> </span><span class="hl-0">organizations</span><span class="hl-1">.</span><span class="hl-2">list</span><span class="hl-1">({ </span><span class="hl-0">search:</span><span class="hl-1"> </span><span class="hl-3">&#39;acme&#39;</span><span class="hl-1">, </span><span class="hl-0">page:</span><span class="hl-1"> </span><span class="hl-7">1</span><span class="hl-1">, </span><span class="hl-0">perPage:</span><span class="hl-1"> </span><span class="hl-7">20</span><span class="hl-1"> });</span><br/><span class="hl-1">}</span>
 </code><button type="button">Copy</button></pre>
 
-<p><code>members.getAuthenticated</code> needs the token of a member; the API answers 403 to an API key. Its
-grants cover all the member's organizations, and name each organization, project and environment by
-ID. <code>organizations.get</code> takes an organization's ID or key.</p>
-<p><code>members.list</code> lists the members of one organization. With an API key, that is the key's
-organization. With a member's token, the API chooses one of the member's organizations, and the SDK
-cannot select it: the <code>organization_id</code> of the grants says which one it is. To list the members of a
-given organization, use an API key of that organization. The token needs admin access to that
-organization, or to the project or environment that <code>projId</code> or <code>envId</code> names; otherwise the API
-answers 403.</p>
-<p>The <code>projId</code> and <code>envId</code> filters take UUIDs, not keys. Members with wider access, such as to the
-whole organization, match them too. The API currently returns every matching member in each answer,
-whatever page you request, so do not request pages until one is empty.</p>
+<p><code>members.getAuthenticated</code> needs a member's token; the API answers 403 to an API key. Its grants
+cover all the member's organizations, by ID. <code>organizations.get</code> takes an ID or a key, and answers
+404 for an organization that is being deleted, or where the member has only <code>no_access</code> grants.</p>
+<p><code>members.list</code> lists the members of one organization: the API key's or, with a member's token, one
+that the API chooses. The <code>organization_id</code> of the grants says which; a member without an
+organization gets only themself, without grants. To list a given organization, use an API key of it.
+Without admin access to it, or to the project or environment in the filter, the API answers 403.</p>
+<p>A member whose grants all have <code>no_access</code> is listed too, but has no access. The list also includes
+invited people who have never signed in to Permit: their <code>identities</code> is empty, and their <code>invite</code>
+can be null. The <code>invite</code> of a member who was invited has an <code>invite_code</code>. Treat it as a secret: do
+not log it or show it to other users. The <code>projId</code> and <code>envId</code> filters take UUIDs, not keys, and
+also match grants on the organization or, for <code>envId</code>, on the project. The API currently returns
+every match in each answer, whatever page you request, so do not request pages until one is empty.</p>
 <p><code>organizations.create</code> needs a <code>key</code> and a <code>name</code>:</p>
 <pre><code class="typescript"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-6">organization</span><span class="hl-1"> = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-0">permit</span><span class="hl-1">.</span><span class="hl-0">api</span><span class="hl-1">.</span><span class="hl-0">organizations</span><span class="hl-1">.</span><span class="hl-2">create</span><span class="hl-1">({ </span><span class="hl-0">key:</span><span class="hl-1"> </span><span class="hl-3">&#39;acme&#39;</span><span class="hl-1">, </span><span class="hl-0">name:</span><span class="hl-1"> </span><span class="hl-3">&#39;Acme&#39;</span><span class="hl-1"> });</span><br/><span class="hl-5">if</span><span class="hl-1"> (</span><span class="hl-0">organization</span><span class="hl-1">.</span><span class="hl-0">api_key_secret</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-8">// The secret of the organization&#39;s API key. Store it securely, and do not log it.</span><br/><span class="hl-1">}</span>
 </code><button type="button">Copy</button></pre>
