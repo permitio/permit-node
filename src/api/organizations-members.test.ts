@@ -335,6 +335,22 @@ describe('organizations.create', () => {
     expect(await creation).toStrictEqual(created);
   });
 
+  it('sends the JSON form of a setting with a toJSON method, and a Set as a list', async () => {
+    const { api, permit } = await start();
+    class DatabaseId {
+      readonly bytes = [101, 161];
+      toJSON() {
+        return '65a1';
+      }
+    }
+    const settings = { owner: new DatabaseId(), regions: new Set(['eu', 'us']) };
+    const sent = { ...newOrganization, settings: { owner: '65a1', regions: ['eu', 'us'] } };
+    api.enqueue({ method: 'POST', path: '/v2/orgs', body: sent }, { body: created });
+    expect(await permit.api.organizations.create({ ...newOrganization, settings })).toStrictEqual(
+      created,
+    );
+  });
+
   it('returns the null secret that the API gives a signed-in member', async () => {
     const { api, permit } = await start();
     const withoutKey = { ...organization, api_key_id: null, api_key_secret: null };
@@ -342,12 +358,23 @@ describe('organizations.create', () => {
     expect(await permit.api.organizations.create(newOrganization)).toStrictEqual(withoutKey);
   });
 
-  it.each(['cycle', 'bigint', 'function'] as const)(
+  it('refuses missing data and sends nothing', async () => {
+    const { api, permit } = await start();
+    for (const data of [undefined, null]) {
+      const error = await rejectionOf(
+        permit.api.organizations.create(data as unknown as OrganizationCreate),
+      );
+      expect(error).toMatchObject({ name: 'RequiredError', field: 'organizationCreate' });
+    }
+    expect(api.requests).toStrictEqual([]);
+  });
+
+  it.each(['cycle', 'bigint'] as const)(
     'refuses data with a %s and sends nothing',
     async (kind) => {
       const { api, permit } = await start();
       const settings: Record<string, unknown> = {};
-      settings['value'] = { cycle: settings, bigint: 1n, function: () => {} }[kind];
+      settings['value'] = { cycle: settings, bigint: 1n }[kind];
       const error = await rejectionOf(
         permit.api.organizations.create({ ...newOrganization, settings }),
       );

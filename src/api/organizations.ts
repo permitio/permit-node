@@ -8,6 +8,7 @@ import {
   type OrganizationReadWithAPIKey,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
+import { replaceWithSerializableTypeIfNeeded } from '#src/openapi/common';
 import { BasePermitApi, type IPagination } from '#src/api/base';
 
 export {
@@ -116,7 +117,10 @@ export class OrganizationsApi extends BasePermitApi implements IOrganizationsApi
   /** {@inheritDoc IOrganizationsApi.create} */
   public async create(organizationData: OrganizationCreate): Promise<OrganizationReadWithAPIKey> {
     try {
-      const body = structuredClone(organizationData);
+      // Not structuredClone: it would drop the toJSON method of a setting, such as a database ID.
+      const body: OrganizationCreate = JSON.parse(
+        JSON.stringify(organizationData ?? null, replaceWithSerializableTypeIfNeeded),
+      );
       return (await this.organizations.createOrganization({ organizationCreate: body })).data;
     } catch (error) {
       this.handleApiError(error);
