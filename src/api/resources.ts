@@ -47,8 +47,8 @@ export interface IResourcesApi {
    *
    * Accepts optional filters and pagination settings; see {@link IListResources}.
    * @returns Resource rows by default, or the counted page when includeTotalCount is true.
-   * @throws TypeError If a value in `typeAttributes` is not a string, a number or a boolean. Nothing
-   *   is sent.
+   * @throws TypeError If a value in `typeAttributes` is not a string, a number or a boolean.
+   *   Nothing is sent.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
@@ -166,8 +166,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
    *
    * Accepts optional filters and pagination settings; see {@link IListResources}.
    * @returns Resource rows by default, or the counted page when includeTotalCount is true.
-   * @throws TypeError If a value in `typeAttributes` is not a string, a number or a boolean. Nothing
-   *   is sent.
+   * @throws TypeError If a value in `typeAttributes` is not a string, a number or a boolean.
+   *   Nothing is sent.
    * @throws {@link PermitApiError} If the API returns an error HTTP status code.
    * @throws {@link PermitContextError} If the configured {@link ApiContext} does not match the
    *   required endpoint context.
@@ -193,7 +193,8 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
       // Leaving out a missing value would list the resources that the caller wanted to exclude.
       if (!['string', 'number', 'boolean'].includes(typeof value)) {
         throw new TypeError(
-          `Invalid typeAttributes[${JSON.stringify(name)}]: expected a string, a number or a boolean.`,
+          `Invalid typeAttributes[${JSON.stringify(name)}]: ` +
+            'expected a string, a number or a boolean.',
         );
       }
       attributeParams.append(`attr_${name}`, String(value));
