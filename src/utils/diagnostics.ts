@@ -330,7 +330,12 @@ function redactPrivateValues(value: string, secrets: SecretContext): string {
   let text = value;
   for (const { secret, wholeToken } of removals) {
     if (!secret) continue;
-    const spellings = new Set([secret, JSON.stringify(secret).slice(1, -1)]);
+    // Axios and URLSearchParams both write a space as `+`, but escape different characters.
+    const spellings = new Set([
+      secret,
+      JSON.stringify(secret).slice(1, -1),
+      secret.replaceAll(' ', '+'),
+    ]);
     try {
       spellings.add(encodeURIComponent(secret));
       spellings.add(encodeURI(secret));
