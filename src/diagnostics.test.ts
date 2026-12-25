@@ -1263,4 +1263,35 @@ describe('PER-16565: short credentials and each redaction layer', () => {
       }
     }
   });
+
+  for (const [name, url, sent, shown] of [
+    [
+      'keeps one that repeats a short request value, such as a page size',
+      '/v2/users?page=1&per_page=100&search=type',
+      { 'content-type': 'application/json', 'content-length': '100', 'retry-after': '1' },
+      { 'content-type': 'application/json', 'content-length': '100', 'retry-after': '1' },
+    ],
+    [
+      'removes a credential and a longer request value from it',
+      '/v2/users?search=private-note',
+      { 'Content-Type': `text/${TOKEN}`, 'Retry-After': 'private-note' },
+      { 'Content-Type': 'text/[REDACTED]', 'Retry-After': '[REDACTED]' },
+    ],
+  ] as const) {
+    it(`shows an allowlisted response header and ${name}`, () => {
+      const raw = new AxiosError('Request failed', 'ERR_BAD_REQUEST', {
+        url,
+        headers: new AxiosHeaders({ Authorization: `Bearer ${TOKEN}` }),
+      });
+      raw.response = {
+        status: 429,
+        statusText: 'Too Many Requests',
+        config: raw.config!,
+        headers: new AxiosHeaders(sent),
+        data: {},
+      };
+      const error = new PermitApiError('Request failed', raw);
+      expect(headerValues(error.response?.headers)).toEqual(shown);
+    });
+  }
 });

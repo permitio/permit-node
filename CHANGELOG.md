@@ -28,6 +28,12 @@ needs no change, except a typed test double of `IPermitApi`.
 - A typed test double of `IPermitApi` needs the new members.
   ([T3](MIGRATION.md#t3--strict-consumer-types))
 
+### Fixed
+
+- An error's `retry-after`, `content-length` and `content-type` response headers are shown also when
+  the request has the same short value. After a list call with `perPage: 100`, a `retry-after` of
+  `100` read `[REDACTED]`. ([README](README.md#logging-and-errors))
+
 ## 3.1.0
 
 This release adds nested groups, bulk calls, access requests and two request options. Most code

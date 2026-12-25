@@ -1154,12 +1154,12 @@ export function diagnosticAxiosError(
     const responseHeaders = new AxiosHeaders();
     // A hand-built AxiosError (an interceptor or a mock) may have a response without headers.
     for (const [name, value] of Object.entries(error.response.headers ?? {}).slice(0, 32)) {
-      responseHeaders.set(
-        diagnosticText(name, privateValues),
-        RESPONSE_HEADERS.has(name.toLowerCase())
-          ? diagnosticText(String(value), privateValues)
-          : REDACTED,
-      );
+      if (RESPONSE_HEADERS.has(name.toLowerCase())) {
+        // They describe the answer, so a page size of 100 is no reason to hide `retry-after: 100`.
+        responseHeaders.set(name, diagnosticText(String(value), withoutShortValues(privateValues)));
+      } else {
+        responseHeaders.set(diagnosticText(name, privateValues), REDACTED);
+      }
     }
     snapshot.response = {
       status: metadata.status,

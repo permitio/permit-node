@@ -440,11 +440,12 @@ supplied Axios instance's default query parameters, or a request or HTTP client 
 than the protocol/SDK ones, at any length and inside longer words too. Other request values of 8 or
 more characters are removed the same way; shorter ones where they stand as a whole word, so `admin`
 is removed from `role admin` and `administrator` stays readable. They stay in a connection failure's
-own description, such as `connect ECONNREFUSED 127.0.0.1:7766`, and in the configured PDP and API
-addresses. Oversized or deeply nested requests cause descriptions to be redacted. Failures from
-caller adapters, interceptors and retry hooks follow the same rules; uninspectable primitive
-rejections use a useful operation fallback. Credentials and identity/permission attributes are
-omitted from JSON and pretty SDK logs, including successful authorization calls.
+own description, such as `connect ECONNREFUSED 127.0.0.1:7766`, in the configured PDP and API
+addresses, and in the three response headers that are shown. Oversized or deeply nested requests
+cause descriptions to be redacted. Failures from caller adapters, interceptors and retry hooks
+follow the same rules; uninspectable primitive rejections use a useful operation fallback.
+Credentials and identity/permission attributes are omitted from JSON and pretty SDK logs, including
+successful authorization calls.
 
 These rules apply to `check`, `bulkCheck`, `getUserPermissions`, `checkAllTenants`,
 `getAuthorizedUsers`, `getUserTenants`, and `filterObjects`.
