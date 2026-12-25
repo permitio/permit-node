@@ -34,7 +34,8 @@ const resourceFilters: sdk.IListResources = {
   search: 'doc', includeBuiltIn: dynamic,
   typeAttributes: { owner: 'Ada', tier: 2, shared: dynamic },
 };
-const resources: Promise<sdk.ResourceRead[]> = api.resources.list({ includeBuiltIn: true });
+const resources: Promise<sdk.ResourceRead[]> =
+  api.resources.list({ includeBuiltIn: true, typeAttributes: { tier: 2 } });
 const resourcePage: Promise<sdk.PaginatedResultResourceRead> =
   api.resources.list({ search: 'doc', typeAttributes: { tier: 2 }, includeTotalCount: true });
 const conditionSets: Promise<sdk.ConditionSetRead[]> =

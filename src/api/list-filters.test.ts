@@ -344,7 +344,9 @@ test.each<{ name: string; typeAttributes: unknown }>([
   const { permit, rest } = createMockPermit();
   rest.resolveWith(rows);
   await permit.api.resources.list({ typeAttributes } as IListResources);
-  expect(sentQuery(rest.last?.url)).toStrictEqual(defaults);
+  const path = '/v2/schema/proj/env/resources?page=1&per_page=100';
+  expect(rest.last?.url).toBe(`${MOCK_API_ORIGIN}${path}`);
+  expect(rest.last?.headers.get('Authorization')).toBe('Bearer test-token');
 });
 
 test('resources.list refuses a type attribute without a value before any request', async () => {
