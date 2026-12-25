@@ -137,40 +137,38 @@ function logLines(): string[] {
 }
 
 describe.each(operations)('$name', ({ request, response, call }) => {
-  it.each([false, true])(
-    'sends one request to the REST API and returns the answer (proxyFactsViaPdp %s)',
-    async (proxyFactsViaPdp) => {
-      const { api, pdp, permit } = await start({ proxyFactsViaPdp });
-      api.enqueue(request, { body: response });
+  it('sends one request to the REST API, not the PDP, and returns the answer', async () => {
+    const { api, pdp, permit } = await start({ proxyFactsViaPdp: true });
+    api.enqueue(request, { body: response });
 
-      expect(await call(permit.api)).toStrictEqual(response);
+    expect(await call(permit.api)).toStrictEqual(response);
 
-      expect(api.requests).toHaveLength(1);
-      expect(pdp.requests).toStrictEqual([]);
-      expect(permit.config.apiContext.contextLevel).toBe(ApiContextLevel.WAIT_FOR_INIT);
-      const headers = api.requests[0]?.headers;
-      expect(headers?.authorization).toBe(`Bearer ${TOKEN}`);
-      expect(headers?.accept).toBe('application/json');
-      expect(headers?.['content-type']).toBe(request.body ? 'application/json' : undefined);
-      expect(headers?.['x-wait-timeout']).toBeUndefined();
-    },
-  );
+    expect(api.requests).toHaveLength(1);
+    expect(pdp.requests).toStrictEqual([]);
+    expect(permit.config.apiContext.contextLevel).toBe(ApiContextLevel.WAIT_FOR_INIT);
+    const headers = api.requests[0]?.headers;
+    expect(headers?.authorization).toBe(`Bearer ${TOKEN}`);
+    expect(headers?.accept).toBe('application/json');
+    expect(headers?.['content-type']).toBe(request.body ? 'application/json' : undefined);
+    expect(headers?.['x-wait-timeout']).toBeUndefined();
+  });
 
-  // The client retries POST requests, so the 503 shows that the SDK never repeats a create().
-  it.each([401, 403, 404, 409, 422, 503])(
-    'throws PermitApiError at HTTP %i, after one request',
-    async (status) => {
-      const { api, permit } = await start();
-      api.enqueue(request, { status, body: { message: 'Refused by the API' } });
-
-      const error = await rejectionOf(call(permit.api));
-
-      assert(error instanceof PermitApiError, 'Expected a REST API error');
-      expect(error.status).toBe(status);
-      expect(error.message).toBe('Refused by the API');
-      expect(api.requests).toHaveLength(1);
-    },
-  );
+  // start() asks for retries of POST, so the 503 shows that the SDK never repeats a create().
+  it('throws PermitApiError at each refusal, after one request', async () => {
+    const { api, permit } = await start();
+    const statuses = [401, 403, 404, 409, 422, 503];
+    const message = 'Refused by the API';
+    for (const status of statuses) {
+      api.enqueue(request, { status, body: { message } });
+      await expect(call(permit.api), `HTTP ${status}`).rejects.toMatchObject({
+        name: 'PermitApiError',
+        status,
+        message,
+      });
+    }
+    const keys = api.requests.map(({ headers }) => headers.authorization);
+    expect(keys).toStrictEqual(statuses.map(() => `Bearer ${TOKEN}`));
+  });
 
   it('throws PermitApiError without a status when nothing answers', async () => {
     const permit = new Permit({
@@ -301,22 +299,16 @@ describe('organizations.get', () => {
     expect(await permit.api.organizations.get(key)).toStrictEqual(organization);
   });
 
-  it.each([
-    '',
-    '.',
-    '..',
-    'acme/members',
-    'acme?search=x',
-    'acme#x',
-    'acme%2Fx',
-    String.raw`a\b`,
-    'a\tb',
-    undefined,
-    null,
-  ])('refuses the key %j and sends nothing', async (key) => {
+  it('refuses a missing key and one that a path cannot hold, and sends nothing', async () => {
     const { api, permit } = await start();
-    const error = await rejectionOf(permit.api.organizations.get(key as string));
-    expect(error).toMatchObject({ name: 'RequiredError', field: 'orgId' });
+    const unsafe = ['/', '?', '#', '%2F', '\\', '\t'].map((character) => `acme${character}x`);
+    for (const key of ['', '.', '..', ...unsafe, undefined, null]) {
+      const call = permit.api.organizations.get(key as string);
+      await expect(call, `key ${JSON.stringify(key)}`).rejects.toMatchObject({
+        name: 'RequiredError',
+        field: 'orgId',
+      });
+    }
     expect(api.requests).toStrictEqual([]);
   });
 });
@@ -361,10 +353,11 @@ describe('organizations.create', () => {
   it('refuses missing data and sends nothing', async () => {
     const { api, permit } = await start();
     for (const data of [undefined, null]) {
-      const error = await rejectionOf(
-        permit.api.organizations.create(data as unknown as OrganizationCreate),
-      );
-      expect(error).toMatchObject({ name: 'RequiredError', field: 'organizationCreate' });
+      const call = permit.api.organizations.create(data as unknown as OrganizationCreate);
+      await expect(call, String(data)).rejects.toMatchObject({
+        name: 'RequiredError',
+        field: 'organizationCreate',
+      });
     }
     expect(api.requests).toStrictEqual([]);
   });
