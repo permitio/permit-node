@@ -236,8 +236,9 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
-          java-version: '17.0.21+9'
+          distribution: microsoft
+          java-version: '17.0.21+1'
+          verify-signature: true
       - name: Install locked tools without lifecycle scripts
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Reproduce reviewed generated source
