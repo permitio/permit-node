@@ -325,16 +325,30 @@ test('resources.list sends type attributes exactly, beside the other parameters'
   expect(listed).toStrictEqual(page);
 });
 
-test('resources.list sends the type attributes it was called with', async () => {
+test('resources.list sends the filters and the page it was called with', async () => {
   const { permit, rest } = createMockPermit();
   rest.resolveWith(rows);
   const typeAttributes: Record<string, string> = { owner: 'Ada' };
+  const params: IListResources = { typeAttributes, search: 'doc', includeBuiltIn: true };
 
-  const pending = permit.api.resources.list({ typeAttributes });
+  const pending = permit.api.resources.list(params);
   Object.assign(typeAttributes, { owner: 'changed', added: 'later' });
+  Object.assign(params, {
+    search: 'changed',
+    includeBuiltIn: false,
+    includeTotalCount: true,
+    page: 9,
+    perPage: 9,
+  });
   await pending;
 
-  expect(sentQuery(rest.last?.url)).toStrictEqual([['attr_owner', 'Ada'], ...defaults]);
+  expect(rest.last?.params).toStrictEqual({
+    attr_owner: 'Ada',
+    include_built_in: 'true',
+    page: '1',
+    per_page: '100',
+    search: 'doc',
+  });
 });
 
 test.each<{ name: string; typeAttributes: unknown }>([
