@@ -348,20 +348,21 @@ test.each<{ name: string; typeAttributes: unknown }>([
 });
 
 // A class that is built directly sends its requests with the caller's Axios instance as it is.
-test.each<{ name: string; params?: IListResources }>([
-  { name: 'no filter' },
-  { name: 'an empty filter', params: { typeAttributes: {} } },
-])('ResourcesApi keeps the default params of its instance with $name', async ({ params }) => {
+test('ResourcesApi sends type attributes beside the params of its Axios instance', async () => {
   const { api, permit } = await start();
+  permit.config.axiosInstance.interceptors.request.use((config) => {
+    config.params = { ...config.params, signature: 's-1' };
+    return config;
+  });
   const resources = new ResourcesApi(permit.config, pino({ level: 'silent' }));
   api.enqueue(
     {
       method: 'GET',
       path: '/v2/schema/proj/env/resources',
-      query: [...defaults, ['gateway_key', 'g-1']],
+      query: [...defaults, ['attr_owner', 'Ada'], ['gateway_key', 'g-1'], ['signature', 's-1']],
     },
     { body: rows },
   );
 
-  expect(await resources.list(params)).toStrictEqual(rows);
+  expect(await resources.list({ typeAttributes: { owner: 'Ada' } })).toStrictEqual(rows);
 });

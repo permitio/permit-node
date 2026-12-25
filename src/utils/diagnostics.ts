@@ -201,7 +201,8 @@ function collectedSecrets(context: SecretContext): Readonly<CollectedSecrets> {
 }
 
 /**
- * Keeps credentials and longer request values: what configuration and a transport's own text lose.
+ * Drops short request values, for text that does not come from the request: one found there is a
+ * coincidence. Credentials of any length and longer request values are still removed from it.
  *
  * @param context - Secrets collected for a request.
  * @returns The same secrets without request values shorter than 8 characters.

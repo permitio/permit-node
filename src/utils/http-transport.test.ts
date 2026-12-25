@@ -960,29 +960,6 @@ test('a debug line removes a caller default param from the URL', async () => {
   ]);
 });
 
-test("the SDK's URLSearchParams join the URL, beside the caller's default params", async () => {
-  const urls: string[] = [];
-  const serialize = vi.fn((params: object) => `signed=${Object.keys(params).join('+')}`);
-  const caller = axios.create({ params: { api_key: 'k3y-77' }, paramsSerializer: { serialize } });
-  caller.defaults.adapter = async (config) => {
-    urls.push(axios.getUri(config));
-    if (urls.length === 1) throw failed(config, 'ERR_BAD_RESPONSE', 503);
-    return success(config);
-  };
-  const client = owned(caller);
-  const params = new URLSearchParams({ 'attr_a b ': 'x&y' });
-
-  // The first attempt fails, and its retry sends the parameters once.
-  await client.get('/sdk?page=1', { params });
-  await client.get('/sdk', { params });
-
-  expect(urls).toEqual([
-    '/sdk?page=1&attr_a+b+=x%26y&signed=api_key',
-    '/sdk?page=1&attr_a+b+=x%26y&signed=api_key',
-    '/sdk?attr_a+b+=x%26y&signed=api_key',
-  ]);
-});
-
 // REST PUT/DELETE retries are at-least-once: a gateway lost the response to an applied DELETE.
 test('a replayed REST DELETE that was applied throws a 404 PermitApiError', async () => {
   const users = new Set(['alice']);

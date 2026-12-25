@@ -1272,16 +1272,16 @@ describe('PER-16565: short credentials and each redaction layer', () => {
       { 'content-type': 'application/json', 'content-length': '100', 'retry-after': '1' },
     ],
     [
-      'removes a credential and a longer request value from it',
+      'removes a short credential and a longer request value from it',
       '/v2/users?search=private-note',
-      { 'Content-Type': `text/${TOKEN}`, 'Retry-After': 'private-note' },
-      { 'Content-Type': 'text/[REDACTED]', 'Retry-After': '[REDACTED]' },
+      { 'Content-Type': 'text/xk3y-77', 'Retry-After': 'private-note' },
+      { 'Content-Type': 'text/x[REDACTED]', 'Retry-After': '[REDACTED]' },
     ],
   ] as const) {
     it(`shows an allowlisted response header and ${name}`, () => {
       const raw = new AxiosError('Request failed', 'ERR_BAD_REQUEST', {
         url,
-        headers: new AxiosHeaders({ Authorization: `Bearer ${TOKEN}` }),
+        headers: new AxiosHeaders({ 'X-Api-Key': 'k3y-77' }),
       });
       raw.response = {
         status: 429,

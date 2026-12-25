@@ -304,8 +304,8 @@ supplied Axios instance's default query parameters, or a request or HTTP client 
 than the protocol/SDK ones, at any length and inside longer words too. Other request values of 8 or
 more characters are removed the same way; shorter ones where they stand as a whole word, so <code>admin</code>
 is removed from <code>role admin</code> and <code>administrator</code> stays readable. They stay in a connection failure's
-own description, such as <code>connect ECONNREFUSED 127.0.0.1:7766</code>, in the configured PDP and API
-addresses, and in the three response headers that are shown. Oversized or deeply nested requests
+own description, such as <code>connect ECONNREFUSED 127.0.0.1:7766</code>, in the PDP address of authorization
+calls, and in the three response headers that are shown. Oversized or deeply nested requests
 cause descriptions to be redacted. Failures from caller adapters, interceptors and retry hooks
 follow the same rules; uninspectable primitive rejections use a useful operation fallback.
 Credentials and identity/permission attributes are omitted from JSON and pretty SDK logs, including
@@ -661,7 +661,9 @@ ID. <code>organizations.get</code> takes an organization's ID or key.</p>
 <p><code>members.list</code> lists the members of one organization. With an API key, that is the key's
 organization. With a member's token, the API chooses one of the member's organizations, and the SDK
 cannot select it: the <code>organization_id</code> of the grants says which one it is. To list the members of a
-given organization, use an API key of that organization.</p>
+given organization, use an API key of that organization. The token needs admin access to that
+organization, or to the project or environment that <code>projId</code> or <code>envId</code> names; otherwise the API
+answers 403.</p>
 <p>The <code>projId</code> and <code>envId</code> filters take UUIDs, not keys. Members with wider access, such as to the
 whole organization, match them too. The API currently returns every matching member in each answer,
 whatever page you request, so do not request pages until one is empty.</p>

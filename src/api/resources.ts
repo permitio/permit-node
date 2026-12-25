@@ -3,13 +3,16 @@ import type { Logger } from 'pino';
 import type { IPermitConfig } from '#src/config';
 import {
   ResourcesApi as AutogenResourcesApi,
+  ResourcesApiAxiosParamCreator as createResourcesParams,
   type PaginatedResultResourceRead,
   type ResourceCreate,
   type ResourceRead,
   type ResourceReplace,
   type ResourceUpdate,
+  type ResponseListResourcesV2SchemaProjIdEnvIdResourcesGet,
 } from '#src/openapi/index';
 import { BASE_PATH } from '#src/openapi/base';
+import { createRequestFunction } from '#src/openapi/common';
 
 import { BasePermitApi, type IPaginationExtended, type ReturnPaginationType } from '#src/api/base';
 import { ApiContextLevel, ApiKeyLevel } from '#src/api/context';
@@ -181,7 +184,6 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
       includeTotalCount,
     } = params ?? {};
     // The generated client has no parameter for this filter: the API takes one for each attribute.
-    // Axios would trim the names of a plain `params` object, and so filter on another attribute.
     const attributeParams = new URLSearchParams();
     for (const [name, value] of Object.entries(typeAttributes)) {
       if (value !== undefined) attributeParams.append(`attr_${name}`, String(value));
@@ -189,21 +191,26 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
-      return (
-        await this.resources.listResources(
-          {
-            ...this.config.apiContext.environmentContext,
-            ...(search !== undefined && { search }),
-            ...(includeBuiltIn !== undefined && { includeBuiltIn }),
-            page,
-            perPage,
-            ...(includeTotalCount !== undefined && { includeTotalCount }),
-          },
-          // When this class is built directly, even an empty `params` replaces the default ones of
-          // its Axios instance.
-          attributeParams.size > 0 ? { params: attributeParams } : undefined,
-        )
-      ).data;
+      const { projId, envId } = this.config.apiContext.environmentContext;
+      const request = await createResourcesParams(this.openapiClientConfig).listResources(
+        projId,
+        envId,
+        includeBuiltIn,
+        includeTotalCount,
+        page,
+        perPage,
+        search,
+      );
+      // The generated URL always has a query, with the page. In Axios's `params` the filter would
+      // replace the default ones of the caller's instance.
+      if (attributeParams.size > 0) request.url += `&${attributeParams.toString()}`;
+      const send = createRequestFunction(
+        request,
+        this.config.axiosInstance,
+        BASE_PATH,
+        this.openapiClientConfig,
+      );
+      return (await send<ResponseListResourcesV2SchemaProjIdEnvIdResourcesGet>()).data;
     } catch (error) {
       this.handleApiError(error);
     }

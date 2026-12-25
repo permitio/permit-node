@@ -111,7 +111,7 @@
       "src/api/resource-instances.ts:ResourceInstancesApi": "40fbf3dafde2fd5e9f01fdad77442ddae8accd022a3b451864e100a1f96bc2b8",
       "src/api/resource-relations.ts:ResourceRelationsApi": "abe8d6dbc202821bde402cfe034c7d27e5172265cedbef6ffd4176d0f74124e3",
       "src/api/resource-roles.ts:ResourceRolesApi": "5deac32bd5073b82f9910ffb2f0387e248bd08da838a31f2f8a86d8440eb25b9",
-      "src/api/resources.ts:ResourcesApi": "a9912686e4fe4ed7ad008e17d9e7e0c5803edaa60410a1453eca512e0175a559",
+      "src/api/resources.ts:ResourcesApi": "c8b69434fa978b2a0d69d38b62f6ddb2b77041bfdcab1aa993b3a17a07237c6a",
       "src/api/role-assignments.ts:RoleAssignmentsApi": "82a3b9c783af08b3ebff6937ef894e3faa95143c115f3114dee9588d9050b616",
       "src/api/roles.ts:RolesApi": "8190f2a7d122180339c8115b3296254df094c250c06d6209b49a5a59f60acd82",
       "src/api/tenants.ts:TenantsApi": "1714e807297293b0dbfcd20ea1f3b023609bd90aad7ccf714f1f7fafa41f6fa0",
@@ -3517,7 +3517,7 @@
         }
       },
       "src/utils/http-transport.ts:dispatch": {
-        "implementationSha256": "a752f4f89b0f96d774852277829bd13c8cbea81e9763437e6959a51feb27bbaa",
+        "implementationSha256": "3f77f47df07d405bc60a41aa91585f49550c32fd8f0844c7dc8f10c10c4b80f0",
         "signature": {
           "generics": [],
           "parameters": [
@@ -22930,7 +22930,7 @@
       "src/api/resources.ts:ResourcesApi.get": "3f6e62b6555d3521864cf72150b2158c722960b8676c80a98c0edccc0f8a690d",
       "src/api/resources.ts:ResourcesApi.getById": "5ac00e46c9275b37cada323e503caa3ba338518f9f7a462610828ca254d400bf",
       "src/api/resources.ts:ResourcesApi.getByKey": "22e2b0ba0c857a889307af951e75ce5c5c7b3188eaa142f64ee9a605af8e4b03",
-      "src/api/resources.ts:ResourcesApi.list": "51c86e81e2f154582287782ad6deab4634c4d4774a303c30f343ea77a074e444",
+      "src/api/resources.ts:ResourcesApi.list": "e4ae915aea0aa527b4669204bebae4c190771ceca0cadc29e03523766efd8988",
       "src/api/resources.ts:ResourcesApi.replace": "4b57c6c3a072e0401ce8c62a64ab9bca75823865c6d689cdce5217947b3933e0",
       "src/api/resources.ts:ResourcesApi.update": "f8b9ed9669229bea47c866d112ad71fe8e6d56a21ccdf4583a3a4bc16880d505",
       "src/api/role-assignments.ts:RoleAssignmentsApi.assign": "aee525b603bb90cc5e3e4c2f3b2b9f78602ec3826f2b1a7c7b09a32db80e0354",

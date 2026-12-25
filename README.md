@@ -440,8 +440,8 @@ supplied Axios instance's default query parameters, or a request or HTTP client 
 than the protocol/SDK ones, at any length and inside longer words too. Other request values of 8 or
 more characters are removed the same way; shorter ones where they stand as a whole word, so `admin`
 is removed from `role admin` and `administrator` stays readable. They stay in a connection failure's
-own description, such as `connect ECONNREFUSED 127.0.0.1:7766`, in the configured PDP and API
-addresses, and in the three response headers that are shown. Oversized or deeply nested requests
+own description, such as `connect ECONNREFUSED 127.0.0.1:7766`, in the PDP address of authorization
+calls, and in the three response headers that are shown. Oversized or deeply nested requests
 cause descriptions to be redacted. Failures from caller adapters, interceptors and retry hooks
 follow the same rules; uninspectable primitive rejections use a useful operation fallback.
 Credentials and identity/permission attributes are omitted from JSON and pretty SDK logs, including
@@ -1059,7 +1059,9 @@ ID. `organizations.get` takes an organization's ID or key.
 `members.list` lists the members of one organization. With an API key, that is the key's
 organization. With a member's token, the API chooses one of the member's organizations, and the SDK
 cannot select it: the `organization_id` of the grants says which one it is. To list the members of a
-given organization, use an API key of that organization.
+given organization, use an API key of that organization. The token needs admin access to that
+organization, or to the project or environment that `projId` or `envId` names; otherwise the API
+answers 403.
 
 The `projId` and `envId` filters take UUIDs, not keys. Members with wider access, such as to the
 whole organization, match them too. The API currently returns every matching member in each answer,
