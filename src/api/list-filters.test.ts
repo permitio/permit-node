@@ -7,6 +7,7 @@ import { type IListResources, ResourcesApi } from '#src/api/resources';
 import { Permit } from '#src/index';
 import { startApi } from '#src/tests/helpers/api-test-server';
 import { createMockPermit, MOCK_API_ORIGIN, MOCK_PDP_ORIGIN } from '#src/tests/helpers/mock-api';
+import { rejectionOf } from '#src/tests/helpers/rejection';
 
 interface ListCall {
   name: string;
@@ -339,12 +340,24 @@ test('resources.list sends the type attributes it was called with', async () => 
 test.each<{ name: string; typeAttributes: unknown }>([
   { name: 'no type attributes', typeAttributes: undefined },
   { name: 'an empty object', typeAttributes: {} },
-  { name: 'an undefined attribute', typeAttributes: { owner: undefined } },
 ])('resources.list does not filter by $name', async ({ typeAttributes }) => {
   const { permit, rest } = createMockPermit();
   rest.resolveWith(rows);
   await permit.api.resources.list({ typeAttributes } as IListResources);
   expect(sentQuery(rest.last?.url)).toStrictEqual(defaults);
+});
+
+test('resources.list refuses a type attribute without a value before any request', async () => {
+  const api = await startApi();
+  const permit = new Permit({ token: 'test-token', apiUrl: api.url, log: { level: 'silent' } });
+  for (const owner of [undefined, null, ['Ada'], { name: 'Ada' }]) {
+    const params = { typeAttributes: { tier: 2, owner } } as unknown as IListResources;
+    const error = await rejectionOf(permit.api.resources.list(params));
+    expect(error, JSON.stringify(owner)).toStrictEqual(
+      new TypeError('Invalid typeAttributes["owner"]: expected a string, a number or a boolean.'),
+    );
+  }
+  expect(api.requests).toStrictEqual([]);
 });
 
 // A class that is built directly sends its requests with the caller's Axios instance as it is.

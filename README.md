@@ -861,7 +861,8 @@ resource type; `resourceInstances.listDetailed` matches whole keys only. Both al
 `typeAttributes` lists the resources whose own `type_attributes` have every value that you give, not
 the `attributes` that a resource defines for its instances. A value is a string, a number or a
 boolean. The API compares text, so `true` and `'true'` match the same resources. An empty object
-does not filter.
+does not filter. A value that is `undefined` or `null` throws a `TypeError` before anything is sent,
+so leave out an attribute that you do not want to filter by.
 
 With `proxyFactsViaPdp` on, a PDP older than 0.9.17 forwards only the last value of a list, so
 `user: ['alice', 'bob']` lists only bob's assignments. `listDetailed` does not go through the PDP.
