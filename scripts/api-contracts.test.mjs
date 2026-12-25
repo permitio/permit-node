@@ -78,7 +78,7 @@ test('counts complete source denominators while leaving parity and backend gaps 
   });
   expect(report.realBackend.status).toBe('NOT_MEASURED');
   expect(report.operations).toHaveLength(309);
-  expect(report.counts.publicHttpMethods).toBe(202);
+  expect(report.counts.publicHttpMethods).toBe(207);
   expect(report.counts.generatedMethods).toBe(267);
   expect(report.counts.generatedModels).toBe(416);
   expect(report.operations.filter((op) => op.source === 'control-plane')).toHaveLength(264);
@@ -144,6 +144,38 @@ test('exposes six API-key contracts directly while preserving supporting scope d
     );
     expect(operation.coverage).toBe('exposed');
     expect(operation.decision).toMatchObject({ action: 'add', owner: 'PER-16949' });
+  }
+});
+
+test('exposes five direct organization and member operations and excludes the others', () => {
+  const report = coverageReport(evidence());
+  const methods = sdk.methods.filter((method) =>
+    /^permit\.api\.(?:members|organizations)\./u.test(method.name),
+  );
+  expect(methods.map((method) => method.name)).toEqual([
+    'permit.api.members.getAuthenticated',
+    'permit.api.members.list',
+    'permit.api.organizations.create',
+    'permit.api.organizations.get',
+    'permit.api.organizations.list',
+  ]);
+  // One route each: these methods do not look up the API key's scope.
+  expect(methods.every((method) => !method.factsProxy && method.routes.length === 1)).toBe(true);
+  const operations = report.operations.filter(
+    (operation) =>
+      operation.source === 'control-plane' &&
+      /^\/v2\/(?:members|orgs)(?:\/|$)/u.test(operation.path),
+  );
+  expect(operations).toHaveLength(18);
+  const exposed = operations.filter((operation) => operation.coverage === 'exposed');
+  expect(exposed).toHaveLength(5);
+  for (const operation of exposed) {
+    expect(operation.methods).toHaveLength(1);
+    expect(operation.decision).toMatchObject({ action: 'add', owner: 'PER-22423' });
+  }
+  for (const operation of operations.filter((entry) => !exposed.includes(entry))) {
+    expect(operation.methods).toEqual([]);
+    expect(operation.decision.action).toBe('exclude');
   }
 });
 

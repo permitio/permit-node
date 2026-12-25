@@ -215,7 +215,9 @@ are not interrupted. When omitted, supplied transport timeout defaults are prese
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="token"><code class="tsd-tag">Readonly</code><span>token</span><a href="#token" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">token</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
-<div class="tsd-comment tsd-typography"><p>The token (API Key) used for authorization against the PDP and the Permit REST API.</p>
+<div class="tsd-comment tsd-typography"><p>The token (API Key) used for authorization against the PDP and the Permit REST API.
+<code>permit.api.organizations</code> and <code>permit.api.members</code> also take the access token of a member who
+is signed in to the Permit dashboard.</p>
 <p>Only <code>util.inspect()</code> and <code>JSON.stringify()</code> of the SDK's configuration render it as
 <code>[REDACTED]</code>. Other paths read the enumerable property and expose the key: a spread copy,
 <code>Object.entries()</code>, <code>console.table()</code>, <code>structuredClone()</code> of a copy without the Axios

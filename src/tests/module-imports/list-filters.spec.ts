@@ -30,10 +30,13 @@ const roleFilters: sdk.IListRoles = { search: 'admin' };
 const roles: Promise<sdk.RoleRead[]> = api.roles.list({ search: 'admin' });
 const rolePage: Promise<sdk.PaginatedResultRoleRead> =
   api.roles.list({ search: 'admin', includeTotalCount: true });
-const resourceFilters: sdk.IListResources = { search: 'doc', includeBuiltIn: dynamic };
+const resourceFilters: sdk.IListResources = {
+  search: 'doc', includeBuiltIn: dynamic,
+  typeAttributes: { owner: 'Ada', tier: 2, shared: dynamic },
+};
 const resources: Promise<sdk.ResourceRead[]> = api.resources.list({ includeBuiltIn: true });
 const resourcePage: Promise<sdk.PaginatedResultResourceRead> =
-  api.resources.list({ search: 'doc', includeTotalCount: true });
+  api.resources.list({ search: 'doc', typeAttributes: { tier: 2 }, includeTotalCount: true });
 const conditionSets: Promise<sdk.ConditionSetRead[]> =
   api.conditionSets.list({ search: 'us', type: 'userset' });
 
@@ -98,6 +101,12 @@ api.roles.list({ search: ['admin'] });
 api.resources.list({ includeBuiltIn: 'true' });
 // @ts-expect-error Public option names use camel case.
 const snakeCase: sdk.IListResources = { include_built_in: true };
+// @ts-expect-error A type attribute is compared with one value.
+api.resources.list({ typeAttributes: { owner: ['Ada', 'Bob'] } });
+// @ts-expect-error A type attribute cannot be compared with null.
+api.resources.list({ typeAttributes: { owner: null } });
+// @ts-expect-error A missing value must not remove the filter.
+api.resources.list({ typeAttributes: { owner: undefined } });
 // @ts-expect-error Condition set search is text.
 api.conditionSets.list({ search: 5 });
 void [

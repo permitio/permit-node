@@ -235,6 +235,13 @@ async function dispatch(
     ...requestConfig
   } = config;
   const forward: InternalAxiosRequestConfig = requestConfig;
+  // The SDK's own parameters go in the URL, with those of the generated clients. In `params` they
+  // would replace the caller's default ones.
+  if (forward.params instanceof URLSearchParams) {
+    const separator = forward.url?.includes('?') ? '&' : '?';
+    forward.url = `${forward.url}${separator}${forward.params.toString()}`;
+    delete forward.params;
+  }
   const signal = forward.signal ?? options.caller.defaults.signal;
   const cancelToken = forward.cancelToken ?? options.caller.defaults.cancelToken;
   if (signal !== undefined) forward.signal = signal;

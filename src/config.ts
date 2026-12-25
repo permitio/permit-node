@@ -42,6 +42,8 @@ export interface IMultiTenancyConfig {
 export interface IPermitConfig {
   /**
    * The token (API Key) used for authorization against the PDP and the Permit REST API.
+   * `permit.api.organizations` and `permit.api.members` also take the access token of a member who
+   * is signed in to the Permit dashboard.
    *
    * Only `util.inspect()` and `JSON.stringify()` of the SDK's configuration render it as
    * `[REDACTED]`. Other paths read the enumerable property and expose the key: a spread copy,

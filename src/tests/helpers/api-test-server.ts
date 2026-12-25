@@ -12,7 +12,9 @@ export interface ApiRequest {
 }
 
 export interface ApiReply {
-  body: unknown;
+  body?: unknown;
+  /** Sent as it is, in place of `body` as JSON. */
+  text?: string;
   status?: number;
 }
 
@@ -69,7 +71,7 @@ export async function startApi(): Promise<{
           expect(captured.body).toStrictEqual(queued.request.body);
           const reply = await queued.response;
           response.writeHead(reply.status ?? 200, { 'Content-Type': 'application/json' });
-          response.end(JSON.stringify(reply.body));
+          response.end(reply.text ?? JSON.stringify(reply.body));
         } catch (error) {
           failures.push(error);
           response.writeHead(500).end('{"message":"API fixture contract failed"}');

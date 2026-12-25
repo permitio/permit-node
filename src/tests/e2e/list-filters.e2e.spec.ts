@@ -48,7 +48,12 @@ beforeAll(async () => {
     for (const key of [EAST, WEST, NORTH]) {
       await api.tenants.create({ key, name: key, attributes: { tier: 'gold' } });
     }
-    await api.resources.create({ key: FOLDER, name: 'Folder', actions: { read: {} } });
+    await api.resources.create({
+      key: FOLDER,
+      name: 'Folder',
+      actions: { read: {} },
+      type_attributes: { owner: ADA, tier: 2 },
+    });
     await api.resources.create({
       key: DOCUMENT,
       name: 'Document',
@@ -240,6 +245,22 @@ it('resources.list returns the built-in resources only with includeBuiltIn', () 
     const withoutBuiltIn = await resources.list({ search });
     expect(withoutBuiltIn.map(({ key }) => key)).not.toContain('__user');
   }));
+
+it.each([
+  { filter: 'type attributes that both match', tier: 2, expected: [FOLDER] },
+  { filter: 'type attributes of which one does not match', tier: 3, expected: [] },
+])('resources.list filters by $filter', ({ filter, tier, expected }) =>
+  describeApiErrors(logger, () =>
+    expectListed(
+      filter,
+      async () => {
+        const found = await permit.api.resources.list({ typeAttributes: { owner: ADA, tier } });
+        return found.map(({ key }) => key);
+      },
+      expected,
+    ),
+  ),
+);
 
 it('tenants.listTenantUsers returns the instance roles with includeResourceInstanceRoles', () =>
   describeApiErrors(logger, async () => {

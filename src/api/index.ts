@@ -28,6 +28,16 @@ export {
   type PaginatedResultAPIKeyRead,
 } from '#src/api/api-keys';
 export {
+  BillingTierType,
+  type IListOrganizations,
+  type IOrganizationsApi,
+  type OrganizationCreate,
+  type OrganizationRead,
+  type OrganizationReadWithAPIKey,
+  type UsageLimits,
+} from '#src/api/organizations';
+export { type IListMembers, type IMembersApi } from '#src/api/members';
+export {
   type GroupAddRole,
   type GroupAssignment,
   type GroupAssignUser,
@@ -180,8 +190,12 @@ export {
   type DerivedRoleBlockEdit,
   type DerivedRoleBlockRead,
   type EnvironmentStatistics,
+  type IdentityRead,
+  type InviteRead,
+  InviteStatus,
   type JwksConfig,
   type JwksObj,
+  OnboardingStep,
   type OPAMetrics,
   type OrgMemberGrant,
   type OrgMemberReadWithGrants,

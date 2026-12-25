@@ -1,7 +1,7 @@
 import { expectTypeOf } from 'vitest';
 
 import type { IPaginationExtended, ReturnPaginationType } from '#src/api/base';
-import type { PaginatedResultResourceRead, ResourceRead } from '#src/api/resources';
+import type { IListResources, PaginatedResultResourceRead, ResourceRead } from '#src/api/resources';
 import type { PaginatedResultRoleRead, RoleRead } from '#src/api/roles';
 import { createMockPermit } from '#src/tests/helpers/mock-api';
 
@@ -53,4 +53,23 @@ it('returns the resource page for a runtime includeTotalCount of true', async ()
   expectTypeOf(result).toEqualTypeOf<ResourceRead[] | PaginatedResultResourceRead>();
   expect(result).toEqual(page);
   expect(rest.last?.params).toMatchObject({ include_total_count: 'true' });
+});
+
+it('keeps the counted page and row types of a resource list with type attributes', async () => {
+  const { permit, rest } = createMockPermit();
+  const page = { data: [{ key: 'document' }], total_count: 1, page_count: 1 };
+  const typeAttributes = { owner: 'Ada', tier: 2, shared: true };
+  rest.resolveWith(page);
+  const counted = await permit.api.resources.list({ typeAttributes, includeTotalCount: true });
+  expectTypeOf(counted).toEqualTypeOf<PaginatedResultResourceRead>();
+  expect(counted).toEqual(page);
+  expect(rest.last?.params).toMatchObject({ include_total_count: 'true', attr_tier: '2' });
+
+  rest.resolveWith(page.data);
+  const listed = await permit.api.resources.list({ typeAttributes });
+  expectTypeOf(listed).toEqualTypeOf<ResourceRead[]>();
+  expect(listed).toEqual(page.data);
+  expectTypeOf<Required<IListResources>['typeAttributes'][string]>().toEqualTypeOf<
+    string | number | boolean
+  >();
 });

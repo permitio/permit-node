@@ -28,6 +28,14 @@ export interface IListResources extends IPaginationExtended {
   search?: string;
   /** Includes the built-in resources, which the API leaves out by default. */
   includeBuiltIn?: boolean;
+  /**
+   * Values that the resource's own `type_attributes` must have, such as `{ owner: 'John' }`; not
+   * the `attributes` it defines for its instances. Every one must match, and an empty object does
+   * not filter. The API compares text, so `true` and `'true'` match the same resources. A number is
+   * sent as JavaScript writes it: for one that the API writes in another form, such as `2.0` or
+   * `0.0000001`, pass a string.
+   */
+  typeAttributes?: Record<string, string | number | boolean>;
 }
 
 export interface IResourcesApi {
@@ -164,19 +172,37 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
   public async list(
     params?: IListResources,
   ): Promise<ResourceRead[] | PaginatedResultResourceRead> {
-    const { search, includeBuiltIn, page = 1, perPage = 100, includeTotalCount } = params ?? {};
+    const {
+      search,
+      includeBuiltIn,
+      typeAttributes = {},
+      page = 1,
+      perPage = 100,
+      includeTotalCount,
+    } = params ?? {};
+    // The generated client has no parameter for this filter: the API takes one for each attribute.
+    // Axios would trim the names of a plain `params` object, and so filter on another attribute.
+    const attributeParams = new URLSearchParams();
+    for (const [name, value] of Object.entries(typeAttributes)) {
+      if (value !== undefined) attributeParams.append(`attr_${name}`, String(value));
+    }
     await this.ensureAccessLevel(ApiKeyLevel.ENVIRONMENT_LEVEL_API_KEY);
     await this.ensureContext(ApiContextLevel.ENVIRONMENT);
     try {
       return (
-        await this.resources.listResources({
-          ...this.config.apiContext.environmentContext,
-          ...(search !== undefined && { search }),
-          ...(includeBuiltIn !== undefined && { includeBuiltIn }),
-          page,
-          perPage,
-          ...(includeTotalCount !== undefined && { includeTotalCount }),
-        })
+        await this.resources.listResources(
+          {
+            ...this.config.apiContext.environmentContext,
+            ...(search !== undefined && { search }),
+            ...(includeBuiltIn !== undefined && { includeBuiltIn }),
+            page,
+            perPage,
+            ...(includeTotalCount !== undefined && { includeTotalCount }),
+          },
+          // When this class is built directly, even an empty `params` replaces the default ones of
+          // its Axios instance.
+          attributeParams.size > 0 ? { params: attributeParams } : undefined,
+        )
       ).data;
     } catch (error) {
       this.handleApiError(error);
