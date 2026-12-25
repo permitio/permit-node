@@ -1033,11 +1033,11 @@ Existing `permit.api.environments.getApiKey` remains the separate environment-ke
 members of an organization, who sign in to the Permit dashboard, and their grants. The users of your
 application are in `permit.api.users`.
 
-The client's `token` can be an API key or the access token of a signed-in member. These methods do
-not look up the token's scope: the API decides what it can access. The other `permit.api` groups,
-except `apiKeys`, first look up the scope of an API key, which fails for a member's token unless you
-seed [`apiContext`](#constructor-configuration). A backend that signs members in can create a client
-for each one:
+The client's `token` can be an API key or the access token of a signed-in member. Most other
+`permit.api` groups first look up the scope of an API key, which fails for a member's token unless
+you seed [`apiContext`](#constructor-configuration). A backend that signs members in can create a
+client for each one. Check first that the member has a token: if `token` is undefined, the client
+uses `PERMIT_API_KEY` instead, and the calls get the access of that key.
 
 ```typescript
 import { Permit } from 'permitio';
@@ -1052,20 +1052,21 @@ async function readAccess(memberAccessToken: string) {
 }
 ```
 
-`members.getAuthenticated` needs the token of a member; the API answers 403 to an API key. Its
-grants cover all the member's organizations, and name each organization, project and environment by
-ID. `organizations.get` takes an organization's ID or key.
+`members.getAuthenticated` needs a member's token; the API answers 403 to an API key. Its grants
+cover all the member's organizations, by ID. `organizations.get` takes an ID or a key, and answers
+404 for an organization that is being deleted, or where the member has only `no_access` grants.
 
-`members.list` lists the members of one organization. With an API key, that is the key's
-organization. With a member's token, the API chooses one of the member's organizations, and the SDK
-cannot select it: the `organization_id` of the grants says which one it is. To list the members of a
-given organization, use an API key of that organization. The token needs admin access to that
-organization, or to the project or environment that `projId` or `envId` names; otherwise the API
-answers 403.
+`members.list` lists the members of one organization: the API key's or, with a member's token, one
+that the API chooses. The `organization_id` of the grants says which; a member without an
+organization gets only themself, without grants. To list a given organization, use an API key of it.
+Without admin access to it, or to the project or environment in the filter, the API answers 403.
 
-The `projId` and `envId` filters take UUIDs, not keys. Members with wider access, such as to the
-whole organization, match them too. The API currently returns every matching member in each answer,
-whatever page you request, so do not request pages until one is empty.
+A member whose grants all have `no_access` is listed too, but has no access. The list also includes
+invited people who have never signed in to Permit: their `identities` is empty, and their `invite`
+can be null. The `invite` of a member who was invited has an `invite_code`. Treat it as a secret: do
+not log it or show it to other users. The `projId` and `envId` filters take UUIDs, not keys, and
+also match grants on the organization or, for `envId`, on the project. The API currently returns
+every match in each answer, whatever page you request, so do not request pages until one is empty.
 
 `organizations.create` needs a `key` and a `name`:
 

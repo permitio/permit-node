@@ -6,14 +6,13 @@ import { BASE_PATH } from '#src/openapi/base';
 import { BasePermitApi, type IPagination } from '#src/api/base';
 
 /**
- * Optional filters and pagination for listing members. The filters take IDs, not keys. They also
- * match members with wider access, such as to the whole organization, and leave out each member's
- * unrelated grants.
+ * Optional filters and pagination for listing members. The filters take IDs, not keys. They match
+ * grants of every `access_level`, also `no_access`, and leave out each member's unrelated grants.
  */
 export interface IListMembers extends IPagination {
-  /** Project UUID: lists only the members with access to the whole project. */
+  /** Project UUID: lists the members with a grant on the whole project or organization. */
   projId?: string;
-  /** Environment UUID: lists only the members with access to the environment. */
+  /** Environment UUID: lists the members with a grant on it, its project or organization. */
   envId?: string;
 }
 
@@ -29,12 +28,17 @@ export interface IMembersApi {
    * Lists the members of one organization, each with their grants in it.
    *
    * With an API key, that is the key's organization. With a member's token, the API chooses one of
-   * the member's organizations, and the SDK cannot select it: the `organization_id` of the grants
-   * says which one it is. To list the members of a given organization, use an API key of that
-   * organization.
+   * the member's organizations: the `organization_id` of the grants says which one it is, and a
+   * member without an organization gets only themself, without grants. To list a given
+   * organization, use an API key of it.
    *
-   * The API currently returns every matching member in each answer, whatever page you request, so
-   * do not request pages until one is empty.
+   * A member whose grants all have the `access_level` `no_access` is listed too, but has no access.
+   * The list also includes invited people who have never signed in to Permit: their `identities` is
+   * empty, and their `invite` can be null. The `invite` of a member who was invited has an
+   * `invite_code`. Treat it as a secret: do not log it or show it to other users.
+   *
+   * The API currently returns every match in each answer, whatever page you request, so do not
+   * request pages until one is empty.
    *
    * @param params - Optional filters and pagination; page defaults to 1 and perPage to 100, the
    *   maximum.
@@ -48,7 +52,9 @@ export interface IMembersApi {
   /**
    * Gets the signed-in member whose access token this client uses, with their grants in every
    * organization. A grant names its organization, project and environment by ID; the API sets
-   * their keys and names only in the results of {@link IMembersApi.list}.
+   * their keys and names only in the results of {@link IMembersApi.list}. A grant can name an
+   * organization that `permit.api.organizations.get` answers 404 for: one that is being deleted, or
+   * where the member's grants all have the `access_level` `no_access`.
    * @returns The member and their grants.
    * @throws {@link PermitApiError} If the API rejects the request, such as with 401 when the token
    *   is invalid or expired, or 403 when it is an API key.

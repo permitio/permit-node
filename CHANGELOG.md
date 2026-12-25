@@ -25,7 +25,7 @@ needs no change, except a typed test double of `IPermitApi`.
 
 ### Changed
 
-- A typed test double of `IPermitApi` needs the new members.
+- A typed test double of `IPermitApi` needs the new properties `organizations` and `members`.
   ([T3](MIGRATION.md#t3--strict-consumer-types))
 
 ### Fixed
