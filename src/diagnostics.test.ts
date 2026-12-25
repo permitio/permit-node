@@ -1274,7 +1274,7 @@ describe('PER-16565: short credentials and each redaction layer', () => {
     [
       'removes a short credential and a longer request value from it',
       '/v2/users?search=private-note',
-      { 'Content-Type': 'text/xk3y-77', 'Retry-After': 'private-note' },
+      { 'Content-Type': 'text/xk3y-77', 'Retry-After': 'private-note', 'X-k3y-77': 'left out' },
       { 'Content-Type': 'text/x[REDACTED]', 'Retry-After': '[REDACTED]' },
     ],
   ] as const) {
