@@ -334,6 +334,7 @@ function redactPrivateValues(value: string, secrets: SecretContext): string {
     try {
       spellings.add(encodeURIComponent(secret));
       spellings.add(encodeURI(secret));
+      spellings.add(new URLSearchParams([['v', secret]]).toString().slice(2));
     } catch {
       // Lone surrogates have no valid URI spelling; the literal secret is still removed.
     }

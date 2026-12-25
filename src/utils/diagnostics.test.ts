@@ -604,3 +604,18 @@ test.each([
     'denied [REDACTED] [REDACTED] [REDACTED]',
   );
 });
+
+// A query writes a value with URLSearchParams, which spells a space as `+` and some characters
+// as percent escapes that encodeURIComponent leaves readable. A server that repeats the query
+// must not show the value in any of those spellings.
+test.each(['search', 'attr_owner'])(
+  'a query value named %s is removed as the query writes it',
+  (key) => {
+    const value = 'Jon Smith "Zoë" (Owner)!';
+    const privacy = diagnosticSecrets({ [key]: value });
+    const query = new URLSearchParams([[key, value]]).toString();
+    expect(diagnosticText(`Cannot GET /v2/schema/resources?${query}`, privacy)).toBe(
+      `Cannot GET /v2/schema/resources?${key}=[REDACTED]`,
+    );
+  },
+);
