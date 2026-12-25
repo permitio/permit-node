@@ -379,3 +379,16 @@ test('ResourcesApi sends type attributes beside the params of its Axios instance
 
   expect(await resources.list({ typeAttributes: { owner: 'Ada' } })).toStrictEqual(rows);
 });
+
+test('ResourcesApi without an apiUrl lists at the baseURL of its Axios instance', async () => {
+  const { api, permit } = await start();
+  const axiosInstance = axios.create({ baseURL: api.url, proxy: false });
+  const config = { ...permit.config, apiUrl: '', axiosInstance };
+  const resources = new ResourcesApi(config, pino({ level: 'silent' }));
+  api.enqueue(
+    { method: 'GET', path: '/v2/schema/proj/env/resources', query: defaults },
+    { body: rows },
+  );
+
+  expect(await resources.list()).toStrictEqual(rows);
+});

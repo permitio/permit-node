@@ -217,7 +217,7 @@ export class ResourcesApi extends BasePermitApi implements IResourcesApi {
       const send = createRequestFunction(
         request,
         this.config.axiosInstance,
-        BASE_PATH,
+        this.config.apiUrl,
         this.openapiClientConfig,
       );
       return (await send<ResponseListResourcesV2SchemaProjIdEnvIdResourcesGet>()).data;
